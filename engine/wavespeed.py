@@ -52,7 +52,34 @@ MODELS = {"2.5": MODEL, "turbo": TURBO_MODEL,
 # 2.5 Turbo: full 2.5 quality, faster / cheaper than 2.5 · 2.5 Flash Turbo: made at 480p and upscaled
 # (cheapest 2.5). Both: billed per input second (rounded up, 4–30 s), $/s by resolution.
 PIECE_RATES = {"turbo25": {"720p": 0.216, "1080p": 0.234}, "flash25": {"720p": 0.153, "1080p": 0.171}}
-PIECE_MAX = {"turbo": 15.0, "turbo25": 30.0, "flash25": 30.0, "2.5": 30.0, "lipsync": 60.0}
+PIECE_MAX = {"turbo": 15.0, "turbo25": 30.0, "flash25": 30.0, "2.5": 30.0, "lipsync": 60.0, "magi2": 30.0}
+# MAGI-2 (Sand AI) has no video-EDIT endpoint on WaveSpeed — only reference-to-video: it makes a NEW
+# clip, guided by the piece as a reference video (+ its audio). Cheap ($0.08/s by duration, 4–30 s),
+# 1080p with sound — but it re-imagines the shot, so it fits reframes / new takes better than tiny fixes.
+MAGI2_MODEL = os.environ.get("CS_MAGI2_MODEL", "sand-ai/magi-2/reference-to-video")
+MAGI2_RATE = 0.08
+
+
+def submit_magi2(video_url, prompt, requests, duration, aspect_ratio="9:16", audio_url=None, generate_audio=True,
+                 refs=None, api_key=None):
+    """→ prediction id. MAGI-2 reference-to-video with the piece as the reference."""
+    import math
+    body = {"prompt": (prompt or "").strip(), "videos": [video_url], "aspect_ratio": aspect_ratio,
+            "duration": int(max(4, min(30, math.ceil(float(duration) - 1e-6)))), "generate_audio": bool(generate_audio)}
+    if audio_url:
+        body["audios"] = [audio_url]
+    if refs:
+        body["images"] = list(refs)[:10]
+    if not body["prompt"]:
+        raise WaveSpeedError("Опиши, що змінити в кадрі.")
+    r = requests.post(f"{API}/{MAGI2_MODEL}", headers={"Authorization": f"Bearer {_key(api_key)}",
+                                                      "Content-Type": "application/json"}, json=body, timeout=60)
+    if r.status_code != 200:
+        raise WaveSpeedError(_err(r, "magi-2"))
+    pid = _j(r).get("id")
+    if not pid:
+        raise WaveSpeedError("WaveSpeed не повернув id задачі.")
+    return pid
 
 
 # 👄 lip-sync only (after an ElevenLabs re-voice): the mouth is re-animated to the new audio,
@@ -80,6 +107,9 @@ def estimate_piece(model, duration_s, resolution="1080p"):
     if model == "lipsync":
         sec = max(1, math.ceil(float(duration_s or 0) - 1e-6))
         return round(sec * LIPSYNC_RATE, 2), float(sec)
+    if model == "magi2":
+        sec = max(4, min(30, math.ceil(float(duration_s or 0) - 1e-6)))
+        return round(sec * MAGI2_RATE, 2), float(sec)
     if model == "turbo":
         return estimate_turbo(duration_s, resolution)
     if model == "2.5":

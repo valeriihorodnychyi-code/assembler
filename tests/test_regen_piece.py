@@ -110,6 +110,31 @@ def test_lipsync_and_seedance_with_its_own_sound():
     assert abs(RV.duration(out) - 8.0) < 0.08
 
 
+def test_magi2_piece_is_a_reference_to_video_take():
+    d, gen = _setup()
+    sent = {}
+    WS.upload = lambda path, rq, api_key=None: "https://fake/" + os.path.basename(path)
+    WS.submit_magi2 = lambda url, prompt, rq, duration, **k: sent.update(k, url=url, duration=duration) or "mg1"
+    WS.result = lambda pid, rq, api_key=None: {"status": "completed", "outputs": ["https://fake/out.mp4"], "error": "", "id": pid}
+    import requests as R
+    class G:
+        status_code = 200
+        content = open(gen, "rb").read()
+    R.get = lambda u, *a, **k: G()
+    r = C.post("/api/regen/piece/start", json={"file_id": FID, "clip": "long.mp4", "a": 1.0, "b": 4.5,
+                                               "model": "magi2", "prompt": "Same woman, medium close-up, says December 1st."})
+    assert r.status_code == 200, r.text
+    assert abs(r.json()["cost"] - 0.32) < 0.01          # 3.5 s → billed 4 s × $0.08
+    j = r.json()["job"]
+    for _ in range(100):
+        s = C.get(f"/api/regen/{j}").json()
+        if s["state"] in ("done", "error"):
+            break
+        time.sleep(0.1)
+    assert s["state"] == "done", s
+    assert sent["aspect_ratio"] == "9:16" and sent["url"].startswith("https://fake/_piece_") and sent.get("audio_url")
+
+
 def test_piece_limits():
     _setup()
     r = C.post("/api/regen/piece/start", json={"file_id": FID, "clip": "long.mp4", "a": 0, "b": 0.5, "prompt": "x"})

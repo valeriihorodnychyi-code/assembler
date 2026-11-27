@@ -4563,7 +4563,7 @@ function renderDatePanel(){
     +"<div class='drow' style='color:var(--muted)'><select id='dpMode' title='Як міняти'>"
       +[["lips","🎙 ElevenLabs + 👄 губи (рекомендую)"],["voice","🎙 тільки голос (ElevenLabs)"],["seedance","✨ Seedance: звук і картинка"]].map(([v,l])=>"<option value='"+v+"'"+(mode===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
       +(mode!=="seedance"?"":"<select id='dpModel' title='2.5 Turbo — найновіша, якість 2.5, швидше й дешевше за повну 2.5'>"
-        +[["turbo25","Seedance 2.5 Turbo (рекомендую)"],["flash25","2.5 Flash Turbo — дешевше, 480p→1080p"],["2.5","Seedance 2.5 (повна)"],["turbo","2.0 Fast Turbo — найдешевша"]].map(([v,l])=>"<option value='"+v+"'"+(model===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
+        +[["turbo25","Seedance 2.5 Turbo (рекомендую)"],["flash25","2.5 Flash Turbo — дешевше, 480p→1080p"],["2.5","Seedance 2.5 (повна)"],["turbo","2.0 Fast Turbo — найдешевша"],["magi2","MAGI-2 — нова генерація з референсу ($0.08/с)"]].map(([v,l])=>"<option value='"+v+"'"+(model===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
       +"<label title='Широкий план, дві людини в кадрі — вклейку видно. Seedance перекадрує шматок на середній / середньо-крупний план того, хто говорить, як окремий кадр монтажу'><input type='checkbox' id='dpReframe'"+(_dateNew._reframe?" checked":"")+"> 📐 середній план мовця</label>")
       +"<span style='flex:1'>"+(mode==="lips"?"Голос — ElevenLabs тим самим голосом, губи — Sync Lipsync-2-Pro (≈ $0.08 / с), картинка не перемальовується.":mode==="seedance"?"Seedance сам каже нову дату і перемальовує ~4 с навколо.":"Тільки звук, картинка без змін.")+"</span></div>";
   P.style.display="flex";
@@ -4623,8 +4623,8 @@ function datesLips(list,nt,model,opt){
     return {a,b,ns:x.ns,ne:x.ne};}).sort((x,y)=>x.a-y.a);
   const M=[]; P.forEach(p=>{const l=M[M.length-1]; if(l&&p.a<l.b&&p.b-l.a<=15){l.b=Math.max(l.b,p.b);l.ne=p.ne;}else M.push({...p});});
   const sentOf=(ns,ne)=>{let a=ns,b=ne; while(a>0&&!/[.!?]$/.test(W[a-1].word||""))a--; while(b<W.length&&!/[.!?]$/.test(W[b-1].word||""))b++; return W.slice(a,Math.min(b,W.length)).map(w=>w.word).join(" ");};
-  const RATE={turbo25:0.234,flash25:0.171}, MN={lipsync:"👄 Sync Lipsync-2-Pro (тільки губи)",turbo25:"Seedance 2.5 Turbo · 1080p",flash25:"Seedance 2.5 Flash Turbo · 1080p",turbo:"Seedance 2.0 Fast Turbo · 1080p","2.5":"Seedance 2.5 · 720p"};
-  const est=M.reduce((s,p)=>{const d=p.b-p.a;return s+(LIP?Math.max(1,Math.ceil(d))*0.084:model==="turbo"?(Math.max(2,d)*0.0675+Math.max(4,d)*0.0855):model==="2.5"?2*Math.max(4,d)*0.22:Math.max(4,Math.ceil(d))*RATE[model]);},0);
+  const RATE={turbo25:0.234,flash25:0.171}, MN={lipsync:"👄 Sync Lipsync-2-Pro (тільки губи)",turbo25:"Seedance 2.5 Turbo · 1080p",flash25:"Seedance 2.5 Flash Turbo · 1080p",turbo:"Seedance 2.0 Fast Turbo · 1080p","2.5":"Seedance 2.5 · 720p",magi2:"MAGI-2 · 1080p (нова генерація з референсу)"};
+  const est=M.reduce((s,p)=>{const d=p.b-p.a;return s+(LIP?Math.max(1,Math.ceil(d))*0.084:model==="turbo"?(Math.max(2,d)*0.0675+Math.max(4,d)*0.0855):model==="2.5"?2*Math.max(4,d)*0.22:model==="magi2"?Math.max(4,Math.ceil(d))*0.08:Math.max(4,Math.ceil(d))*RATE[model]);},0);
   const reframe=!LIP&&!!_dateNew._reframe;
   if(!confirm((LIP?"👄 Губи під нову озвучку: ":keepAudio?"✨ Губи під нову дату: ":"✨ Seedance міняє звук і картинку: ")+M.length+" шматк. · "+MN[model]+(reframe?" · 📐 середній план":"")+" · ≈ $"+est.toFixed(2)+" з балансу WaveSpeed.\n\nЗапустити?"))
     {setStatus("📅 Голос замінено. Губи не чіпали — можна запустити пізніше з панелі 📅.","ok");return;}

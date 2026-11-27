@@ -1214,7 +1214,7 @@ class RegenPieceReq(BaseModel):
     a: float
     b: float
     prompt: str
-    model: str = "turbo25"          # turbo25 (Seedance 2.5 Turbo) · flash25 (2.5 Flash Turbo) · 2.5 · turbo (2.0 Fast Turbo)
+    model: str = "turbo25"          # turbo25 (Seedance 2.5 Turbo) · flash25 · 2.5 · turbo (2.0 Fast) · magi2 (MAGI-2 ref-to-video) · lipsync
     resolution: str = "1080p"
     refs: List[str] = []
     keep_audio: bool = True         # Seedance: True = the clip's audio stays (lips only) · False = Seedance writes the sound too
@@ -1238,7 +1238,19 @@ def _regen_piece_run(job, sdir, src, req):
                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p",
                           "-c:a", "aac", "-b:a", "192k", seg])
         url = ws.upload(seg, _rq)
-        if req.model == "lipsync":     # 👄 the piece + its (re-voiced) audio → lips only
+        if req.model == "magi2":       # MAGI-2: a NEW take guided by the piece (no edit endpoint)
+            aurl = None
+            if req.keep_audio and ffmpeg_utils.has_audio_stream(seg):   # lips / timing should follow OUR audio
+                wav = os.path.join(sdir, f"_piece_{job}.wav")
+                ffmpeg_utils.run(["ffmpeg", "-y", "-i", seg, "-vn", "-ac", "1", "-ar", "44100", wav])
+                aurl = ws.upload(wav, _rq)
+            refs = [ws.upload(os.path.join(sdir, os.path.basename(r_)), _rq) for r_ in (req.refs or [])[:10]
+                    if os.path.exists(os.path.join(sdir, os.path.basename(r_)))]
+            J["state"] = "queued"
+            ar = "9:16" if h > w * 1.1 else ("16:9" if w > h * 1.1 else "1:1")
+            pid = ws.submit_magi2(url, req.prompt, _rq, b - a, aspect_ratio=ar, audio_url=aurl,
+                                  generate_audio=not req.keep_audio, refs=refs)
+        elif req.model == "lipsync":     # 👄 the piece + its (re-voiced) audio → lips only
             wav = os.path.join(sdir, f"_piece_{job}.wav")
             ffmpeg_utils.run(["ffmpeg", "-y", "-i", seg, "-vn", "-ac", "1", "-ar", "44100", wav])
             aurl = ws.upload(wav, _rq)
@@ -1305,7 +1317,7 @@ def regen_piece_start(req: RegenPieceReq):
     fps = float((compose._stream_params(src) or (None, None, 30.0))[2] or 30.0)
     dur = revoice.duration(src)
     a, b = _snap(max(0.0, req.a), fps), _snap(min(dur, req.b), fps)
-    if req.model not in ws.MODELS and req.model != "lipsync":
+    if req.model not in ws.MODELS and req.model not in ("lipsync", "magi2"):
         req.model = "turbo25"
     if req.model == "lipsync":
         req.keep_audio = True
