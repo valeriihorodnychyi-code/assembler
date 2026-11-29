@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-29** — 🎨 Video palette: colour paints for voices / captions / words, layout untouched (2.0.2-b4)
 - **2026-11-29** — Captions: edit / delete words in the card; Sub_: Scribe only (2.0.2-b3)
 - **2026-11-29** — Sub_: captions-only profile of the same code (run_sub.command / CS_PROFILE=sub); the full Assembler unchanged (2.0.2-b2)
 - **2026-11-27** — MAGI-2 (reference-to-video) as a model for regenerated pieces (2.0.2-b1)

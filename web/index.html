@@ -431,6 +431,17 @@
   .ccard .w{cursor:pointer;border-radius:3px}
   .ccard .w:hover{background:rgba(255,255,255,.06)}
   .ccard .w.wsel{box-shadow:0 0 0 1px #60a5fa}
+  .pchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 7px;border-radius:7px;background:#23262f;border:1px solid var(--line);color:var(--txt);white-space:nowrap}
+  .pchip i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+  .pchip:hover{border-color:#8a8fa0}
+  .cpaint{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:2px 0 4px;font-size:10.5px;color:var(--muted)}
+  .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
+  .senttool .pchip{padding:4px 7px}
+  #paletteList .prow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  #paletteList .prow input[type=text]{flex:1;min-width:0}
+  #paletteList .prow input[type=color]{width:34px;height:26px;padding:0}
+  #paletteList .prow label{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+  #voicesCard select.vstyle{max-width:90px;opacity:.75}
   .ccard .cedit{font:inherit;font-weight:700;text-align:center;padding:1px 4px;border:1px solid #60a5fa;border-radius:5px;background:#0f1115;color:var(--txt)}
   .ccard .w.wacc{color:#ff8a5c}
   .ccard .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5)}
@@ -1117,6 +1128,15 @@
       </div>
     </details>
 
+    <details class="grp" id="grpPalette" open>
+      <summary><span>🎨 Палітра відео</span> <span class="hint" style="margin:0 6px;font-size:10.5px">кольори для голосів, титрів і слів</span><span class="chev">›</span></summary>
+      <div class="body">
+        <input type="hidden" id="paletteJson" value="[]">
+        <div id="paletteList"></div>
+        <button type="button" class="tmini" id="paletteAdd">＋ Фарба</button>
+        <div class="hint">Фарба міняє тільки колір (і, за бажанням, обведення). Розмір, шрифт і позиція — зі стилю титрів, тож усе метчиться. Призначити: Captions → виділи слова або клікни титр; Voices → фарба голосу. Зберігається разом із пресетом.</div>
+      </div>
+    </details>
     <details class="grp" id="grpAccent">
       <summary><span>✦ Accent</span> <span class="hint" style="margin:0 6px;font-size:10.5px">слова, виділені в Sentences</span><span class="chev">›</span></summary>
       <div class="body">
@@ -1600,13 +1620,14 @@ function readPanel(){
     scrimOn:$("scrimOn").checked,scrimColor:$("scrimColor").value,scrimAlpha:+$("scrimAlpha").value,scrimFeather:+$("scrimFeather").value,scrimFade:+($("scrimFade")?$("scrimFade").value:0.25),
     animType:$("animType")?$("animType").value:"none",animSpeed:+($("animSpeed")?$("animSpeed").value:0.25),
     holdLast:$("holdLast")?$("holdLast").checked:false,
-    punct:punctMode($("punct")?$("punct").value:"qe"),accentColor:$("accentColor")?$("accentColor").value:"#ff5a2c",...readAccent()};
+    punct:punctMode($("punct")?$("punct").value:"qe"),accentColor:$("accentColor")?$("accentColor").value:"#ff5a2c",...readAccent(),palette:readPalette()};
 }
 function writeControls(s){
   const set=(id,v)=>{const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v;const l=$(id+"V");if(l){if(l.tagName==="INPUT")l.value=v;else l.textContent=v;}};
   if(typeof fillAccFont==="function")fillAccFont();
   for(const k of STYLE_IDS) if(k in s) set(k,s[k]);
   if(typeof accUiSync==="function")accUiSync();
+  if("palette" in s&&$("paletteJson")){$("paletteJson").value=JSON.stringify(s.palette||[]); if(typeof renderPalette==="function")renderPalette();}
   if("fontFamily" in s && s.fontFamily) applyStyleFont(s.fontFamily);   // sync dropdown + customFontName + load font so preview AND render use the style's font (not a stale one)
   if($("caseSeg"))updateCaseSeg();
   if($("punct")){$("punct").value=punctMode("punct" in s?s.punct:"qe");updatePunctSeg();}
@@ -1640,7 +1661,7 @@ function toEngineStyle(s){
     plate:{enabled:s.plateOn,per_line:s.plateLine,full_width:s.plateFull,color:arr(s.plateColor,s.plateAlpha),pad_x:s.platePadX,pad_y:s.platePadY,border_radius:s.plateRadius},
     scrim:{enabled:s.scrimOn,color:arr(s.scrimColor,s.scrimAlpha),pad:40,feather:s.scrimFeather,fade:s.scrimFade},
     animation:{type:s.animType||"none",speed:s.animSpeed},hold_last:!!s.holdLast,
-    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),
+    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),
     gradient:{colors:[arr(s.gradC0),arr(s.gradC1)],direction:s.gradDir||"vertical",on_text:!!s.gradText,on_active:!!s.gradActive,on_plate:!!s.gradPlate},
     karaoke_plate:{enabled:s.kpOn,color:arr(s.kpColor),pad_x:s.kpPadX,pad_y:s.kpPadY,border_radius:s.kpRadius}};
 }
@@ -2005,8 +2026,9 @@ function render(t,dur){
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
-    pos.push({x,y:w.accent?y+(asc-aasc):y,disp:w.disp,active:gi===ev.active,accent:!!w.accent,wide:ww,start:w.start});x+=ww+spaceW;gi++;}y+=lineH+lineSp;}
+    pos.push({x,y:w.accent?y+(asc-aasc):y,disp:w.disp,active:gi===ev.active,accent:!!w.accent,paint:w.paint||null,wide:ww,start:w.start});x+=ww+spaceW;gi++;}y+=lineH+lineSp;}
   const posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);
+  const PAL=Object.fromEntries((s.palette||[]).map(q=>[q.id,q]));   // 🎨 the video palette
   const boff=(s.boxOffsetY||0)*scale;
   // --- Animated captions (BETA, preview only): each word eases in around its own spoken time ---
   // SAFETY: animation ONLY runs while the video is actually PLAYING. Paused / scrubbing / exact /
@@ -2061,9 +2083,10 @@ function render(t,dur){
   if(s.shadowOn){ctx.save();ctx.shadowColor=rgba(s.shColor,255);ctx.shadowBlur=s.shBlur*scale;ctx.shadowOffsetX=s.shX*scale;ctx.shadowOffsetY=s.shY*scale;ctx.fillStyle=rgba(s.shColor,255);for(const p of posB)awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));ctx.restore();}   // word shadow — over the plate too
   if(s.strokeOn!==false){
     if(s.strokeOuterW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=s.strokeOuterW*2*scale;for(const p of posB)awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}
-    if(s.strokeW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeColor,255);ctx.lineWidth=s.strokeW*2*scale;for(const p of posB)awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}
+    if(s.strokeW>0){ctx.lineJoin="round";ctx.lineWidth=s.strokeW*2*scale;for(const p of posB){const pp=p.paint&&PAL[p.paint];ctx.strokeStyle=rgba((pp&&pp.stroke)||s.strokeColor,255);awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}}
   }
-  for(const p of posB){ctx.fillStyle=(s.gradText||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba(s.textColor,255));awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));}
+  for(const p of posB){const pp=p.paint&&PAL[p.paint];
+    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||s.textColor,255));awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));}
   if(posA.length){   // ✦ accent pass: own stroke / shadow / colour / italic; karaoke never repaints it
     const so=(s.strokeOn!==false)?s.strokeOuterW:0, si=(s.strokeOn!==false)?s.strokeW:0;
     const stOuter=s.accStroke==="inherit"?so:0, stInner=s.accStroke==="inherit"?si:(s.accStroke==="own"?+s.accStrokeW:0);
@@ -3441,7 +3464,8 @@ function fromEngineStyle(e){
     strokeOn:(e.stroke_on!==false),
     plateShadowOn:!!(e.plate_shadow&&e.plate_shadow.enabled),pshX:+g(e.plate_shadow||{},"offset_x",0),pshY:+g(e.plate_shadow||{},"offset_y",8),pshBlur:+g(e.plate_shadow||{},"glow_blur",0),pshColor:hx((e.plate_shadow&&e.plate_shadow.color)||[0,0,0,255]),
     plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
-    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
+    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
+    palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
     gradC0:hx((gr.colors&&gr.colors[0])||[255,90,44,255]),gradC1:hx((gr.colors&&gr.colors[1])||[255,212,0,255]),gradDir:gr.direction||"vertical",gradText:!!gr.on_text,gradActive:!!gr.on_active,gradPlate:!!gr.on_plate,
     scrimOn:!!(e.scrim&&e.scrim.enabled),scrimColor:hx((e.scrim&&e.scrim.color)||[0,0,0,150]),scrimAlpha:(e.scrim&&e.scrim.color&&e.scrim.color[3]!=null)?e.scrim.color[3]:150,scrimFeather:+g(e.scrim||{},"feather",70),scrimFade:+g(e.scrim||{},"fade",0.25),
     animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),holdLast:!!e.hold_last};
@@ -3646,6 +3670,58 @@ function accentFrom(name){
     if(typeof invalidateLayout==="function")invalidateLayout(); saveLastStyle(); scheduleExact();});
   if($("accFrom"))$("accFrom").onchange=e=>{const n=e.target.value; e.target.value=""; if(n)accentFrom(n);};
   accUiSync();
+})();
+// ---------- 🎨 Video palette: paints for voices, captions, words (colour [+ stroke] only) ----------
+const PAINT_SEED=["#ffffff","#38bdf8","#facc15","#f472b6","#4ade80","#fb923c"];
+function readPalette(){try{return JSON.parse(($("paletteJson")&&$("paletteJson").value)||"[]")||[];}catch(_){return [];}}
+function writePalette(p){if($("paletteJson"))$("paletteJson").value=JSON.stringify(p); renderPalette(); paletteChanged();}
+function paletteChanged(){_effCache={k:"",t:0,v:null}; if(typeof saveLastStyle==="function")saveLastStyle();
+  if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof scheduleExact==="function")scheduleExact();
+  if(typeof presetDirtyCheck==="function")presetDirtyCheck(); if(txtView==="caps"&&typeof renderCapsView==="function")renderCapsView(true);
+  if(typeof renderVoices==="function")renderVoices();}
+function newPaint(name){const P=readPalette(); const id="p"+Date.now().toString(36).slice(-5)+P.length;
+  const p={id,name:name||("Фарба "+(P.length+1)),color:PAINT_SEED[P.length%PAINT_SEED.length],stroke:null}; P.push(p); writePalette(P); return p;}
+function renderPalette(){
+  const L=$("paletteList"); if(!L)return; const P=readPalette();
+  const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  L.innerHTML=P.length?P.map((p,i)=>"<div class='prow' data-pi='"+i+"'><input type='color' data-pc='"+i+"' value='"+esc(p.color)+"' title='Колір тексту'>"
+      +"<input type='text' data-pn='"+i+"' value='"+esc(p.name)+"' placeholder='напр. ГГ, Подруга, Акцент'>"
+      +"<label title='Своє обведення для цієї фарби'><input type='checkbox' data-ps='"+i+"'"+(p.stroke?" checked":"")+">обв.</label>"
+      +(p.stroke?"<input type='color' data-psc='"+i+"' value='"+esc(p.stroke)+"' title='Колір обведення'>":"")
+      +"<button type='button' class='ghost' data-pd='"+i+"' title='Прибрати фарбу (слова повернуться до кольору стилю)'>✕</button></div>").join("")
+    :"<div class='hint' style='margin:0 0 6px'>Поки порожньо. Додай фарбу, напр. «ГГ» біла, «Подруга» блакитна.</div>";
+  const upd=fn=>{const P2=readPalette(); fn(P2); if($("paletteJson"))$("paletteJson").value=JSON.stringify(P2); paletteChanged();};
+  L.querySelectorAll("[data-pc]").forEach(e=>e.oninput=()=>upd(P2=>{P2[+e.dataset.pc].color=e.value;}));
+  L.querySelectorAll("[data-pn]").forEach(e=>e.onchange=()=>upd(P2=>{P2[+e.dataset.pn].name=e.value.trim();}));
+  L.querySelectorAll("[data-ps]").forEach(e=>e.onchange=()=>{upd(P2=>{P2[+e.dataset.ps].stroke=e.checked?"#000000":null;}); renderPalette();});
+  L.querySelectorAll("[data-psc]").forEach(e=>e.oninput=()=>upd(P2=>{P2[+e.dataset.psc].stroke=e.value;}));
+  L.querySelectorAll("[data-pd]").forEach(e=>e.onclick=()=>{const P2=readPalette(), id=P2[+e.dataset.pd].id; P2.splice(+e.dataset.pd,1);
+    const ws=(realWords||[]).map(w=>{if(w.paint===id){const x={...w};delete x.paint;delete x.paintBy;return x;}return w;});
+    if($("paletteJson"))$("paletteJson").value=JSON.stringify(P2); commitWords(ws); renderPalette(); paletteChanged();});
+}
+// assign: word (explicit) > caption > voice — a broader paint never overwrites a narrower one
+const PAINT_RANK={voice:1,cap:2,word:3};
+function paintWords(idx,id,by){
+  const ws=(realWords||[]).map(w=>({...w})); let n=0;
+  idx.forEach(i=>{const w=ws[i]; if(!w)return;
+    if(by!=="word"&&w.paintBy&&PAINT_RANK[w.paintBy]>PAINT_RANK[by])return;
+    if(id){w.paint=id;w.paintBy=by;} else if(!w.paintBy||PAINT_RANK[w.paintBy]<=PAINT_RANK[by]){delete w.paint;delete w.paintBy;}
+    n++;});
+  commitWords(ws); return n;
+}
+function paintChips(onPick){   // the palette as a row of buttons (+ new, ⊘ none)
+  const P=readPalette();
+  return P.map(p=>"<button type='button' class='pchip' data-pick='"+p.id+"' title='"+String(p.name).replace(/'/g,"&#39;")+"'><i style='background:"+p.color+(p.stroke?";box-shadow:0 0 0 2px "+p.stroke:"")+"'></i>"+String(p.name||"").replace(/</g,"&lt;").slice(0,12)+"</button>").join("")
+    +"<button type='button' class='pchip' data-pick='' title='Без фарби (колір стилю)'>⊘</button><button type='button' class='pchip' data-pick='+' title='Нова фарба'>＋</button>";
+}
+function wirePaintChips(root,apply){
+  root.querySelectorAll("[data-pick]").forEach(b=>{b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{e.stopPropagation();
+    let id=b.dataset.pick; if(id==="+"){const nm=(prompt("Назва фарби (напр. ГГ, Подруга, Акцент):","")||"").trim(); if(!nm)return; id=newPaint(nm).id;}
+    apply(id||null);};});
+}
+(function wirePalette(){
+  if($("paletteAdd"))$("paletteAdd").onclick=()=>newPaint();
+  renderPalette();
 })();
 function punctMode(v){return (v===true||v==="true"||v==="all")?"all":(v==="off"?"off":"qe");}
 function punctToEngine(v){v=punctMode(v);return v==="all"?true:(v==="off"?"off":false);}
@@ -4767,14 +4843,13 @@ function sentToolShow(){
   if(S.edited){t.innerHTML="<span class='stnote'>Enter — зберегти правку, потім виділи слова</span>";}
   else{const ws=realWords||[], txt=ws.slice(S.i0,S.i1+1).map(w=>w.word||w.text||"").join(" ");
     const allAcc=ws.slice(S.i0,S.i1+1).every(w=>w.accent), ph=curPhraseStyles().some(p=>p.end>+ws[S.i0].start&&p.start<=+ws[S.i1].start);
-    t.innerHTML="<button type='button' id='stAcc' title='Ці слова — своїм виглядом усередині того самого титру. Як саме виглядають: Style → ✦ Accent'>"+(allAcc?"✦ Прибрати виділення":"✦ Виділити слова")+"</button>"
-      +"<button type='button' id='stSty' title='Ця фраза — ОКРЕМИМ титром у вибраному пресеті (свій розмір, регістр, позиція)'>🎨 Окремий титр ▾</button>"
-      +(ph?"<button type='button' id='stStyX' title='Прибрати окремий стиль фрази'>✕ стиль</button>":"")
-      +"<span class='stnote'>«"+String(txt).replace(/</g,"&lt;").slice(0,40)+"»</span>";
+    // 🎨 paints first (what you usually want), ✦ accent for a real highlight
+    t.innerHTML="<span class='stnote' style='padding-left:2px'>🎨</span>"+paintChips()
+      +"<span class='stsep'></span><button type='button' id='stAcc' title='Акцент: свій вигляд усередині титру (Style → ✦ Accent)'>"+(allAcc?"✦ Прибрати":"✦ Акцент")+"</button>"
+      +"<span class='stnote'>«"+String(txt).replace(/</g,"&lt;").slice(0,30)+"»</span>";
     t.querySelector("#stAcc").onclick=()=>{sentAccent(S.i0,S.i1,!allAcc);};
-    t.querySelector("#stSty").onclick=ev=>{const names=presetNames();
-      ctxMenu(ev,[{head:"🎨 Стиль фрази — окремий титр"}].concat(names.map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>sentPhraseStyle(S.i0,S.i1,n)}))));};
-    if(t.querySelector("#stStyX"))t.querySelector("#stStyX").onclick=()=>sentPhraseStyle(S.i0,S.i1,null);}
+    wirePaintChips(t,id=>{const idx=[];for(let i=S.i0;i<=S.i1;i++)idx.push(i); paintWords(idx,id,"word"); sentToolHide(); window.getSelection().removeAllRanges();
+      setStatus(id?"🎨 «"+txt.slice(0,30)+"» — "+((readPalette().find(p=>p.id===id)||{}).name||"фарба")+".":"🎨 Фарбу прибрано.","ok");});}
   t.style.display="flex";
   const r=S.rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
@@ -4900,23 +4975,27 @@ function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
   if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Будую титри…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
-  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"");
+  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>w.paint||"").join(",")+"|"+JSON.stringify(readPalette());
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
   _caps=caps; _capsSig=sig;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-  const st=box.scrollTop;
+  const st=box.scrollTop, PALC=Object.fromEntries(readPalette().map(p=>[p.id,p]));
   box.innerHTML="<div class='chelp'>"+CAPS_HELP_SHORT+"</div>"+caps.map((c,k)=>{const m=recFor(c.a,c.next,false), ed=_sentEdit&&_sentEdit.cap&&_sentEdit.rec===m&&m;
     return "<div class='ccard"+(m?" cown":"")+(ed?" sedit":"")+(k===_capSel?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +"<div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
       +(m?"<span class='cstyle' title='У титру свій стиль'>🎨 "+esc(m.name||"свій")+"</span>":"")+"<span style='flex:1'></span>"
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Злити цей титр з наступним в один'>⊕ злити ↓</button>":"")
       +"<button type='button' class='cbtn' data-cmenu='"+k+"' title='Дії з титром'>⋯</button></div>"
+      +(k===_capSel?"<div class='cpaint' data-cpk='"+k+"'><span>🎨 весь титр:</span>"+paintChips()+"</div>":"")
       +"<div class='ctext' contenteditable='true' spellcheck='false' data-c='"+k+"'>"
       +c.lines.map(l=>"<div class='cline'>"+l.map(w=>{const dt=w.i>=0&&typeof dateAt==="function"&&dateAt(w.i);
-          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i===_wSel?" wsel":"")+"'>"+esc(w.text)+"</span>";}).join(" ")+"</div>").join("")
+          const rw=w.i>=0?(realWords||[])[w.i]:null, pp=rw&&rw.paint&&PALC[rw.paint];
+          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i===_wSel?" wsel":"")+"'"+(pp&&!w.accent?" style='color:"+pp.color+"'":"")+">"+esc(w.text)+"</span>";}).join(" ")+"</div>").join("")
       +"</div></div>";}).join("")||"<div class='chint'>Титрів поки нема.</div>";
   box.scrollTop=st;
+  box.querySelectorAll("[data-cpk]").forEach(row=>{const k=+row.dataset.cpk, c=_caps[k];
+    wirePaintChips(row,id=>{paintWords(c.words.map(w=>w.i),id,"cap"); setStatus(id?"🎨 Титр "+(k+1)+" — "+((readPalette().find(p=>p.id===id)||{}).name||"фарба")+". Окремі слова в ньому можна перефарбувати (виділи їх).":"🎨 Фарбу титру прибрано.","ok");});});
   if(_capsCaret!=null){const sp=box.querySelector("[data-wi='"+_capsCaret+"']"); _capsCaret=null;
     if(sp){const card=sp.closest(".ctext"); card.focus(); const r=document.createRange(); r.setStart(sp.firstChild||sp,0); r.collapse(true); const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);}}
   else if(focused){/* the caret was lost by the rebuild — leave focus on the box */}
@@ -5036,7 +5115,10 @@ function capContext(e,kForce){
   const acc=i0>=0&&ws.slice(i0,i1+1).every(w=>w.accent);
   ctxMenu(e,[{head:"Титр "+(k+1)+" · «"+capText(k).slice(0,32)+"»"},
     i0>=0?{label:(acc?"✦ Прибрати виділення":"✦ Виділити")+" «"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»",on:()=>sentAccent(i0,i1,!acc)}:null,
-    {label:"✎ Стиль цього титру…",title:"Праві вкладки Style редагують тільки цей титр",on:()=>sentEditStart(k,undefined,[c.a,c.next])},
+    {label:"🎨 Фарба титру ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Фарба титру "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ Без фарби",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ Нова фарба…",on:()=>{const nm=(prompt("Назва фарби:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
+    i0>=0?{label:"🎨 Фарба слів ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ Без фарби",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
+    "-",
+    {label:"✎ Стиль цього титру… (розмір, позиція)",title:"Просунуто: праві вкладки Style редагують тільки цей титр",on:()=>sentEditStart(k,undefined,[c.a,c.next])},
     {label:"🎨 Стиль з пресету ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Титр "+(k+1)+" у стилі"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>sentEditStart(k,n,[c.a,c.next])})))),0)},
     m?{label:"↺ Стиль як у всіх",on:()=>{const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();}}:null,
     "-",
@@ -5054,7 +5136,7 @@ function capContext(e,kForce){
     const mn=e.target.closest("[data-cmenu]"); if(mn){mn.blur();capContext(e,+mn.dataset.cmenu);return;}
     const card=e.target.closest(".ccard");
     if(card&&!e.target.closest("[data-wi]")&&window.getSelection().isCollapsed){   // a click on the card's free space = select this caption
-      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c;
+      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c; renderCapsView(true);
       const c=_caps[_capSel]; if(c&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=c.a+0.5/fps(); if(typeof scheduleExact==="function")scheduleExact();}
       const ct=card.querySelector(".ctext"); if(ct&&!e.target.closest(".ctext"))ct.focus({preventScroll:true});
       return;}
@@ -6134,7 +6216,8 @@ function renderVoices(){
         +"<input class='vname' data-vn='"+i+"' value='"+esc(x.name)+"' title='Назви як зручно: Hero, Mom, Narrator'>"
         +"<span class='vg' title='"+(x.hz?("Здогадка за висотою голосу: ~"+Math.round(x.hz)+" Hz. Scribe стать не визначає."):"Висоту голосу не визначено")+"'>"+(x.guess==="male"?"♂":x.guess==="female"?"♀":"·")+(x.hz?" "+Math.round(x.hz):"")+"</span>"
         +"<span class='vc' title='реплік'>"+cnt(x.id)+"</span>"
-        +"<select data-vs='"+i+"'>"+opts(x.style)+"</select></div>").join("")
+        +"<select data-vp='"+i+"' title='Фарба голосу: тільки колір, розмір і позиція — зі стилю титрів'><option value=''>🎨 без фарби</option>"+readPalette().map(p=>"<option value='"+p.id+"'"+(x.paint===p.id?" selected":"")+">🎨 "+esc(p.name)+"</option>").join("")+"<option value='+'>＋ нова фарба…</option></select>"
+        +"<select data-vs='"+i+"' class='vstyle' title='Просунуто: інший пресет для голосу (розмір / позиція можуть не збігатися)'>"+opts(x.style)+"</select></div>").join("")
       +bodyRow(o,V,opts,esc)
       +"<div class='vhint'>Не той голос у репліки — клікни кольорову мітку в Sentences. Окрема фраза — свій стиль, як і раніше (Style → per phrase). <span class='vlink' id='vDetect'>↻ re-detect</span></div>";
   }
@@ -6142,9 +6225,19 @@ function renderVoices(){
   if($("vOn"))$("vOn").onchange=e=>{V.on=e.target.checked;voicesChanged();};
   card.querySelectorAll("[data-vn]").forEach(inp=>{inp.oninput=e=>{V.list[+inp.dataset.vn].name=e.target.value;};inp.onchange=()=>voicesChanged();});
   card.querySelectorAll("[data-vs]").forEach(s=>s.onchange=()=>{V.list[+s.dataset.vs].style=s.value;voicesChanged();});
+  card.querySelectorAll("[data-vp]").forEach(s=>s.onchange=()=>{const it=V.list[+s.dataset.vp]; let id=s.value;
+    if(id==="+"){const nm=(prompt("Назва фарби для «"+it.name+"»:",it.name)||"").trim(); if(!nm){renderVoices();return;} id=newPaint(nm).id;}
+    it.paint=id||null; voicePaint(V,it);});
   const bo=$("vBodyOn"), bs=$("vBodyStyle");
   if(bo)bo.onchange=e=>{const oo=cutHolder(); oo.voices=oo.voices||{on:true,list:[],spans:[],fix:{},body:{on:false,style:""}}; oo.voices.body.on=e.target.checked; const v=variants[activeVar];if(v&&v!==oo)v.voices=oo.voices; voicesChanged();};
   if(bs)bs.onchange=e=>{const oo=cutHolder(); oo.voices=oo.voices||{on:true,list:[],spans:[],fix:{},body:{on:false,style:""}}; oo.voices.body.style=e.target.value; oo.voices.body.on=!!e.target.value; const v=variants[activeVar];if(v&&v!==oo)v.voices=oo.voices; voicesChanged();};
+}
+// a voice's paint goes onto the words that voice says (unless a caption / word has its own)
+function voicePaint(V,it){
+  const ws=realWords||[], idx=[]; ws.forEach((w,i)=>{if(voiceForRange(V,+w.start,+w.end)===it.id)idx.push(i);});
+  const n=paintWords(idx,it.paint,"voice");
+  setStatus(it.paint?"🎨 «"+it.name+"» — "+((readPalette().find(p=>p.id===it.paint)||{}).name||"фарба")+" ("+n+" сл.). Окремі слова й титри можна перефарбувати в Captions.":"🎨 Фарбу голосу прибрано.","ok");
+  renderVoices();
 }
 function bodyRow(o,V,opts,esc){
   const B=(V&&V.body)||{on:false,style:""}, has=!!(o&&o.body!=null);
@@ -6418,7 +6511,7 @@ function remapWords(text, stored){
   const pairs=[]; {let i=0,j=0;
     while(i<n&&j<m){ if(A[i]===B[j]){pairs.push([i,j]);i++;j++;} else if(dp[i+1][j]>=dp[i][j+1]) i++; else j++; }}
   const out=toks.map(t=>({word:t,start:null,end:null,brk:null}));
-  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;if(w.manual)out[a].manual=true;if(w.accent)out[a].accent=true;});
+  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;if(w.manual)out[a].manual=true;if(w.accent)out[a].accent=true;if(w.paint){out[a].paint=w.paint;out[a].paintBy=w.paintBy;}});
   // spread new words over [s,e], longer words get proportionally more time
   const spread=(ns,ne,s,e)=>{let tot=0;for(let k=ns;k<ne;k++)tot+=Math.max(1,toks[k].length);
     let t=s;for(let k=ns;k<ne;k++){const d=(e-s)*Math.max(1,toks[k].length)/tot;out[k].start=t;out[k].end=t+d;t+=d;}};
@@ -6430,7 +6523,7 @@ function remapWords(text, stored){
     const nCnt=ne-ns, oCnt=oe-os;
     if(nCnt<=0)continue;                              // pure deletion: nothing to place
     if(oCnt>0){                                       // replacement
-      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;if(w.manual)out[ns+k].manual=true;if(w.accent)out[ns+k].accent=true;}continue;}
+      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;if(w.manual)out[ns+k].manual=true;if(w.accent)out[ns+k].accent=true;if(w.paint){out[ns+k].paint=w.paint;out[ns+k].paintBy=w.paintBy;}}continue;}
       const s0=+stored[os].start, e0=+stored[oe-1].end;
       spread(ns,ne,s0,Math.max(e0,s0+0.08*nCnt));continue;
     }

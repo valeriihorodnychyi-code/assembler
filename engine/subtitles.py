@@ -221,7 +221,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         if text:
             clean.append({"text": text, "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
-                          "accent": bool(w.get("accent"))})   # ✦ accent word: own colour inside the caption
+                          "accent": bool(w.get("accent")),   # ✦ accent word: own colour inside the caption
+                          "paint": w.get("paint") or None})  # 🎨 a paint of the video palette (colour [+ stroke])
 
     if not clean:
         return []
@@ -241,6 +242,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             merged[-1]["ends_sentence"] = w["ends_sentence"]
             merged[-1]["brk"] = w.get("brk")
             merged[-1]["accent"] = bool(merged[-1].get("accent") or w.get("accent"))
+            merged[-1]["paint"] = merged[-1].get("paint") or w.get("paint")
         else:
             merged.append(w)
     clean = merged
@@ -660,6 +662,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     word_positions, current_y, word_counter, cx = [], start_y, 0, width / 2
     word_accent = []   # parallel to word_positions (accent words live in acc_items instead)
     acc_items = []     # ✦ (x, y, text, is_active) — drawn in their own pass, karaoke never repaints them
+    word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
+    _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     # Typewriter animation: words appear one by one as they're spoken. Positions are computed from
     # the FULL caption (so the layout never shifts) but words after the active one aren't drawn —
     # this matches the preview, and costs nothing: the engine already renders one PNG per word.
@@ -678,6 +682,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 else:
                     word_positions.append((current_x, current_y, w["text"], _is_act))
                     word_accent.append(False)
+                    word_paint.append(w.get("paint"))
             current_x += _wf(w, font, afont).getlength(_disp(w)) + space_width
             word_counter += 1
         current_y += line_height + line_spacing
@@ -847,15 +852,17 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             td.text((x, y), text, font=font, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
     grad_glyphs = []
     for _wi, (x, y, text, is_active) in enumerate(word_positions):
-        use_grad = g_on_text or (g_on_active and is_active)
+        _pp = _pal.get(str(word_paint[_wi])) if word_paint[_wi] else None
+        _sc = tuple(_pp["stroke"]) if (_pp and _pp.get("stroke")) else s_c
+        use_grad = (g_on_text and not _pp) or (g_on_active and is_active)
         if use_grad:
             if s_w > 0:   # keep the inner stroke ring; the glyph body is filled by the gradient below
                 td.text((x, y), text, font=font, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
             grad_glyphs.append((x, y, text))
         else:
-            fill = karaoke_c if (karaoke_on and is_active) else text_c
+            fill = karaoke_c if (karaoke_on and is_active) else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else text_c)
             if s_w > 0:
-                td.text((x, y), text, font=font, fill=fill, stroke_width=s_w, stroke_fill=s_c)
+                td.text((x, y), text, font=font, fill=fill, stroke_width=s_w, stroke_fill=_sc)
             else:
                 td.text((x, y), text, font=font, fill=fill)
     if grad_glyphs:

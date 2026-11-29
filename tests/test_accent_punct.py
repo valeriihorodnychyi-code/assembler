@@ -84,6 +84,25 @@ def test_a_caption_with_its_own_style_holds_until_the_next_one():
     assert not any("_nat_end" in e for e, _ in two)
 
 
+def test_palette_paints_words_colour_and_stroke_only():
+    """🎨 a paint changes only the colour (+ stroke) of its words — the layout stays the style's."""
+    from PIL import Image
+    ws = [{"word": w, "start": i * 0.4, "end": i * 0.4 + 0.35, "paint": "friend"} for i, w in enumerate("she talks about him".split())]
+    ws[3]["paint"] = "hero"
+    pal = [{"id": "hero", "color": [255, 255, 255, 255]}, {"id": "friend", "color": [0, 180, 255, 255], "stroke": [0, 0, 80, 255]}]
+    style = st.normalize({"karaoke": {"enabled": False}, "stroke": {"width": 4, "color": [0, 0, 0, 255]}, "palette": pal})
+    plain = st.normalize({"karaoke": {"enabled": False}, "stroke": {"width": 4, "color": [0, 0, 0, 255]}})
+    ev = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])[0][0]
+    ev0 = compose.build_timeline(ws, [{"start": 0, "end": None, "style": plain}])[0][0]
+    p, p0 = tempfile.mktemp(suffix=".png"), tempfile.mktemp(suffix=".png")
+    S.render_subtitle_png(ev, p, 1080, 1920, st.resolve_font(style.get("font_name")), style, 1.0)
+    S.render_subtitle_png(ev0, p0, 1080, 1920, st.resolve_font(plain.get("font_name")), plain, 1.0)
+    im = Image.open(p).convert("RGBA")
+    cols = {px[:3] for px in im.getdata() if px[3] == 255}
+    assert (0, 180, 255) in cols and (255, 255, 255) in cols and (0, 0, 80) in cols
+    assert im.getbbox() == Image.open(p0).convert("RGBA").getbbox(), "a paint must not move or resize anything"
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
