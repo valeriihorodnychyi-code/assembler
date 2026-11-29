@@ -17,6 +17,84 @@ from .subtitles import build_events, render_subtitle_png, generate_shadow_asset,
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
 
 
+
+def _caption_key(event):
+    return tuple((w.get("text"), round(float(w.get("start", 0)), 2)) for l in event.get("lines", []) for w in l)
+
+
+def _caption_spans(tagged_events):
+    """For every event: (caption start, caption end, ends before a gap?) — a caption = consecutive
+    karaoke events with the same words, back to back."""
+    n = len(tagged_events)
+    out = [None] * n
+    i = 0
+    while i < n:
+        j = i
+        k = _caption_key(tagged_events[i][0])
+        while j + 1 < n and _caption_key(tagged_events[j + 1][0]) == k and \
+                abs(float(tagged_events[j + 1][0]["start"]) - float(tagged_events[j][0]["end"])) < 0.02:
+            j += 1
+        cs, ce = float(tagged_events[i][0]["start"]), float(tagged_events[j][0]["end"])
+        gap = j + 1 >= n or float(tagged_events[j + 1][0]["start"]) > ce + 0.01
+        for q in range(i, j + 1):
+            out[q] = (cs, ce, gap)
+        i = j + 1
+    return out
+
+
+def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale):
+    """Split the In / Out windows of a caption into 1/30 s frames and transform each one."""
+    kin, kout = (anim or {}).get("in") or "none", (anim or {}).get("out") or "none"
+    if (kin == "none" and kout == "none") or not span:
+        return segs
+    cs, ce, gap = span
+    dio = max(0.05, min(1.0, float((anim or {}).get("io", 0.2) or 0.2)))
+    if not gap:
+        kout = "none"              # a caption replaced by the next one: the next one's In does the change
+    win = []
+    if kin != "none":
+        win.append((cs, min(ce, cs + dio)))
+    if kout != "none":
+        win.append((max(cs, ce - dio), ce))
+    out, t, n = [], ev_start, 0
+    for fn, d in segs:
+        a, b = t, t + d
+        cuts = {a, b}
+        for w0, w1 in win:
+            if w1 > a and w0 < b:
+                lo, hi = max(a, w0), min(b, w1)
+                steps = max(1, int(round((hi - lo) * 30)))
+                for k in range(steps + 1):
+                    cuts.add(lo + (hi - lo) * k / steps)
+        pts = sorted(cuts)
+        for x0, x1 in zip(pts, pts[1:]):
+            if x1 - x0 < 1e-4:
+                continue
+            m = (x0 + x1) / 2
+            inside = any(w0 <= m < w1 for w0, w1 in win)
+            if not inside:
+                out.append((fn, x1 - x0))
+                continue
+            pin = (x1 - cs) / dio if kin != "none" else 1.0
+            pout = (ce - x0) / dio if kout != "none" else 1.0
+            al, sc, dy = subtitles_mod.caption_io_state(kin, kout, min(1.0, pin), min(1.0, pout), scale)
+            if al >= 0.999 and abs(sc - 1) < 0.002 and abs(dy) < 0.5:
+                out.append((fn, x1 - x0))
+                continue
+            fr = f"sub_{i}_io{n}.png"
+            n += 1
+            subtitles_mod.transform_caption_png(os.path.join(sub_dir, fn), os.path.join(sub_dir, fr), al, sc, dy)
+            out.append((fr, x1 - x0))
+        t = b
+    # merge neighbours that show the same file (keeps the concat list short)
+    merged = []
+    for fn, d in out:
+        if merged and merged[-1][0] == fn:
+            merged[-1] = (fn, merged[-1][1] + d)
+        else:
+            merged.append((fn, d))
+    return merged
+
 def build_timeline(words, regions, lang="en", cuts=None):
     """Return events sorted by time, each tagged with the style that applies to it.
 
@@ -197,6 +275,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
         subs_txt = os.path.join(sub_dir, "subs.txt")
         with open(subs_txt, "w") as f:
             current = 0.0
+            # 🎬 caption In / Out: which events make up one on-screen caption (same words, back to back)
+            _cio = _caption_spans(tagged_events)
             for i, (event, style) in enumerate(tagged_events):
                 if event["start"] > current:
                     f.write("file 'blank.png'\n")
@@ -206,21 +286,25 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 _an = style.get("animation") or {}
                 _atype = _an.get("type")
                 _ev_len = float(event["end"]) - float(event["start"])
-                # Pop / Rise: the caption track is a concat of PNGs, so an animation is just a
+                segs = []   # (png, seconds) for this event, then caption In / Out on top
+                # Pop / Rise / Pulse: the caption track is a concat of PNGs, so an animation is just a
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
                 # step by step (same easing as the preview), then the settled caption for the
                 # rest. One 0.25s animation at 30fps is ~7 frames, so it stays cheap.
-                if _atype in ("pop", "rise") and _ev_len > 0.04:
+                if _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
                     _steps = max(1, min(9, int(round(_d * 30))))
                     _step_d = _d / _steps
                     # Parity with the preview: words already spoken are settled, the new word
                     # animates, and words NOT yet spoken are invisible (their own progress is 0).
+                    # Pulse: every word stays visible, only the spoken one kicks.
                     _ai = int(event.get("active_word_index", 0) or 0)
+                    _pulse = _atype == "pulse"
                     _base = os.path.join(sub_dir, f"sub_{i}_base.png")
                     render_subtitle_png(event, _base, TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim,
-                                        word_filter=lambda idx, act, _a=_ai: idx < _a)   # settled words only
+                                        word_filter=(lambda idx, act: not act) if _pulse
+                                        else (lambda idx, act, _a=_ai: idx < _a))   # settled words only
                     _wp = os.path.join(sub_dir, f"sub_{i}_w.png")
                     render_subtitle_png(event, _wp, TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=False, text_only=True,
@@ -230,23 +314,23 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         subtitles_mod.compose_anim_frame(_base, _wp, os.path.join(sub_dir, _fr),
                                                          kind=_atype, prog=(_k + 1) / _steps,
                                                          scale_factor=scale)
-                        f.write(f"file '{_fr}'\n")
-                        f.write(f"duration {_step_d:.3f}\n")
+                        segs.append((_fr, _step_d))
                     _rest = _ev_len - _d
                     if _rest > 0.02:
                         render_subtitle_png(event, os.path.join(sub_dir, png),
                                             TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim,
-                                            word_filter=lambda idx, act, _a=_ai: idx <= _a)
-                        f.write(f"file '{png}'\n")
-                        f.write(f"duration {_rest:.3f}\n")
-                    current = event["end"]
-                    continue
-                render_subtitle_png(event, os.path.join(sub_dir, png),
-                                    TARGET_W, TARGET_H, font, style, scale,
-                                    draw_scrim=not use_scrim)
-                f.write(f"file '{png}'\n")
-                f.write(f"duration {event['end'] - event['start']:.3f}\n")
+                                            word_filter=None if _pulse else (lambda idx, act, _a=_ai: idx <= _a))
+                        segs.append((png, _rest))
+                else:
+                    render_subtitle_png(event, os.path.join(sub_dir, png),
+                                        TARGET_W, TARGET_H, font, style, scale,
+                                        draw_scrim=not use_scrim)
+                    segs.append((png, _ev_len))
+                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale)
+                for _fn, _dd in segs:
+                    f.write(f"file '{_fn}'\n")
+                    f.write(f"duration {_dd:.3f}\n")
                 current = event["end"]
             if render_duration > current:
                 f.write("file 'blank.png'\n")

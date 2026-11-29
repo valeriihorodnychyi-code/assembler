@@ -5,6 +5,7 @@ the hardened fixes from magic_loc (empty-line guard, negative-duration guard,
 timestamp normalization).
 """
 import os
+import math
 import re
 import json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -1055,7 +1056,60 @@ def anim_word_state(kind, prog, scale_factor=1.0):
         return p, 1.0, (1 - _ease_out_cubic(p)) * 22.0 * scale_factor
     if kind == "pop":
         return p, 0.55 + 0.45 * _ease_out_back(p), 0.0
+    if kind == "pulse":   # the spoken word kicks: grows and settles back, always visible
+        return 1.0, 1.0 + 0.22 * math.sin(math.pi * p), 0.0
     return 1.0, 1.0, 0.0
+
+
+# ---- caption In / Out: the WHOLE caption (plate included) eases in when it appears and out
+# before a gap. Mirrors capIO() in web/index.html — same curves, so preview = render.
+def caption_io_state(kin, kout, pin, pout, scale_factor=1.0):
+    """(alpha, scale, dy) of the whole caption. pin / pout: 0→1 progress of In / Out (1 = settled)."""
+    a, sc, dy = 1.0, 1.0, 0.0
+    if kin and kin != "none" and pin < 1.0:
+        p = max(0.0, min(1.0, float(pin)))
+        a *= _ease_out_cubic(p) if kin != "pop" else p
+        if kin == "pop":
+            sc *= 0.7 + 0.3 * _ease_out_back(p)
+        elif kin == "rise":
+            dy += (1 - _ease_out_cubic(p)) * 40.0 * scale_factor
+        elif kin == "drop":
+            dy -= (1 - _ease_out_cubic(p)) * 40.0 * scale_factor
+    if kout and kout != "none" and pout < 1.0:
+        p = max(0.0, min(1.0, float(pout)))
+        a *= p
+        if kout == "shrink":
+            sc *= 0.8 + 0.2 * p
+        elif kout == "sink":
+            dy += (1 - p) * 30.0 * scale_factor
+    return a, sc, dy
+
+
+def transform_caption_png(src_png, out_png, a, sc, dy):
+    """The whole caption frame faded / scaled around its own centre / moved vertically."""
+    im = Image.open(src_png).convert("RGBA")
+    box = im.getbbox()
+    if box is None or a <= 0.002:
+        Image.new("RGBA", im.size, (0, 0, 0, 0)).save(out_png)
+        return out_png
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    crop = im.crop(box)
+    cw, ch = crop.size
+    if abs(sc - 1.0) > 0.002:
+        nw, nh = max(1, int(round(cw * sc))), max(1, int(round(ch * sc)))
+        crop = crop.resize((nw, nh), Image.LANCZOS)
+    else:
+        nw, nh = cw, ch
+    cx, cy = (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+    if a < 1.0:
+        crop.putalpha(crop.getchannel("A").point(lambda v, _a=a: int(v * _a)))
+    x, y = int(round(cx - nw / 2)), int(round(cy - nh / 2 + dy))
+    l, t = max(0, -x), max(0, -y)                       # alpha_composite needs dest ≥ 0: trim what's off-frame
+    r, bt = min(nw, im.size[0] - x), min(nh, im.size[1] - y)
+    if r > l and bt > t:
+        out.alpha_composite(crop.crop((l, t, r, bt)), (x + l, y + t))
+    out.save(out_png)
+    return out_png
 
 
 def compose_anim_frame(base_png, word_png, out_png, kind="pop", prog=1.0, scale_factor=1.0):

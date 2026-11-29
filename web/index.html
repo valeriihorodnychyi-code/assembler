@@ -743,6 +743,9 @@
   .ovRm{position:absolute;right:-8px;top:-8px;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;line-height:15px;text-align:center;cursor:pointer;pointer-events:auto}
   .ovRot{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:var(--ok);border:2px solid #fff;cursor:grab;pointer-events:auto}
   .ovRot::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:12px;background:var(--ok);transform:translateX(-50%)}
+.animpre{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
+.animpre button{padding:5px 10px;border-radius:7px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
+.animpre button.on{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);font-weight:700}
 .acctabs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
 .acctab{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
 .acctab i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
@@ -1144,7 +1147,7 @@
     </details>
 
     <details class="grp" id="grpPalette" open>
-      <summary><span>🎭 Персонажі</span> <span class="hint" style="margin:0 6px;font-size:10.5px">хто говорить — свій колір</span><label class="switch hdrsw" title="Увімкнути кольори персонажів" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
+      <summary><span>🎭 Персонажі</span> <span class="hint" style="margin:0 6px;font-size:10.5px">свій колір</span><label class="switch hdrsw" title="Увімкнути кольори персонажів" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <input type="hidden" id="paletteJson" value="[]">
         <div id="paletteList"></div>
@@ -1191,19 +1194,27 @@
       </div>
     </details>
 
-    <details class="grp" style="position:relative">
-      <span class="beta-tag">beta</span>
-      <summary><span>Animation</span> <span class="chev">›</span></summary>
+    <details class="grp" id="grpAnim" style="position:relative">
+      <summary><span>🎬 Анімація</span> <span class="hint" style="margin:0 6px;font-size:10.5px" id="animSum"></span><span class="chev">›</span></summary>
       <div class="body">
-        <div class="hint">Words animate in as they're spoken. <b style="color:var(--ok)">All three now render</b> — the render uses the same easing curves as this preview, so what you watch is what you get.</div>
-        <div class="row"><label>Type</label>
-          <select id="animType" style="flex:1">
-            <option value="none">None</option>
-            <option value="type">✓ Typewriter (word-by-word)</option>
-            <option value="pop">✓ Pop (scale-in)</option>
-            <option value="rise">✓ Rise (slide-up)</option>
-          </select></div>
-        <div class="row"><label>Speed (s)</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="animpre" id="animPresets">
+          <button type="button" data-ap="none">Без</button>
+          <button type="button" data-ap="soft">М'яко</button>
+          <button type="button" data-ap="pop">Поп</button>
+          <button type="button" data-ap="kick">Кік</button>
+          <button type="button" data-ap="type">Друк</button>
+          <button type="button" data-ap="rise">Знизу</button>
+        </div>
+        <div class="row"><label title="Як з'являється весь титр (з плашкою)">Поява титру</label>
+          <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Проявлення</option><option value="pop">Поп (збільшення)</option><option value="rise">Знизу</option><option value="drop">Згори</option></select></div>
+        <div class="row"><label title="Як з'являється кожне слово, коли його кажуть">Слова</label>
+          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Друкарка (по слову)</option><option value="pop">Поп</option><option value="rise">Знизу</option><option value="pulse">Кік (слово, яке звучить)</option></select></div>
+        <div class="row"><label title="Як зникає титр перед паузою (коли далі порожньо)">Зникнення</label>
+          <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Розчинення</option><option value="shrink">Зменшення</option><option value="sink">Вниз</option></select></div>
+        <div class="row"><label>Швидкість слів</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="row"><label>Поява / зникнення</label><input type="range" id="animIO" min="0.08" max="0.8" step="0.02" value="0.2"><span class="val" id="animIOV">0.2</span></div>
+        <button type="button" id="animPlay" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">▶ Програти титр під плейхедом</button>
+        <div class="hint">Анімацію видно, коли відео грає. Рендер малює ті самі криві, що й прев'ю. Зникнення — тільки коли після титру пауза, інакше зміну робить поява наступного.</div>
       </div>
     </details>
 
@@ -1434,7 +1445,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","holdLast","punct","charsOn","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -1636,6 +1647,7 @@ function readPanel(){
     gradC0:$("gradC0")?$("gradC0").value:"#ff5a2c",gradC1:$("gradC1")?$("gradC1").value:"#ffd400",gradDir:$("gradDir")?$("gradDir").value:"vertical",gradText:$("gradText")?$("gradText").checked:false,gradActive:$("gradActive")?$("gradActive").checked:false,gradPlate:$("gradPlate")?$("gradPlate").checked:false,
     scrimOn:$("scrimOn").checked,scrimColor:$("scrimColor").value,scrimAlpha:+$("scrimAlpha").value,scrimFeather:+$("scrimFeather").value,scrimFade:+($("scrimFade")?$("scrimFade").value:0.25),
     animType:$("animType")?$("animType").value:"none",animSpeed:+($("animSpeed")?$("animSpeed").value:0.25),
+    animIn:$("animIn")?$("animIn").value:"none",animOut:$("animOut")?$("animOut").value:"none",animIO:+($("animIO")?$("animIO").value:0.2),
     holdLast:$("holdLast")?$("holdLast").checked:false,
     punct:punctMode($("punct")?$("punct").value:"qe"),...accMainRead(),accentsX:readAccentsX(),palette:readPalette(),charsOn:$("charsOn")?$("charsOn").checked:true};
 }
@@ -1647,6 +1659,7 @@ function writeControls(s){
   if(typeof accUiSync==="function")accUiSync();
   if("palette" in s&&$("paletteJson")){$("paletteJson").value=JSON.stringify(s.palette||[]); if(typeof renderPalette==="function")renderPalette();}
   if(typeof renderAccTabs==="function")renderAccTabs();
+  if(typeof animSummary==="function")animSummary();
   if("fontFamily" in s && s.fontFamily) applyStyleFont(s.fontFamily);   // sync dropdown + customFontName + load font so preview AND render use the style's font (not a stale one)
   if($("caseSeg"))updateCaseSeg();
   if($("punct")){$("punct").value=punctMode("punct" in s?s.punct:"qe");updatePunctSeg();}
@@ -1679,7 +1692,7 @@ function toEngineStyle(s){
     plate_shadow:{enabled:s.plateShadowOn,offset_x:s.pshX,offset_y:s.pshY,glow_blur:s.pshBlur,color:arr(s.pshColor)},
     plate:{enabled:s.plateOn,per_line:s.plateLine,full_width:s.plateFull,color:arr(s.plateColor,s.plateAlpha),pad_x:s.platePadX,pad_y:s.platePadY,border_radius:s.plateRadius},
     scrim:{enabled:s.scrimOn,color:arr(s.scrimColor,s.scrimAlpha),pad:40,feather:s.scrimFeather,fade:s.scrimFade},
-    animation:{type:s.animType||"none",speed:s.animSpeed},hold_last:!!s.holdLast,
+    animation:{type:s.animType||"none",speed:s.animSpeed,in:s.animIn||"none",out:s.animOut||"none",io:+s.animIO||0.2},hold_last:!!s.holdLast,
     karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),accents:(s.accentsX||[]).map(a=>({id:a.id,name:a.name||"",...accentToEngine({...ACC_DEF,...a},arr)})),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),palette_on:s.charsOn!==false,
     gradient:{colors:[arr(s.gradC0),arr(s.gradC1)],direction:s.gradDir||"vertical",on_text:!!s.gradText,on_active:!!s.gradActive,on_plate:!!s.gradPlate},
     karaoke_plate:{enabled:s.kpOn,color:arr(s.kpColor),pad_x:s.kpPadX,pad_y:s.kpPadY,border_radius:s.kpRadius}};
@@ -2071,6 +2084,7 @@ function render(t,dur){
     const prog=Math.max(0,Math.min(1,(t-ws)/animDur));
     if(!isFinite(prog))return{a:1,sc:1,dy:0};
     if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale};
+    if(animType==="pulse")return p.active?{a:1,sc:1+0.22*Math.sin(Math.PI*prog),dy:0}:{a:1,sc:1,dy:0};
     return{a:prog,sc:0.55+0.45*_eOutBack(prog),dy:0};   // pop (scale-in with slight overshoot)
   }
   function awrap(p,fn){const st=animAt(p);if(st.a<=0)return;
@@ -2086,6 +2100,10 @@ function render(t,dur){
     const y0=startY-pad-boff-f,y1=startY+totalH+pad-boff+f,Hh=Math.max(1,y1-y0);
     _scrimRect={y0,Hh};                 // remember geometry so gaps/pre-roll can keep the band in place
     paintScrim(y0,Hh,_scFac);}          // opacity follows the window fade (in before 1st caption, out after last)
+  ctx.save();   // 🎬 caption In / Out: the whole caption (plate too), restored at the end of render()
+  if(_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){
+    const io=capIO(t,events,ev,s), cy=startY+totalH/2-boff+io.dy;
+    if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(W/2,cy); ctx.scale(io.sc,io.sc); ctx.translate(-W/2,-(startY+totalH/2-boff));}}
   const capGrad=()=>{const top=startY-boff,bot=startY+totalH-boff;
     const g=(s.gradDir==="horizontal")?ctx.createLinearGradient(0,0,W,0):(s.gradDir==="diag")?ctx.createLinearGradient(0,top,W,bot):ctx.createLinearGradient(0,top,0,bot);
     g.addColorStop(0,s.gradC0||"#ff5a2c");g.addColorStop(1,s.gradC1||"#ffd400");return g;};
@@ -2129,7 +2147,43 @@ function render(t,dur){
       ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+aasc));
       ctx.restore();}
     ctx.font=bFont();}
+  ctx.restore();
 }
+// 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
+const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
+function capIO(t,events,ev,s){
+  let i=events.indexOf(ev); if(i<0)return {a:1,sc:1,dy:0};
+  const k=_capKey(ev); let i0=i,i1=i;
+  while(i0>0&&_capKey(events[i0-1])===k&&Math.abs(events[i0-1].end-events[i0].start)<0.02)i0--;
+  while(i1<events.length-1&&_capKey(events[i1+1])===k&&Math.abs(events[i1+1].start-events[i1].end)<0.02)i1++;
+  const cs=+events[i0].start, ce=+events[i1].end, gap=i1>=events.length-1||+events[i1+1].start>ce+0.01;
+  const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=gap?(s.animOut||"none"):"none";
+  const eoc=x=>1-Math.pow(1-x,3), eob=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+  let a=1,sc=1,dy=0;
+  const pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  if(kin!=="none"&&pin<1){a*=kin==="pop"?pin:eoc(pin); if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
+  if(kout!=="none"&&pout<1){a*=pout; if(kout==="shrink")sc*=0.8+0.2*pout; else if(kout==="sink")dy+=(1-pout)*30;}
+  return {a,sc,dy};
+}
+// 🎬 presets: one click sets Поява · Слова · Зникнення
+const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"]};
+function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
+  const hit=Object.entries(ANIM_PRESETS).find(([k,a])=>a[0]===v("animIn")&&a[1]===v("animType")&&a[2]===v("animOut"));
+  const lab={none:"",soft:"М'яко",pop:"Поп",kick:"Кік",type:"Друк",rise:"Знизу"};
+  el.textContent=hit?(lab[hit[0]]||""):"своя";
+  document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.classList.toggle("on",!!hit&&b.dataset.ap===hit[0]));}
+function animPlay(){ if(!videoLoaded)return; const t=video.currentTime||0;
+  const evs=(serverLayout&&serverLayout.length)?serverLayout:[]; let e=evs.find(x=>t>=x.start&&t<x.end)||evs.find(x=>x.start>=t)||evs[0]; if(!e)return;
+  const k=_capKey(e); let i=evs.indexOf(e), j=i; while(i>0&&_capKey(evs[i-1])===k)i--; while(j<evs.length-1&&_capKey(evs[j+1])===k)j++;
+  video.currentTime=Math.max(0,+evs[i].start-0.15); _sentStopAt=+evs[j].end+0.35; video.play();}
+(function wireAnim(){
+  document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.onclick=()=>{const a=ANIM_PRESETS[b.dataset.ap]; if(!a)return;
+    $("animIn").value=a[0]; $("animType").value=a[1]; $("animOut").value=a[2];
+    $("animType").dispatchEvent(new Event("change",{bubbles:true})); animSummary(); animPlay();});
+  ["animIn","animType","animOut"].forEach(id=>{const e=$(id); if(e)e.addEventListener("change",animSummary);});
+  if($("animPlay"))$("animPlay").onclick=animPlay;
+  animSummary();
+})();
 const ACCENT_ITALIC=0.21;   // = engine subtitles.ACCENT_ITALIC
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 
@@ -3229,13 +3283,14 @@ function updateAnimWarn(){
   let w=$("animWarn");
   if(!w){w=document.createElement("div");w.id="animWarn";w.className="hint";
     w.style.cssText="margin-top:6px;color:var(--accent);font-weight:600";
-    sel.closest(".row").insertAdjacentElement("afterend",w);}
+    (($("animIO")&&$("animIO").closest(".row"))||sel.closest(".row")).insertAdjacentElement("afterend",w);}
   const v=sel.value;
-  w.style.display=(v==="pop"||v==="rise")?"block":"none";
+  const io=($("animIn")&&$("animIn").value!=="none")||($("animOut")&&$("animOut").value!=="none");
+  w.style.display=(v==="pop"||v==="rise"||v==="pulse"||io)?"block":"none";
   w.style.color="var(--muted)";w.style.fontWeight="500";
   w.textContent="Анімація друкує кілька додаткових кадрів на кожен титр — рендер стає трохи довшим (приблизно +1–2 с на хук).";
 }
-if($("animType"))$("animType").addEventListener("change",updateAnimWarn);
+["animType","animIn","animOut"].forEach(id=>{if($(id))$(id).addEventListener("change",updateAnimWarn);});
 // LOC tab: translate every title into every language in one grid (titles × languages)
 // Take the look of the CURRENT caption style into a title — one click, then tweak.
 // (Captions and titles stay separate objects: captions are word-timed with wrap rules,
@@ -3494,7 +3549,8 @@ function fromEngineStyle(e){
     palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),charsOn:e.palette_on!==false,kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
     gradC0:hx((gr.colors&&gr.colors[0])||[255,90,44,255]),gradC1:hx((gr.colors&&gr.colors[1])||[255,212,0,255]),gradDir:gr.direction||"vertical",gradText:!!gr.on_text,gradActive:!!gr.on_active,gradPlate:!!gr.on_plate,
     scrimOn:!!(e.scrim&&e.scrim.enabled),scrimColor:hx((e.scrim&&e.scrim.color)||[0,0,0,150]),scrimAlpha:(e.scrim&&e.scrim.color&&e.scrim.color[3]!=null)?e.scrim.color[3]:150,scrimFeather:+g(e.scrim||{},"feather",70),scrimFade:+g(e.scrim||{},"fade",0.25),
-    animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),holdLast:!!e.hold_last};
+    animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),
+    animIn:(e.animation&&e.animation.in)||"none",animOut:(e.animation&&e.animation.out)||"none",animIO:+g(e.animation||{},"io",0.2),holdLast:!!e.hold_last};
 }
 // mini "Aa" sample CSS derived from an engine style
 function styleSampleCSS(e){
