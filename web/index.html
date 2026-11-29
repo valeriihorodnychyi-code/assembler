@@ -482,6 +482,9 @@
   body.sub #txtViewSeg button[data-v='sents'], body.sub #revoiceBox, body.sub #datePanel, body.sub #sentBar,
   body.sub #transcriptSents{display:none!important}
   body.sub .modeswitch{visibility:hidden}
+  body.sub .tvrow{justify-content:flex-start!important;padding-right:0!important;gap:8px}
+  body.sub #restoreTimingsBtn{margin-right:0!important}
+  body.tvnot #langSticker{display:none!important}   /* the language sticker belongs to the Text tab only */
   .srow .stext .wnl{color:#60a5fa;font-weight:700;margin:0 2px;user-select:none}
   .srow .stext .wacc,#transcriptWords .w.wacc{color:#ff8a5c;font-weight:700}
   #transcriptWords .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5);border-radius:3px}
@@ -3863,7 +3866,7 @@ $("caseSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("textCase").
 // ---------- Words view: click a word = seek, active phrase highlights during playback (editing stays in Text) ----------
 $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   $("txtViewSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
-  txtView=b.dataset.v; if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
+  txtView=b.dataset.v; document.body.classList.toggle("tvnot",txtView!=="text"); if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
   const ta=$("transcript"), box=$("transcriptWords");
   if($("wordTools"))$("wordTools").style.display=(txtView==="words")?"flex":"none";
   const sb=$("transcriptSents"); if(sb)sb.style.display=(txtView==="sents")?"flex":"none";
@@ -7834,7 +7837,9 @@ function buildInspector(){
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Розгорнути панель тексту"; L.appendChild(rail);
   const pc=$("previewCol"); if(pc&&pc.parentElement)pc.parentElement.insertBefore(L,pc);
   const colSet=c=>{L.classList.toggle("col",c);document.body.classList.toggle("ilcol",c);try{localStorage.setItem("cs_ilCol",c?"1":"0");}catch(_){}setTimeout(()=>{if(typeof fitVideo==="function")fitVideo();if(typeof drawLanes==="function")drawLanes();},320);};
-  L.querySelector("#ilCol").onclick=()=>colSet(true); rail.onclick=()=>colSet(false);
+  L.querySelector("#ilCol").onclick=()=>colSet(true);
+  rail.onclick=()=>{colSet(false);   // Sub_: opening Text on a clip without words starts the transcribe right away
+    const tb=$("transcribeBtn"); if(SUB&&videoLoaded&&!(realWords&&realWords.length)&&tb&&!tb.disabled)setTimeout(()=>tb.click(),60);};
   L.addEventListener("input",()=>{saveLastStyle();scheduleExact();}); L.addEventListener("change",()=>{saveLastStyle();scheduleExact();});
   colSet(true);   // Assembler always OPENS clean: both panels folded, just the video (open what you need)
   qp.classList.add("insp");

@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-29** — Sub_: Text rail auto-transcribes, Text / Captions on the left; EN sticker only in Text (2.0.2-b8)
 - **2026-11-29** — 🎬 Caption animation: In / Words / Out + presets + ▶, render = preview (2.0.2-b7)
 - **2026-11-29** — ↩ Cmd+Z / Cmd+Shift+Z for Captions edits (2.0.2-b6)
 - **2026-11-29** — 🎭 Characters (palette + voices in one, global switch), character dots in Captions, one-click word bar, Accents 1 / 2 / ＋ (2.0.2-b5)
