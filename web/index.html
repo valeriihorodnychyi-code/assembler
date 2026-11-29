@@ -3770,6 +3770,7 @@ function renderPalette(){
 // assign: word (explicit) > caption > voice — a broader paint never overwrites a narrower one
 const PAINT_RANK={voice:1,cap:2,word:3};
 function paintWords(idx,id,by){
+  if(by!=="voice")txtSnap("🎭 персонаж");
   const ws=(realWords||[]).map(w=>({...w})); let n=0;
   idx.forEach(i=>{const w=ws[i]; if(!w)return;
     if(by!=="word"&&w.paintBy&&PAINT_RANK[w.paintBy]>PAINT_RANK[by])return;
@@ -4166,6 +4167,8 @@ document.addEventListener("keydown",e=>{
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(currentMode!=="edit")return;
   e.preventDefault(); if(e.repeat)return;
+  if(txtView==="caps"){const v=variants[activeVar];
+    if((isY||e.shiftKey)?_txtRedo.some(x=>x.v===v):_txtUndo.some(x=>x.v===v)){if(isY||e.shiftKey)txtRedo(); else txtUndo(); return;}}
   if(isY||e.shiftKey){if(rvRedoStack())redoStep();}
   else if(rvUndoStack()){undoRevoice();renderHistory();if(typeof hmRefreshUndo==="function")hmRefreshUndo();}
 });
@@ -4919,7 +4922,7 @@ function sentToolShow(){
   t.style.top=Math.max(8,r.top-t.offsetHeight-8)+"px";
 }
 function sentAccent(i0,i1,on,keepBar){
-  const ws=(realWords||[]).map(w=>({...w})), id=(on===true||on==="a1")?true:on;   // true = Акцент 1, "a2"… = the others
+  txtSnap("✦ акцент"); const ws=(realWords||[]).map(w=>({...w})), id=(on===true||on==="a1")?true:on;   // true = Акцент 1, "a2"… = the others
   for(let i=i0;i<=i1&&i<ws.length;i++){if(id)ws[i].accent=id;else delete ws[i].accent;}
   if(!keepBar){sentToolHide(); window.getSelection().removeAllRanges();}
   commitWords(ws); if(txtView==="sents")renderSentsView(true);
@@ -5084,7 +5087,7 @@ function capBreak(card,kind){
   const k=+card.dataset.c, c=_caps[k]; if(!c)return;
   const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card);
   if(j<0||j>=spans.length-1){setStatus(kind==="nl"?"↵ Постав курсор між словами — там почнеться новий рядок.":"✂ Постав курсор між словами — там почнеться новий титр.","");return;}
-  const i=+spans[j].dataset.wi; if(i<0)return;
+  const i=+spans[j].dataset.wi; if(i<0)return; txtSnap(kind==="nl"?"↵ рядок":"✂ титр");
   const ws=(realWords||[]).map(w=>({...w})), on=ws[i].brk!==kind;
   ws[i].brk=on?kind:null; _capsCaret=+spans[j+1].dataset.wi;
   if(kind==="soft"&&on&&ws[i+1])unmergeAt(+ws[i+1].start);
@@ -5093,7 +5096,7 @@ function capBreak(card,kind){
 }
 function capMerge(k){
   const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
-  const lw=c.words[c.words.length-1]; if(!lw)return;
+  const lw=c.words[c.words.length-1]; if(!lw)return; txtSnap("⊕ злиття");
   const ws=(realWords||[]).map(w=>({...w})), w=ws[lw.i], nx=ws[lw.i+1];
   if(w&&w.brk==="soft"){w.brk=null; commitWords(ws); setStatus("⊕ Злито з наступним титром.","ok"); return;}
   const lines=c.lines.length+n.lines.length;
@@ -5135,6 +5138,18 @@ function unmergeAt(t){
   m.parts.forEach(p=>{if(p.diff&&Object.keys(p.diff).length||p.name||p.parts){const q={start:p.start,end:p.end,diff:p.diff||{}}; if(p.name)q.name=p.name; if(p.parts)q.parts=p.parts; arr.push(q);}});
   arr.sort((x,y)=>x.start-y.start); _effCache={k:"",t:0,v:null}; return true;
 }
+// ↩ Text undo for Captions edits (words, breaks, merges, characters, accents): Cmd+Z / Cmd+Shift+Z.
+// Clip-level steps (cut, re-voice, Seedance) keep their own history.
+var _txtUndo=[], _txtRedo=[];
+function txtState(){return {v:variants[activeVar],words:(realWords||[]).map(w=>({...w})),ps:JSON.parse(JSON.stringify(curPhraseStyles()))};}
+function txtSnap(label){const st=txtState(); st.label=label||""; _txtUndo.push(st); if(_txtUndo.length>100)_txtUndo.shift(); _txtRedo=[];}
+function txtApply(st){const arr=curPhraseStyles(); arr.splice(0,arr.length,...JSON.parse(JSON.stringify(st.ps))); _effCache={k:"",t:0,v:null};
+  _capWR=null; sentToolHide(); commitWords(st.words.map(w=>({...w}))); if(typeof saveProjectSoon==="function")saveProjectSoon();}
+function txtUndo(){const v=variants[activeVar]; while(_txtUndo.length&&_txtUndo[_txtUndo.length-1].v!==v)_txtUndo.pop();
+  const st=_txtUndo.pop(); if(!st){setStatus("↩ Нема чого повертати в титрах.","");return false;}
+  const cur=txtState(); cur.label=st.label; _txtRedo.push(cur); txtApply(st); setStatus("↩ Повернуто"+(st.label?": "+st.label:"")+". Cmd+Shift+Z — знову.","ok"); return true;}
+function txtRedo(){const v=variants[activeVar]; while(_txtRedo.length&&_txtRedo[_txtRedo.length-1].v!==v)_txtRedo.pop();
+  const st=_txtRedo.pop(); if(!st)return false; const cur=txtState(); cur.label=st.label; _txtUndo.push(cur); txtApply(st); setStatus("↪ Знову"+(st.label?": "+st.label:"")+".","ok"); return true;}
 // 🎭 the caption's character = the paint all its words share (null if mixed / none)
 function capPaint(c){const ws=realWords||[]; let id; for(const w of c.words){const p=(w.i>=0&&ws[w.i]&&ws[w.i].paint)||null; if(id===undefined)id=p; else if(id!==p)return null;} return id||null;}
 function capSetChar(k,id){const c=_caps[k]; if(!c)return; const off=capPaint(c)===id; const P=readPalette().find(p=>p.id===id);
@@ -5186,10 +5201,10 @@ function wordToolOpen(i0,i1,rect,caps){
 }
 function capDeleteWords(i0,i1){
   if(i0===i1)return capDeleteWord(i0);
-  const ws=(realWords||[]).map(x=>({...x})); const gone=ws.slice(i0,i1+1).map(w=>w.word).join(" "), last=ws[i1];
+  const ws=(realWords||[]).map(x=>({...x})); const gone=ws.slice(i0,i1+1).map(w=>w.word).join(" "), last=ws[i1]; txtSnap("✕ «"+gone.slice(0,30)+"»");
   if(i0>0&&last&&last.brk&&!ws[i0-1].brk)ws[i0-1].brk=last.brk;
   ws.splice(i0,i1-i0+1); _wSel=-1; commitWords(ws);
-  setStatus("✕ «"+gone.slice(0,40)+"» прибрано з титрів (звук не змінився).","ok");
+  setStatus("✕ «"+gone.slice(0,40)+"» прибрано з титрів (звук не змінився). Cmd+Z — повернути.","ok");
 }
 // ✎ edit ONE word right in the caption card: Enter / click away = save, Esc = cancel.
 // Several words («twenty eight» → «28 days») share the old word's time; empty = delete the word.
@@ -5204,7 +5219,7 @@ function capEditWord(sp){
     const v=inp.value.trim();
     if(v===(w.word||w.text||"").trim()){renderCapsView(true);return;}
     if(!v){capDeleteWord(i);return;}
-    const toks=v.split(/\s+/), a=+w.start, b=+w.end, step=(b-a)/toks.length;
+    txtSnap("✎ «"+(w.word||"")+"»"); const toks=v.split(/\s+/), a=+w.start, b=+w.end, step=(b-a)/toks.length;
     const ws=(realWords||[]).map(x=>({...x}));
     ws.splice(i,1,...toks.map((t,j)=>({...w,word:t,start:+(a+j*step).toFixed(3),end:+(a+(j+1)*step).toFixed(3),
       brk:j===toks.length-1?(w.brk||null):null,manual:true})));
@@ -5214,10 +5229,10 @@ function capEditWord(sp){
   ["beforeinput","paste","input"].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
 }
 function capDeleteWord(i){
-  const ws=(realWords||[]).map(x=>({...x})), w=ws[i]; if(!w)return;
+  const ws=(realWords||[]).map(x=>({...x})), w=ws[i]; if(!w)return; txtSnap("✕ «"+(w.word||"")+"»");
   if(i>0&&w.brk&&!ws[i-1].brk)ws[i-1].brk=w.brk;   // the break it carried stays where it was
   ws.splice(i,1); _wSel=-1; commitWords(ws);
-  setStatus("✕ «"+(w.word||"")+"» прибрано з титрів (звук не змінився).","ok");
+  setStatus("✕ «"+(w.word||"")+"» прибрано з титрів (звук не змінився). Cmd+Z — повернути.","ok");
 }
 function capMergeLines(a,lines){
   const k=_caps.findIndex(c=>Math.abs(c.a-a)<0.01); const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
@@ -5281,7 +5296,8 @@ function capContext(e,kForce){
     if((e.key==="Backspace"||e.key==="Delete")&&_wSel>=0&&card.querySelector("[data-wi='"+_wSel+"']")){e.preventDefault(); capDeleteWord(_wSel); return;}
     if(e.key==="F2"&&_wSel>=0){e.preventDefault(); const sp=card.querySelector("[data-wi='"+_wSel+"']"); if(sp)capEditWord(sp); return;}
     if(/^(Arrow|Home|End|PageUp|PageDown|Tab|Shift|Alt|Meta|Control)/.test(e.key))return;
-    if((e.metaKey||e.ctrlKey)&&/^[acz]$/i.test(e.key))return;   // copy / select all / undo stay
+    if((e.metaKey||e.ctrlKey)&&e.code==="KeyZ"){e.preventDefault(); if(e.shiftKey)txtRedo(); else txtUndo(); return;}
+    if((e.metaKey||e.ctrlKey)&&/^[ac]$/i.test(e.key))return;   // copy / select all stay
     e.preventDefault();
     if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Слово: подвійний клік (або F2) — змінити, клік + Delete — видалити. Enter — новий рядок, Shift+Enter — новий титр.","");}
   });

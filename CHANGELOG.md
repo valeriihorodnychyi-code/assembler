@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-29** — ↩ Cmd+Z / Cmd+Shift+Z for Captions edits (2.0.2-b6)
 - **2026-11-29** — 🎭 Characters (palette + voices in one, global switch), character dots in Captions, one-click word bar, Accents 1 / 2 / ＋ (2.0.2-b5)
 - **2026-11-29** — 🎨 Video palette: colour paints for voices / captions / words, layout untouched (2.0.2-b4)
 - **2026-11-29** — Captions: edit / delete words in the card; Sub_: Scribe only (2.0.2-b3)
