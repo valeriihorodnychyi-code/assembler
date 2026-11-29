@@ -2380,7 +2380,7 @@ def api_layout(req: LayoutReq):
             "start": e["start"], "end": e["end"],
             "active": e.get("active_word_index", 0), "manual": bool(e.get("manual", False)),
             "lines": [[{"text": w.get("text", ""), "start": w.get("start", 0), "end": w.get("end", 0),
-                        "accent": bool(w.get("accent")), "paint": w.get("paint") or None}
+                        "accent": (w.get("accent") or False), "paint": w.get("paint") or None}
                        for w in line] for line in e.get("lines", [])],
         })
     return {"events": events}
