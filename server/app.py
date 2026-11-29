@@ -415,6 +415,38 @@ _resolve_finished_dir()
 
 app = FastAPI(title="Captions Studio", version="0.1.0")
 
+# ---------- Sub_ profile: the same app, captions only ----------
+# CS_PROFILE=sub → a light captions tool (load · transcribe · text / captions · style · export).
+# Everything else (Loc, Assemble, Seedance, re-voice, music, Jira, the library…) is hidden in the
+# UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
+PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
+SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
+           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean",
+           "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
+           "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
+
+
+@app.middleware("http")
+async def sub_profile_gate(request, call_next):
+    if PROFILE == "sub":
+        p = request.url.path
+        if p.startswith("/api/") and not any(p == a or p.startswith(a + "/") for a in SUB_API):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Недоступно в Sub_ (тільки титри)."}, status_code=404)
+        if p.startswith(("/library", "/download_locs")):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Недоступно в Sub_."}, status_code=404)
+    return await call_next(request)
+
+
+def _index_html():
+    with open(os.path.join(WEB_DIR, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    if PROFILE == "sub":   # the page knows it's Sub_ before any script runs
+        html = html.replace("<head>", "<head><script>window.CS_PROFILE='sub'</script>", 1)
+        html = html.replace("<body>", "<body class='sub'>", 1)
+    return html
+
 
 @app.middleware("http")
 async def no_cache_html(request, call_next):
@@ -477,6 +509,7 @@ def info():
         # and auto-updated code have no .git, so the 'Save as app default' button is hidden there
         # (it would write into the bundle and never reach GitHub).
         "maintainer": os.path.isdir(os.path.join(ROOT, ".git")),
+        "profile": PROFILE,
     }
 
 
@@ -3223,6 +3256,14 @@ def library_thumb(item_id: str):
 # Serve font files so the browser preview can use the EXACT same font as the render.
 if os.path.isdir(st.FONTS_DIR):
     app.mount("/fonts", StaticFiles(directory=st.FONTS_DIR), name="fonts")
+
+# The app shell: in the Sub_ profile it is marked before any script runs.
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+def index_page():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(_index_html(), headers={"Cache-Control": "no-store, must-revalidate"})
+
 
 # Serve the web app last so /api and /fonts routes win.
 if os.path.isdir(WEB_DIR):

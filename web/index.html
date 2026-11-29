@@ -452,6 +452,15 @@
   #sentEditBar div{flex:1;min-width:0} #sentEditBar span{color:#c4b5fd;font-size:11px}
   #sentEditBar button{font-size:11px;padding:5px 10px;white-space:nowrap}
   body.sentedit #quickPanel .ipane[data-ip='style']{box-shadow:inset 3px 0 0 #a78bfa}
+  /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
+  body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
+  body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
+  body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
+  body.sub #laneGen, body.sub #addTrack, body.sub #laneEdit, body.sub #splitBtn, body.sub #clrSplits,
+  body.sub #trimGen, body.sub #trimSplits, body.sub [data-it='sound'], body.sub [data-ir='sound'],
+  body.sub #txtViewSeg button[data-v='sents'], body.sub #revoiceBox, body.sub #datePanel, body.sub #sentBar,
+  body.sub #transcriptSents{display:none!important}
+  body.sub .modeswitch{visibility:hidden}
   .srow .stext .wnl{color:#60a5fa;font-weight:700;margin:0 2px;user-select:none}
   .srow .stext .wacc,#transcriptWords .w.wacc{color:#ff8a5c;font-weight:700}
   #transcriptWords .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5);border-radius:3px}
@@ -1375,6 +1384,7 @@
 </div>
 
 <script>
+const SUB=(window.CS_PROFILE==="sub");   // Sub_ profile: captions only (set by the server)
 const $=id=>document.getElementById(id);
 const API="";   // same origin
 let ratio="9:16", customFontName=null, videoFile=null, fileId=null, realWords=null;
@@ -1463,7 +1473,7 @@ function libStatusHTML(dir,exists){
   return "Current: <b>"+(dir||"—")+"</b> "+(exists?"✓":"⚠ folder not found");
 }
 // Detected local paths of synced cloud folders → one click instead of typing a path
-async function loadDriveRoots(){
+async function loadDriveRoots(){ if(SUB)return;
   const box=$("libRoots");if(!box)return;box.innerHTML="";
   try{const d=await(await fetch(API+"/api/drive_roots")).json();
     (d.roots||[]).forEach(p=>{
@@ -2178,7 +2188,7 @@ async function batchOriginals(files){
 // ONE hook shape for every way a clip enters the pack (dropped files, Jira). Everything
 // downstream — transcribe, captions, titles, trim, the board — sees no difference.
 // WaveSpeed key check in ⚙ Settings: balance in USD (a top-up is needed before the API works)
-async function wsCheck(){const el=()=>$("wsStat");
+async function wsCheck(){if(SUB)return; const el=()=>$("wsStat");
   try{const r=await fetch(API+"/api/wavespeed/status");const d=await r.json();if(!el())return;
     el().innerHTML=d.ok?("✓ $"+(d.balance!=null?(+d.balance).toFixed(2):"?")):("<span style='color:#ff8a7a' title='"+String(d.error||"").replace(/'/g,"&#39;")+"'>✕ "+String(d.error||"error").slice(0,60)+"</span>");
   }catch(_){if(el())el().textContent="?";}}
@@ -5166,7 +5176,7 @@ function voiceSentences(k0,k1){
 // ---------- ♪ Hook music (ElevenLabs): one bed for every hook, not one per shot ----------
 let _hm={preset:"drama",track:null,presets:[]};
 const HM_LABELS={drama:"Drama",action:"Action",epic:"Epic",sadness:"Sadness",uplifting:"Uplifting",suspense:"Suspense"};
-async function hmInit(){
+async function hmInit(){ if(SUB)return;
   try{const r=await fetch(API+"/api/hookmusic/presets");const d=await r.json();_hm.presets=d.presets||[];}catch(_){_hm.presets=[];}
   const box=$("hmPresets"); if(!box)return;
   box.innerHTML=_hm.presets.map(p=>"<div class='chip"+(p.id===_hm.preset?" on":"")+"' data-mp='"+p.id+"'>"+(HM_LABELS[p.id]||p.id)+"</div>").join("");
@@ -5785,7 +5795,7 @@ function laneMute(k){
 // try without reading a guide (right-click, V / C keys, Delete) just works.
 let _tlTool="sel";
 // ✂ Split = a cut AT THE PLAYHEAD (like Premiere's Add Edit): you see the frame you split on.
-function splitAtPlayhead(){if(!videoLoaded)return; addSplit((curFrame()+0)/fps());}
+function splitAtPlayhead(){if(!videoLoaded||SUB)return; addSplit((curFrame()+0)/fps());}
 function clearSplits(){const o=cutHolder(); if(!o||!(o.splits||[]).length)return; o.splits=[]; const v=variants[activeVar]; if(v&&v!==o)v.splits=o.splits; drawSplits(); setStatus("↺ Розрізи прибрано.","ok");}
 function removeSplit(t){const o=cutHolder(); if(!o||!o.splits)return; o.splits=o.splits.filter(x=>x!==t); const v=variants[activeVar]; if(v&&v!==o)v.splits=o.splits; drawSplits(); setStatus("↺ Розріз "+tc(t)+" прибрано.","ok");}
 function setTool(t){_tlTool=t;document.querySelectorAll("#tlTools .ttool").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));
@@ -5890,6 +5900,8 @@ async function addOwnMusic(f){
 }
 // ---------- ⋯ More (header): what used to crowd the top bar ----------
 function moreMenu(ev){
+  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()},
+    {label:"123 Числа цифрами",disabled:!(realWords&&realWords.length),on:digitsNow}]);return;}
   const vis=id=>{const e=$(id);return !!(e&&e.style.display!=="none"&&!e.disabled);};
   ctxMenu(ev,[{head:"More"},
     {label:"⚙ Normalize for the board",title:"Підготувати кліп до збірки без титрів (швидке склеювання на дошці)",disabled:!vis("normalizeBtn"),on:()=>$("normalizeBtn").click()},
@@ -5913,6 +5925,8 @@ async function digitsNow(){
 // ---------- Export ▾ ----------
 function exportMenu(ev){
   const o=mixHolder(), hasWords=!!(realWords&&realWords.length)&&!capsOffNow();
+  if(SUB){ctxMenu(ev,[{head:"Export"},{label:"🎬 Video",title:"Відео з титрами",on:()=>doExport()},
+    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);return;}
   ctxMenu(ev,[{head:"Export"},
     {label:"🎬 Video",title:"Відео з титрами, тайтлами і звуком доріжок",on:()=>doExport()},
     {label:"🔊 Audio only",title:"Звук, як у відео: голос + музика + SFX (зона тріму). FFmpeg, без кредитів",on:()=>audioAsIs(o&&o.clip,trimZoneNow(),"audio")},
@@ -5920,7 +5934,7 @@ function exportMenu(ev){
     {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);
 }
 // ---------- right-click on the lanes ----------
-function tlContext(ev){
+function tlContext(ev){ if(SUB)return;
   const body=ev.target.closest&&ev.target.closest(".lbody[data-lane], #trimBar"); if(!body)return;
   if(!videoLoaded){return;}
   const o=mixHolder(), m=o&&o.mix, isPic=body.id==="trimBar"||body.querySelector&&body.querySelector("#trimBar")&&!body.dataset.lane;
@@ -5978,7 +5992,7 @@ function tlContext(ev){
   }
 }
 let _selPiece=null;
-function selectPieceAt(t){const ps=pieces();
+function selectPieceAt(t){if(SUB)return; const ps=pieces();
   if(ps.length<2){_selPiece=null;hlPiece(null);return;}
   const p=pieceAt(t); if(_selPiece&&p&&_selPiece[0]===p[0]&&_selPiece[1]===p[1]){_selPiece=null;hlPiece(null);return;}
   _selPiece=p; hlPiece(p); if(p)setStatus("Шматок "+tc(p[0])+"–"+tc(p[1])+" вибрано · Delete — видалити · правий клік — ще дії.","");}
@@ -5986,7 +6000,7 @@ document.addEventListener("keydown",e=>{if(!_selPiece)return; const tg=e.target,
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(e.key==="Escape"){_selPiece=null;hlPiece(null);return;}
   if((e.key==="Delete"||e.key==="Backspace")&&!(_laneSel&&_laneSel.kind==="sfx")){e.preventDefault();const p=_selPiece;_selPiece=null;deletePiece(p);}});
-async function deletePiece(pc){
+async function deletePiece(pc){ if(SUB)return;
   if(!pc)return; hlPiece(null);
   await doCut([[pc[0],pc[1]]],false,{label:"✂ Delete piece "+tc(pc[1]-pc[0])+" @ "+tc(pc[0])});
   drawSplits();   // splits after the piece moved with the cut (cutApplyTimes)
@@ -6504,7 +6518,7 @@ function loadVariant(key){
 
 // ---------- library + assemble ----------
 let libItems=[], libDirOk=true, libDirPath="";
-async function loadLibrary(){
+async function loadLibrary(){ if(SUB)return;
   try{const r=await fetch(API+"/api/library");const d=await r.json();libItems=d.items||[];libDirOk=(d.dir_ok!==false);libDirPath=d.dir||"";
     renderLib();if(typeof populateMusicLib==="function")populateMusicLib();
     if(!libDirOk)setStatus("Папка бібліотеки недоступна ("+libDirPath+") — Google Drive не змонтований або папку перейменували. Бібліотека тимчасово порожня.","err");}
@@ -7959,6 +7973,16 @@ async function init(){
   if(_last){writeControls(_last);markPreset(null);}   // restore the designer's last style…
   else{applyPreset(FALLBACK_PRESET);const _p=document.querySelector(".preset");if(_p)_p.classList.add("active");}  // …or the safety-net default on a truly fresh install
   autoGrow();
+  if(SUB){   // Sub_: the captions tool — its own name, only the settings it uses
+    document.title="Sub_ · captions";
+    const wm=document.querySelector(".logo .wm"); if(wm)wm.textContent="SUB_";
+    ["keyHeygen","keySynclab","keyWavespeed","libDir"].forEach(id=>{const e=$(id); if(!e)return; e.style.display="none";
+      const l=e.previousElementSibling; if(l&&l.classList.contains("mlbl"))l.style.display="none";});
+    {const je=$("jiraEmail"); if(je){const row=je.parentElement; row.style.display="none"; const l=row.previousElementSibling; if(l)l.style.display="none";
+      const h=row.nextElementSibling; if(h&&h.classList.contains("hint"))h.style.display="none";}}
+    ["libRoots","libStatus"].forEach(id=>{const e=$(id); if(e)e.style.display="none";});
+    {const lh=$("libDir")&&$("libDir").nextElementSibling; if(lh&&lh.classList.contains("hint"))lh.style.display="none";}
+  }
   try{const r=await fetch(API+"/api/info");const d=await r.json();
     IS_MAINTAINER=!!d.maintainer;if(typeof renderPresetRail==="function")renderPresetRail();   // reveal the 'Save as app default' button only in the repo clone
     // version FIRST: when the bar is tight the ellipsis eats the encoder name, never the version
