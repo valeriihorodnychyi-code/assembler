@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-29** — Captions: edit / delete words in the card; Sub_: Scribe only (2.0.2-b3)
 - **2026-11-29** — Sub_: captions-only profile of the same code (run_sub.command / CS_PROFILE=sub); the full Assembler unchanged (2.0.2-b2)
 - **2026-11-27** — MAGI-2 (reference-to-video) as a model for regenerated pieces (2.0.2-b1)
 - **2026-11-26** — Assembler 2.0.1: v2 merged into main (Captions tab, sentence / caption styles, accents, dates, lips, Seedance 2.5 Turbo, numbers as digits, dictation, MRTech export…). Rollback: tag v2.0.0

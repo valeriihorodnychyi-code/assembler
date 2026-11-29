@@ -2098,6 +2098,8 @@ async def api_transcribe(
     model_size: str = Form("small"),
     language: str = Form(""),
 ):
+    if PROFILE == "sub":
+        engine = "scribe"          # Sub_: Scribe only
     fid = uuid.uuid4().hex[:12]
     sdir = os.path.join(WORK_ROOT, fid)
     os.makedirs(sdir, exist_ok=True)
@@ -2221,6 +2223,8 @@ def api_transcribe_clip(req: TranscribeClipReq):
         ffmpeg_utils.run(["ffmpeg", "-y", "-ss", f"{cover[0]:.3f}", "-t", f"{cover[1] - cover[0]:.3f}", "-i", src,
                           "-vn", "-ac", "1", "-ar", "16000", audio_src])
         off = cover[0]
+    if PROFILE == "sub":
+        req.engine = "scribe"
     try:
         result = transcribe.transcribe(
             audio_src, engine=req.engine, model_size=req.model_size,

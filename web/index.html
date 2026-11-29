@@ -431,6 +431,7 @@
   .ccard .w{cursor:pointer;border-radius:3px}
   .ccard .w:hover{background:rgba(255,255,255,.06)}
   .ccard .w.wsel{box-shadow:0 0 0 1px #60a5fa}
+  .ccard .cedit{font:inherit;font-weight:700;text-align:center;padding:1px 4px;border:1px solid #60a5fa;border-radius:5px;background:#0f1115;color:var(--txt)}
   .ccard .w.wacc{color:#ff8a5c}
   .ccard .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5)}
   #capsHelp{position:fixed;z-index:4;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(22,24,31,.92);font-size:12px;line-height:1.45;color:var(--muted)}
@@ -4989,6 +4990,34 @@ function unmergeAt(t){
   m.parts.forEach(p=>{if(p.diff&&Object.keys(p.diff).length||p.name||p.parts){const q={start:p.start,end:p.end,diff:p.diff||{}}; if(p.name)q.name=p.name; if(p.parts)q.parts=p.parts; arr.push(q);}});
   arr.sort((x,y)=>x.start-y.start); _effCache={k:"",t:0,v:null}; return true;
 }
+// ✎ edit ONE word right in the caption card: Enter / click away = save, Esc = cancel.
+// Several words («twenty eight» → «28 days») share the old word's time; empty = delete the word.
+function capEditWord(sp){
+  const i=+sp.dataset.wi, w=(realWords||[])[i]; if(!w)return;
+  const inp=document.createElement("input"); inp.type="text"; inp.className="cedit"; inp.value=w.word||w.text||"";
+  inp.style.width=Math.max(60,sp.offsetWidth+30)+"px";
+  sp.replaceWith(inp); inp.focus(); inp.select();
+  let done=false;
+  const finish=save=>{if(done)return; done=true;
+    if(!save){renderCapsView(true);return;}
+    const v=inp.value.trim();
+    if(v===(w.word||w.text||"").trim()){renderCapsView(true);return;}
+    if(!v){capDeleteWord(i);return;}
+    const toks=v.split(/\s+/), a=+w.start, b=+w.end, step=(b-a)/toks.length;
+    const ws=(realWords||[]).map(x=>({...x}));
+    ws.splice(i,1,...toks.map((t,j)=>({...w,word:t,start:+(a+j*step).toFixed(3),end:+(a+(j+1)*step).toFixed(3),
+      brk:j===toks.length-1?(w.brk||null):null,manual:true})));
+    commitWords(ws); setStatus("✎ «"+(w.word||"")+"» → «"+v+"»","ok");};
+  inp.addEventListener("keydown",e=>{e.stopPropagation(); if(e.key==="Enter"){e.preventDefault();finish(true);} else if(e.key==="Escape"){e.preventDefault();finish(false);}});
+  inp.addEventListener("blur",()=>finish(true));
+  ["beforeinput","paste","input"].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
+}
+function capDeleteWord(i){
+  const ws=(realWords||[]).map(x=>({...x})), w=ws[i]; if(!w)return;
+  if(i>0&&w.brk&&!ws[i-1].brk)ws[i-1].brk=w.brk;   // the break it carried stays where it was
+  ws.splice(i,1); _wSel=-1; commitWords(ws);
+  setStatus("✕ «"+(w.word||"")+"» прибрано з титрів (звук не змінився).","ok");
+}
 function capMergeLines(a,lines){
   const k=_caps.findIndex(c=>Math.abs(c.a-a)<0.01); const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
   const mine=capRec(k), theirs=capRec(k+1), diff={...((theirs&&theirs.diff)||{}),...((mine&&mine.diff)||{})}, name=(mine&&mine.name)||null;
@@ -5035,20 +5064,23 @@ function capContext(e,kForce){
       if(typeof updateWordTools==="function")updateWordTools();}
   });
   box.addEventListener("keydown",e=>{
-    const card=e.target.closest&&e.target.closest(".ctext"); if(!card)return;
+    const card=e.target.closest&&e.target.closest(".ctext"); if(!card||e.target.classList.contains("cedit"))return;
     if(e.key==="Enter"){e.preventDefault(); capBreak(card,e.shiftKey?"soft":"nl"); return;}
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
     if(e.key==="Escape"){card.blur();return;}
+    if((e.key==="Backspace"||e.key==="Delete")&&_wSel>=0&&card.querySelector("[data-wi='"+_wSel+"']")){e.preventDefault(); capDeleteWord(_wSel); return;}
+    if(e.key==="F2"&&_wSel>=0){e.preventDefault(); const sp=card.querySelector("[data-wi='"+_wSel+"']"); if(sp)capEditWord(sp); return;}
     if(/^(Arrow|Home|End|PageUp|PageDown|Tab|Shift|Alt|Meta|Control)/.test(e.key))return;
     if((e.metaKey||e.ctrlKey)&&/^[acz]$/i.test(e.key))return;   // copy / select all / undo stay
     e.preventDefault();
-    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Тут титри як на екрані: Enter — новий рядок, Shift+Enter — новий титр, правий клік — ще. Сам текст правиться в Text або Sentences.","");}
+    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Слово: подвійний клік (або F2) — змінити, клік + Delete — видалити. Enter — новий рядок, Shift+Enter — новий титр.","");}
   });
-  ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext"))e.preventDefault();}));
+  box.addEventListener("dblclick",e=>{const sp=e.target.closest&&e.target.closest(".ctext [data-wi]"); if(!sp||+sp.dataset.wi<0)return; e.preventDefault(); capEditWord(sp);});
+  ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Клік по картці</b> — вибрати титр · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним в один · <b>правий клік</b> — ✦ виділити слова, ✎ стиль титру, 🎨 пресет, ↺ · <b>клік по слову</b> — плейхед, <b>[ / ]</b> — початок / кінець слова. Текст — у Text, голос — у Sentences.";
+const CAPS_HELP_SHORT="<b>Подвійний клік по слову</b> — змінити, <b>клік + Delete</b> — видалити · <b>Клік по картці</b> — вибрати титр · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним в один · <b>правий клік</b> — ✦ виділити слова, ✎ стиль титру, 🎨 пресет, ↺ · <b>клік по слову</b> — плейхед, <b>[ / ]</b> — початок / кінець слова. Текст — у Text, голос — у Sentences.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — титри як на екрані</b><ul>"
       +"<li><b>Одна картка = один титр</b>, рівно як у кадрі: його рядки, час і стиль.</li>"
@@ -6183,6 +6215,9 @@ segPick("wrapSeg","wrapMode",v=>{updateWrapSeg();const inp=$("maxChars");if(v===
 function segPick(segId,hiddenId,after){$(segId).querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;$(hiddenId).value=b.dataset.v;$(segId).querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));if(after)after(b.dataset.v);});}
 segPick("engineSeg","engine",v=>{$("modelRow").style.display=v==="whisper"?"flex":"none";});
 segPick("modelSeg","modelSize");
+if(SUB){   // Sub_: Scribe only (no local Whisper) — the engine row goes away
+  $("engine").value="scribe"; $("engineSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v==="scribe"));
+  const er=$("engineSeg").closest(".row"); if(er)er.style.display="none"; if($("modelRow"))$("modelRow").style.display="none";}
 $("locProvider").onchange=e=>{$("locProviderHint").textContent=e.target.value==="heygen"?"Lip-sync: new mouth movement + voice (HeyGen). Slower, costs more, clip ≤32MB.":"Voice dub: new voice on the original video. Fast & cheap.";};
 
 
