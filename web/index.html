@@ -336,7 +336,7 @@
   #logMini .lmold time{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;opacity:.8}
   #logMini .spin,#logCol .lgi .spin{display:inline-block;width:9px;height:9px;margin-right:5px;border:2px solid #86efac;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
   #logCol .lgdur{font-style:normal;color:#86efac;font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
-  #cutsSticker{position:fixed;z-index:6;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
+  #cutsSticker{position:fixed;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
     padding:4px 14px 3px;transform:rotate(2.5deg);box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
   #cutsSticker b{font-weight:700} #cutsSticker:hover{transform:rotate(1deg) scale(1.05)} #cutsSticker.busy{opacity:.6}
   #logCol .lghead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7080;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
@@ -486,6 +486,7 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
+  .senttool button:focus,.senttool button:focus-visible{outline:none;box-shadow:none}
   .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
   .senttool .pchip{padding:4px 7px}
   #paletteList .prow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
@@ -684,6 +685,17 @@
   .insleft .ilhead{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}
   .insleft .ilhead b{color:var(--txt);font-size:13px}
   .insleft .ilsub{font-size:11px;color:var(--muted);flex:1}
+  /* Text panel: every block is the same card — same margin, border, header size; hints one step smaller */
+  .insleft .ipane>.capsRow,.insleft .ipane>details.grp,.insleft .ipane>#voicesCard{margin:0 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  .insleft .ipane>details.grp>summary,.insleft .ipane>.capsRow,.insleft .ipane>#voicesCard .vhead{font-size:13px;font-weight:600;padding:11px 14px;color:var(--txt)}
+  .insleft .ipane>.capsRow{padding:9px 14px}
+  .insleft .ipane>.capsRow .cname{font-weight:600}
+  .insleft .ipane>#voicesCard{padding:0}
+  .insleft .ipane>#voicesCard>:not(.vhead){margin:0 14px}
+  .insleft .ipane>#voicesCard:not(.vfold){padding-bottom:10px}
+  .insleft .ipane>#voicesCard .vhead b{font-size:13px;font-weight:600}
+  .insleft .ipane>#voicesCard .vhead .ic{color:var(--accent);font-size:15px;width:18px;text-align:center}
+  .insleft .ipane>#voicesCard .vhint{font-size:11px}
   .insleft .ilcol{font-size:13px;padding:2px 8px;border-radius:7px}
   .insleft .ilbody{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
   .insleft .ilbody .groupcol{max-height:none;flex:0 0 auto}
@@ -703,9 +715,9 @@
   .ipane{display:flex;flex-direction:column;gap:8px}
   .ipresets{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
   .ipresets.pcompact{padding:7px 8px;position:relative}
-  #saveSticker{position:fixed;left:34px;top:118px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:0;
+  #saveSticker{position:fixed;left:34px;top:118px;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .25s;display:flex;flex-direction:column;align-items:center;gap:0;
     font-family:'Caveat',cursive;color:#06210f;background:#22c55e;border:0;border-radius:16px;padding:10px 22px 8px;
-    transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
+    transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
   #saveSticker b{font-size:34px;line-height:1;font-weight:700}
   #saveSticker small{font-size:16px;line-height:1;opacity:.85}
   #saveSticker:hover{transform:rotate(-2deg) scale(1.05)}
@@ -997,7 +1009,7 @@
     <div class="panel-content" id="panelContent">
 
     <section class="sec active" data-sec="text">
-    <div id="capsRow" class="capsRow"><span class="cname">Captions</span><span id="capsNote" class="cnote">будуть у рендері</span>
+    <div id="capsRow" class="capsRow"><span class="cname">Captions</span><span id="capsNote" class="cnote">in the render</span>
       <label class="switch" title="OFF — кліп уже з титрами (або вони не потрібні): ми нічого не малюємо ні в прев'ю, ні в Export / Assemble. Transcribe тоді не потрібен — кати, музика, SFX, частини працюють і без нього."><input type="checkbox" id="capsOn" checked><span class="slider"></span></label></div>
     <details class="grp" open id="grpTranscribe">
       <summary><span data-i18n="grpTranscription">Transcription</span> <span class="chev">›</span></summary>
@@ -2577,7 +2589,7 @@ async function wsCheck(){if(SUB)return; const el=()=>$("wsStat");
 function capsOffNow(){const h=(typeof openHookRef==="function")?openHookRef():null, v=variants&&variants[activeVar];return !!((h&&h.capsOff)||(!h&&v&&v.capsOff));}
 function renderCaps(){const off=capsOffNow(), r=$("capsRow"); if(!r)return;
   r.classList.toggle("off",off); if($("capsOn"))$("capsOn").checked=!off; document.body.classList.toggle("capsoff",off);
-  if($("capsNote"))$("capsNote").textContent=off?"вимкнено — цей кліп іде без титрів, Transcribe не потрібен":"будуть у рендері";}
+  if($("capsNote"))$("capsNote").textContent=off?"off — this clip goes without captions":"in the render";}
 if($("capsOn"))$("capsOn").onchange=e=>{const off=!e.target.checked, h=openHookRef(), v=variants[activeVar];
   if(h)h.capsOff=off; if(v)v.capsOff=off; renderCaps(); if(typeof scheduleExact==="function")scheduleExact(); if(typeof renderHookStrip==="function")renderHookStrip();
   setStatus(off?"🚫 Титри вимкнено для цього кліпу — ні в прев'ю, ні в рендері. Кати, музика, SFX і частини працюють і без Transcribe.":"Титри знову увімкнено.","ok");};
@@ -3226,7 +3238,7 @@ function curRegions(baseEng){
   const ov=(typeof effOverrides==="function")?effOverrides():(typeof curPhraseStyles==="function"?curPhraseStyles():[]);
   return buildStyleRegions(baseEng,ov)||null;
 }
-function invalidateLayout(){serverLayout=null;_layoutKey="";clearTimeout(_layoutTimer);fetchLayout();}
+function invalidateLayout(){clearTimeout(_layoutTimer);fetchLayout();}   // the last layout stays on screen until the new one lands — no flash of the default style
 function scheduleLayout(){clearTimeout(_layoutTimer);_layoutTimer=setTimeout(fetchLayout,250);}
 async function fetchLayout(){
   const words=realWords;
@@ -3820,6 +3832,12 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
     else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}};
   const vis=()=>{try{b.style.display=(currentMode==="edit"&&projHasWork())?"":"none";}catch(_){b.style.display="none";} place();};
   b.style.display="none"; setInterval(vis,1500); addEventListener("resize",place);
+  // follow the Text panel the moment it opens / closes / resizes (not 1.5 s later)
+  const watch=()=>{const L=$("insLeft"); if(!L)return setTimeout(watch,500);
+    try{new ResizeObserver(()=>requestAnimationFrame(place)).observe(L);}catch(_){}
+    L.addEventListener("transitionend",place); L.addEventListener("animationend",place);
+    document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#ilRail,#ilCol"))[0,120,340,600].forEach(t=>setTimeout(place,t));},true);};
+  watch();
 })();
 // 🎬 Detect cuts sticker: above the timeline's top-left, nearer the middle (not a mirror of Save)
 (function cutsSticker(){
@@ -3829,7 +3847,10 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
   const upd=()=>{const v=variants&&variants[activeVar], n=(v&&v.cuts&&v.cuts.length)||0; b.innerHTML=n?("🎬 <b>"+n+" cut"+(n===1?"":"s")+"</b> ↻"):"🎬 <b>Detect cuts</b>";};
   const place=()=>{const D=$("trimRow"); let ok=false; try{ok=currentMode==="edit"&&videoLoaded&&!!fileId&&!!D&&D.offsetParent!==null;}catch(_){}
     b.style.display=ok?"":"none"; if(!ok)return; const r=D.getBoundingClientRect();
-    b.style.left=Math.round(r.left+Math.min(220,r.width*0.18))+"px"; b.style.top=Math.round(r.top-b.offsetHeight-10)+"px";};
+    // left of the timeline, at its top edge — in the free space, never over a panel
+    const w=b.offsetWidth||130, lt=r.left-w-28;
+    if(lt>12){b.style.left=Math.round(lt)+"px"; b.style.top=Math.round(r.top+4)+"px";}
+    else{b.style.left=Math.round(r.left+8)+"px"; b.style.top=Math.round(r.top-b.offsetHeight-10)+"px";}};
   b.style.display="none"; setInterval(()=>{place(); upd();},1200); addEventListener("resize",place);
 })();
 // 🧾 log window: mini (default — what Assembler is doing now, with a timer) · full column · off
@@ -4217,7 +4238,7 @@ $("caseSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("textCase").
 // ---------- Words view: click a word = seek, active phrase highlights during playback (editing stays in Text) ----------
 $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   $("txtViewSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
-  txtView=b.dataset.v; document.body.classList.toggle("tvnot",txtView!=="text"); if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
+  txtView=b.dataset.v; document.body.classList.toggle("tvnot",txtView!=="text"); if(typeof sentToolHide==="function"){sentToolHide(); _capWR=null;} if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
   const ta=$("transcript"), box=$("transcriptWords");
   if($("wordTools"))$("wordTools").style.display=(txtView==="words")?"flex":"none";
   const sb=$("transcriptSents"); if(sb)sb.style.display=(txtView==="sents")?"flex":"none";
@@ -5598,7 +5619,9 @@ function wordToolOpen(i0,i1,rect,caps){
   let h="";
   if(CH.length)h+=CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-tch='"+p.id+"' title='"+esc(p.name)+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")
     +(W.some(w=>w.paint)?"<button type='button' class='stx' data-tch='' title='Без персонажа'>⊘</button>":"")+"<span class='stsep'></span>";
-  if(lyricsOn()){const lr=same("lrole"); h+=[["hero","A⁺","Головне — велике, кольорове"],["mid","A","Середнє"],["small","a","Дрібне — біле, маленьке"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
+  if(lyricsOn()){const effRole=w=>{if(w.lrole)return w.lrole; const ev=(serverLayout||[]).find(e=>e.lyric&&e.lyric.words&&e.lines[0].some(q=>Math.abs(+q.start-(+w.start))<0.005));
+      const p=ev&&ev.lyric.words.find(q=>Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
+    const rs=W.map(effRole), lr=rs.every(r=>r===rs[0])?rs[0]:undefined; h+=[["hero","A⁺","Головне — велике, кольорове"],["mid","A","Середнє"],["small","a","Дрібне — біле, маленьке"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Роль — автоматично'>↺</button>":"")+"<span class='stsep'></span>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — ще клік прибрати":"")+" (вигляд: Style → ✦ Акценти)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='Новий акцент (Style → ✦ Акценти)'>＋</button>";
@@ -6776,15 +6799,16 @@ function renderVoices(){
     card=document.createElement("div");card.id="voicesCard";card.className="vcard";
     const tr=$("grpTranscribe"); if(tr&&tr.parentElement===pane)tr.insertAdjacentElement("afterend",card); else pane.appendChild(card);}
   if(card.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+  {const o0=cutHolder(), V0=o0&&o0.voices; card.style.display=(V0&&V0.list&&V0.list.length>1)?"":"none";}   // one voice = nothing to style by voice
   const o=cutHolder(), V=o&&o.voices, esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   const opts=cur=>"<option value=''>— base style —</option>"+presetNames().map(n=>"<option value='"+esc(n)+"'"+(n===cur?" selected":"")+">"+((savedStyles&&savedStyles[n]&&!(officialNames&&officialNames.has(n)))?"★ ":"")+esc(n)+"</option>").join("");
   if(!V||!V.list||!V.list.length){
-    card.innerHTML="<div class='vhead'><b>🗣 Voices</b><span class='vhint'>a style per voice</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button><span class='vchev'>›</span></div>"
+    card.innerHTML="<div class='vhead'><span class='ic'>◉</span><b>Voices</b><span class='vhint'>a style per voice</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button><span class='vchev'>›</span></div>"
       +"<div class='vhint'>Транскрайб через <b>Scribe</b> знаходить голоси сам, без зайвих кредитів. Після Whisper — 🔍 Detect voices (один запит у Scribe на кліп). Тоді кожному голосу — свій стиль, і видно в Sentences, хто що каже.</div>"
       +bodyRow(o,V,opts,esc);
   }else{
     const sv=sentenceVoices(realWords||[],V), cnt=id=>sv.filter(s=>s.voice===id).length;
-    card.innerHTML="<div class='vhead'><b>🗣 Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label><span class='vchev'>›</span></div>"
+    card.innerHTML="<div class='vhead'><span class='ic'>◉</span><b>Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label><span class='vchev'>›</span></div>"
       +V.list.map((x,i)=>"<div class='vrow"+(V.on===false?" off":"")+"'><span class='vdot' style='background:"+x.color+"'></span>"
         +"<input class='vname' data-vn='"+i+"' value='"+esc(x.name)+"' title='Назви як зручно: Hero, Mom, Narrator'>"
         +"<span class='vg' title='"+(x.hz?("Здогадка за висотою голосу: ~"+Math.round(x.hz)+" Hz. Scribe стать не визначає."):"Висоту голосу не визначено")+"'>"+(x.guess==="male"?"♂":x.guess==="female"?"♀":"·")+(x.hz?" "+Math.round(x.hz):"")+"</span>"
@@ -8214,6 +8238,7 @@ function buildInspector(){
   panes.style.appendChild(pre);
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
+  {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}   // rarely used → out of the Text panel (panes are not in the page yet: no $())
   if(sec)[...sec.querySelectorAll(":scope > details.grp")].forEach(d=>{
     const t=(d.querySelector("summary")||{}).textContent||"";
     if(d.id==="grpHookMusic"||d.id==="grpIsolate")panes.sound.appendChild(d);
@@ -8224,7 +8249,7 @@ function buildInspector(){
   if(ez)ez.style.display="none";
   // ---- LEFT: what is said — Projects (a pack) on top, then Text. Collapses IN PLACE to a thin rail ----
   const L=mk("div","insleft"); L.id="insLeft";
-  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'>що говорять</span><button type='button' class='ilcol' id='ilCol' title='Згорнути / розгорнути панель тексту'>‹</button></div>";
+  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='ilcol' id='ilCol' title='Згорнути / розгорнути панель тексту'>‹</button></div>";
   const lb=mk("div","ilbody"); panes.text.style.display=""; lb.appendChild(panes.text); L.appendChild(lb);
   {const gc=$("groupCol"), pcx=$("previewCol"); if(gc&&pcx){gc.classList.add("pstrip"); pcx.insertBefore(gc,pcx.firstChild); if(typeof renderHookStrip==="function")renderHookStrip();}}   // Projects: a strip over the video, only when there is more than one clip
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Розгорнути панель тексту"; L.appendChild(rail);
