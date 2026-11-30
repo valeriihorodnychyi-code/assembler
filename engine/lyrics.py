@@ -23,9 +23,23 @@ Coordinates: x = px from the frame CENTRE (1080-wide reference), y = px from the
 centre, block centre = yc × frame height. A 1:1 / 16:9 render scales px by scale_factor.
 """
 import math
-import random
 import re
 import zlib
+try:
+    import random
+except ImportError:      # a frozen .app without the stdlib module — a tiny seeded PRNG is all we need
+    class _R:
+        def __init__(self, seed=0):
+            self.s = (int(seed) & 0xFFFFFFFF) or 1
+        def random(self):
+            self.s = (1103515245 * self.s + 12345) & 0x7FFFFFFF
+            return self.s / 0x7FFFFFFF
+        def randrange(self, n):
+            return int(self.random() * n) % max(1, n)
+        def choice(self, seq):
+            return seq[self.randrange(len(seq))]
+    class random:            # noqa: N801 — same surface as the module
+        Random = _R
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
