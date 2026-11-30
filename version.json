@@ -1,5 +1,5 @@
 {
-  "version": "2.0.4",
+  "version": "2.0.5",
   "channel": "main",
-  "notes": "Assembler 2.0.4. Word bar shows each word's real role (A⁺ / A / a). No flash of the plain caption style while a style / Lyrics change is re-laid out. Save and Detect cuts stickers glide to their place and never cover a panel. Smart captions → Titles tab. Voices shows up only when a clip has 2+ voices. Text panel: one card style and one title size for every block, English labels."
+  "notes": "Assembler 2.0.5. 🎨 Settings → Theme: Red · Mint · Violet · Mono or your own Accent colour (button text adjusts itself); saved per computer, Assembler red / Sub_ mint by default. 🎵 Lyrics follow the Punctuation setting (no stray end dots). The log card sits right of the Style panel only when there is room."
 }

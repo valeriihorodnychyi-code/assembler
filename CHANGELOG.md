@@ -5,6 +5,8 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — **2.0.5 in main**: themes (Red / Mint / Violet / Mono + Accent), Lyrics punctuation, log placement (2.0.5)
+- **2026-11-30** — Lyrics punctuation, Sub_ mint theme (try), log card only where there is room (2.0.5-b1)
 - **2026-11-30** — **2.0.4 in main**: real roles on the word bar, no style flash, calmer Text panel, Smart → Titles, Voices on demand (2.0.4)
 - **2026-11-30** — Role buttons show the real role, no style flash on re-layout, animated stickers, Smart → Titles, Voices only with 2+ voices, Text panel hierarchy (2.0.4-b1)
 - **2026-11-30** — **2.0.3 in main**: Lyrics editing (🎲 / ↺, Cmd-drag), ⊘ Clear, accent spacing, Save / Detect cuts stickers, Dates chip, Voice isolation, log card, 3 timeline widths, Scribe default (2.0.3)
