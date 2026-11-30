@@ -259,6 +259,7 @@
   .tchip .tdot{width:7px;height:7px;border-radius:50%;background:#ffd400}
   .tchip.body .tdot{background:#38bdf8}
   .tchip.part .tdot{background:#a78bfa}
+  .tchip.dates .tdot{background:#22d3ee;border-radius:2px}
   .tchip.regen .tdot{background:#f472b6}
   .vcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
   .vcard .vhead{display:flex;align-items:center;gap:8px}
@@ -543,7 +544,9 @@
   .datepanel .drow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .datepanel input[type=text]{flex:1;min-width:120px}
   #trimDates{position:absolute;inset:0;pointer-events:none;z-index:4}
-  #trimDates i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#facc15;opacity:.9;border-radius:2px;pointer-events:auto;cursor:pointer}
+  #trimDates i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:repeating-linear-gradient(to bottom,#22d3ee 0 5px,transparent 5px 8px);opacity:.95;pointer-events:auto;cursor:pointer}
+  #trimDates i:hover{width:4px;margin-left:-2px;background:#22d3ee}
+  body.nodates #trimDates{display:none}
   .srow .stext .wphr{text-decoration:underline 2px #a78bfa;text-underline-offset:3px}
   .senttool{position:fixed;z-index:60;display:none;gap:4px;align-items:center;padding:4px;background:#1d2029;border:1px solid #3a3e4a;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
   .senttool button{font-size:11.5px;padding:5px 9px;border-radius:7px;background:#2a2d36;border:1px solid var(--line);color:var(--txt);white-space:nowrap}
@@ -965,6 +968,7 @@
       </div>
       <div class="toolRow">
         <button type="button" id="tbCuts" class="tchip" title="Scene cuts: автоматично для кожного кліпу; подвійний клік по жовтій рисці — прибрати кат"><span class="tdot"></span><span id="tbCutsLbl">Cuts</span> ▾</button>
+        <button type="button" id="tbDates" class="tchip dates" title="📅 Дати, які звучать у кліпі: мітки на картинці таймлайну (клік по мітці — туди). Тут — показати / сховати мітки. Замінити дати: Sentences → 📅 Dates"><span class="tdot"></span><span id="tbDatesLbl">Dates</span></button>
         <button type="button" id="tbBody" class="tchip body" title="Межа Hook | Body: знаходиться порівнянням кліпів паку"><span class="tdot"></span><span id="tbBodyLbl">Body</span> ▾</button>
         <button type="button" id="tbRegen" class="tchip regen" title="Seedance 2.5 (WaveSpeed): переписати кадр за промптом — рух і композиція лишаються, звук свій. До 30 с; довше — спершу ⧉ New part"><span class="tdot"></span><span id="tbRegenLbl">✨ Seedance</span></button>
         <button type="button" id="tbPart" class="tchip part" title="Зона In–Out стає окремою частиною — під-проектом під цим проектом (свої титри, звук, експорт)"><span class="tdot"></span>⧉ New part</button>
@@ -5095,10 +5099,18 @@ function drawDateMarks(){
   const bar=$("trimBar"), dur=video.duration||0; if(!bar)return;
   let box=$("trimDates"); if(!box){box=document.createElement("div");box.id="trimDates";bar.appendChild(box);}
   const D=dur?findDates(realWords||[]):[];
+  {const b=$("tbDates"), l=$("tbDatesLbl"); if(b){const on=!document.body.classList.contains("nodates"); b.style.display=D.length?"":"none"; b.classList.toggle("off",!on);
+    if(l)l.textContent="Dates · "+D.length+(on?"":" (hidden)");}}
   box.innerHTML=D.map((d,k)=>"<i data-dk='"+k+"' style='left:"+(d.start/dur*100)+"%' title='📅 "+String(d.text).replace(/'/g,"&#39;")+" · "+tc(d.start)+"'></i>").join("");
   box.querySelectorAll("[data-dk]").forEach(el=>{el.onclick=e=>{e.stopPropagation();const d=D[+el.dataset.dk];if(d&&videoLoaded){video.currentTime=Math.max(0,d.start-0.05);}};
     el.onpointerdown=e=>e.stopPropagation();});
 }
+// 📅 show / hide the date marks (remembered); the chip only appears when the clip has dates
+(function wireDatesChip(){ try{if(localStorage.getItem("cs_dates")==="0")document.body.classList.add("nodates");}catch(_){}
+  const go=()=>{const b=$("tbDates"); if(!b)return setTimeout(go,400);
+    b.onclick=()=>{const off=!document.body.classList.toggle("nodates")?false:true; try{localStorage.setItem("cs_dates",off?"0":"1");}catch(_){}
+      drawDateMarks(); setStatus(off?"📅 Мітки дат сховано (самі дати й панель Dates у Sentences працюють).":"📅 Мітки дат на таймлайні показано.","ok");};};
+  setTimeout(go,0);})();
 function dateGroups(){const g=new Map(); findDates(realWords||[]).forEach(d=>{if(!g.has(d.key))g.set(d.key,{key:d.key,label:d.text,list:[]});g.get(d.key).list.push(d);}); return [...g.values()];}
 function renderDatePanel(){
   const P=$("datePanel"); if(!P)return;
@@ -8027,7 +8039,7 @@ function buildDock(){
   ru.querySelector("#tlRuler").addEventListener("pointerdown",e=>{if(e.button===2)return;scrubDrag(e);});
   // bottom bar: clip tools | history
   const bot=mk("div","dockBar dockBot"); bot.id="dockBot";
-  bot.appendChild(grp("Clip",["tbCuts","tbBody","tbPart","tbRegen","tbStatus"],"dtools"));
+  bot.appendChild(grp("Clip",["tbCuts","tbDates","tbBody","tbPart","tbRegen","tbStatus"],"dtools"));
   bot.appendChild(grp("Trim · cut apply to",["applyScope"],"dscope"));
   const hg=grp(null,["histRow"],"dhist"); bot.appendChild(hg);
   D.appendChild(bot);
@@ -8047,7 +8059,7 @@ function buildDock(){
   [...D.childNodes].forEach(n=>{if(n.nodeType===1&&!["trimIn","trimOut","trimPlayIn","trimPlayOut","trimAll","cutUndo"].includes(n.id)&&!n.classList.contains("dockFoot"))main.appendChild(n);});
   const rb=mk("button","tchip rep","<span class='tdot'></span>⟳ Repeat ×N"); rb.type="button"; rb.id="repeatBtn"; rb.title="Повторити кліп кілька разів (зацикленa анімація)";
   const q=id=>main.querySelector("#"+id)||$(id);   // main is not in the document yet — getElementById can't see into it
-  ["tbCuts","tbBody","tbPart","tbRegen"].forEach(id=>{const e=q(id);if(e)right.appendChild(e);});   // ⟳ Repeat → Assemble (hook ×N), not here
+  ["tbCuts","tbDates","tbBody","tbPart","tbRegen"].forEach(id=>{const e=q(id);if(e)right.appendChild(e);});   // ⟳ Repeat → Assemble (hook ×N), not here
   if(q("tbStatus"))right.appendChild(q("tbStatus"));
   const dt=bot.querySelector(".dtools"); if(dt)dt.remove();
   grid.appendChild(left); grid.appendChild(main); grid.appendChild(right); D.insertBefore(grid,D.firstChild); D.classList.add("v2dock");
