@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — Sub_: Space Mono logo, animated background (toggle), log title (2.0.6-b2)
 - **2026-11-30** — Lyrics without scrim flicker, blinking SUB_ caret, solid theme accents (2.0.6-b1)
 - **2026-11-30** — **2.0.5 in main**: themes (Red / Mint / Violet / Mono + Accent), Lyrics punctuation, log placement (2.0.5)
 - **2026-11-30** — Lyrics punctuation, Sub_ mint theme (try), log card only where there is room (2.0.5-b1)
