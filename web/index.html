@@ -537,7 +537,7 @@
     --navBg:#2a2e38;--navBorder:#6b7280;--navInk:#f3f4f6;--saveBg:#e6e8ee;--saveInk:#111318}
   body.th-custom{--accentGrad:linear-gradient(120deg,var(--accent) 0%,var(--accentLite) 100%);--navBg:var(--accentDeep);--navBorder:var(--accent);--navInk:#fff;--saveBg:var(--accentGrad);--saveInk:var(--accentInk)}
   button.primary,.itabs button.on{background:var(--accentGrad)!important;color:var(--accentInk)!important}
-  body:not(.th-red) button.go,body:not(.th-red) #exportBtn{background:var(--accentGrad)!important;color:var(--accentInk)!important;border-color:transparent!important}
+  body:not(.th-red) button.go{background:var(--accentGrad)!important;color:var(--accentInk)!important;border-color:transparent!important}
   .switch input:checked+.slider{background:var(--accentGrad)}
   body:not(.th-red) .switch input:checked+.slider:before{background:var(--accentInk)}
   .dockBar #frameBack,.dockBar #frameFwd{background:var(--navBg)!important;border-color:var(--navBorder)!important;color:var(--navInk)!important}
@@ -574,11 +574,11 @@
   body.aura.vplay .stage::before{animation-play-state:paused}
   @media (prefers-reduced-motion:reduce){body.aura .stage::before{animation:none}}
   /* Sub_ (v3 look): while playing, the caption on air is bright and a touch bigger, the rest dim and soft */
-  body.sub .ccard{transition:opacity .45s cubic-bezier(.16,1,.3,1),filter .45s,transform .45s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s;transform-origin:center}
-  body.sub #transcriptCaps:has(.ccard.cur) .ccard:not(.cur):not(.csel){opacity:.62}
-  body.sub.vplay #transcriptCaps .ccard:not(.cur){opacity:.32!important;filter:blur(.7px)}
-  body.sub #transcriptCaps .ccard.cur{transform:scale(1.025);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--panel2));box-shadow:0 8px 24px rgba(0,0,0,.28)}
-  body.sub #transcriptCaps .ccard:hover{opacity:1;filter:none}
+  .ccard{transition:opacity .45s cubic-bezier(.16,1,.3,1),filter .45s,transform .45s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s;transform-origin:center}
+  #transcriptCaps:has(.ccard.cur) .ccard:not(.cur):not(.csel){opacity:.62}
+  body.vplay #transcriptCaps .ccard:not(.cur){opacity:.32!important;filter:blur(.7px)}
+  #transcriptCaps .ccard.cur{transform:scale(1.025);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--panel2));box-shadow:0 8px 24px rgba(0,0,0,.28)}
+  #transcriptCaps .ccard:hover{opacity:1;filter:none}
   /* Sub_ (v3 look): a soft glow behind the video instead of blobs over the whole background */
   body.sub .preview-row{position:relative;isolation:isolate}
   body.sub.aura .preview-row::before{content:"";position:absolute;left:50%;top:50%;width:min(95vh,900px);height:min(95vh,980px);transform:translate(-50%,-50%);z-index:-1;pointer-events:none;border-radius:50%;
@@ -588,10 +588,10 @@
   body.sub.aura.vplay .preview-row::before{animation-play-state:paused}
   @media (prefers-reduced-motion:reduce){body.sub.aura .preview-row::before{animation:none}}
   /* Sub_ (v3 look): the main action with a light sweep on hover */
-  body.sub #exportBtn{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent2))!important;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s}
-  body.sub #exportBtn::after{content:"";position:absolute;top:0;left:-110%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transition:left .55s}
-  body.sub #exportBtn:hover::after{left:120%}
-  body.sub #exportBtn:hover{transform:translateY(-1px);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+  #exportBtn{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent2))!important;color:var(--accentInk,#fff)!important;border-color:transparent!important;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s}
+  #exportBtn::after{content:"";position:absolute;top:0;left:-110%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transition:left .55s}
+  #exportBtn:hover::after{left:120%}
+  #exportBtn:hover{transform:translateY(-1px);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
   /* Sub_ only: the mono logo in the theme colours */
   body.sub .logo .wm{color:#f4fffb}
   body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
@@ -3899,10 +3899,10 @@ function _lum(h){const c=_hex2rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Mat
 function themeApply(t){
   const B=document.body; if(!B)return;
   ["th-red","th-mint","th-violet","th-mono","th-custom"].forEach(c=>B.classList.remove(c));
-  ["--accent","--accentInk","--accentLite","--accentDeep"].forEach(v=>B.style.removeProperty(v));
+  ["--accent","--accent2","--accentInk","--accentLite","--accentDeep"].forEach(v=>B.style.removeProperty(v));
   t=t||{}; let name=t.name||(SUB?"mint":"red");
   if(name==="custom"&&t.accent){B.classList.add("th-custom"); B.style.setProperty("--accent",t.accent);
-    B.style.setProperty("--accentLite",_mix(t.accent,"#ffffff",.7)); B.style.setProperty("--accentDeep",_mix(t.accent,"#000000",.55));
+    B.style.setProperty("--accentLite",_mix(t.accent,"#ffffff",.7)); B.style.setProperty("--accent2",_mix(t.accent,"#ffffff",.45)); B.style.setProperty("--accentDeep",_mix(t.accent,"#000000",.55));
     B.style.setProperty("--accentInk",_lum(t.accent)>0.45?"#101216":"#ffffff");}
   else B.classList.add("th-"+name);
   document.querySelectorAll("#themeRow [data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===name));
@@ -6985,7 +6985,7 @@ function cycleSentVoice(k){const V=voicesOf(); if(!V||!V.list.length)return; con
 // ======================= /step 3 =======================
 function updateWordHighlight(){
   if(txtView==="caps"){const t=video&&video.currentTime||0; let on=null; document.querySelectorAll("#transcriptCaps .ccard").forEach(c=>{const k=t>=+c.dataset.a&&t<+c.dataset.b; c.classList.toggle("cur",k); if(k)on=c;});
-    if(SUB&&on&&video&&!video.paused&&on!==window._capOnAir){window._capOnAir=on; try{on.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}}   // Sub_: the list follows the song / voice
+    if(on&&video&&!video.paused&&on!==window._capOnAir){window._capOnAir=on; try{on.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}}   // Sub_: the list follows the song / voice
     return;}
   if(txtView!=="words")return;
   const box=$("transcriptWords"); if(!box||box.style.display==="none")return;
