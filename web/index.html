@@ -451,6 +451,11 @@
   #paletteList .prow input[type=color]{width:34px;height:26px;padding:0}
   #paletteList .prow label{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
   #voicesCard select.vstyle{max-width:90px;opacity:.75}
+  #voicesCard .vhead{cursor:pointer;user-select:none}
+  #voicesCard .vchev{margin-left:8px;color:var(--muted);transition:transform .2s;display:inline-block;transform:rotate(90deg)}
+  #voicesCard .vhead .switch,#voicesCard .vhead #vDetect{margin-left:auto}
+  #voicesCard.vfold .vchev{transform:none}
+  #voicesCard.vfold>:not(.vhead){display:none!important}
   .ccard .cedit{font:inherit;font-weight:700;text-align:center;padding:1px 4px;border:1px solid #60a5fa;border-radius:5px;background:#0f1115;color:var(--txt)}
   .ccard .w.wacc{color:#ff8a5c}
   .ccard .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5)}
@@ -6605,21 +6610,27 @@ function renderVoices(){
   const o=cutHolder(), V=o&&o.voices, esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   const opts=cur=>"<option value=''>— base style —</option>"+presetNames().map(n=>"<option value='"+esc(n)+"'"+(n===cur?" selected":"")+">"+((savedStyles&&savedStyles[n]&&!(officialNames&&officialNames.has(n)))?"★ ":"")+esc(n)+"</option>").join("");
   if(!V||!V.list||!V.list.length){
-    card.innerHTML="<div class='vhead'><b>🗣 Voices</b><span class='vhint'>різні голоси — різні титри</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button></div>"
+    card.innerHTML="<div class='vhead'><b>🗣 Voices</b><span class='vhint'>a style per voice</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button><span class='vchev'>›</span></div>"
       +"<div class='vhint'>Транскрайб через <b>Scribe</b> знаходить голоси сам, без зайвих кредитів. Після Whisper — 🔍 Detect voices (один запит у Scribe на кліп). Тоді кожному голосу — свій стиль, і видно в Sentences, хто що каже.</div>"
       +bodyRow(o,V,opts,esc);
   }else{
     const sv=sentenceVoices(realWords||[],V), cnt=id=>sv.filter(s=>s.voice===id).length;
-    card.innerHTML="<div class='vhead'><b>🗣 Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label></div>"
+    card.innerHTML="<div class='vhead'><b>🗣 Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label><span class='vchev'>›</span></div>"
       +V.list.map((x,i)=>"<div class='vrow"+(V.on===false?" off":"")+"'><span class='vdot' style='background:"+x.color+"'></span>"
         +"<input class='vname' data-vn='"+i+"' value='"+esc(x.name)+"' title='Назви як зручно: Hero, Mom, Narrator'>"
         +"<span class='vg' title='"+(x.hz?("Здогадка за висотою голосу: ~"+Math.round(x.hz)+" Hz. Scribe стать не визначає."):"Висоту голосу не визначено")+"'>"+(x.guess==="male"?"♂":x.guess==="female"?"♀":"·")+(x.hz?" "+Math.round(x.hz):"")+"</span>"
         +"<span class='vc' title='реплік'>"+cnt(x.id)+"</span>"
-        +"<select data-vp='"+i+"' title='Персонаж голосу: тільки колір, розмір і позиція — зі стилю титрів'><option value=''>🎭 без персонажа</option>"+readPalette().map(p=>"<option value='"+p.id+"'"+(x.paint===p.id?" selected":"")+">🎭 "+esc(p.name)+"</option>").join("")+"<option value='+'>＋ новий персонаж…</option></select>"
+        +"<select data-vp='"+i+"' title='Персонаж голосу: тільки колір, розмір і позиція — зі стилю титрів'><option value=''>no character</option>"+readPalette().map(p=>"<option value='"+p.id+"'"+(x.paint===p.id?" selected":"")+">◐ "+esc(p.name)+"</option>").join("")+"<option value='+'>＋ new character…</option></select>"
         +"<select data-vs='"+i+"' class='vstyle'"+(x.style?"":" style='display:none'")+" title='Просунуто: інший пресет для голосу (розмір / позиція можуть не збігатися)'>"+opts(x.style)+"</select></div>").join("")
       +bodyRow(o,V,opts,esc)
       +"<div class='vhint'>Не той голос у репліки — клікни кольорову мітку в Sentences. Окрема фраза — свій стиль, як і раніше (Style → per phrase). <span class='vlink' id='vDetect'>↻ re-detect</span></div>";
   }
+  // ▸ the card folds to its header (rarely needed) — remembered
+  let fold=true; try{fold=localStorage.getItem("cs_vFold")!=="0";}catch(_){}
+  card.classList.toggle("vfold",fold);
+  const hd=card.querySelector(".vhead"); if(hd){hd.title=fold?"Розгорнути Voices":"Згорнути Voices";
+    hd.onclick=e=>{if(e.target.closest("button,.switch,input,select"))return; const f=!card.classList.contains("vfold");
+      card.classList.toggle("vfold",f); hd.title=f?"Розгорнути Voices":"Згорнути Voices"; try{localStorage.setItem("cs_vFold",f?"1":"0");}catch(_){}};}
   const vd=$("vDetect"); if(vd)vd.onclick=detectVoices;
   if($("vOn"))$("vOn").onchange=e=>{V.on=e.target.checked;voicesChanged();};
   card.querySelectorAll("[data-vn]").forEach(inp=>{inp.oninput=e=>{V.list[+inp.dataset.vn].name=e.target.value;};inp.onchange=()=>voicesChanged();});
@@ -6640,7 +6651,7 @@ function voicePaint(V,it){
 }
 function bodyRow(o,V,opts,esc){
   const B=(V&&V.body)||{on:false,style:""}, has=!!(o&&o.body!=null);
-  return "<div class='vrow vbody"+(has?"":" off")+"'><span class='vdot' style='background:#38bdf8;border-radius:2px'></span><span class='vbl'>Body "+(has?"(з "+tc(o.body)+")":"— постав BODY ▸ на таймлайні")+"</span>"
+  return "<div class='vrow vbody"+(has?"":" off")+"'><span class='vdot' style='background:#38bdf8;border-radius:2px'></span><span class='vbl'>Body "+(has?"(from "+tc(o.body)+")":"— set BODY ▸ on the timeline")+"</span>"
     +"<label class='switch' title='Окремий стиль титрів для боді'><input type='checkbox' id='vBodyOn'"+(B.on?" checked":"")+(has?"":" disabled")+"><span class='slider'></span></label>"
     +"<select id='vBodyStyle'"+(has?"":" disabled")+">"+opts(B.style)+"</select></div>";
 }
