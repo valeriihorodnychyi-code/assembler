@@ -5,6 +5,12 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — **2.0.3 in main**: Lyrics editing (🎲 / ↺, Cmd-drag), ⊘ Clear, accent spacing, Save / Detect cuts stickers, Dates chip, Voice isolation, log card, 3 timeline widths, Scribe default (2.0.3)
+- **2026-11-30** — 🎵 Lyrics: Cmd+drag = one word anywhere (2.0.3-b5)
+- **2026-11-30** — 🎵 Lyrics: 🎲 resets roles + moves, ↺ / Reset = as at the start, small words draggable, script word gap (2.0.3-b4)
+- **2026-11-30** — 📅 Dates chip (show / hide marks), date marks cyan dashed (2.0.3-b3)
+- **2026-11-30** — Save sticker by the panel, Scribe default, Detect cuts sticker, Voice isolation, log mini / full / off with timings (2.0.3-b2)
+- **2026-11-30** — ⊘ Clear instead of ✕, accent letter / line spacing, Save sticker, log column, 3 timeline widths, Sub_ logo (2.0.3-b1)
 - **2026-11-30** — **2.0.2 in main**: Lyrics · SUNO, Characters, Accents 1/2/＋, caption animation, Captions undo, compact presets, Sub_ (2.0.2)
 - **2026-11-30** — Voices card folds (default folded, remembered) (2.0.2-b15)
 - **2026-11-30** — Sub_: auto scene-cut detect after transcribe (2.0.2-b14)

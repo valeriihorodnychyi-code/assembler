@@ -14,6 +14,7 @@ Everything the designer changes lives ON THE WORDS, so undo / save / projects ke
   w["lpos"]   = {"dx", "dy"} px (first word of a block) — the block moved
   w["lline"]  = {"dx", "dy"} px (first word of a line) — the line moved
   w["lnx"]    = px — the word slid along its line (its rail)
+  w["lny"]    = px — the word lifted off its line (Cmd+drag: one word anywhere)
   w["brk"]    = "soft" → a new block after this word, "nl" → a new line after it
   w["paint"]  = a 🎭 character colour
 
@@ -208,7 +209,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(cfg["fonts"][r], size)
         if lines:
             L = lines[-1]
-            trial = L["w"] + f.getlength(" " + txt)
+            trial = L["w"] + max(f.getlength(" "), size * 0.22) + f.getlength(txt)
             prev_nl = block[i - 1].get("brk") == "nl"
             if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7) and trial <= maxw:
                 L["items"].append(i)
@@ -277,10 +278,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
             p = pal.get(str(w.get("paint"))) if w.get("paint") else None
             if p and p.get("color"):
                 c = p["color"]
-            placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly, 1),
+            placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
                            "size": round(L["size"], 1), "font": wf, "color": list(c), "role": r,
                            "ln": li, "lf": L["items"][0]})
-            x += (_font(wf, L["size"]) if wf != fname else f).getlength(wt + " ")
+            _f = _font(wf, L["size"]) if wf != fname else f
+            x += _f.getlength(wt) + max(_f.getlength(" "), L["size"] * 0.22)   # script fonts have hair-thin spaces
         L["base"] = y
     bottom = y + (prev_b or 0)
     mid = (top0 + bottom) / 2

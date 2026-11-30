@@ -1759,6 +1759,7 @@ class AudioMixReq(BaseModel):
     base_volume: float = 1.0
     music: Optional[dict] = None           # {name, volume, duck, strip, offset, sfx, sfx_volume}
     sfx: List[dict] = []                   # [{name, at, volume}]
+    isolate: bool = False                  # 🎙 the clip's own music out, its voice only (no new music needed)
 
 
 @app.post("/api/audio/mix")
@@ -1777,8 +1778,8 @@ def audio_mix(req: AudioMixReq):
     fx = [{"path": J(it.get("name")), "at": float(it.get("at", 0)), "volume": float(it.get("volume", 0.9))}
           for it in (req.sfx or []) if it.get("name") and os.path.exists(J(it.get("name")))]
     zone = req.zone if (req.zone and len(req.zone) == 2) else None
-    key = _json.dumps([name, zone, round(req.base_volume, 3), m, [[os.path.basename(f["path"]), round(f["at"], 3), round(f["volume"], 3)] for f in fx]],
-                      sort_keys=True, default=str)
+    key = _json.dumps([name, zone, round(req.base_volume, 3), m, [[os.path.basename(f["path"]), round(f["at"], 3), round(f["volume"], 3)] for f in fx]]
+                      + ([["isolate"]] if req.isolate else []), sort_keys=True, default=str)
     stem, ext = os.path.splitext(name)
     out = f"{stem}_mix_{hashlib.sha1(key.encode()).hexdigest()[:10]}{ext}"
     if os.path.exists(os.path.join(sdir, out)):
@@ -1786,7 +1787,11 @@ def audio_mix(req: AudioMixReq):
     t0 = _t.time()
     try:
         voice = None
-        if m and m.get("strip") and music11.has_audio(src):
+        if req.isolate and music11.has_audio(src):              # the whole clip, voice only
+            voice = os.path.join(sdir, f"_voice_{stem}.wav")
+            if not os.path.exists(voice):
+                music11.isolate_voice(src, voice, _rq, start=0.0, end=None)
+        elif m and m.get("strip") and music11.has_audio(src):
             tag = f"_{zone[0]:.2f}_{zone[1]:.2f}" if zone else ""
             voice = os.path.join(sdir, f"_voice_{stem}{tag}.wav")   # isolation is paid once per clip + zone
             if not os.path.exists(voice):

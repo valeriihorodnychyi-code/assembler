@@ -630,30 +630,51 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         key = _akey(w)
         return _afont_k(key, fs) if key else f
 
+    _shr = [1.0]   # the shrink-to-fit ratio, so letter spacing shrinks with the caption
+
+    def _trk(w):   # ✦ accent letter spacing (px after every letter, like CSS letter-spacing)
+        key = _akey(w)
+        return float(_acc_list[key].get("tracking", 0) or 0) * scale_factor * _shr[0] if key else 0.0
+
+    def _wlen(w, f, fs):
+        t = _disp(w)
+        return _wfs(w, f, fs).getlength(t) + _trk(w) * len(t)
+
     # shrink-to-fit: never let a caption line exceed the safe frame width (keeps long
     # keep-together phrases or a single long word from spilling past the frame edge).
     safe_w = width * 0.92
     _sp = font.getlength(" ")
     _fs0 = font_size
-    _maxw = max((sum(_wfs(w, font, _fs0).getlength(_disp(w)) for w in line) + (len(line) - 1) * _sp
+    _maxw = max((sum(_wlen(w, font, _fs0) for w in line) + (len(line) - 1) * _sp
                  for line in lines), default=0)
     # Skip auto-shrink for MANUAL layouts (the user controls line breaks — respect their
     # size; if a line overflows they add a break). Otherwise shrink but never below 55%.
     if _maxw > safe_w > 0 and not event.get("manual"):
         font_size = max(8, int(font_size * max(safe_w / _maxw, 0.55)))
         font = load_font(font_path, font_size)
+        _shr[0] = font_size / float(_fs0)
     ascent, descent = font.getmetrics()
     line_height = ascent + descent
     line_spacing = int(int(style_cfg.get("line_spacing", 10)) * scale_factor)
     space_width = font.getlength(" ")
 
-    total_height = len(lines) * line_height + (len(lines) - 1) * line_spacing
+    # ✦ an accent can ask for more (or less) room around its line: line_gap px above & below it
+    def _lg(line):
+        g = [float(_acc_list[_akey(w)].get("line_gap", 0) or 0) for w in line if _akey(w)]
+        return (max(g, key=abs) if g else 0.0) * scale_factor
+    _lgs = [_lg(l) for l in lines]
+    line_tops, _y = [], 0.0
+    for i in range(len(lines)):
+        if i:
+            _y += line_height + line_spacing + max(_lgs[i - 1], _lgs[i], key=abs)
+        line_tops.append(_y)
+    total_height = (line_tops[-1] + line_height) if lines else 0
     margin_bottom = int(int(style_cfg.get("margin_bottom", 300)) * (height / 1920.0) * scale_factor)
     start_y = (height - margin_bottom) - (total_height / 2)
     # box nudge: moves plate/highlight boxes up(+)/down(-) without moving the text
     box_off = int(int(style_cfg.get("box_offset_y", 0)) * scale_factor)
 
-    line_widths = [sum(_wfs(w, font, font_size).getlength(_disp(w)) for w in line) + (len(line) - 1) * space_width
+    line_widths = [sum(_wlen(w, font, font_size) for w in line) + (len(line) - 1) * space_width
                    for line in lines]
 
     # Scrim: a soft, full-width dark band behind the text so captions stay readable
@@ -698,14 +719,14 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 if w.get("accent"):   # same baseline as the caption, its own font
                     _k = _akey(w)
                     _aa = _afont_k(_k, font_size).getmetrics()[0]
-                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k))
+                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k, _trk(w)))
                 else:
                     word_positions.append((current_x, current_y, w["text"], _is_act))
                     word_accent.append(False)
                     word_paint.append(w.get("paint"))
-            current_x += _wfs(w, font, font_size).getlength(_disp(w)) + space_width
+            current_x += _wlen(w, font, font_size) + space_width
             word_counter += 1
-        current_y += line_height + line_spacing
+        current_y = start_y + (line_tops[i + 1] if i + 1 < len(lines) else total_height + line_spacing)
 
     plate_on = style_cfg.get("plate", {}).get("enabled", False)
     sh = style_cfg.get("shadow", {})                       # TEXT shadow (words) — independent of the plate
@@ -756,7 +777,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                           width, start_y + total_height + pad_y - box_off])
         elif per_line:
             for i, lw in enumerate(line_widths):
-                ly = start_y + i * (line_height + line_spacing) - box_off
+                ly = start_y + line_tops[i] - box_off
                 rx0 = cx - (lw / 2) - pad_x
                 rects.append([rx0, ly - pad_y, rx0 + lw + pad_x * 2, ly + line_height + pad_y])
         else:
@@ -834,10 +855,11 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         ap_rad = int(int(acc_pl.get("border_radius", 10)) * scale_factor)
         ap_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         apd = ImageDraw.Draw(ap_img)
-        for x, y, text, _a, kk in acc_items:
+        for x, y, text, _a, kk, trk in acc_items:
             if kk != _k:
                 continue
-            bb = draw.textbbox((x, y), text, font=afont)
+            bb = list(draw.textbbox((x, y), text, font=afont))
+            bb[2] += trk * max(0, len(text) - 1)
             xr = (y + a_ascent - bb[1]) * ACCENT_ITALIC * 0.5 if acc.get("italic") else 0
             r = [bb[0] - ap_px, bb[1] - ap_py - box_off, bb[2] + xr + ap_px, bb[3] + ap_py - box_off]
             (apd.rounded_rectangle(r, radius=ap_rad, fill=ap_c) if ap_rad > 0 else apd.rectangle(r, fill=ap_c))
@@ -899,7 +921,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     final_img.alpha_composite(text_img)
     for _k in sorted({it[4] for it in acc_items}):
         afont = _afont_k(_k, font_size)
-        _draw_accents(final_img, [it[:4] for it in acc_items if it[4] == _k], afont, afont.getmetrics()[0], _acc_list[_k],
+        _draw_accents(final_img, [it[:4] + (it[5],) for it in acc_items if it[4] == _k], afont, afont.getmetrics()[0], _acc_list[_k],
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
@@ -907,6 +929,18 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
 
 
 ACCENT_ITALIC = 0.21   # faux-italic slant (x shift per px above the baseline) — preview uses the same
+
+
+def _ttext(draw, xy, text, font, trk=0.0, **kw):
+    """draw.text with letter spacing: one glyph at a time when tracking ≠ 0 (kerning inside a
+    pair is lost then, which is what tracking means anyway)."""
+    if not trk:
+        draw.text(xy, text, font=font, **kw)
+        return
+    x, y = xy
+    for ch in text:
+        draw.text((x, y), ch, font=font, **kw)
+        x += font.getlength(ch) + trk
 
 
 def _draw_accents(final_img, items, afont, a_ascent, acc, style_cfg, sf, width, height,
@@ -933,29 +967,29 @@ def _draw_accents(final_img, items, afont, a_ascent, acc, style_cfg, sf, width, 
     color = tuple(acc.get("color", [255, 90, 44, 255]))
     use_grad = bool(acc.get("gradient"))
     italic = bool(acc.get("italic"))
-    for x, y, text, _act in items:
+    for x, y, text, _act, trk in items:
         lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         for ox, oy, col, blur in shadows:
             sl = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             sw = so_w if so_w > 0 else s_w
-            ImageDraw.Draw(sl).text((x + ox, y + oy), text, font=afont, fill=col,
+            _ttext(ImageDraw.Draw(sl), (x + ox, y + oy), text, afont, trk, fill=col,
                                     stroke_width=sw, stroke_fill=col)
             if blur > 0:
                 sl = sl.filter(ImageFilter.GaussianBlur(blur))
             lay.alpha_composite(sl)
         d = ImageDraw.Draw(lay)
         if so_w > 0:
-            d.text((x, y), text, font=afont, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
+            _ttext(d, (x, y), text, afont, trk, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
         if use_grad:
             if s_w > 0:
-                d.text((x, y), text, font=afont, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
+                _ttext(d, (x, y), text, afont, trk, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
             m = Image.new("L", (width, height), 0)
-            ImageDraw.Draw(m).text((x, y), text, font=afont, fill=255)
+            _ttext(ImageDraw.Draw(m), (x, y), text, afont, trk, fill=255)
             lay.alpha_composite(grad_layer(m))
         elif s_w > 0:
-            d.text((x, y), text, font=afont, fill=color, stroke_width=s_w, stroke_fill=s_c)
+            _ttext(d, (x, y), text, afont, trk, fill=color, stroke_width=s_w, stroke_fill=s_c)
         else:
-            d.text((x, y), text, font=afont, fill=color)
+            _ttext(d, (x, y), text, afont, trk, fill=color)
         if italic:   # lean the glyphs right around their own baseline
             yb = y + a_ascent
             k = ACCENT_ITALIC
