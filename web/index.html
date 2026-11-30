@@ -311,11 +311,33 @@
   .histRow .harr{opacity:.5}
   .status{font-size:12px;color:var(--muted);min-height:16px;text-align:center}
   #logCol{display:none}
-  @media (min-width:1700px){
-    #logCol{display:flex;flex-direction:column;position:fixed;right:18px;top:120px;bottom:24px;width:min(300px,calc((100vw - 1290px)/2 - 30px));z-index:5;
+  #logPill{display:none}
+  @media (min-width:1500px){
+    body.log-full #logCol{display:flex;flex-direction:column;position:fixed;right:18px;top:120px;bottom:24px;width:min(300px,calc((100vw - 1290px)/2 - 30px));min-width:220px;z-index:5;
       background:rgba(20,22,28,.6);border:1px solid var(--line);border-radius:10px;padding:8px 10px;backdrop-filter:blur(4px)}
-    body.logon #status{visibility:hidden}
+    body.log-full #logMini{display:none}
+    /* mini: a small hand-made card in the style of «як це працює?» — what's happening now + a timer */
+    body.log-mini #logCol{display:flex;flex-direction:column;position:fixed;right:30px;top:128px;width:250px;z-index:5;
+      background:rgba(14,26,19,.92);border:1.5px solid #22c55e;border-radius:16px 16px 16px 4px;padding:9px 12px 10px;transform:rotate(1.6deg);
+      box-shadow:0 10px 30px rgba(0,0,0,.45)}
+    body.log-mini #logList{display:none}
+    body.log-mini .lgtitle{font-family:'Caveat',cursive;font-size:18px;color:#22c55e;text-transform:none;letter-spacing:0;font-weight:700}
+    body.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:#22c55e;
+      background:rgba(34,197,94,.10);border:1.5px solid #22c55e;border-right:0;border-radius:12px 0 0 12px;padding:4px 10px}
+    body.logon:not(.log-off) #status{visibility:hidden}
   }
+  #logCol .lgbtns{display:flex;gap:3px} #logCol .lgbtns button{font-size:10px;padding:1px 6px;background:transparent;border:1px solid #2f5a48;color:#86efac;border-radius:6px}
+  body.log-full #logBig,body.log-mini #logSmall{display:none}
+  #logMini .lmnow{font-size:13px;line-height:1.35;color:#e8f5ec}
+  #logMini .lmnow.err{color:#fca5a5}
+  #logMini .lmtimer{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#86efac;margin-top:4px}
+  #logMini .lmold{font-size:10.5px;color:#7fa892;margin-top:5px;line-height:1.3}
+  #logMini .lmold time{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;opacity:.8}
+  #logMini .spin,#logCol .lgi .spin{display:inline-block;width:9px;height:9px;margin-right:5px;border:2px solid #86efac;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+  #logCol .lgdur{font-style:normal;color:#86efac;font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+  #cutsSticker{position:fixed;z-index:6;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
+    padding:4px 14px 3px;transform:rotate(2.5deg);box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
+  #cutsSticker b{font-weight:700} #cutsSticker:hover{transform:rotate(1deg) scale(1.05)} #cutsSticker.busy{opacity:.6}
   #logCol .lghead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7080;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
   #logCol .lghead button{font-size:10px;padding:1px 6px}
   #logCol .lglist{overflow:auto;display:flex;flex-direction:column;gap:6px}
@@ -686,7 +708,7 @@
   #saveSticker:hover{transform:rotate(-2deg) scale(1.05)}
   #saveSticker.busy{opacity:.7}
   #saveSticker.done{background:#a3e635}
-  @media (max-width:1499px){#saveSticker{left:12px;top:112px;padding:6px 14px 5px}#saveSticker b{font-size:24px}#saveSticker small{font-size:13px}}
+  #saveSticker.tight{padding:6px 14px 5px} #saveSticker.tight b{font-size:24px} #saveSticker.tight small{font-size:13px}
   .pbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
   .pbar .plbl{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b7080;margin-right:2px}
   #pbName{flex:1;min-width:0;text-align:left;font-size:12px;font-weight:700;padding:6px 9px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -977,12 +999,12 @@
       <summary><span data-i18n="grpTranscription">Transcription</span> <span class="chev">›</span></summary>
       <div class="body">
         <div class="row"><label data-i18n="lblEngine">Engine</label>
-          <input type="hidden" id="engine" value="whisper">
+          <input type="hidden" id="engine" value="scribe">
           <div class="seg" id="engineSeg" style="flex:1.3">
-            <button type="button" data-v="whisper" class="active">Whisper · local</button>
-            <button type="button" data-v="scribe">Scribe</button>
+            <button type="button" data-v="scribe" class="active">Scribe</button>
+            <button type="button" data-v="whisper">Whisper · local</button>
           </div></div>
-        <div class="row" id="modelRow"><label data-i18n="lblModel">Whisper model</label>
+        <div class="row" id="modelRow" style="display:none"><label data-i18n="lblModel">Whisper model</label>
           <input type="hidden" id="modelSize" value="small">
           <div class="seg" id="modelSeg" style="flex:1.3">
             <button type="button" data-v="small" class="active">small</button>
@@ -1223,7 +1245,7 @@
         <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в Animation (Pop / Rise).</div>
       </div>
     </details>
-    <details class="grp" id="grpPalette" open>
+    <details class="grp" id="grpPalette">
       <summary><span>Characters</span> <label class="switch hdrsw" title="Turn character colours on" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <input type="hidden" id="paletteJson" value="[]">
@@ -1317,6 +1339,12 @@
       </div>
     </details>
 
+    <details class="grp" id="grpIsolate" open>
+      <summary><span>Voice isolation</span> <label class="switch hdrsw" title="Прибрати музику й шум з кліпу — лишити тільки голос (ElevenLabs Audio Isolation)" onclick="hdrTgl(event,this)"><input type="checkbox" id="isoOn"><span class="slider"></span></label><span class="chev">›</span></summary>
+      <div class="body">
+        <div class="hint" style="margin-top:0">Вмикай, коли кладеш свою музику: стара музика й шум з кліпу йдуть, голос лишається. Один раз на кліп (кредити ElevenLabs), далі миттєво. Доріжка звуку кліпу тоді зветься <b>Voice only</b>.</div>
+      </div>
+    </details>
     <details class="grp" id="grpHookMusic">
       <summary><span>Hook music · ElevenLabs</span> <span class="chev">›</span></summary>
       <div class="body">
@@ -1547,14 +1575,23 @@ const setStatus=(m,c="",busy=false)=>{const s=$("status");s.className="status "+
 // 🧾 the log: every status message, newest on top — a column right of the panels on wide screens
 var _logLast="";
 function logPush(m,c,busy){ if(!m)return; let L=$("logCol");
-  if(!L){L=document.createElement("div");L.id="logCol";L.innerHTML="<div class='lghead'><b>Log</b><button type='button' class='ghost' id='logClear' title='Очистити лог'>✕</button></div><div class='lglist' id='logList'></div>";
-    document.body.appendChild(L); L.querySelector("#logClear").onclick=()=>{$("logList").innerHTML="";_logLast="";};}
+  if(!L){L=document.createElement("div");L.id="logCol";
+    L.innerHTML="<div class='lghead'><b class='lgtitle'>що зараз робить Assembler</b><span class='lgbtns'><button type='button' id='logBig' title='Весь лог'>⤢</button><button type='button' id='logSmall' title='Згорнути до маленького'>▾</button><button type='button' id='logOff' title='Сховати лог'>✕</button></span></div>"
+      +"<div class='lgmini' id='logMini'></div><div class='lglist' id='logList'></div>";
+    document.body.appendChild(L);
+    const pill=document.createElement("button"); pill.type="button"; pill.id="logPill"; pill.textContent="Log ▸"; pill.title="Показати лог"; pill.onclick=()=>logSetMode("mini"); document.body.appendChild(pill);
+    L.querySelector("#logBig").onclick=()=>logSetMode("full"); L.querySelector("#logSmall").onclick=()=>logSetMode("mini"); L.querySelector("#logOff").onclick=()=>logSetMode("off");
+    logSetMode(_logMode);}
+  // ⏱ how long a busy step took: the next plain message closes it
+  if(busy){ if(!_lgT0||String(m).slice(0,10)!==String(_lgMsg).slice(0,10)){_lgT0=Date.now(); clearInterval(_lgTick); _lgTick=setInterval(logMiniRender,500);} _lgMsg=m; }
+  else if(_lgT0){ const d=(Date.now()-_lgT0)/1000; _lgT0=0; clearInterval(_lgTick); if(d>=1.5)m=m+" <i class='lgdur'>· "+logFmt(d)+"</i>"; }
   const key=c+"|"+m; const list=$("logList"); if(!list)return;
-  if(busy||key===_logLast){const f=list.firstElementChild; if(f&&f.classList.contains("busy")){f.className="lgi "+(c||"")+(busy?" busy":""); f.querySelector("span").innerHTML=(busy?"<i class='spin'></i>":"")+m; _logLast=key; return;}}
+  if(busy||key===_logLast){const f=list.firstElementChild; if(f&&f.classList.contains("busy")){f.className="lgi "+(c||"")+(busy?" busy":""); f.querySelector("span").innerHTML=(busy?"<i class='spin'></i>":"")+m; _logLast=key; logMiniRender(); return;}}
   _logLast=key;
+  {const f=list.firstElementChild; if(!busy&&f&&f.classList.contains("busy")){f.className="lgi "+(c||""); f.querySelector("span").innerHTML=m; logMiniRender(); return;}}   // a finished step replaces its «…» line
   const t=new Date(), hh=String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+":"+String(t.getSeconds()).padStart(2,"0");
   const it=document.createElement("div"); it.className="lgi "+(c||"")+(busy?" busy":""); it.innerHTML="<time>"+hh+"</time><span>"+(busy?"<i class='spin'></i>":"")+m+"</span>";
-  list.insertBefore(it,list.firstChild); while(list.children.length>80)list.lastChild.remove();}
+  list.insertBefore(it,list.firstChild); while(list.children.length>80)list.lastChild.remove(); logMiniRender();}
 
 // ---------- completion chimes (synthesized, no asset files) ----------
 let _ac=null;
@@ -3740,7 +3777,16 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
     {label:"⤓ Export this style (.json)",on:()=>{const b=$("railExport"); if(b)b.click();}},
     caOn?{label:"⧉ Style → all clips",on:()=>ca.click()}:null,
     (IS_MAINTAINER&&$("railBase"))?{label:"⭳ Save as app default (base)",on:()=>$("railBase").click()}:null]);}
-(function logMode(){const mq=window.matchMedia("(min-width:1700px)"); const f=()=>document.body.classList.toggle("logon",mq.matches); f(); try{mq.addEventListener("change",f);}catch(_){}})();
+(function logMode(){const mq=window.matchMedia("(min-width:1500px)"); const f=()=>document.body.classList.toggle("logon",mq.matches); f(); try{mq.addEventListener("change",f);}catch(_){}})();
+// 🎙 Voice isolation (Sound tab): the clip's music out, voice only — one mix flag
+(function wireIsolate(){
+  const go=()=>{const c=$("isoOn"); if(!c)return setTimeout(go,400);
+    c.addEventListener("change",()=>{const o=mixHolder(); if(!o||!fileId){c.checked=false; setStatus("Спершу завантаж відео.","");return;}
+      const m=mixOf(o,true); m.orig.isolate=c.checked; mixSoon(o,30); if(typeof drawLanes==="function")drawLanes();
+      setStatus(c.checked?"🎙 Voice isolation: прибираю музику з кліпу… (один раз на кліп)":"🎙 Voice isolation вимкнено — звук кліпу як був.",c.checked?"":"ok",c.checked);});
+    setInterval(()=>{const o=(typeof mixHolder==="function")&&mixHolder(); const v=!!(o&&o.mix&&o.mix.orig&&o.mix.orig.isolate); if(c.checked!==v&&document.activeElement!==c)c.checked=v;},1000);};
+  setTimeout(go,0);
+})();
 // 💾 the big Save sticker in the empty space left of the panels: saves the project now
 (function saveSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<b>Save</b><small>project</small>";
@@ -3748,9 +3794,40 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
   b.onclick=async()=>{ if(typeof projHasWork==="function"&&!projHasWork()){setStatus("Немає що зберігати — спершу завантаж відео.","");return;}
     b.classList.add("busy"); await projSave(true); b.classList.remove("busy"); b.classList.add("done"); b.querySelector("small").textContent="saved ✓";
     setTimeout(()=>{b.classList.remove("done"); b.querySelector("small").textContent="project";},1800);};
-  const vis=()=>{try{b.style.display=(currentMode==="edit"&&projHasWork())?"":"none";}catch(_){b.style.display="none";}};
-  b.style.display="none"; setInterval(vis,1500);
+  // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
+  const place=()=>{const L=$("insLeft")||document.querySelector(".insleft"); if(!L||b.style.display==="none")return;
+    const r=L.getBoundingClientRect(), w=b.offsetWidth||150, h=b.offsetHeight||80;
+    const left=r.left-w-160, top=r.top+Math.min(320,Math.max(60,r.height*0.38));
+    if(left<16){b.classList.add("tight"); b.style.left="12px"; b.style.top="112px";}
+    else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}};
+  const vis=()=>{try{b.style.display=(currentMode==="edit"&&projHasWork())?"":"none";}catch(_){b.style.display="none";} place();};
+  b.style.display="none"; setInterval(vis,1500); addEventListener("resize",place);
 })();
+// 🎬 Detect cuts sticker: above the timeline's top-left, nearer the middle (not a mirror of Save)
+(function cutsSticker(){
+  const b=document.createElement("button"); b.type="button"; b.id="cutsSticker"; b.innerHTML="🎬 <b>Detect cuts</b>";
+  b.title="Знайти склейки (ffmpeg, безкоштовно) — титри не переходитимуть через кат"; document.body.appendChild(b);
+  b.onclick=async()=>{b.classList.add("busy"); await detectCuts(); b.classList.remove("busy"); upd();};
+  const upd=()=>{const v=variants&&variants[activeVar], n=(v&&v.cuts&&v.cuts.length)||0; b.innerHTML=n?("🎬 <b>"+n+" cut"+(n===1?"":"s")+"</b> ↻"):"🎬 <b>Detect cuts</b>";};
+  const place=()=>{const D=$("trimRow"); let ok=false; try{ok=currentMode==="edit"&&videoLoaded&&!!fileId&&!!D&&D.offsetParent!==null;}catch(_){}
+    b.style.display=ok?"":"none"; if(!ok)return; const r=D.getBoundingClientRect();
+    b.style.left=Math.round(r.left+Math.min(220,r.width*0.18))+"px"; b.style.top=Math.round(r.top-b.offsetHeight-10)+"px";};
+  b.style.display="none"; setInterval(()=>{place(); upd();},1200); addEventListener("resize",place);
+})();
+// 🧾 log window: mini (default — what Assembler is doing now, with a timer) · full column · off
+var _logMode="mini", _lgT0=0, _lgMsg="", _lgTick=null;
+try{_logMode=localStorage.getItem("cs_logMode")||"mini";}catch(_){}
+setTimeout(()=>{if($("logCol"))logSetMode(_logMode);},0);
+function logSetMode(m){m=m||"mini"; _logMode=m; try{localStorage.setItem("cs_logMode",m);}catch(_){}
+  ["full","mini","off"].forEach(k=>document.body.classList.toggle("log-"+k,k===m)); logMiniRender();}
+function logMiniRender(){const L=$("logCol"); if(!L)return; const list=$("logList"), mini=$("logMini"); if(!mini)return;
+  const items=[...list.children].slice(0,3);
+  const cur=items[0];
+  mini.innerHTML=cur?("<div class='lmnow"+(cur.classList.contains("busy")?" busy":"")+(cur.classList.contains("err")?" err":"")+"'>"+cur.querySelector("span").innerHTML+"</div>"
+      +(_lgT0?"<div class='lmtimer'>⏱ "+logFmt((Date.now()-_lgT0)/1000)+"</div>":"")
+      +items.slice(1).map(x=>"<div class='lmold'><time>"+x.querySelector("time").textContent+"</time> "+x.querySelector("span").textContent.slice(0,70)+"</div>").join(""))
+    :"<div class='lmold'>Тут буде видно, що Assembler робить зараз.</div>";}
+function logFmt(sec){sec=Math.max(0,Math.round(sec)); return sec<60?sec+" s":Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
 (function wirePresetBar(){
   const go=()=>{ if(!$("pbName"))return setTimeout(go,300);
     $("pbName").onclick=e=>{e.stopPropagation(); presetPopToggle();};
@@ -6110,7 +6187,7 @@ function mixOf(o,create){
 function musicZone(o){const m=o&&o.mix;
   if(m&&m.music&&m.music.own){const tr=o.trim||null;return tr?[+tr[0],+tr[1]]:null;}   // your own track: the whole kept clip, body included
   return hmZone(o);}
-function mixActive(m){return !!m&&(!!(m.music&&!m.music.mute)||(!m.sfxMute&&m.sfx.some(s=>!s.mute))||!!m.orig.mute||Math.abs((m.orig.vol??1)-1)>0.001);}
+function mixActive(m){return !!m&&(!!(m.orig&&m.orig.isolate)||!!(m.music&&!m.music.mute)||(!m.sfxMute&&m.sfx.some(s=>!s.mute))||!!m.orig.mute||Math.abs((m.orig.vol??1)-1)>0.001);}
 function mixSetMusic(o,t){
   const m=mixOf(o,true), p=m.music;
   m.music={name:t.name,url:t.url,length:t.length,label:hmTakeLabel(o,t),sfx:t.sfx||"",
@@ -6134,7 +6211,7 @@ async function mixRun(o){
       const r=await fetch(API+"/api/audio/mix",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         file_id:fileId,base:m.base,zone:musicZone(o),base_volume:m.orig.mute?0:(m.orig.vol??1),
         music:(m.music&&!m.music.mute)?{name:m.music.name,volume:m.music.volume,duck:m.music.duck,strip:m.music.strip,sfx:m.music.sfx||""}:null,
-        sfx:m.sfxMute?[]:m.sfx.filter(s=>!s.mute).map(s=>({name:s.name,at:s.at,volume:s.volume}))})});
+        sfx:m.sfxMute?[]:m.sfx.filter(s=>!s.mute).map(s=>({name:s.name,at:s.at,volume:s.volume})),isolate:!!(m.orig&&m.orig.isolate)})});
       const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"mix failed"));
       clip=d.clip; url=API+d.url;
     }catch(e){if(_mixSeq.get(o)===seq){laneBusy(false);setStatus("🎚 Звук: "+e.message,"err");}return;}
@@ -6166,7 +6243,7 @@ function drawLanes(){
   const setMute=(k,off)=>{const b=document.querySelector(".lmute[data-lm='"+k+"']");if(b){b.textContent=off?"🔇":"🔊";b.classList.toggle("off",!!off);}};
   setMute("orig",m&&m.orig.mute); setMute("music",m&&m.music&&m.music.mute); setMute("sfx",m&&m.sfxMute);
   $("laneOrig").classList.toggle("off",!!(m&&m.orig.mute)); $("laneMusic").classList.toggle("off",!!(m&&m.music&&m.music.mute)); $("laneSfx").classList.toggle("off",!!(m&&m.sfxMute));
-  $("laneOrigName").textContent=(m&&m.music&&m.music.strip&&!m.music.mute)?"Voice only":"Clip audio";
+  $("laneOrigName").textContent=((m&&m.orig&&m.orig.isolate)||(m&&m.music&&m.music.strip&&!m.music.mute))?"Voice only":"Clip audio";
   $("laneOrigName").title=(m&&m.music&&m.music.strip&&!m.music.mute)?"Стару музику прибрано (ElevenLabs Audio Isolation) — чути тільки голос":"Звук самого кліпу: голос + те, що в ньому вже було";
   document.querySelectorAll(".lbody[data-lane]").forEach(b=>b.classList.toggle("sel",!!(_laneSel&&_laneSel.kind===b.dataset.lane&&_laneSel.kind!=="sfx")));
   // ♪ music: one block over its zone
@@ -8113,7 +8190,7 @@ function buildInspector(){
   const sec=document.querySelector("section.sec[data-sec='style']");
   if(sec)[...sec.querySelectorAll(":scope > details.grp")].forEach(d=>{
     const t=(d.querySelector("summary")||{}).textContent||"";
-    if(d.id==="grpHookMusic")panes.sound.appendChild(d);
+    if(d.id==="grpHookMusic"||d.id==="grpIsolate")panes.sound.appendChild(d);
     else if(/Titles|Overlays/i.test(t))panes.titles.appendChild(d);
     else panes.style.appendChild(d);});
   panes.sound.appendChild(mk("div","hint","Музика й звуки лягають на доріжки таймлайну під відео: правий клік по доріжці — меню, ＋ Own audio — свій трек."));
