@@ -960,17 +960,17 @@
           <div id="transcriptCaps" class="tcaps" style="display:none"></div>
           <div id="sentBar" style="display:none"></div>
           <div id="wordTools" style="display:none;flex-direction:column;gap:6px;margin-top:6px;font-size:11.5px;color:var(--muted)">
-            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Слово: <b id="wtWord" style="color:var(--txt)">— клікни слово</b> <span id="wtTime"></span></div>
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Word: <b id="wtWord" style="color:var(--txt)">— click a word</b> <span id="wtTime"></span></div>
             <div style="display:flex;gap:6px">
-              <button type="button" id="wtStart" style="flex:1;font-size:11px;padding:6px 8px" title="Початок слова = поточний кадр плейхеда (клавіша [)">⇤ Початок тут&nbsp;&nbsp;[</button>
-              <button type="button" id="wtEnd" style="flex:1;font-size:11px;padding:6px 8px" title="Кінець слова = поточний кадр плейхеда (клавіша ])">]&nbsp;&nbsp;Кінець тут ⇥</button>
+              <button type="button" id="wtStart" style="flex:1;font-size:11px;padding:6px 8px" title="Word start = the playhead frame (key [)">⇤ Start here&nbsp;&nbsp;[</button>
+              <button type="button" id="wtEnd" style="flex:1;font-size:11px;padding:6px 8px" title="Word end = the playhead frame (key ])">]&nbsp;&nbsp;End here ⇥</button>
             </div>
-            <div id="wtHint" style="line-height:1.45">Титр зʼявляється не вчасно? Клікни слово → пусти відео або посунь плейхед на кадр, де слово <b>реально звучить</b> → «Початок тут». Так само для кінця. Плейхед зараз: <b id="wtPlayhead" style="color:var(--txt)">—</b></div>
+            <div id="wtHint" style="line-height:1.45">Caption off-time? Click the word → play or step the playhead to the frame where the word <b>is really heard</b> → «Start here». Same for the end. Playhead now: <b id="wtPlayhead" style="color:var(--txt)">—</b></div>
           </div>
         </div>
         <div id="revoiceBox" style="display:none"></div>
         <div class="hint" id="transcriptHint">Demo text with even timing. After Transcribe, real word timecodes drive the preview. You can still edit the text here.</div>
-        <div class="row" style="margin-top:8px"><label title="Off — без ком і кінцевих знаків. ?! — без ком і крапок, але ? і ! лишаються (за замовчуванням). All — як у транскрипті. Крапки абревіатур (U.S., e.g.) зберігаються завжди.">Punctuation</label>
+        <div class="row" style="margin-top:8px"><label title="Off — no commas or end marks. ?! — no commas or periods, ? and ! stay (default). All — as transcribed. Abbreviation dots (U.S., e.g.) always stay.">Punctuation</label>
           <input type="hidden" id="punct" value="qe">
           <div class="seg" id="punctSeg" style="flex:1.3">
             <button type="button" data-v="off">Off</button>
@@ -999,7 +999,7 @@
         </div>
         <div class="hint">When on, the timeline before the split uses the Hook style, after it the Body style — both rendered in one ffmpeg pass.</div>
         <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:11px">
-          <div class="row" style="margin-bottom:3px"><label style="font-weight:600">Per-phrase style</label><button id="phraseRefresh" title="Оновити список фраз" style="font-size:12px;padding:4px 10px">↻</button></div>
+          <div class="row" style="margin-bottom:3px"><label style="font-weight:600">Per-phrase style</label><button id="phraseRefresh" title="Refresh the phrase list" style="font-size:12px;padding:4px 10px">↻</button></div>
           <div class="hint">Give individual captions their own look: pick a preset for any phrase, the rest keep the base style. Baked into the final render too.</div>
           <div id="phraseList" style="margin-top:9px;display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto"></div>
         </div>
@@ -1043,33 +1043,33 @@
       <summary style="color:#34c759"><span>Smart captions</span> <span class="chev">›</span></summary>
       <div class="body">
         <!-- long lists, rarely edited → folded by default (they used to push the whole panel down) -->
-        <details class="subfold"><summary title="Фрази, які НІКОЛИ не розриваються між рядками/титрами. Числа+одиниці, валюта й дати тримаються разом автоматично.">Keep together <span class="sfn" id="ktCount"></span></summary>
+        <details class="subfold"><summary title="Phrases that NEVER break across lines / captions. Numbers + units, currency and dates stay together automatically.">Keep together <span class="sfn" id="ktCount"></span></summary>
         <div id="ktChips" class="kt-chips"></div>
         <div class="hint">Ці фрази ніколи не розриваються. Тисни «＋ add», введи й Enter. Зберігається автоматично й переживає апдейти.</div>
         </details>
-        <details class="subfold"><summary title="Автозаміни в транскрипті: числа словами вже стають цифрами, а тут можна додати свої (percent → %, dollars → $, workouts → wo). Застосовується і до Whisper, і до Scribe.">Text swaps <span class="sfn" id="trCount"></span></summary>
+        <details class="subfold"><summary title="Transcript auto-replacements: spelled-out numbers already become digits; add your own here (percent → %, dollars → $, workouts → wo). Applies to Whisper and Scribe.">Text swaps <span class="sfn" id="trCount"></span></summary>
         <div id="trChips" class="kt-chips"></div>
         <div class="hint">Застосовується одразу після транскрайбу (обидва рушії). Числа словами → цифри вже вбудовано.</div>
         </details>
-        <div class="row" style="margin-top:10px"><label title="ON: останній титр тримається до кінця кліпа (коли хук закінчується кадром, де текст має лишитись). OFF (типово): короткий хвіст — титр не наїжджає на пекшот чи наступну сцену. Зберігається в пресеті.">Hold last caption to end</label><label class="switch"><input type="checkbox" id="holdLast"><span class="slider"></span></label></div>
-        <div class="row" style="margin-top:10px"><label data-i18n="lblCaptions" title="Показувати титри лише в цьому проміжку часу (порожнє = весь кліп)">Captions in / out</label>
+        <div class="row" style="margin-top:10px"><label title="ON: the last caption holds to the end of the clip (when the hook ends on a frame that keeps its text). OFF (default): a short tail, so the caption never runs over the packshot or the next scene. Saved in the preset.">Hold last caption to end</label><label class="switch"><input type="checkbox" id="holdLast"><span class="slider"></span></label></div>
+        <div class="row" style="margin-top:10px"><label data-i18n="lblCaptions" title="Show captions only in this time range (empty = the whole clip)">Captions in / out</label>
           <div style="display:flex;gap:6px;flex:1.3">
-            <input type="number" id="capIn" placeholder="0.0" min="0" step="0.1" style="flex:1" title="від (с)">
-            <input type="number" id="capOut" placeholder="end" min="0" step="0.1" style="flex:1" title="до (с)">
+            <input type="number" id="capIn" placeholder="0.0" min="0" step="0.1" style="flex:1" title="from (s)">
+            <input type="number" id="capOut" placeholder="end" min="0" step="0.1" style="flex:1" title="to (s)">
           </div></div>
-        <div class="row" style="margin-top:10px"><label title="Знайти монтажні склейки — титри не переходитимуть через кат на нову сцену">Scene cuts</label>
+        <div class="row" style="margin-top:10px"><label title="Find scene cuts — captions never cross a cut into a new scene">Scene cuts</label>
           <div style="display:flex;gap:6px;align-items:center;flex:1.3">
             <button type="button" id="detectCutsBtn" style="flex:1;font-size:11px;background:var(--accent);color:#fff;border:none" onclick="detectCuts()">🎬 Detect cuts</button>
             <span id="cutsLabel" class="val" style="min-width:48px;text-align:center">none</span>
-            <button type="button" id="clearCutsBtn" class="ghost" style="font-size:11px" title="Прибрати всі кати" onclick="clearCuts()">✕</button>
+            <button type="button" id="clearCutsBtn" class="ghost" style="font-size:11px" title="Remove all cuts" onclick="clearCuts()">✕</button>
           </div></div>
         <div class="row"><label></label>
           <div style="display:flex;gap:6px;flex:1.3">
             <button type="button" id="addCutBtn" style="flex:1;font-size:11px;background:var(--accent);color:#fff;border:none" title="Add a cut at the current playhead frame" onclick="addCutHere()">＋ Cut here</button>
-            <button type="button" id="undoCutBtn" class="ghost" style="font-size:11px" title="Скасувати останній доданий вручну кат" onclick="undoLastCut()">↶ undo</button>
-            <button type="button" id="cutsToAllBtn" class="ghost" style="font-size:11px" title="Скопіювати ці кати на всі хуки на дошці (для локалізацій того самого хука)" onclick="applyCutsToAll()">⧉ to all</button>
+            <button type="button" id="undoCutBtn" class="ghost" style="font-size:11px" title="Undo the last cut added by hand" onclick="undoLastCut()">↶ undo</button>
+            <button type="button" id="cutsToAllBtn" class="ghost" style="font-size:11px" title="Copy these cuts to every hook on the board (for localizations of the same hook)" onclick="applyCutsToAll()">⧉ to all</button>
           </div></div>
-        <div class="row"><label style="font-size:10px" title="Чутливість: нижче = ловить більше катів (для схожих планів), вище = лише явні склейки">sens</label>
+        <div class="row"><label style="font-size:10px" title="Sensitivity: lower = catches more cuts (similar shots), higher = only clear cuts">sens</label>
           <div style="display:flex;gap:6px;align-items:center;flex:1.3">
             <input type="range" id="cutSens" min="0.1" max="0.6" step="0.05" value="0.3" style="flex:1" oninput="if($('cutSensV'))$('cutSensV').textContent=(+this.value).toFixed(2)">
             <span id="cutSensV" class="val" style="min-width:30px;text-align:right">0.30</span>
@@ -1098,7 +1098,7 @@
         <div class="row"><label>Offset Y</label><input type="range" id="shY" min="-40" max="40" value="8"><span class="val" id="shYV">8</span></div>
         <div class="row"><label>Blur</label><input type="range" id="shBlur" min="0" max="60" value="0"><span class="val" id="shBlurV">0</span></div>
         <div class="row"><label>Color</label><input type="color" id="shColor" value="#000000"></div>
-        <div class="row" style="border-top:1px solid var(--line);margin-top:9px;padding-top:11px"><label title="Друга тінь під словом — для подвійного ефекту (напр. м'яке сяйво + різка тінь)">Second shadow</label><label class="switch"><input type="checkbox" id="shadow2On"><span class="slider"></span></label></div>
+        <div class="row" style="border-top:1px solid var(--line);margin-top:9px;padding-top:11px"><label title="A second shadow under the word — for a double effect (e.g. soft glow + hard shadow)">Second shadow</label><label class="switch"><input type="checkbox" id="shadow2On"><span class="slider"></span></label></div>
         <div class="row"><label>Offset X</label><input type="range" id="sh2X" min="-40" max="40" value="0"><span class="val" id="sh2XV">0</span></div>
         <div class="row"><label>Offset Y</label><input type="range" id="sh2Y" min="-40" max="40" value="4"><span class="val" id="sh2YV">4</span></div>
         <div class="row"><label>Blur</label><input type="range" id="sh2Blur" min="0" max="60" value="0"><span class="val" id="sh2BlurV">0</span></div>
@@ -1112,7 +1112,7 @@
         <div class="row"><label>Color</label><input type="color" id="scrimColor" value="#000000"></div>
         <div class="row"><label>Strength</label><input type="range" id="scrimAlpha" min="0" max="255" value="150"><span class="val" id="scrimAlphaV">150</span></div>
         <div class="row"><label>Softness</label><input type="range" id="scrimFeather" min="10" max="200" value="70"><span class="val" id="scrimFeatherV">70</span></div>
-        <div class="row"><label title="Скільки секунд scrim плавно проявляється ПЕРЕД першим титром і згасає після останнього (0 = миттєво). Прибирає «вискакування».">Fade in/out (s)</label><input type="range" id="scrimFade" min="0" max="1" step="0.05" value="0.25"><span class="val" id="scrimFadeV">0.25</span></div>
+        <div class="row"><label title="Seconds the scrim fades in BEFORE the first caption and out after the last (0 = instant). Stops it popping.">Fade in/out (s)</label><input type="range" id="scrimFade" min="0" max="1" step="0.05" value="0.25"><span class="val" id="scrimFadeV">0.25</span></div>
       </div>
     </details>
 
@@ -1153,60 +1153,60 @@
     </details>
 
     <details class="grp" id="grpLyrics">
-      <summary><span>🎵 Lyrics · SUNO</span> <span class="hint" style="margin:0 6px;font-size:10.5px">кінетичні титри під пісню</span><label class="switch hdrsw" title="Увімкнути Lyrics-режим" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
+      <summary><span>Lyrics · SUNO</span><label class="switch hdrsw" title="Turn Lyrics mode on" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label>Лук</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · блакитний / жовтий</option><option value="serif_script">Serif + рукописний рожевий</option><option value="bold_sans">Sans · гучний</option></select></div>
-        <div class="row"><label>Розкладка</label><select id="lyrAlign" style="flex:1.4"><option value="auto">🎲 різна в кожному блоці</option><option value="left">ліворуч</option><option value="right">праворуч</option><option value="center">по центру</option><option value="stairs">драбинка</option><option value="zigzag">зигзаг</option></select></div>
-        <div class="row"><label>Де на екрані</label><select id="lyrZone" style="flex:1.4"><option value="0.3,0.62">центр (стрибає)</option><option value="0.2,0.4">верх</option><option value="0.42,0.5">рівно по центру</option><option value="0.58,0.74">низ</option><option value="0.2,0.75">по всьому кадру</option></select></div>
-        <div class="row"><label>Розмір</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
-        <div class="row"><label title="Пауза в співі, після якої починається новий блок">Новий блок після паузи (с)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
-        <div class="row"><label>Головні слова</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
-        <div class="row"><label>Середні · дрібні</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
-        <div class="row"><label>Шрифт головних</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
-        <div class="row"><label>Шрифт тексту</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
-        <div class="row"><label>Тінь</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
-        <div class="row"><label title="Зазвичай рядок пісні йде поверх склейок. Увімкни, якщо блок має мінятися разом із кадром">Новий блок на склейці</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
+        <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option></select></div>
+        <div class="row"><label>Layout</label><select id="lyrAlign" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
+        <div class="row"><label>Position</label><select id="lyrZone" style="flex:1.4"><option value="0.3,0.62">middle (varies)</option><option value="0.2,0.4">top</option><option value="0.42,0.5">dead center</option><option value="0.58,0.74">bottom</option><option value="0.2,0.75">anywhere</option></select></div>
+        <div class="row"><label>Size</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
+        <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
+        <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
+        <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
+        <div class="row"><label>Key word font</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label>Text font</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label>Shadow</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
+        <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
-        <button type="button" id="lyrShuffle" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">🎲 Перемішати всі блоки</button>
-        <div class="row" style="margin-top:8px"><label>Текст пісні з Suno</label></div>
-        <textarea id="lyrText" rows="5" placeholder="Встав сюди текст із Suno (рядок = блок; [Verse] / [Chorus] пропускаються)" style="width:100%;font-size:12px"></textarea>
-        <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Виправити слова й розбити на блоки за текстом</button>
-        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в 🎬 Анімація (Поп / Знизу).</div>
+        <button type="button" id="lyrShuffle" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
+        <div class="row" style="margin-top:8px"><label>Song lyrics (Suno)</label></div>
+        <textarea id="lyrText" rows="5" placeholder="Paste the Suno lyrics (a line = a block; [Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
+        <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the lyrics</button>
+        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в Animation (Pop / Rise).</div>
       </div>
     </details>
     <details class="grp" id="grpPalette" open>
-      <summary><span>🎭 Персонажі</span> <span class="hint" style="margin:0 6px;font-size:10.5px">свій колір</span><label class="switch hdrsw" title="Увімкнути кольори персонажів" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
+      <summary><span>Characters</span> <label class="switch hdrsw" title="Turn character colours on" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <input type="hidden" id="paletteJson" value="[]">
         <div id="paletteList"></div>
-        <button type="button" class="tmini" id="paletteAdd" style="font-weight:800">＋ Персонаж</button>
+        <button type="button" class="tmini" id="paletteAdd" style="font-weight:800">＋ Character</button>
         <div class="hint">Персонаж міняє тільки колір (і, за бажанням, обведення). Розмір, шрифт і позиція — зі стилю титрів, тож усе метчиться. Призначити: Captions → кружечок зліва від титру або клік по слову; Voices → персонаж голосу. Зберігається разом із пресетом.</div>
       </div>
     </details>
     <details class="grp" id="grpAccent">
-      <summary><span>✦ Accent</span> <span class="hint" style="margin:0 6px;font-size:10.5px">слова, виділені в Sentences</span><span class="chev">›</span></summary>
+      <summary><span>Accent</span> <span class="chev">›</span></summary>
       <div class="body">
         <input type="hidden" id="accentsJson" value="[]">
         <div class="acctabs" id="accTabs"></div>
-        <div class="row"><label title="Підставити шрифт, кольори, обведення, тінь і плашку з іншого пресету. Розмір, позиція, перенос і регістр титру не міняються">Взяти вигляд з…</label><select id="accFrom"><option value="">— пресет —</option></select></div>
-        <div class="row"><label>Колір</label><input type="color" id="accentColor" value="#ff5a2c"></div>
-        <div class="row"><label title="Градієнт з групи Gradient замість кольору">Градієнт</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
-        <div class="row"><label>Шрифт</label><select id="accFont"><option value="">як у титрі</option></select></div>
-        <div class="row"><label title="Нахил (italic). Якщо в шрифту немає курсиву, слово просто нахиляється">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
-        <div class="row"><label>Розмір</label><input type="range" id="accScale" min="80" max="160" value="100"><span class="val" id="accScaleV">100</span></div>
-        <div class="row"><label>Регістр</label><input type="hidden" id="accCase" value="">
-          <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">як у титрі</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
-        <div class="row"><label>Обведення</label><select id="accStroke"><option value="inherit">як у титрі</option><option value="own">своє</option><option value="none">без</option></select></div>
-        <div class="row accOwnStroke"><label>· товщина</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
-        <div class="row accOwnStroke"><label>· колір</label><input type="color" id="accStrokeColor" value="#000000"></div>
-        <div class="row"><label>Тінь</label><select id="accShadow"><option value="inherit">як у титрі</option><option value="own">своя</option><option value="none">без</option></select></div>
+        <div class="row"><label title="Take the font, colours, stroke, shadow and plate from another preset. The caption's size, position, wrap and case stay">Look from…</label><select id="accFrom"><option value="">— preset —</option></select></div>
+        <div class="row"><label>Colour</label><input type="color" id="accentColor" value="#ff5a2c"></div>
+        <div class="row"><label title="The Gradients group instead of a colour">Gradient</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
+        <div class="row"><label>Font</label><select id="accFont"><option value="">as caption</option></select></div>
+        <div class="row"><label title="Slant (italic). Without an italic face the word is slanted">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
+        <div class="row"><label>Size</label><input type="range" id="accScale" min="80" max="160" value="100"><span class="val" id="accScaleV">100</span></div>
+        <div class="row"><label>Case</label><input type="hidden" id="accCase" value="">
+          <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">as caption</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
+        <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
+        <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
+        <div class="row accOwnStroke"><label>· colour</label><input type="color" id="accStrokeColor" value="#000000"></div>
+        <div class="row"><label>Shadow</label><select id="accShadow"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnShadow"><label>· X / Y</label><input type="range" id="accShX" min="-30" max="30" value="0"><span class="val" id="accShXV">0</span><input type="range" id="accShY" min="-30" max="30" value="6"><span class="val" id="accShYV">6</span></div>
-        <div class="row accOwnShadow"><label>· розмиття</label><input type="range" id="accShBlur" min="0" max="30" value="0"><span class="val" id="accShBlurV">0</span></div>
-        <div class="row accOwnShadow"><label>· колір</label><input type="color" id="accShColor" value="#000000"></div>
-        <div class="row"><label>Плашка під словом</label><label class="switch"><input type="checkbox" id="accPlateOn"><span class="slider"></span></label></div>
-        <div class="row accPlate"><label>· колір</label><input type="color" id="accPlateColor" value="#ffffff"></div>
-        <div class="row accPlate"><label>· відступ X / Y</label><input type="range" id="accPlatePadX" min="0" max="40" value="14"><span class="val" id="accPlatePadXV">14</span><input type="range" id="accPlatePadY" min="0" max="30" value="6"><span class="val" id="accPlatePadYV">6</span></div>
-        <div class="row accPlate"><label>· заокруглення</label><input type="range" id="accPlateRadius" min="0" max="40" value="10"><span class="val" id="accPlateRadiusV">10</span></div>
+        <div class="row accOwnShadow"><label>· blur</label><input type="range" id="accShBlur" min="0" max="30" value="0"><span class="val" id="accShBlurV">0</span></div>
+        <div class="row accOwnShadow"><label>· colour</label><input type="color" id="accShColor" value="#000000"></div>
+        <div class="row"><label>Word plate</label><label class="switch"><input type="checkbox" id="accPlateOn"><span class="slider"></span></label></div>
+        <div class="row accPlate"><label>· colour</label><input type="color" id="accPlateColor" value="#ffffff"></div>
+        <div class="row accPlate"><label>· padding X / Y</label><input type="range" id="accPlatePadX" min="0" max="40" value="14"><span class="val" id="accPlatePadXV">14</span><input type="range" id="accPlatePadY" min="0" max="30" value="6"><span class="val" id="accPlatePadYV">6</span></div>
+        <div class="row accPlate"><label>· radius</label><input type="range" id="accPlateRadius" min="0" max="40" value="10"><span class="val" id="accPlateRadiusV">10</span></div>
         <div class="hint">Karaoke акцентні слова не перефарбовує. Акцент зберігається разом із пресетом.</div>
       </div>
     </details>
@@ -1223,25 +1223,25 @@
     </details>
 
     <details class="grp" id="grpAnim" style="position:relative">
-      <summary><span>🎬 Анімація</span> <span class="hint" style="margin:0 6px;font-size:10.5px" id="animSum"></span><span class="chev">›</span></summary>
+      <summary><span>Animation</span> <span class="hint" style="margin:0 6px;font-size:10.5px" id="animSum"></span><span class="chev">›</span></summary>
       <div class="body">
         <div class="animpre" id="animPresets">
-          <button type="button" data-ap="none">Без</button>
-          <button type="button" data-ap="soft">М'яко</button>
-          <button type="button" data-ap="pop">Поп</button>
-          <button type="button" data-ap="kick">Кік</button>
-          <button type="button" data-ap="type">Друк</button>
-          <button type="button" data-ap="rise">Знизу</button>
+          <button type="button" data-ap="none">None</button>
+          <button type="button" data-ap="soft">Soft</button>
+          <button type="button" data-ap="pop">Pop</button>
+          <button type="button" data-ap="kick">Kick</button>
+          <button type="button" data-ap="type">Type</button>
+          <button type="button" data-ap="rise">Rise</button>
         </div>
-        <div class="row"><label title="Як з'являється весь титр (з плашкою)">Поява титру</label>
-          <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Проявлення</option><option value="pop">Поп (збільшення)</option><option value="rise">Знизу</option><option value="drop">Згори</option></select></div>
-        <div class="row"><label title="Як з'являється кожне слово, коли його кажуть">Слова</label>
-          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Друкарка (по слову)</option><option value="pop">Поп</option><option value="rise">Знизу</option><option value="pulse">Кік (слово, яке звучить)</option></select></div>
-        <div class="row"><label title="Як зникає титр перед паузою (коли далі порожньо)">Зникнення</label>
-          <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Розчинення</option><option value="shrink">Зменшення</option><option value="sink">Вниз</option></select></div>
-        <div class="row"><label>Швидкість слів</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
-        <div class="row"><label>Поява / зникнення</label><input type="range" id="animIO" min="0.08" max="0.8" step="0.02" value="0.2"><span class="val" id="animIOV">0.2</span></div>
-        <button type="button" id="animPlay" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">▶ Програти титр під плейхедом</button>
+        <div class="row"><label title="How the whole caption (with its plate) appears">Caption in</label>
+          <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="pop">Pop (scale up)</option><option value="rise">Rise</option><option value="drop">Drop</option></select></div>
+        <div class="row"><label title="How each word appears when it is said">Words</label>
+          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option></select></div>
+        <div class="row"><label title="How the caption leaves before a pause (when nothing follows)">Caption out</label>
+          <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="shrink">Shrink</option><option value="sink">Sink</option></select></div>
+        <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="row"><label>In / out time</label><input type="range" id="animIO" min="0.08" max="0.8" step="0.02" value="0.2"><span class="val" id="animIOV">0.2</span></div>
+        <button type="button" id="animPlay" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">▶ Play the caption at the playhead</button>
         <div class="hint">Анімацію видно, коли відео грає. Рендер малює ті самі криві, що й прев'ю. Зникнення — тільки коли після титру пауза, інакше зміну робить поява наступного.</div>
       </div>
     </details>
@@ -2216,7 +2216,7 @@ function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
     lyrFontHero:f.hero||"",lyrFontText:f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split};}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
-  if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>як у луку</option>"+src.innerHTML;
+  if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;});}
 function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
@@ -2322,8 +2322,8 @@ function lyrResetMoves(k){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="f
 const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"]};
 function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
   const hit=Object.entries(ANIM_PRESETS).find(([k,a])=>a[0]===v("animIn")&&a[1]===v("animType")&&a[2]===v("animOut"));
-  const lab={none:"",soft:"М'яко",pop:"Поп",kick:"Кік",type:"Друк",rise:"Знизу"};
-  el.textContent=hit?(lab[hit[0]]||""):"своя";
+  const lab={none:"",soft:"Soft",pop:"Pop",kick:"Kick",type:"Type",rise:"Rise"};
+  el.textContent=hit?(lab[hit[0]]||""):"custom";
   document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.classList.toggle("on",!!hit&&b.dataset.ap===hit[0]));}
 function animPlay(){ if(!videoLoaded)return; const t=video.currentTime||0;
   const evs=(serverLayout&&serverLayout.length)?serverLayout:[]; let e=evs.find(x=>t>=x.start&&t<x.end)||evs.find(x=>x.start>=t)||evs[0]; if(!e)return;
@@ -3869,7 +3869,7 @@ function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate
     accShadow:sh.mode||"inherit",accShX:n(sh.offset_x,0),accShY:n(sh.offset_y,6),accShBlur:n(sh.glow_blur,0),accShColor:hx(sh.color||[0,0,0,255]),
     accPlateOn:!!pl.enabled,accPlateColor:hx(pl.color||[255,255,255,255]),accPlatePadX:n(pl.pad_x,14),accPlatePadY:n(pl.pad_y,6),accPlateRadius:n(pl.border_radius,10)};}
 function fillAccFont(){const sel=$("accFont"),src=$("fontSelect"); if(!sel||!src)return; const cur=sel.value;
-  if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>як у титрі</option>"+src.innerHTML;}
+  if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function accUiSync(){
   const v=k=>$(k)?($(k).type==="checkbox"?$(k).checked:$(k).value):"";
@@ -3914,7 +3914,7 @@ function accBeforeWrite(s){ if(!("accentsX" in s)&&!ACC_KEYS.some(k=>k in s))ret
   accFlush(); if("accentsX" in s)accSaveExtras((s.accentsX||[]).map(a=>({...a})));
   if(accTab!=="a1"){ if(!ACC_KEYS.some(k=>k in s)&&accA1)accSetCtl(accA1); accTab="a1"; accA1=null; } }
 function accList(){return [{id:"a1",name:"",accentColor:(accTab==="a1"?accCtl():(accA1||{})).accentColor||"#ff5a2c"},...readAccentsX()];}
-function accName(a,i){return a.name||("Акцент "+(i+1));}
+function accName(a,i){return a.name||("Accent "+(i+1));}
 function accSwitch(k){ if(k===accTab)return;
   if(accTab==="a1")accA1=accCtl(); else accFlush();
   accTab=k; accSetCtl(k==="a1"?accA1:(accExtras().find(a=>a.id===k)||{})); if(k==="a1")accA1=null; renderAccTabs();}
@@ -3957,13 +3957,13 @@ function paletteChanged(){_effCache={k:"",t:0,v:null}; if(typeof saveLastStyle==
   if(typeof presetDirtyCheck==="function")presetDirtyCheck(); if(txtView==="caps"&&typeof renderCapsView==="function")renderCapsView(true);
   if(typeof renderVoices==="function")renderVoices();}
 function newPaint(name){const P=readPalette(); const id="p"+Date.now().toString(36).slice(-5)+P.length;
-  const p={id,name:name||("Персонаж "+(P.length+1)),color:PAINT_SEED[P.length%PAINT_SEED.length],stroke:null}; P.push(p); writePalette(P); return p;}
+  const p={id,name:name||("Character "+(P.length+1)),color:PAINT_SEED[P.length%PAINT_SEED.length],stroke:null}; P.push(p); writePalette(P); return p;}
 function renderPalette(){
   const L=$("paletteList"); if(!L)return; const P=readPalette();
   const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
   L.innerHTML=P.length?P.map((p,i)=>"<div class='prow' data-pi='"+i+"'><input type='color' data-pc='"+i+"' value='"+esc(p.color)+"' title='Колір тексту'>"
-      +"<input type='text' data-pn='"+i+"' value='"+esc(p.name)+"' placeholder='напр. ГГ, Подруга, Лікар'>"
-      +"<label title='Своє обведення для цієї фарби'><input type='checkbox' data-ps='"+i+"'"+(p.stroke?" checked":"")+">обв.</label>"
+      +"<input type='text' data-pn='"+i+"' value='"+esc(p.name)+"' placeholder='e.g. Hero, Friend, Doctor'>"
+      +"<label title='Own stroke for this character'><input type='checkbox' data-ps='"+i+"'"+(p.stroke?" checked":"")+">stroke</label>"
       +(p.stroke?"<input type='color' data-psc='"+i+"' value='"+esc(p.stroke)+"' title='Колір обведення'>":"")
       +"<button type='button' class='ghost' data-pd='"+i+"' title='Прибрати персонажа (слова повернуться до кольору стилю)'>✕</button></div>").join("")
     :"<div class='hint' style='margin:0 0 6px'>Поки порожньо. Додай персонажа, напр. «ГГ» біла, «Подруга» блакитна.</div>";
@@ -8443,7 +8443,7 @@ function decorateGroupIcons(){
   // purpose: a title that falls through to "•" looks like a bug, not like a default.
   const MAP=[["transcription","✦"],["base text","T"],["smart captions","✧"],
              ["style regions","◫"],["stroke","A"],["shadow","☼"],["scrim","▚"],["plate","▭"],
-             ["gradients","▨"],["karaoke","★"],["animation","∿"],["titles","¶"],["overlays","▣"],
+             ["gradients","▨"],["karaoke","★"],["animation","∿"],["lyrics","♫"],["characters","◐"],["accent","◆"],["titles","¶"],["overlays","▣"],
              ["export","↧"],["localize","⊕"],["hooks","☰"],["audio","♪"],["music","♪"],
              ["library","▤"]];
   document.querySelectorAll(".grp>summary").forEach(s=>{

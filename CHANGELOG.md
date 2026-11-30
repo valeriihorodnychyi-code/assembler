@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — Style tab: controls in English, hints in Ukrainian, consistent group icons (2.0.2-b12)
 - **2026-11-30** — 🎵 Lyrics: quick switch, number + partner, digits out of script fonts, blocks over cuts (option), hook / body split (2.0.2-b11)
 - **2026-11-30** — 🎵 Lyrics: drag a word along its line / Shift a line / Alt a block, ↺ reset, glue lines hang on the next line (2.0.2-b10)
 - **2026-11-30** — 🎵 Lyrics · SUNO mode: auto kinetic layout, looks, Suno text → fixes + blocks, roles / 🎲 / drag (2.0.2-b9)
