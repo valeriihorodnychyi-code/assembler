@@ -1247,7 +1247,7 @@
         <div class="row" style="margin-top:8px"><label>Song lyrics (Suno)</label></div>
         <textarea id="lyrText" rows="5" placeholder="Paste the Suno lyrics (a line = a block; [Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
         <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the lyrics</button>
-        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в Animation (Pop / Rise).</div>
+        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в Animation (Pop / Rise).</div>
       </div>
     </details>
     <details class="grp" id="grpPalette">
@@ -2359,7 +2359,7 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
 })();
 // 🎲 one block: a new composition (its first word carries the seed)
 // 🎲 a new composition for the block: a new seed AND a clean slate (roles, moves) — the auto pick again
-const LYR_OVR=["lrole","lnx","lline","lpos","lseed"];
+const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed"];
 function lyrReseed(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
   if(typeof txtSnap==="function")txtSnap("🎲 блок"); const idx=new Set(c.words.map(w=>w.i));
   const ws=(realWords||[]).map((w,j)=>{if(!idx.has(j))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
@@ -2407,15 +2407,16 @@ var _lyrGuide=null;
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; return w?(realWords||[]).findIndex(q=>Math.abs(+q.start-(+w.start))<0.005&&String(q.word||q.text)===String(w.text)):-1;};
   vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
-    const mode=e.altKey?"block":(e.shiftKey?"line":"word");
+    const mode=e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word"));
     const gi=gIdx(ev,mode==="block"?0:(mode==="line"?+w.lf:+w.i)); if(gi<0)return;
+    if(mode==="free")e.preventDefault();
     e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
-    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y])}; vp.style.cursor=mode==="word"?"ew-resize":"grabbing";},true);
+    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y])}; vp.style.cursor=mode==="word"?"ew-resize":(mode==="free"?"move":"grabbing");},true);
   vp.addEventListener("pointermove",e=>{
     if(!D){ if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
     const p=pt(e); let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
     const L=D.ev.lyric, cy=(+L.yc||0.45)*canvas.height;
-    L.words.forEach((q,j)=>{const hit=D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||(D.mode==="word"&&q===D.w);
+    L.words.forEach((q,j)=>{const hit=D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||((D.mode==="word"||D.mode==="free")&&q===D.w);
       q.x=D.orig[j][0]+(hit?dx:0); q.y=D.orig[j][1]+(hit?dy:0);});
     _lyrGuide=D.mode==="word"?{y:cy+D.w.y}:(D.mode==="line"?{y:cy+D.w.y}:null);
     D.d=[dx,dy]; if(typeof drawFrame==="function")try{drawFrame();}catch(_){}},true);
@@ -2424,10 +2425,12 @@ var _lyrGuide=null;
     if(typeof txtSnap==="function")txtSnap(M.mode==="word"?"✋ слово":(M.mode==="line"?"✋ рядок":"✋ блок"));
     const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi], r=v=>Math.round(v);
     if(M.mode==="word")w.lnx=r((+w.lnx||0)+d[0]);
+    else if(M.mode==="free"){w.lnx=r((+w.lnx||0)+d[0]); w.lny=r((+w.lny||0)+d[1]);}
     else if(M.mode==="line"){const o=w.lline||{}; w.lline={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
     else{const o=w.lpos||{}; w.lpos={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
     commitWords(ws);
-    setStatus(M.mode==="word"?"✋ Слово «"+M.w.text+"» посунуто по рядку. Shift+тягни — весь рядок, Alt+тягни — весь блок, Cmd+Z — назад."
+    setStatus(M.mode==="word"?"✋ Слово «"+M.w.text+"» посунуто по рядку. Cmd+тягни — одне слово куди завгодно, Shift — весь рядок, Alt — весь блок, Cmd+Z — назад."
+      :M.mode==="free"?"✋ Слово «"+M.w.text+"» посунуто окремо від рядка. Cmd+Z — назад."
       :(M.mode==="line"?"✋ Рядок посунуто. Cmd+Z — назад.":"✋ Блок посунуто. Cmd+Z — назад."),"ok");};
   vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
   vp.addEventListener("click",e=>{if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
@@ -5457,7 +5460,7 @@ function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
   if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Будую титри…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
-  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
+  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lny||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
   _caps=caps; _capsSig=sig;
