@@ -1,0 +1,104 @@
+"""🎵 Lyrics (SUNO) mode: blocks, roles, layout, song text and the render."""
+import os, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # fonts/ is relative
+from PIL import Image
+from engine import compose, styles as st, lyrics as L, subtitles as S
+
+
+def W(text, gap_after=None):
+    out, t = [], 0.3
+    for w in text.split():
+        out.append({"word": w, "start": round(t, 2), "end": round(t + 0.3, 2)})
+        t += 0.4 + ((gap_after or {}).get(w, 0))
+    return out
+
+
+def test_roles_pick_numbers_and_the_last_word():
+    ws = W("Do this 7-minute Indoor Walking routine for Divas until Summer")
+    r = L.auto_roles(ws)
+    assert r[2] == "hero" and r[-1] == "hero" and r[0] == "small" and r.count("mid") == 2
+
+
+def test_blocks_split_at_pauses_and_brk():
+    ws = W("one two three four five six", {"three": 1.0})
+    cfg = L.config({"lyrics": {"enabled": True}})
+    assert [len(b) for b in L.split_blocks(ws, cfg)] == [3, 3]
+    ws[0]["brk"] = "soft"
+    assert [len(b) for b in L.split_blocks(ws, cfg)] == [1, 2, 3]
+
+
+def test_layout_is_deterministic_and_overrides_work():
+    ws = W("and my stamina has increased I'm stoked")
+    cfg = L.config({"lyrics": {"enabled": True}})
+    a, b = L.layout_block(ws, cfg), L.layout_block(ws, cfg)
+    assert a == b, "same words → same layout (preview = render)"
+    ws[1]["lrole"] = "hero"
+    c = L.layout_block(ws, cfg)
+    assert [p["role"] for p in c["words"]][1] == "hero"
+    ws[0]["lseed"] = 12345
+    ws[0]["lpos"] = {"dx": 50, "dy": -20}
+    d = L.layout_block(ws, cfg)
+    assert d["words"][0]["x"] != c["words"][0]["x"] or d["yc"] != c["yc"]
+    assert all(abs(p["x"]) < 600 for p in d["words"]), "stays inside the frame"
+
+
+def test_song_text_fixes_words_and_makes_blocks():
+    ws = W("do this seven minit indoor walking routine for divas until summer yeah I had not worked")
+    out, fixes, n = L.apply_song_text(ws, "[Verse]\nDo this 7-minute\nIndoor Walking routine for Divas until Summer\nI hadn't worked")
+    words = [w["word"] for w in out]
+    assert "7-minute" in words and "hadn't" in words and "yeah" in words
+    assert [w["word"] for w in out if w.get("brk") == "soft"] == ["7-minute", "Summer"]
+    assert n == 3
+    same, f2, n2 = L.apply_song_text(ws, "totally different song about cats and dogs forever")
+    assert [w["word"] for w in same] == [w["word"] for w in ws] and n2 == 0
+
+
+def test_render_typewriter_and_timeline():
+    ws = W("Do this 7-minute routine until Summer")
+    style = st.normalize({"lyrics": {"enabled": True, "look": "serif_script"}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])
+    assert len(tl) == len(ws) and all(e.get("lyric") for e, _ in tl)
+    d = tempfile.mkdtemp()
+    p1, p2 = d + "/1.png", d + "/2.png"
+    S.render_subtitle_png(tl[0][0], p1, 1080, 1920, None, style, 1.0)
+    S.render_subtitle_png(tl[-1][0], p2, 1080, 1920, None, style, 1.0)
+    n1 = sum(1 for a in Image.open(p1).getchannel("A").getdata() if a > 200)
+    n2 = sum(1 for a in Image.open(p2).getchannel("A").getdata() if a > 200)
+    assert 0 < n1 < n2, "only the sung words are drawn"
+    assert sorted(set(compose._caption_spans(tl)))[0][0] == 0.3
+
+
+def test_numbers_take_their_partner_and_stay_out_of_the_script_font():
+    ws = W("Do this for 7 minutes a day to get snatched by November 1")
+    cfg = L.config({"lyrics": {"enabled": True, "look": "serif_script"}})
+    lay = L.layout_block(ws, cfg)
+    by = {p["text"]: p for p in lay["words"]}
+    assert by["minutes"]["role"] == "hero" and by["November"]["role"] == "hero"
+    assert "Dancing" in by["November"]["font"] and "Playfair" in by["1"]["font"], "digits never in the script"
+
+
+def test_blocks_run_over_scene_cuts_unless_asked():
+    ws = W("one two three four five six")
+    style = st.normalize({"lyrics": {"enabled": True}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}], cuts=[1.2])
+    assert len({id(e["lyric"]) for e, _ in tl}) == 1
+    style = st.normalize({"lyrics": {"enabled": True, "cut_split": True}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}], cuts=[1.2])
+    assert len({id(e["lyric"]) for e, _ in tl}) == 2
+
+
+def test_hook_in_lyrics_body_in_plain_captions():
+    ws = W("Do this for 7 minutes a day Just 7 minutes a day")
+    hook = st.normalize({"lyrics": {"enabled": True}})
+    body = st.normalize({})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": 3.0, "style": hook}, {"start": 3.0, "end": None, "style": body}])
+    assert any(e.get("lyric") for e, _ in tl) and any(not e.get("lyric") for e, _ in tl)
+
+
+if __name__ == "__main__":
+    n = 0
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f(); print("✓", k); n += 1
+    print(f"{n}/{n} passed")

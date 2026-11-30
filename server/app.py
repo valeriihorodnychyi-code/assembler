@@ -415,6 +415,38 @@ _resolve_finished_dir()
 
 app = FastAPI(title="Captions Studio", version="0.1.0")
 
+# ---------- Sub_ profile: the same app, captions only ----------
+# CS_PROFILE=sub → a light captions tool (load · transcribe · text / captions · style · export).
+# Everything else (Loc, Assemble, Seedance, re-voice, music, Jira, the library…) is hidden in the
+# UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
+PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
+SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
+           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song",
+           "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
+           "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
+
+
+@app.middleware("http")
+async def sub_profile_gate(request, call_next):
+    if PROFILE == "sub":
+        p = request.url.path
+        if p.startswith("/api/") and not any(p == a or p.startswith(a + "/") for a in SUB_API):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Недоступно в Sub_ (тільки титри)."}, status_code=404)
+        if p.startswith(("/library", "/download_locs")):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Недоступно в Sub_."}, status_code=404)
+    return await call_next(request)
+
+
+def _index_html():
+    with open(os.path.join(WEB_DIR, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    if PROFILE == "sub":   # the page knows it's Sub_ before any script runs
+        html = html.replace("<head>", "<head><script>window.CS_PROFILE='sub'</script>", 1)
+        html = html.replace("<body>", "<body class='sub'>", 1)
+    return html
+
 
 @app.middleware("http")
 async def no_cache_html(request, call_next):
@@ -477,6 +509,7 @@ def info():
         # and auto-updated code have no .git, so the 'Save as app default' button is hidden there
         # (it would write into the bundle and never reach GitHub).
         "maintainer": os.path.isdir(os.path.join(ROOT, ".git")),
+        "profile": PROFILE,
     }
 
 
@@ -1214,7 +1247,7 @@ class RegenPieceReq(BaseModel):
     a: float
     b: float
     prompt: str
-    model: str = "turbo25"          # turbo25 (Seedance 2.5 Turbo) · flash25 (2.5 Flash Turbo) · 2.5 · turbo (2.0 Fast Turbo)
+    model: str = "turbo25"          # turbo25 (Seedance 2.5 Turbo) · flash25 · 2.5 · turbo (2.0 Fast) · magi2 (MAGI-2 ref-to-video) · lipsync
     resolution: str = "1080p"
     refs: List[str] = []
     keep_audio: bool = True         # Seedance: True = the clip's audio stays (lips only) · False = Seedance writes the sound too
@@ -1238,7 +1271,19 @@ def _regen_piece_run(job, sdir, src, req):
                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p",
                           "-c:a", "aac", "-b:a", "192k", seg])
         url = ws.upload(seg, _rq)
-        if req.model == "lipsync":     # 👄 the piece + its (re-voiced) audio → lips only
+        if req.model == "magi2":       # MAGI-2: a NEW take guided by the piece (no edit endpoint)
+            aurl = None
+            if req.keep_audio and ffmpeg_utils.has_audio_stream(seg):   # lips / timing should follow OUR audio
+                wav = os.path.join(sdir, f"_piece_{job}.wav")
+                ffmpeg_utils.run(["ffmpeg", "-y", "-i", seg, "-vn", "-ac", "1", "-ar", "44100", wav])
+                aurl = ws.upload(wav, _rq)
+            refs = [ws.upload(os.path.join(sdir, os.path.basename(r_)), _rq) for r_ in (req.refs or [])[:10]
+                    if os.path.exists(os.path.join(sdir, os.path.basename(r_)))]
+            J["state"] = "queued"
+            ar = "9:16" if h > w * 1.1 else ("16:9" if w > h * 1.1 else "1:1")
+            pid = ws.submit_magi2(url, req.prompt, _rq, b - a, aspect_ratio=ar, audio_url=aurl,
+                                  generate_audio=not req.keep_audio, refs=refs)
+        elif req.model == "lipsync":     # 👄 the piece + its (re-voiced) audio → lips only
             wav = os.path.join(sdir, f"_piece_{job}.wav")
             ffmpeg_utils.run(["ffmpeg", "-y", "-i", seg, "-vn", "-ac", "1", "-ar", "44100", wav])
             aurl = ws.upload(wav, _rq)
@@ -1305,7 +1350,7 @@ def regen_piece_start(req: RegenPieceReq):
     fps = float((compose._stream_params(src) or (None, None, 30.0))[2] or 30.0)
     dur = revoice.duration(src)
     a, b = _snap(max(0.0, req.a), fps), _snap(min(dur, req.b), fps)
-    if req.model not in ws.MODELS and req.model != "lipsync":
+    if req.model not in ws.MODELS and req.model not in ("lipsync", "magi2"):
         req.model = "turbo25"
     if req.model == "lipsync":
         req.keep_audio = True
@@ -2053,6 +2098,8 @@ async def api_transcribe(
     model_size: str = Form("small"),
     language: str = Form(""),
 ):
+    if PROFILE == "sub":
+        engine = "scribe"          # Sub_: Scribe only
     fid = uuid.uuid4().hex[:12]
     sdir = os.path.join(WORK_ROOT, fid)
     os.makedirs(sdir, exist_ok=True)
@@ -2120,6 +2167,19 @@ class TextCleanReq(BaseModel):
     lang: str = "en"
 
 
+class SongTextReq(BaseModel):
+    words: List[dict] = []
+    text: str = ""
+
+
+@app.post("/api/text/song")
+def api_text_song(req: SongTextReq):
+    """🎵 Lyrics: the Suno text fixes misheard words (timings stay) and its lines become blocks."""
+    from engine import lyrics as LY
+    words, fixes, n = LY.apply_song_text(req.words or [], req.text or "")
+    return {"words": words, "fixes": fixes, "blocks": n}
+
+
 @app.post("/api/text/clean")
 def api_text_clean(req: TextCleanReq):
     """The after-transcribe clean-up (numbers → digits, unit swaps) for a transcript made before it."""
@@ -2176,6 +2236,8 @@ def api_transcribe_clip(req: TranscribeClipReq):
         ffmpeg_utils.run(["ffmpeg", "-y", "-ss", f"{cover[0]:.3f}", "-t", f"{cover[1] - cover[0]:.3f}", "-i", src,
                           "-vn", "-ac", "1", "-ar", "16000", audio_src])
         off = cover[0]
+    if PROFILE == "sub":
+        req.engine = "scribe"
     try:
         result = transcribe.transcribe(
             audio_src, engine=req.engine, model_size=req.model_size,
@@ -2331,8 +2393,9 @@ def api_layout(req: LayoutReq):
             "start": e["start"], "end": e["end"],
             "active": e.get("active_word_index", 0), "manual": bool(e.get("manual", False)),
             "lines": [[{"text": w.get("text", ""), "start": w.get("start", 0), "end": w.get("end", 0),
-                        "accent": bool(w.get("accent"))}
+                        "accent": (w.get("accent") or False), "paint": w.get("paint") or None}
                        for w in line] for line in e.get("lines", [])],
+            **({"lyric": e["lyric"]} if e.get("lyric") else {}),
         })
     return {"events": events}
 
@@ -3211,6 +3274,14 @@ def library_thumb(item_id: str):
 # Serve font files so the browser preview can use the EXACT same font as the render.
 if os.path.isdir(st.FONTS_DIR):
     app.mount("/fonts", StaticFiles(directory=st.FONTS_DIR), name="fonts")
+
+# The app shell: in the Sub_ profile it is marked before any script runs.
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+def index_page():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(_index_html(), headers={"Cache-Control": "no-store, must-revalidate"})
+
 
 # Serve the web app last so /api and /fonts routes win.
 if os.path.isdir(WEB_DIR):

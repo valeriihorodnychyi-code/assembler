@@ -431,6 +431,32 @@
   .ccard .w{cursor:pointer;border-radius:3px}
   .ccard .w:hover{background:rgba(255,255,255,.06)}
   .ccard .w.wsel{box-shadow:0 0 0 1px #60a5fa}
+  .pchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 7px;border-radius:7px;background:#23262f;border:1px solid var(--line);color:var(--txt);white-space:nowrap}
+  .pchip i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+  .pchip:hover{border-color:#8a8fa0}
+  .ccard.hasdots{display:flex;gap:7px;align-items:stretch}
+  .ccard .cmain{flex:1;min-width:0}
+  .cdots{display:flex;flex-direction:column;gap:5px;padding:3px 0 0 0;justify-content:flex-start}
+  .cdot{width:13px;height:13px;min-width:13px;border-radius:50%;padding:0;border:1px solid rgba(255,255,255,.3);opacity:.35;cursor:pointer}
+  .cdot:hover{opacity:.8}.cdot.on{opacity:1;outline:2px solid #fff;outline-offset:1px}
+  .senttool .cdot{width:16px;height:16px;opacity:.55;margin:0 1px}.senttool .cdot.on{opacity:1}
+  .senttool .stacc{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;font-size:11.5px}
+  .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
+  .senttool .stx{padding:3px 7px;font-size:12px}
+  .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
+  .senttool .pchip{padding:4px 7px}
+  #paletteList .prow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  #paletteList .prow input[type=text]{flex:1;min-width:0}
+  #paletteList .prow input[type=color]{width:34px;height:26px;padding:0}
+  #paletteList .prow label{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+  #voicesCard select.vstyle{max-width:90px;opacity:.75}
+  #voicesCard .vhead{cursor:pointer;user-select:none}
+  #voicesCard .vchev{margin-left:8px;color:var(--muted);transition:transform .2s;display:inline-block;transform:rotate(90deg)}
+  #voicesCard .vhead .switch,#voicesCard .vhead #vDetect{margin-left:auto}
+  #voicesCard.vfold .vchev{transform:none}
+  #voicesCard.vfold>:not(.vhead){display:none!important}
+  .ccard .cedit{font:inherit;font-weight:700;text-align:center;padding:1px 4px;border:1px solid #60a5fa;border-radius:5px;background:#0f1115;color:var(--txt)}
   .ccard .w.wacc{color:#ff8a5c}
   .ccard .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5)}
   #capsHelp{position:fixed;z-index:4;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(22,24,31,.92);font-size:12px;line-height:1.45;color:var(--muted)}
@@ -452,6 +478,18 @@
   #sentEditBar div{flex:1;min-width:0} #sentEditBar span{color:#c4b5fd;font-size:11px}
   #sentEditBar button{font-size:11px;padding:5px 10px;white-space:nowrap}
   body.sentedit #quickPanel .ipane[data-ip='style']{box-shadow:inset 3px 0 0 #a78bfa}
+  /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
+  body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
+  body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
+  body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
+  body.sub #laneGen, body.sub #addTrack, body.sub #laneEdit, body.sub #splitBtn, body.sub #clrSplits,
+  body.sub #trimGen, body.sub #trimSplits, body.sub [data-it='sound'], body.sub [data-ir='sound'],
+  body.sub #txtViewSeg button[data-v='sents'], body.sub #revoiceBox, body.sub #datePanel, body.sub #sentBar,
+  body.sub #transcriptSents{display:none!important}
+  body.sub .modeswitch{visibility:hidden}
+  body.sub .tvrow{justify-content:flex-start!important;padding-right:0!important;gap:8px}
+  body.sub #restoreTimingsBtn{margin-right:0!important}
+  body.tvnot #langSticker{display:none!important}   /* the language sticker belongs to the Text tab only */
   .srow .stext .wnl{color:#60a5fa;font-weight:700;margin:0 2px;user-select:none}
   .srow .stext .wacc,#transcriptWords .w.wacc{color:#ff8a5c;font-weight:700}
   #transcriptWords .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5);border-radius:3px}
@@ -617,6 +655,19 @@
   .ibody{overflow-y:auto;padding:10px;flex:1 1 auto;min-height:0}
   .ipane{display:flex;flex-direction:column;gap:8px}
   .ipresets{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .ipresets.pcompact{padding:7px 8px;position:relative}
+  .pbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .pbar .plbl{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b7080;margin-right:2px}
+  #pbName{flex:1;min-width:0;text-align:left;font-size:12px;font-weight:700;padding:6px 9px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pbName.on{border-color:#8a8fa0;background:#23262f}
+  .pbar .pbarr{font-size:14px;line-height:1;padding:5px 9px;border-radius:7px}
+  .pbar #saveStyleBtn2{font-size:11px;font-weight:700;padding:6px 10px;border-radius:7px}
+  .pbar #savePresetChanges{order:10;flex-basis:100%;margin:5px 0 0!important;font-size:11px;padding:5px 8px}
+  .ppop{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--panel2);border:1px solid #3a3e4a;border-radius:10px;
+    padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:62vh;overflow:auto}
+  .ppop.open{display:block}
+  .ppop #railActs{display:none}
+  .ppop .pcopyall{display:none}
   .ipresets .ilbl{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b7080;margin-bottom:6px}
   .ipreacts{display:flex;gap:6px;margin-bottom:8px}
   .ipreacts button{flex:1;font-size:11px;padding:5px 8px;border-radius:7px}
@@ -713,6 +764,17 @@
   .ovRm{position:absolute;right:-8px;top:-8px;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;line-height:15px;text-align:center;cursor:pointer;pointer-events:auto}
   .ovRot{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:var(--ok);border:2px solid #fff;cursor:grab;pointer-events:auto}
   .ovRot::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:12px;background:var(--ok);transform:translateX(-50%)}
+.lyrq{font-size:14px;padding:4px 9px;margin-right:6px;opacity:.55}
+.lyrq.on{opacity:1;background:rgba(255,95,184,.18);border-color:#ff5fb8;box-shadow:0 0 0 1px #ff5fb8 inset}
+.animpre{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
+.animpre button{padding:5px 10px;border-radius:7px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
+.animpre button.on{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);font-weight:700}
+.acctabs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.acctab{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
+.acctab i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.acctab.on{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.35)}
+.acctab b{margin-left:3px;opacity:.6;font-weight:400}.acctab b:hover{opacity:1}
+.acctab.add{font-weight:800;font-size:14px;padding:2px 10px}
 </style>
 </head>
 <body>
@@ -901,6 +963,7 @@
         <div class="tvrow" style="display:flex;justify-content:flex-end;margin:4px 0 7px;padding-right:78px" title="Text — редагувати; Words — навігація: клік по слову перемотує, активна фраза підсвічується під час програвання">
           <button type="button" id="restoreTimingsBtn" class="ghost" disabled style="margin-right:auto;font-size:11px;padding:5px 9px;white-space:nowrap"
             title="Накласти поточний текст на ОРИГІНАЛЬНІ тайминги транскрайбу. Твої правки тексту лишаються, зіпсований час повертається — без нового транскрайбу. (Ручні правки часу слів теж скинуться.)">↺<span class="rtl"> Тайминги</span></button>
+          <button type="button" id="lyrQuick" class="ghost lyrq" title="🎵 Lyrics · SUNO — кінетичні титри під пісню (налаштування: Style → 🎵 Lyrics)">🎵</button>
           <div class="seg" id="txtViewSeg">
             <button type="button" data-v="text" class="active">Text</button>
             <button type="button" data-v="caps" title="Титри — рівно як на екрані: розриви, акценти, стиль окремого титру">Captions</button>
@@ -915,17 +978,17 @@
           <div id="transcriptCaps" class="tcaps" style="display:none"></div>
           <div id="sentBar" style="display:none"></div>
           <div id="wordTools" style="display:none;flex-direction:column;gap:6px;margin-top:6px;font-size:11.5px;color:var(--muted)">
-            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Слово: <b id="wtWord" style="color:var(--txt)">— клікни слово</b> <span id="wtTime"></span></div>
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Word: <b id="wtWord" style="color:var(--txt)">— click a word</b> <span id="wtTime"></span></div>
             <div style="display:flex;gap:6px">
-              <button type="button" id="wtStart" style="flex:1;font-size:11px;padding:6px 8px" title="Початок слова = поточний кадр плейхеда (клавіша [)">⇤ Початок тут&nbsp;&nbsp;[</button>
-              <button type="button" id="wtEnd" style="flex:1;font-size:11px;padding:6px 8px" title="Кінець слова = поточний кадр плейхеда (клавіша ])">]&nbsp;&nbsp;Кінець тут ⇥</button>
+              <button type="button" id="wtStart" style="flex:1;font-size:11px;padding:6px 8px" title="Word start = the playhead frame (key [)">⇤ Start here&nbsp;&nbsp;[</button>
+              <button type="button" id="wtEnd" style="flex:1;font-size:11px;padding:6px 8px" title="Word end = the playhead frame (key ])">]&nbsp;&nbsp;End here ⇥</button>
             </div>
-            <div id="wtHint" style="line-height:1.45">Титр зʼявляється не вчасно? Клікни слово → пусти відео або посунь плейхед на кадр, де слово <b>реально звучить</b> → «Початок тут». Так само для кінця. Плейхед зараз: <b id="wtPlayhead" style="color:var(--txt)">—</b></div>
+            <div id="wtHint" style="line-height:1.45">Caption off-time? Click the word → play or step the playhead to the frame where the word <b>is really heard</b> → «Start here». Same for the end. Playhead now: <b id="wtPlayhead" style="color:var(--txt)">—</b></div>
           </div>
         </div>
         <div id="revoiceBox" style="display:none"></div>
         <div class="hint" id="transcriptHint">Demo text with even timing. After Transcribe, real word timecodes drive the preview. You can still edit the text here.</div>
-        <div class="row" style="margin-top:8px"><label title="Off — без ком і кінцевих знаків. ?! — без ком і крапок, але ? і ! лишаються (за замовчуванням). All — як у транскрипті. Крапки абревіатур (U.S., e.g.) зберігаються завжди.">Punctuation</label>
+        <div class="row" style="margin-top:8px"><label title="Off — no commas or end marks. ?! — no commas or periods, ? and ! stay (default). All — as transcribed. Abbreviation dots (U.S., e.g.) always stay.">Punctuation</label>
           <input type="hidden" id="punct" value="qe">
           <div class="seg" id="punctSeg" style="flex:1.3">
             <button type="button" data-v="off">Off</button>
@@ -954,7 +1017,7 @@
         </div>
         <div class="hint">When on, the timeline before the split uses the Hook style, after it the Body style — both rendered in one ffmpeg pass.</div>
         <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:11px">
-          <div class="row" style="margin-bottom:3px"><label style="font-weight:600">Per-phrase style</label><button id="phraseRefresh" title="Оновити список фраз" style="font-size:12px;padding:4px 10px">↻</button></div>
+          <div class="row" style="margin-bottom:3px"><label style="font-weight:600">Per-phrase style</label><button id="phraseRefresh" title="Refresh the phrase list" style="font-size:12px;padding:4px 10px">↻</button></div>
           <div class="hint">Give individual captions their own look: pick a preset for any phrase, the rest keep the base style. Baked into the final render too.</div>
           <div id="phraseList" style="margin-top:9px;display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto"></div>
         </div>
@@ -998,33 +1061,33 @@
       <summary style="color:#34c759"><span>Smart captions</span> <span class="chev">›</span></summary>
       <div class="body">
         <!-- long lists, rarely edited → folded by default (they used to push the whole panel down) -->
-        <details class="subfold"><summary title="Фрази, які НІКОЛИ не розриваються між рядками/титрами. Числа+одиниці, валюта й дати тримаються разом автоматично.">Keep together <span class="sfn" id="ktCount"></span></summary>
+        <details class="subfold"><summary title="Phrases that NEVER break across lines / captions. Numbers + units, currency and dates stay together automatically.">Keep together <span class="sfn" id="ktCount"></span></summary>
         <div id="ktChips" class="kt-chips"></div>
         <div class="hint">Ці фрази ніколи не розриваються. Тисни «＋ add», введи й Enter. Зберігається автоматично й переживає апдейти.</div>
         </details>
-        <details class="subfold"><summary title="Автозаміни в транскрипті: числа словами вже стають цифрами, а тут можна додати свої (percent → %, dollars → $, workouts → wo). Застосовується і до Whisper, і до Scribe.">Text swaps <span class="sfn" id="trCount"></span></summary>
+        <details class="subfold"><summary title="Transcript auto-replacements: spelled-out numbers already become digits; add your own here (percent → %, dollars → $, workouts → wo). Applies to Whisper and Scribe.">Text swaps <span class="sfn" id="trCount"></span></summary>
         <div id="trChips" class="kt-chips"></div>
         <div class="hint">Застосовується одразу після транскрайбу (обидва рушії). Числа словами → цифри вже вбудовано.</div>
         </details>
-        <div class="row" style="margin-top:10px"><label title="ON: останній титр тримається до кінця кліпа (коли хук закінчується кадром, де текст має лишитись). OFF (типово): короткий хвіст — титр не наїжджає на пекшот чи наступну сцену. Зберігається в пресеті.">Hold last caption to end</label><label class="switch"><input type="checkbox" id="holdLast"><span class="slider"></span></label></div>
-        <div class="row" style="margin-top:10px"><label data-i18n="lblCaptions" title="Показувати титри лише в цьому проміжку часу (порожнє = весь кліп)">Captions in / out</label>
+        <div class="row" style="margin-top:10px"><label title="ON: the last caption holds to the end of the clip (when the hook ends on a frame that keeps its text). OFF (default): a short tail, so the caption never runs over the packshot or the next scene. Saved in the preset.">Hold last caption to end</label><label class="switch"><input type="checkbox" id="holdLast"><span class="slider"></span></label></div>
+        <div class="row" style="margin-top:10px"><label data-i18n="lblCaptions" title="Show captions only in this time range (empty = the whole clip)">Captions in / out</label>
           <div style="display:flex;gap:6px;flex:1.3">
-            <input type="number" id="capIn" placeholder="0.0" min="0" step="0.1" style="flex:1" title="від (с)">
-            <input type="number" id="capOut" placeholder="end" min="0" step="0.1" style="flex:1" title="до (с)">
+            <input type="number" id="capIn" placeholder="0.0" min="0" step="0.1" style="flex:1" title="from (s)">
+            <input type="number" id="capOut" placeholder="end" min="0" step="0.1" style="flex:1" title="to (s)">
           </div></div>
-        <div class="row" style="margin-top:10px"><label title="Знайти монтажні склейки — титри не переходитимуть через кат на нову сцену">Scene cuts</label>
+        <div class="row" style="margin-top:10px"><label title="Find scene cuts — captions never cross a cut into a new scene">Scene cuts</label>
           <div style="display:flex;gap:6px;align-items:center;flex:1.3">
             <button type="button" id="detectCutsBtn" style="flex:1;font-size:11px;background:var(--accent);color:#fff;border:none" onclick="detectCuts()">🎬 Detect cuts</button>
             <span id="cutsLabel" class="val" style="min-width:48px;text-align:center">none</span>
-            <button type="button" id="clearCutsBtn" class="ghost" style="font-size:11px" title="Прибрати всі кати" onclick="clearCuts()">✕</button>
+            <button type="button" id="clearCutsBtn" class="ghost" style="font-size:11px" title="Remove all cuts" onclick="clearCuts()">✕</button>
           </div></div>
         <div class="row"><label></label>
           <div style="display:flex;gap:6px;flex:1.3">
             <button type="button" id="addCutBtn" style="flex:1;font-size:11px;background:var(--accent);color:#fff;border:none" title="Add a cut at the current playhead frame" onclick="addCutHere()">＋ Cut here</button>
-            <button type="button" id="undoCutBtn" class="ghost" style="font-size:11px" title="Скасувати останній доданий вручну кат" onclick="undoLastCut()">↶ undo</button>
-            <button type="button" id="cutsToAllBtn" class="ghost" style="font-size:11px" title="Скопіювати ці кати на всі хуки на дошці (для локалізацій того самого хука)" onclick="applyCutsToAll()">⧉ to all</button>
+            <button type="button" id="undoCutBtn" class="ghost" style="font-size:11px" title="Undo the last cut added by hand" onclick="undoLastCut()">↶ undo</button>
+            <button type="button" id="cutsToAllBtn" class="ghost" style="font-size:11px" title="Copy these cuts to every hook on the board (for localizations of the same hook)" onclick="applyCutsToAll()">⧉ to all</button>
           </div></div>
-        <div class="row"><label style="font-size:10px" title="Чутливість: нижче = ловить більше катів (для схожих планів), вище = лише явні склейки">sens</label>
+        <div class="row"><label style="font-size:10px" title="Sensitivity: lower = catches more cuts (similar shots), higher = only clear cuts">sens</label>
           <div style="display:flex;gap:6px;align-items:center;flex:1.3">
             <input type="range" id="cutSens" min="0.1" max="0.6" step="0.05" value="0.3" style="flex:1" oninput="if($('cutSensV'))$('cutSensV').textContent=(+this.value).toFixed(2)">
             <span id="cutSensV" class="val" style="min-width:30px;text-align:right">0.30</span>
@@ -1053,7 +1116,7 @@
         <div class="row"><label>Offset Y</label><input type="range" id="shY" min="-40" max="40" value="8"><span class="val" id="shYV">8</span></div>
         <div class="row"><label>Blur</label><input type="range" id="shBlur" min="0" max="60" value="0"><span class="val" id="shBlurV">0</span></div>
         <div class="row"><label>Color</label><input type="color" id="shColor" value="#000000"></div>
-        <div class="row" style="border-top:1px solid var(--line);margin-top:9px;padding-top:11px"><label title="Друга тінь під словом — для подвійного ефекту (напр. м'яке сяйво + різка тінь)">Second shadow</label><label class="switch"><input type="checkbox" id="shadow2On"><span class="slider"></span></label></div>
+        <div class="row" style="border-top:1px solid var(--line);margin-top:9px;padding-top:11px"><label title="A second shadow under the word — for a double effect (e.g. soft glow + hard shadow)">Second shadow</label><label class="switch"><input type="checkbox" id="shadow2On"><span class="slider"></span></label></div>
         <div class="row"><label>Offset X</label><input type="range" id="sh2X" min="-40" max="40" value="0"><span class="val" id="sh2XV">0</span></div>
         <div class="row"><label>Offset Y</label><input type="range" id="sh2Y" min="-40" max="40" value="4"><span class="val" id="sh2YV">4</span></div>
         <div class="row"><label>Blur</label><input type="range" id="sh2Blur" min="0" max="60" value="0"><span class="val" id="sh2BlurV">0</span></div>
@@ -1067,7 +1130,7 @@
         <div class="row"><label>Color</label><input type="color" id="scrimColor" value="#000000"></div>
         <div class="row"><label>Strength</label><input type="range" id="scrimAlpha" min="0" max="255" value="150"><span class="val" id="scrimAlphaV">150</span></div>
         <div class="row"><label>Softness</label><input type="range" id="scrimFeather" min="10" max="200" value="70"><span class="val" id="scrimFeatherV">70</span></div>
-        <div class="row"><label title="Скільки секунд scrim плавно проявляється ПЕРЕД першим титром і згасає після останнього (0 = миттєво). Прибирає «вискакування».">Fade in/out (s)</label><input type="range" id="scrimFade" min="0" max="1" step="0.05" value="0.25"><span class="val" id="scrimFadeV">0.25</span></div>
+        <div class="row"><label title="Seconds the scrim fades in BEFORE the first caption and out after the last (0 = instant). Stops it popping.">Fade in/out (s)</label><input type="range" id="scrimFade" min="0" max="1" step="0.05" value="0.25"><span class="val" id="scrimFadeV">0.25</span></div>
       </div>
     </details>
 
@@ -1107,28 +1170,61 @@
       </div>
     </details>
 
-    <details class="grp" id="grpAccent">
-      <summary><span>✦ Accent</span> <span class="hint" style="margin:0 6px;font-size:10.5px">слова, виділені в Sentences</span><span class="chev">›</span></summary>
+    <details class="grp" id="grpLyrics">
+      <summary><span>Lyrics · SUNO</span><label class="switch hdrsw" title="Turn Lyrics mode on" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label title="Підставити шрифт, кольори, обведення, тінь і плашку з іншого пресету. Розмір, позиція, перенос і регістр титру не міняються">Взяти вигляд з…</label><select id="accFrom"><option value="">— пресет —</option></select></div>
-        <div class="row"><label>Колір</label><input type="color" id="accentColor" value="#ff5a2c"></div>
-        <div class="row"><label title="Градієнт з групи Gradient замість кольору">Градієнт</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
-        <div class="row"><label>Шрифт</label><select id="accFont"><option value="">як у титрі</option></select></div>
-        <div class="row"><label title="Нахил (italic). Якщо в шрифту немає курсиву, слово просто нахиляється">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
-        <div class="row"><label>Розмір</label><input type="range" id="accScale" min="80" max="160" value="100"><span class="val" id="accScaleV">100</span></div>
-        <div class="row"><label>Регістр</label><input type="hidden" id="accCase" value="">
-          <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">як у титрі</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
-        <div class="row"><label>Обведення</label><select id="accStroke"><option value="inherit">як у титрі</option><option value="own">своє</option><option value="none">без</option></select></div>
-        <div class="row accOwnStroke"><label>· товщина</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
-        <div class="row accOwnStroke"><label>· колір</label><input type="color" id="accStrokeColor" value="#000000"></div>
-        <div class="row"><label>Тінь</label><select id="accShadow"><option value="inherit">як у титрі</option><option value="own">своя</option><option value="none">без</option></select></div>
+        <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option></select></div>
+        <div class="row"><label>Layout</label><select id="lyrAlign" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
+        <div class="row"><label>Position</label><select id="lyrZone" style="flex:1.4"><option value="0.3,0.62">middle (varies)</option><option value="0.2,0.4">top</option><option value="0.42,0.5">dead center</option><option value="0.58,0.74">bottom</option><option value="0.2,0.75">anywhere</option></select></div>
+        <div class="row"><label>Size</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
+        <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
+        <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
+        <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
+        <div class="row"><label>Key word font</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label>Text font</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label>Shadow</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
+        <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
+        <input type="hidden" id="lyrSeed" value="0">
+        <button type="button" id="lyrShuffle" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
+        <div class="row" style="margin-top:8px"><label>Song lyrics (Suno)</label></div>
+        <textarea id="lyrText" rows="5" placeholder="Paste the Suno lyrics (a line = a block; [Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
+        <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the lyrics</button>
+        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. Анімація появи слова — в Animation (Pop / Rise).</div>
+      </div>
+    </details>
+    <details class="grp" id="grpPalette" open>
+      <summary><span>Characters</span> <label class="switch hdrsw" title="Turn character colours on" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
+      <div class="body">
+        <input type="hidden" id="paletteJson" value="[]">
+        <button type="button" class="tmini" id="paletteAdd" style="font-weight:800;margin-bottom:8px">＋ Character</button>
+        <div id="paletteList"></div>
+        <div class="hint">Персонаж міняє тільки колір (і, за бажанням, обведення). Розмір, шрифт і позиція — зі стилю титрів, тож усе метчиться. Призначити: Captions → кружечок зліва від титру або клік по слову; Voices → персонаж голосу. Зберігається разом із пресетом.</div>
+      </div>
+    </details>
+    <details class="grp" id="grpAccent">
+      <summary><span>Accent</span> <span class="chev">›</span></summary>
+      <div class="body">
+        <input type="hidden" id="accentsJson" value="[]">
+        <div class="acctabs" id="accTabs"></div>
+        <div class="row"><label title="Take the font, colours, stroke, shadow and plate from another preset. The caption's size, position, wrap and case stay">Look from…</label><select id="accFrom"><option value="">— preset —</option></select></div>
+        <div class="row"><label>Colour</label><input type="color" id="accentColor" value="#ff5a2c"></div>
+        <div class="row"><label title="The Gradients group instead of a colour">Gradient</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
+        <div class="row"><label>Font</label><select id="accFont"><option value="">as caption</option></select></div>
+        <div class="row"><label title="Slant (italic). Without an italic face the word is slanted">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
+        <div class="row"><label>Size</label><input type="range" id="accScale" min="80" max="160" value="100"><span class="val" id="accScaleV">100</span></div>
+        <div class="row"><label>Case</label><input type="hidden" id="accCase" value="">
+          <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">as caption</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
+        <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
+        <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
+        <div class="row accOwnStroke"><label>· colour</label><input type="color" id="accStrokeColor" value="#000000"></div>
+        <div class="row"><label>Shadow</label><select id="accShadow"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnShadow"><label>· X / Y</label><input type="range" id="accShX" min="-30" max="30" value="0"><span class="val" id="accShXV">0</span><input type="range" id="accShY" min="-30" max="30" value="6"><span class="val" id="accShYV">6</span></div>
-        <div class="row accOwnShadow"><label>· розмиття</label><input type="range" id="accShBlur" min="0" max="30" value="0"><span class="val" id="accShBlurV">0</span></div>
-        <div class="row accOwnShadow"><label>· колір</label><input type="color" id="accShColor" value="#000000"></div>
-        <div class="row"><label>Плашка під словом</label><label class="switch"><input type="checkbox" id="accPlateOn"><span class="slider"></span></label></div>
-        <div class="row accPlate"><label>· колір</label><input type="color" id="accPlateColor" value="#ffffff"></div>
-        <div class="row accPlate"><label>· відступ X / Y</label><input type="range" id="accPlatePadX" min="0" max="40" value="14"><span class="val" id="accPlatePadXV">14</span><input type="range" id="accPlatePadY" min="0" max="30" value="6"><span class="val" id="accPlatePadYV">6</span></div>
-        <div class="row accPlate"><label>· заокруглення</label><input type="range" id="accPlateRadius" min="0" max="40" value="10"><span class="val" id="accPlateRadiusV">10</span></div>
+        <div class="row accOwnShadow"><label>· blur</label><input type="range" id="accShBlur" min="0" max="30" value="0"><span class="val" id="accShBlurV">0</span></div>
+        <div class="row accOwnShadow"><label>· colour</label><input type="color" id="accShColor" value="#000000"></div>
+        <div class="row"><label>Word plate</label><label class="switch"><input type="checkbox" id="accPlateOn"><span class="slider"></span></label></div>
+        <div class="row accPlate"><label>· colour</label><input type="color" id="accPlateColor" value="#ffffff"></div>
+        <div class="row accPlate"><label>· padding X / Y</label><input type="range" id="accPlatePadX" min="0" max="40" value="14"><span class="val" id="accPlatePadXV">14</span><input type="range" id="accPlatePadY" min="0" max="30" value="6"><span class="val" id="accPlatePadYV">6</span></div>
+        <div class="row accPlate"><label>· radius</label><input type="range" id="accPlateRadius" min="0" max="40" value="10"><span class="val" id="accPlateRadiusV">10</span></div>
         <div class="hint">Karaoke акцентні слова не перефарбовує. Акцент зберігається разом із пресетом.</div>
       </div>
     </details>
@@ -1144,19 +1240,27 @@
       </div>
     </details>
 
-    <details class="grp" style="position:relative">
-      <span class="beta-tag">beta</span>
-      <summary><span>Animation</span> <span class="chev">›</span></summary>
+    <details class="grp" id="grpAnim" style="position:relative">
+      <summary><span>Animation</span> <span class="hint" style="margin:0 6px;font-size:10.5px" id="animSum"></span><span class="chev">›</span></summary>
       <div class="body">
-        <div class="hint">Words animate in as they're spoken. <b style="color:var(--ok)">All three now render</b> — the render uses the same easing curves as this preview, so what you watch is what you get.</div>
-        <div class="row"><label>Type</label>
-          <select id="animType" style="flex:1">
-            <option value="none">None</option>
-            <option value="type">✓ Typewriter (word-by-word)</option>
-            <option value="pop">✓ Pop (scale-in)</option>
-            <option value="rise">✓ Rise (slide-up)</option>
-          </select></div>
-        <div class="row"><label>Speed (s)</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="animpre" id="animPresets">
+          <button type="button" data-ap="none">None</button>
+          <button type="button" data-ap="soft">Soft</button>
+          <button type="button" data-ap="pop">Pop</button>
+          <button type="button" data-ap="kick">Kick</button>
+          <button type="button" data-ap="type">Type</button>
+          <button type="button" data-ap="rise">Rise</button>
+        </div>
+        <div class="row"><label title="How the whole caption (with its plate) appears">Caption in</label>
+          <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="pop">Pop (scale up)</option><option value="rise">Rise</option><option value="drop">Drop</option></select></div>
+        <div class="row"><label title="How each word appears when it is said">Words</label>
+          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option></select></div>
+        <div class="row"><label title="How the caption leaves before a pause (when nothing follows)">Caption out</label>
+          <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="shrink">Shrink</option><option value="sink">Sink</option></select></div>
+        <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.05" max="0.8" step="0.01" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="row"><label>In / out time</label><input type="range" id="animIO" min="0.05" max="0.8" step="0.01" value="0.2"><span class="val" id="animIOV">0.2</span></div>
+        <button type="button" id="animPlay" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">▶ Play the caption at the playhead</button>
+        <div class="hint">Анімацію видно, коли відео грає. Рендер малює ті самі криві, що й прев'ю. Зникнення — тільки коли після титру пауза, інакше зміну робить поява наступного.</div>
       </div>
     </details>
 
@@ -1375,6 +1479,7 @@
 </div>
 
 <script>
+const SUB=(window.CS_PROFILE==="sub");   // Sub_ profile: captions only (set by the server)
 const $=id=>document.getElementById(id);
 const API="";   // same origin
 let ratio="9:16", customFontName=null, videoFile=null, fileId=null, realWords=null;
@@ -1386,7 +1491,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","holdLast","punct","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontText","lyrShadow","lyrCut","lyrSeed","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -1463,7 +1568,7 @@ function libStatusHTML(dir,exists){
   return "Current: <b>"+(dir||"—")+"</b> "+(exists?"✓":"⚠ folder not found");
 }
 // Detected local paths of synced cloud folders → one click instead of typing a path
-async function loadDriveRoots(){
+async function loadDriveRoots(){ if(SUB)return;
   const box=$("libRoots");if(!box)return;box.innerHTML="";
   try{const d=await(await fetch(API+"/api/drive_roots")).json();
     (d.roots||[]).forEach(p=>{
@@ -1588,14 +1693,21 @@ function readPanel(){
     gradC0:$("gradC0")?$("gradC0").value:"#ff5a2c",gradC1:$("gradC1")?$("gradC1").value:"#ffd400",gradDir:$("gradDir")?$("gradDir").value:"vertical",gradText:$("gradText")?$("gradText").checked:false,gradActive:$("gradActive")?$("gradActive").checked:false,gradPlate:$("gradPlate")?$("gradPlate").checked:false,
     scrimOn:$("scrimOn").checked,scrimColor:$("scrimColor").value,scrimAlpha:+$("scrimAlpha").value,scrimFeather:+$("scrimFeather").value,scrimFade:+($("scrimFade")?$("scrimFade").value:0.25),
     animType:$("animType")?$("animType").value:"none",animSpeed:+($("animSpeed")?$("animSpeed").value:0.25),
+    animIn:$("animIn")?$("animIn").value:"none",animOut:$("animOut")?$("animOut").value:"none",animIO:+($("animIO")?$("animIO").value:0.2),
     holdLast:$("holdLast")?$("holdLast").checked:false,
-    punct:punctMode($("punct")?$("punct").value:"qe"),accentColor:$("accentColor")?$("accentColor").value:"#ff5a2c",...readAccent()};
+    punct:punctMode($("punct")?$("punct").value:"qe"),...accMainRead(),accentsX:readAccentsX(),palette:readPalette(),charsOn:$("charsOn")?$("charsOn").checked:true,...lyrRead()};
 }
 function writeControls(s){
   const set=(id,v)=>{const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v;const l=$(id+"V");if(l){if(l.tagName==="INPUT")l.value=v;else l.textContent=v;}};
   if(typeof fillAccFont==="function")fillAccFont();
+  if(typeof lyrFillFonts==="function")lyrFillFonts();
+  if(typeof accBeforeWrite==="function")accBeforeWrite(s);
   for(const k of STYLE_IDS) if(k in s) set(k,s[k]);
   if(typeof accUiSync==="function")accUiSync();
+  if("palette" in s&&$("paletteJson")){$("paletteJson").value=JSON.stringify(s.palette||[]); if(typeof renderPalette==="function")renderPalette();}
+  if(typeof renderAccTabs==="function")renderAccTabs();
+  if(typeof animSummary==="function")animSummary();
+  if(typeof lyrQuickSync==="function")lyrQuickSync();
   if("fontFamily" in s && s.fontFamily) applyStyleFont(s.fontFamily);   // sync dropdown + customFontName + load font so preview AND render use the style's font (not a stale one)
   if($("caseSeg"))updateCaseSeg();
   if($("punct")){$("punct").value=punctMode("punct" in s?s.punct:"qe");updatePunctSeg();}
@@ -1628,8 +1740,8 @@ function toEngineStyle(s){
     plate_shadow:{enabled:s.plateShadowOn,offset_x:s.pshX,offset_y:s.pshY,glow_blur:s.pshBlur,color:arr(s.pshColor)},
     plate:{enabled:s.plateOn,per_line:s.plateLine,full_width:s.plateFull,color:arr(s.plateColor,s.plateAlpha),pad_x:s.platePadX,pad_y:s.platePadY,border_radius:s.plateRadius},
     scrim:{enabled:s.scrimOn,color:arr(s.scrimColor,s.scrimAlpha),pad:40,feather:s.scrimFeather,fade:s.scrimFade},
-    animation:{type:s.animType||"none",speed:s.animSpeed},hold_last:!!s.holdLast,
-    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),
+    animation:{type:s.animType||"none",speed:s.animSpeed,in:s.animIn||"none",out:s.animOut||"none",io:+s.animIO||0.2},hold_last:!!s.holdLast,
+    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),accents:(s.accentsX||[]).map(a=>({id:a.id,name:a.name||"",...accentToEngine({...ACC_DEF,...a},arr)})),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),palette_on:s.charsOn!==false,lyrics:lyrToEngine(s,arr),
     gradient:{colors:[arr(s.gradC0),arr(s.gradC1)],direction:s.gradDir||"vertical",on_text:!!s.gradText,on_active:!!s.gradActive,on_plate:!!s.gradPlate},
     karaoke_plate:{enabled:s.kpOn,color:arr(s.kpColor),pad_x:s.kpPadX,pad_y:s.kpPadY,border_radius:s.kpRadius}};
 }
@@ -1962,14 +2074,20 @@ function render(t,dur){
     const y0=sy-pad-bo-f,y1=sy+th+pad-bo+f;return{y0,Hh:Math.max(1,y1-y0)};};
   let ev=events.find(e=>t>=e.start&&t<e.end);
   if(!ev){if(_scFac>0){const r=_scrimRect||fallbackRect();paintScrim(r.y0,r.Hh,_scFac);}return;} // in a gap / pre-roll: keep the scrim, no text
-  {var _fw=ev.lines.reduce((a,l)=>a.concat(l),[]); _capRange=_fw.length?[_fw[0].start,_fw[_fw.length-1].end]:[ev.start,ev.end];}   // whole caption phrase range → highlight the full phrase, not one word
+  {var _fw=ev.lines.reduce((a,l)=>a.concat(l),[]); _capRange=_fw.length?[_fw[0].start,_fw[_fw.length-1].end]:[ev.start,ev.end];}
+  if(ev.lyric){drawLyric(ev,t,s,W,H,(typeof video!=="undefined"&&video&&videoLoaded&&!video.paused),events);return;}   // 🎵 Lyrics: placed by the server   // whole caption phrase range → highlight the full phrase, not one word
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)
-  const aFam=(s.accFont?s.accFont.replace(/\.(ttf|otf|ttc)$/i,""):s.fontFamily), aSc=Math.max(0.5,Math.min(2,(+s.accScale||100)/100));
-  const aCase=w=>s.accCase==="uppercase"?w.toUpperCase():(s.accCase==="lowercase"?w.toLowerCase():w);
-  const lines=ev.lines.map(l=>l.map(w=>{const d=applyCase(w.text,s.textCase);return {...w,disp:w.accent?aCase(d):d};}));
+  // several accents: word.accent = true / "a1" → the main one (s.acc*), "a2"… → s.accentsX (same field names)
+  const AXS={a1:s}; (s.accentsX||[]).forEach(x=>{if(x&&x.id&&x.id!=="a1")AXS[x.id]={...s,...x};});
+  const AK=w=>!w.accent?null:((w.accent===true||!AXS[w.accent])?"a1":w.accent);
+  const AC=k=>AXS[k]||s;
+  const aFam=k=>{const a=AC(k);return a.accFont?a.accFont.replace(/\.(ttf|otf|ttc)$/i,""):s.fontFamily;};
+  const aSc=k=>Math.max(0.5,Math.min(2,(+AC(k).accScale||100)/100));
+  const aCase=(w,k)=>{const c=AC(k).accCase;return c==="uppercase"?w.toUpperCase():(c==="lowercase"?w.toLowerCase():w);};
+  const lines=ev.lines.map(l=>l.map(w=>{const d=applyCase(w.text,s.textCase), k=AK(w);return {...w,ak:k,disp:k?aCase(d,k):d};}));
   let fs=s.fontSize*scale;
-  const bFont=()=>`${fs}px "${s.fontFamily}"`, aFont=()=>`${Math.max(8,Math.floor(fs*aSc))}px "${aFam}"`;
-  const wW=w=>{ctx.font=w.accent?aFont():bFont();const x=ctx.measureText(w.disp).width;ctx.font=bFont();return x;};
+  const bFont=()=>`${fs}px "${s.fontFamily}"`, aFont=k=>`${Math.max(8,Math.floor(fs*aSc(k)))}px "${aFam(k)}"`;
+  const wW=w=>{ctx.font=w.ak?aFont(w.ak):bFont();const x=ctx.measureText(w.disp).width;ctx.font=bFont();return x;};
   ctx.font=bFont();
   // shrink-to-fit: keep a caption within the safe frame width. Skip for MANUAL layouts
   // (user controls breaks) and never shrink below 55% (so the size slider still works).
@@ -1984,9 +2102,9 @@ function render(t,dur){
   else{const _m=ctx.measureText("Ag");lineH=(_m.fontBoundingBoxAscent!=null)?(_m.fontBoundingBoxAscent+_m.fontBoundingBoxDescent):fs*1.18;
        if(!em)fetchMetrics(mkey,(customFontName||(s.fontFamily+".ttf")),Math.round(fs));}
   const asc=(em&&em.ascent!=null)?em.ascent:fs*0.8;   // baseline offset to match engine glyph placement
-  const aSize=Math.max(8,Math.floor(fs*aSc)), aFile=(s.accFont||customFontName||(s.fontFamily+".ttf")), akey=aFile+"|"+aSize;
-  const aem=fontMetricsCache[akey]; if(!aem&&lines.some(l=>l.some(w=>w.accent)))fetchMetrics(akey,aFile,aSize);
-  const aasc=(aem&&aem.ascent!=null)?aem.ascent:asc*aSc;
+  const AASC={};
+  const aascOf=k=>{if(AASC[k]!=null)return AASC[k]; const sz=Math.max(8,Math.floor(fs*aSc(k))), file=(AC(k).accFont||customFontName||(s.fontFamily+".ttf")), mk=file+"|"+sz;
+    const m=fontMetricsCache[mk]; if(!m)fetchMetrics(mk,file,sz); return (AASC[k]=(m&&m.ascent!=null)?m.ascent:asc*aSc(k));};
   const lineSp=s.lineSpacing*scale;
   const totalH=lines.length*lineH+(lines.length-1)*lineSp;
   const startY=(H-s.marginBottom*scale)-totalH/2;
@@ -1994,8 +2112,9 @@ function render(t,dur){
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
-    pos.push({x,y:w.accent?y+(asc-aasc):y,disp:w.disp,active:gi===ev.active,accent:!!w.accent,wide:ww,start:w.start});x+=ww+spaceW;gi++;}y+=lineH+lineSp;}
+    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,paint:w.paint||null,wide:ww,start:w.start});x+=ww+spaceW;gi++;}y+=lineH+lineSp;}
   const posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);
+  const PAL=Object.fromEntries((s.charsOn===false?[]:(s.palette||[])).map(q=>[q.id,q]));   // 🎨 the video palette
   const boff=(s.boxOffsetY||0)*scale;
   // --- Animated captions (BETA, preview only): each word eases in around its own spoken time ---
   // SAFETY: animation ONLY runs while the video is actually PLAYING. Paused / scrubbing / exact /
@@ -2014,6 +2133,7 @@ function render(t,dur){
     const prog=Math.max(0,Math.min(1,(t-ws)/animDur));
     if(!isFinite(prog))return{a:1,sc:1,dy:0};
     if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale};
+    if(animType==="pulse")return p.active?{a:1,sc:1+0.22*Math.sin(Math.PI*prog),dy:0}:{a:1,sc:1,dy:0};
     return{a:prog,sc:0.55+0.45*_eOutBack(prog),dy:0};   // pop (scale-in with slight overshoot)
   }
   function awrap(p,fn){const st=animAt(p);if(st.a<=0)return;
@@ -2029,6 +2149,10 @@ function render(t,dur){
     const y0=startY-pad-boff-f,y1=startY+totalH+pad-boff+f,Hh=Math.max(1,y1-y0);
     _scrimRect={y0,Hh};                 // remember geometry so gaps/pre-roll can keep the band in place
     paintScrim(y0,Hh,_scFac);}          // opacity follows the window fade (in before 1st caption, out after last)
+  ctx.save();   // 🎬 caption In / Out: the whole caption (plate too), restored at the end of render()
+  if(_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){
+    const io=capIO(t,events,ev,s), cy=startY+totalH/2-boff+io.dy;
+    if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(W/2,cy); ctx.scale(io.sc,io.sc); ctx.translate(-W/2,-(startY+totalH/2-boff));}}
   const capGrad=()=>{const top=startY-boff,bot=startY+totalH-boff;
     const g=(s.gradDir==="horizontal")?ctx.createLinearGradient(0,0,W,0):(s.gradDir==="diag")?ctx.createLinearGradient(0,top,W,bot):ctx.createLinearGradient(0,top,0,bot);
     g.addColorStop(0,s.gradC0||"#ff5a2c");g.addColorStop(1,s.gradC1||"#ffd400");return g;};
@@ -2041,36 +2165,196 @@ function render(t,dur){
   if(s.kpOn){ctx.save();pshadow();
     for(const p of posB)if(p.active){const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:asc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;const top=(p.y+asc)-ga;const h=ga+gd;ctx.fillStyle=s.gradPlate?capGrad():rgba(s.kpColor,255);rr(p.x-s.kpPadX*scale,top-s.kpPadY*scale-boff,p.wide+s.kpPadX*2*scale,h+s.kpPadY*2*scale,s.kpRadius*scale);ctx.fill();}
     ctx.restore();}
-  if(s.accPlateOn&&posA.length){ctx.save();ctx.font=aFont();ctx.fillStyle=rgba(s.accPlateColor||"#ffffff",255);
-    for(const p of posA){const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:aasc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;
-      const top=(p.y+aasc)-ga, xr=s.accItalic?ga*ACCENT_ITALIC*0.5:0;
-      rr(p.x-s.accPlatePadX*scale,top-s.accPlatePadY*scale-boff,p.wide+xr+s.accPlatePadX*2*scale,ga+gd+s.accPlatePadY*2*scale,s.accPlateRadius*scale);ctx.fill();}
+  for(const p of posA){const a=AC(p.ak); if(!a.accPlateOn)continue; const aasc=aascOf(p.ak);
+    ctx.save();ctx.font=aFont(p.ak);ctx.fillStyle=rgba(a.accPlateColor||"#ffffff",255);
+    const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:aasc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;
+    const top=(p.y+aasc)-ga, xr=a.accItalic?ga*ACCENT_ITALIC*0.5:0;
+    rr(p.x-a.accPlatePadX*scale,top-a.accPlatePadY*scale-boff,p.wide+xr+a.accPlatePadX*2*scale,ga+gd+a.accPlatePadY*2*scale,a.accPlateRadius*scale);ctx.fill();
     ctx.font=bFont();ctx.restore();}
   if(s.shadowOn&&s.shadow2On){ctx.save();ctx.shadowColor=rgba(s.sh2Color,255);ctx.shadowBlur=s.sh2Blur*scale;ctx.shadowOffsetX=s.sh2X*scale;ctx.shadowOffsetY=s.sh2Y*scale;ctx.fillStyle=rgba(s.sh2Color,255);for(const p of posB)awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));ctx.restore();}   // #11 second word shadow — gated by the master Shadow toggle, drawn UNDER the first
   if(s.shadowOn){ctx.save();ctx.shadowColor=rgba(s.shColor,255);ctx.shadowBlur=s.shBlur*scale;ctx.shadowOffsetX=s.shX*scale;ctx.shadowOffsetY=s.shY*scale;ctx.fillStyle=rgba(s.shColor,255);for(const p of posB)awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));ctx.restore();}   // word shadow — over the plate too
   if(s.strokeOn!==false){
     if(s.strokeOuterW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=s.strokeOuterW*2*scale;for(const p of posB)awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}
-    if(s.strokeW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeColor,255);ctx.lineWidth=s.strokeW*2*scale;for(const p of posB)awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}
+    if(s.strokeW>0){ctx.lineJoin="round";ctx.lineWidth=s.strokeW*2*scale;for(const p of posB){const pp=p.paint&&PAL[p.paint];ctx.strokeStyle=rgba((pp&&pp.stroke)||s.strokeColor,255);awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}}
   }
-  for(const p of posB){ctx.fillStyle=(s.gradText||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba(s.textColor,255));awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));}
+  for(const p of posB){const pp=p.paint&&PAL[p.paint];
+    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||s.textColor,255));awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));}
   if(posA.length){   // ✦ accent pass: own stroke / shadow / colour / italic; karaoke never repaints it
     const so=(s.strokeOn!==false)?s.strokeOuterW:0, si=(s.strokeOn!==false)?s.strokeW:0;
-    const stOuter=s.accStroke==="inherit"?so:0, stInner=s.accStroke==="inherit"?si:(s.accStroke==="own"?+s.accStrokeW:0);
-    const stInC=s.accStroke==="own"?s.accStrokeColor:s.strokeColor;
-    const shs=s.accShadow==="inherit"?[...(s.shadowOn&&s.shadow2On?[[s.sh2X,s.sh2Y,s.sh2Blur,s.sh2Color]]:[]),...(s.shadowOn?[[s.shX,s.shY,s.shBlur,s.shColor]]:[])]
-      :(s.accShadow==="own"?[[+s.accShX,+s.accShY,+s.accShBlur,s.accShColor]]:[]);
-    ctx.font=aFont();
-    for(const p of posA){
+    for(const p of posA){const a=AC(p.ak), aasc=aascOf(p.ak);
+      const stOuter=a.accStroke==="inherit"?so:0, stInner=a.accStroke==="inherit"?si:(a.accStroke==="own"?+a.accStrokeW:0);
+      const stInC=a.accStroke==="own"?a.accStrokeColor:s.strokeColor;
+      const shs=a.accShadow==="inherit"?[...(s.shadowOn&&s.shadow2On?[[s.sh2X,s.sh2Y,s.sh2Blur,s.sh2Color]]:[]),...(s.shadowOn?[[s.shX,s.shY,s.shBlur,s.shColor]]:[])]
+        :(a.accShadow==="own"?[[+a.accShX,+a.accShY,+a.accShBlur,a.accShColor]]:[]);
+      ctx.font=aFont(p.ak);
       ctx.save();
-      if(s.accItalic){const yb=p.y+aasc, k=ACCENT_ITALIC; ctx.transform(1,0,-k,1,k*yb,0);}
+      if(a.accItalic){const yb=p.y+aasc, k=ACCENT_ITALIC; ctx.transform(1,0,-k,1,k*yb,0);}
       for(const [x,y2,b,c] of shs){ctx.save();ctx.shadowColor=rgba(c,255);ctx.shadowBlur=b*scale;ctx.shadowOffsetX=x*scale;ctx.shadowOffsetY=y2*scale;ctx.fillStyle=rgba(c,255);
         awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+aasc));ctx.restore();}
       if(stOuter>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=stOuter*2*scale;awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+aasc));}
       if(stInner>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(stInC,255);ctx.lineWidth=stInner*2*scale;awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+aasc));}
-      ctx.fillStyle=s.accGrad?capGrad():rgba(s.accentColor||"#ff5a2c",255); awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+aasc));
+      ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+aasc));
       ctx.restore();}
     ctx.font=bFont();}
+  ctx.restore();
 }
+// 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
+const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
+function capIO(t,events,ev,s){
+  let i=events.indexOf(ev); if(i<0)return {a:1,sc:1,dy:0};
+  const k=_capKey(ev); let i0=i,i1=i;
+  while(i0>0&&_capKey(events[i0-1])===k&&Math.abs(events[i0-1].end-events[i0].start)<0.02)i0--;
+  while(i1<events.length-1&&_capKey(events[i1+1])===k&&Math.abs(events[i1+1].start-events[i1].end)<0.02)i1++;
+  const cs=+events[i0].start, ce=+events[i1].end, gap=i1>=events.length-1||+events[i1+1].start>ce+0.01;
+  const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=gap?(s.animOut||"none"):"none";
+  const eoc=x=>1-Math.pow(1-x,3), eob=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+  let a=1,sc=1,dy=0;
+  const pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  if(kin!=="none"&&pin<1){a*=kin==="pop"?pin:eoc(pin); if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
+  if(kout!=="none"&&pout<1){a*=pout; if(kout==="shrink")sc*=0.8+0.2*pout; else if(kout==="sink")dy+=(1-pout)*30;}
+  return {a,sc,dy};
+}
+// ---------- 🎵 Lyrics (SUNO): kinetic captions; the layout is the server's (engine/lyrics.py) ----------
+const LYR_LOOKS={serif_bold:{base:150,align:"auto",hero:["#4aa3ff","#f7c948"],mid:"#f7c948",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",ft:"PlayfairDisplay-ExtraBold.ttf"},
+  serif_script:{base:135,align:"zigzag",hero:["#ff5fb8","#ff5fb8"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",ft:"PlayfairDisplay-ExtraBold.ttf"},
+  bold_sans:{base:160,align:"center",hero:["#ffd400","#ff5a2c"],mid:"#ffffff",small:"#ffffff",fh:"Anton-Regular.ttf",ft:"Poppins-Bold.ttf"}};
+function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
+  return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
+    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0};}
+function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
+  const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
+  const ft=s.lyrFontText||L.ft, fh=s.lyrFontHero||L.fh;
+  return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
+    fonts:{small:ft,mid:ft,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
+    shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut};}
+function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
+  const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
+  return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
+    lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
+    lyrFontHero:f.hero||"",lyrFontText:f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split};}
+function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
+function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
+  if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
+  if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;});}
+function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
+  const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
+  set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontText","");}
+function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
+  if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
+async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав текст пісні з Suno.","");return;}
+  if(!(realWords&&realWords.length)){setStatus("Спершу ① Transcribe — потім текст пісні виправить слова.","err");return;}
+  try{const r=await fetch(API+"/api/text/song",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({words:realWords,text:txt})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed");
+    if(typeof txtSnap==="function")txtSnap("🎵 текст пісні"); commitWords(d.words);
+    if(!lyricsOn()&&$("lyrOn")){$("lyrOn").checked=true; lyrChanged();}
+    setStatus("🎵 Текст пісні: "+(d.fixes||[]).length+" виправлень, "+d.blocks+" блок(ів) за рядками."+((d.fixes||[]).length?" Напр.: «"+d.fixes[0].from+"» → «"+d.fixes[0].to+"».":""),"ok");}
+  catch(e){setStatus("Текст пісні: "+e.message,"err");}}
+function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyricsOn());}
+(function wireLyrics(){
+  const g=$("grpLyrics"); if(!g)return;
+  if($("lyrQuick"))$("lyrQuick").onclick=()=>{$("lyrOn").checked=!$("lyrOn").checked; $("lyrOn").dispatchEvent(new Event("change",{bubbles:true}));
+    lyrQuickSync(); setStatus(lyricsOn()?"🎵 Lyrics увімкнено — лук, кольори й шрифти: Style → 🎵 Lyrics · SUNO.":"🎵 Lyrics вимкнено — звичайні титри.","ok");};
+  g.addEventListener("toggle",()=>{if(g.open)lyrFillFonts();});
+  if($("lyrLook"))$("lyrLook").addEventListener("change",e=>{lyrLookApply(e.target.value); lyrChanged();});
+  g.addEventListener("change",e=>{if(e.target&&e.target.id!=="lyrLook")lyrChanged();});
+  g.addEventListener("input",e=>{if(e.target&&e.target.type==="range")lyrChanged();});
+  if($("lyrShuffle"))$("lyrShuffle").onclick=()=>{$("lyrSeed").value=String((+$("lyrSeed").value||0)+1+Math.floor(Math.random()*997));
+    const ws=(realWords||[]).map(w=>{if(w.lseed==null)return w; const x={...w}; delete x.lseed; return x;}); commitWords(ws); lyrChanged(); setStatus("🎲 Нова розкладка для всіх блоків.","ok");};
+  if($("lyrApply"))$("lyrApply").onclick=lyrApplyText;
+  setTimeout(lyrFillFonts,800);
+})();
+// 🎲 one block: a new composition (its first word carries the seed)
+function lyrReseed(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
+  if(typeof txtSnap==="function")txtSnap("🎲 блок"); const ws=(realWords||[]).map(w=>({...w})); ws[i].lseed=Math.floor(Math.random()*1e6); commitWords(ws);
+  setStatus("🎲 Блок "+(k+1)+": інша розкладка. Ще клік — ще інша, Cmd+Z — назад.","ok");}
+function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
+  for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
+// draw a lyric event: the server placed every word; show those already sung
+function drawLyric(ev,t,s,W,H,playing,events){
+  const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
+  const sh=L.shadow||{}, sk=L.stroke||{};
+  ctx.save();
+  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s);
+    if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(cx,cy+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-cy);}}
+  const aType=playing?s.animType:"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
+  for(const p of L.words){ if(+p.i>act)continue;
+    const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
+    ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
+    const x=cx+p.x*sc, y=cy+p.y*sc, c=p.color||[255,255,255,255];
+    ctx.save();
+    if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(t-ev.start)/aDur)), wdt=ctx.measureText(p.text).width;
+      let a=prog,k=1,dy=0; if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22; else if(aType==="pulse"){a=1;k=1+0.22*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;}
+      ctx.globalAlpha*=a; ctx.translate(x+wdt/2,y-p.size*0.35+dy); ctx.scale(k,k); ctx.translate(-(x+wdt/2),-(y-p.size*0.35));}
+    if(sh.enabled){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
+    if(+sk.width>0){ctx.lineJoin="round"; ctx.lineWidth=sk.width*2*sc; const q=sk.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; ctx.strokeText(p.text,x,y);}
+    ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; ctx.fillText(p.text,x,y);
+    ctx.restore();}
+  if(_lyrGuide){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([10,8]); ctx.strokeStyle="rgba(96,165,250,.9)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(40,_lyrGuide.y+4); ctx.lineTo(W-40,_lyrGuide.y+4); ctx.stroke(); ctx.restore();}   // the rail
+  ctx.restore();
+}
+// ✋ drag on the paused picture: a WORD slides along its line (its rail) · Shift = the whole LINE
+// (anywhere) · Alt = the whole BLOCK. Lines, words and the block keep their offsets on the words.
+var _lyrGuide=null;
+(function lyrDrag(){
+  let D=null; const vp=$("viewport")||canvas;
+  const evAt=t=>(serverLayout||[]).find(e=>e.lyric&&t>=e.start&&t<e.end);
+  const pt=e=>{const r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};};
+  const wordAt=(ev,p)=>{const L=ev.lyric, cx=canvas.width/2, cy=(+L.yc||0.45)*canvas.height; let best=null;
+    L.words.forEach(w=>{if(+w.i>(+ev.active||0))return; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
+      const x=cx+w.x, y=cy+w.y, ww=ctx.measureText(w.text).width;
+      if(p.x>=x-8&&p.x<=x+ww+8&&p.y>=y-w.size*0.85&&p.y<=y+w.size*0.3)best=w;}); return best;};
+  const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; return w?(realWords||[]).findIndex(q=>Math.abs(+q.start-(+w.start))<0.005&&String(q.word||q.text)===String(w.text)):-1;};
+  vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
+    const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
+    const mode=e.altKey?"block":(e.shiftKey?"line":"word");
+    const gi=gIdx(ev,mode==="block"?0:(mode==="line"?+w.lf:+w.i)); if(gi<0)return;
+    e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
+    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y])}; vp.style.cursor=mode==="word"?"ew-resize":"grabbing";},true);
+  vp.addEventListener("pointermove",e=>{
+    if(!D){ if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
+    const p=pt(e); let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
+    const L=D.ev.lyric, cy=(+L.yc||0.45)*canvas.height;
+    L.words.forEach((q,j)=>{const hit=D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||(D.mode==="word"&&q===D.w);
+      q.x=D.orig[j][0]+(hit?dx:0); q.y=D.orig[j][1]+(hit?dy:0);});
+    _lyrGuide=D.mode==="word"?{y:cy+D.w.y}:(D.mode==="line"?{y:cy+D.w.y}:null);
+    D.d=[dx,dy]; if(typeof drawFrame==="function")try{drawFrame();}catch(_){}},true);
+  const up=()=>{ if(!D)return; const d=D.d||[0,0], M=D; D=null; _lyrGuide=null; vp.style.cursor="";
+    if(Math.abs(d[0])+Math.abs(d[1])<2){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
+    if(typeof txtSnap==="function")txtSnap(M.mode==="word"?"✋ слово":(M.mode==="line"?"✋ рядок":"✋ блок"));
+    const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi], r=v=>Math.round(v);
+    if(M.mode==="word")w.lnx=r((+w.lnx||0)+d[0]);
+    else if(M.mode==="line"){const o=w.lline||{}; w.lline={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
+    else{const o=w.lpos||{}; w.lpos={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
+    commitWords(ws);
+    setStatus(M.mode==="word"?"✋ Слово «"+M.w.text+"» посунуто по рядку. Shift+тягни — весь рядок, Alt+тягни — весь блок, Cmd+Z — назад."
+      :(M.mode==="line"?"✋ Рядок посунуто. Cmd+Z — назад.":"✋ Блок посунуто. Cmd+Z — назад."),"ok");};
+  vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
+  vp.addEventListener("click",e=>{if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
+})();
+// ↺ reset the moves of one block (Captions card menu / 🎲 keeps them)
+function lyrResetMoves(k){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap("↺ позиції блоку");
+  const idx=new Set(c.words.map(w=>w.i)); const ws=(realWords||[]).map((w,i)=>{if(!idx.has(i))return w; const x={...w}; delete x.lnx; delete x.lline; delete x.lpos; return x;});
+  commitWords(ws); setStatus("↺ Блок "+(k+1)+": слова й рядки на автоматичних місцях.","ok");}
+// 🎬 presets: one click sets Поява · Слова · Зникнення
+const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"]};
+function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
+  const hit=Object.entries(ANIM_PRESETS).find(([k,a])=>a[0]===v("animIn")&&a[1]===v("animType")&&a[2]===v("animOut"));
+  const lab={none:"",soft:"Soft",pop:"Pop",kick:"Kick",type:"Type",rise:"Rise"};
+  el.textContent=hit?(lab[hit[0]]||""):"custom";
+  document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.classList.toggle("on",!!hit&&b.dataset.ap===hit[0]));}
+function animPlay(){ if(!videoLoaded)return; const t=video.currentTime||0;
+  const evs=(serverLayout&&serverLayout.length)?serverLayout:[]; let e=evs.find(x=>t>=x.start&&t<x.end)||evs.find(x=>x.start>=t)||evs[0]; if(!e)return;
+  const k=_capKey(e); let i=evs.indexOf(e), j=i; while(i>0&&_capKey(evs[i-1])===k)i--; while(j<evs.length-1&&_capKey(evs[j+1])===k)j++;
+  video.currentTime=Math.max(0,+evs[i].start-0.15); _sentStopAt=+evs[j].end+0.35; video.play();}
+(function wireAnim(){
+  document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.onclick=()=>{const a=ANIM_PRESETS[b.dataset.ap]; if(!a)return;
+    $("animIn").value=a[0]; $("animType").value=a[1]; $("animOut").value=a[2];
+    $("animType").dispatchEvent(new Event("change",{bubbles:true})); animSummary(); animPlay();});
+  ["animIn","animType","animOut"].forEach(id=>{const e=$(id); if(e)e.addEventListener("change",animSummary);});
+  if($("animPlay"))$("animPlay").onclick=animPlay;
+  animSummary();
+})();
 const ACCENT_ITALIC=0.21;   // = engine subtitles.ACCENT_ITALIC
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 
@@ -2178,7 +2462,7 @@ async function batchOriginals(files){
 // ONE hook shape for every way a clip enters the pack (dropped files, Jira). Everything
 // downstream — transcribe, captions, titles, trim, the board — sees no difference.
 // WaveSpeed key check in ⚙ Settings: balance in USD (a top-up is needed before the API works)
-async function wsCheck(){const el=()=>$("wsStat");
+async function wsCheck(){if(SUB)return; const el=()=>$("wsStat");
   try{const r=await fetch(API+"/api/wavespeed/status");const d=await r.json();if(!el())return;
     el().innerHTML=d.ok?("✓ $"+(d.balance!=null?(+d.balance).toFixed(2):"?")):("<span style='color:#ff8a7a' title='"+String(d.error||"").replace(/'/g,"&#39;")+"'>✕ "+String(d.error||"error").slice(0,60)+"</span>");
   }catch(_){if(el())el().textContent="?";}}
@@ -3170,13 +3454,14 @@ function updateAnimWarn(){
   let w=$("animWarn");
   if(!w){w=document.createElement("div");w.id="animWarn";w.className="hint";
     w.style.cssText="margin-top:6px;color:var(--accent);font-weight:600";
-    sel.closest(".row").insertAdjacentElement("afterend",w);}
+    (($("animIO")&&$("animIO").closest(".row"))||sel.closest(".row")).insertAdjacentElement("afterend",w);}
   const v=sel.value;
-  w.style.display=(v==="pop"||v==="rise")?"block":"none";
+  const io=($("animIn")&&$("animIn").value!=="none")||($("animOut")&&$("animOut").value!=="none");
+  w.style.display=(v==="pop"||v==="rise"||v==="pulse"||io)?"block":"none";
   w.style.color="var(--muted)";w.style.fontWeight="500";
   w.textContent="Анімація друкує кілька додаткових кадрів на кожен титр — рендер стає трохи довшим (приблизно +1–2 с на хук).";
 }
-if($("animType"))$("animType").addEventListener("change",updateAnimWarn);
+["animType","animIn","animOut"].forEach(id=>{if($(id))$(id).addEventListener("change",updateAnimWarn);});
 // LOC tab: translate every title into every language in one grid (titles × languages)
 // Take the look of the CURRENT caption style into a title — one click, then tweak.
 // (Captions and titles stay separate objects: captions are word-timed with wrap rules,
@@ -3389,7 +3674,32 @@ let savedStyles={};   // name -> engine-schema JSON (loaded from the shared styl
 let officialNames=new Set();   // names that ship with the code (repo styles/) → shown WITHOUT a ★, not deletable
 let IS_MAINTAINER=false;       // true only in the git-clone dev run (run.command from the repo); gates the 'Save as app default' button
 function markPreset(b){document.querySelectorAll(".preset").forEach(p=>p.classList.remove("active"));if(b)b.classList.add("active");
-  window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0);}
+  window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0); presetBarSync();}
+function presetBarSync(){const t=$("pbNameT"); if(!t)return; const n=window._activePreset;
+  t.textContent=n?(n+(presetDirty(n)?" •":"")):"Custom"; t.parentElement.title=n?("Preset: "+n+(presetDirty(n)?" (changed)":"")):"No preset — your own style";}
+function presetPopToggle(on){const p=$("presetPop"); if(!p)return; on=on==null?!p.classList.contains("open"):on; p.classList.toggle("open",on);
+  const b=$("pbName"); if(b)b.classList.toggle("on",on);
+  if(on){const a=p.querySelector(".preset.active"); if(a)a.scrollIntoView({block:"nearest"});}}
+function presetStep(d){const cards=[...document.querySelectorAll("#presets .preset")].filter(c=>c.offsetParent!==null||$("presetPop"));
+  if(!cards.length)return; const i=cards.findIndex(c=>c.classList.contains("active")); const n=cards[(i<0?(d>0?0:cards.length-1):(i+d+cards.length)%cards.length)];
+  n.click(); setStatus("Preset: "+n.dataset.pname+"  ( ‹ › — next )","ok");}
+function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="none";
+  ctxMenu(e,[{head:"Presets"},
+    {label:"⤴ Import preset (.json)",on:()=>$("styleFileInput").click()},
+    {label:"⤓ Export this style (.json)",on:()=>{const b=$("railExport"); if(b)b.click();}},
+    caOn?{label:"⧉ Style → all clips",on:()=>ca.click()}:null,
+    (IS_MAINTAINER&&$("railBase"))?{label:"⭳ Save as app default (base)",on:()=>$("railBase").click()}:null]);}
+(function wirePresetBar(){
+  const go=()=>{ if(!$("pbName"))return setTimeout(go,300);
+    $("pbName").onclick=e=>{e.stopPropagation(); presetPopToggle();};
+    $("pbPrev").onclick=()=>presetStep(-1); $("pbNext").onclick=()=>presetStep(1);
+    $("pbMore").onclick=e=>presetMore(e);
+    $("presetPop").addEventListener("click",e=>{const c=e.target.closest(".preset"); if(c&&!e.target.closest(".presetdel"))setTimeout(()=>presetPopToggle(false),60);});
+    document.addEventListener("pointerdown",e=>{const p=$("presetPop"); if(p&&p.classList.contains("open")&&!p.contains(e.target)&&!e.target.closest("#pbName"))presetPopToggle(false);},true);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")presetPopToggle(false);});
+    presetBarSync();};
+  setTimeout(go,0);
+})();
 // 💾 save what you changed straight into the preset you're on (no «duplicate → rename» dance)
 function presetEngine(name){return (savedStyles&&savedStyles[name])||((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})[name]||null;}
 function presetDirty(name){const e=presetEngine(name); if(!e)return false;
@@ -3400,7 +3710,8 @@ function presetDirtyCheck(){
   if(!b){b=document.createElement("button");b.type="button";b.id="savePresetChanges";b.className="go";b.style.cssText="margin-left:6px";anchor.insertAdjacentElement("afterend",b);
     b.onclick=()=>savePresetChanges(window._activePreset);}
   const show=!!(n&&!_sentEdit&&presetDirty(n));
-  b.style.display=show?"":"none"; if(show)b.textContent="💾 Зберегти в «"+n+"»";
+  b.style.display=show?"":"none"; if(show)b.textContent="💾 Save to «"+n+"»";
+  presetBarSync();
 }
 async function savePresetChanges(name){
   if(!name)return; const k=presetKind(name), style=toEngineStyle(readPanel());
@@ -3430,10 +3741,13 @@ function fromEngineStyle(e){
     strokeOn:(e.stroke_on!==false),
     plateShadowOn:!!(e.plate_shadow&&e.plate_shadow.enabled),pshX:+g(e.plate_shadow||{},"offset_x",0),pshY:+g(e.plate_shadow||{},"offset_y",8),pshBlur:+g(e.plate_shadow||{},"glow_blur",0),pshColor:hx((e.plate_shadow&&e.plate_shadow.color)||[0,0,0,255]),
     plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
-    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
+    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
+    accentsX:(e.accents||[]).filter(a=>a&&a.id&&a.id!=="a1").map(a=>({id:a.id,name:a.name||"",accentColor:hx(a.color||[255,90,44,255]),...accentFromEngine(a,hx)})),
+    palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),charsOn:e.palette_on!==false,...lyrFromEngine(e.lyrics,hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
     gradC0:hx((gr.colors&&gr.colors[0])||[255,90,44,255]),gradC1:hx((gr.colors&&gr.colors[1])||[255,212,0,255]),gradDir:gr.direction||"vertical",gradText:!!gr.on_text,gradActive:!!gr.on_active,gradPlate:!!gr.on_plate,
     scrimOn:!!(e.scrim&&e.scrim.enabled),scrimColor:hx((e.scrim&&e.scrim.color)||[0,0,0,150]),scrimAlpha:(e.scrim&&e.scrim.color&&e.scrim.color[3]!=null)?e.scrim.color[3]:150,scrimFeather:+g(e.scrim||{},"feather",70),scrimFade:+g(e.scrim||{},"fade",0.25),
-    animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),holdLast:!!e.hold_last};
+    animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),
+    animIn:(e.animation&&e.animation.in)||"none",animOut:(e.animation&&e.animation.out)||"none",animIO:+g(e.animation||{},"io",0.2),holdLast:!!e.hold_last};
 }
 // mini "Aa" sample CSS derived from an engine style
 function styleSampleCSS(e){
@@ -3599,7 +3913,7 @@ function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate
     accShadow:sh.mode||"inherit",accShX:n(sh.offset_x,0),accShY:n(sh.offset_y,6),accShBlur:n(sh.glow_blur,0),accShColor:hx(sh.color||[0,0,0,255]),
     accPlateOn:!!pl.enabled,accPlateColor:hx(pl.color||[255,255,255,255]),accPlatePadX:n(pl.pad_x,14),accPlatePadY:n(pl.pad_y,6),accPlateRadius:n(pl.border_radius,10)};}
 function fillAccFont(){const sel=$("accFont"),src=$("fontSelect"); if(!sel||!src)return; const cur=sel.value;
-  if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>як у титрі</option>"+src.innerHTML;}
+  if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function accUiSync(){
   const v=k=>$(k)?($(k).type==="checkbox"?$(k).checked:$(k).value):"";
@@ -3627,14 +3941,112 @@ function accentFrom(name){
   accUiSync(); saveLastStyle(); if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   setStatus("✦ Акцент узяв вигляд з «"+name+"» (шрифт, кольори, обведення, тінь, плашка). Розмір і позиція титру не змінились.","ok");
 }
+// ✦ several accents: tab «1» = the main accent (ctrl acc* fields), «2», «3»… live in #accentsJson.
+// The Accent controls always edit the ACTIVE tab; the others are kept aside.
+let accTab="a1", accA1=null;
+const ACC_KEYS=["accentColor",...Object.keys(ACC_DEF)];
+const ACC_SEED=["#38bdf8","#4ade80","#f472b6","#facc15","#a78bfa"];
+function accCtl(){const o={accentColor:$("accentColor")?$("accentColor").value:"#ff5a2c",...readAccent()};return o;}
+function accSetCtl(o){const set=(id,v)=>{const el=$(id); if(!el||v==null)return; if(el.type==="checkbox")el.checked=!!v; else el.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
+  fillAccFont(); ACC_KEYS.forEach(k=>set(k,(o&&k in o)?o[k]:(k==="accentColor"?"#ff5a2c":ACC_DEF[k]))); accUiSync();}
+function accExtras(){try{return JSON.parse(($("accentsJson")&&$("accentsJson").value)||"[]")||[];}catch(_){return [];}}
+function accSaveExtras(X){if($("accentsJson"))$("accentsJson").value=JSON.stringify(X);}
+function accMainRead(){return (accTab==="a1"||!accA1)?accCtl():{...accA1};}
+function readAccentsX(){const X=accExtras(); if(accTab!=="a1"){const i=X.findIndex(a=>a.id===accTab); if(i>=0)X[i]={...X[i],...accCtl()};} return X;}
+function accFlush(){if(accTab!=="a1")accSaveExtras(readAccentsX());}
+function accBeforeWrite(s){ if(!("accentsX" in s)&&!ACC_KEYS.some(k=>k in s))return;
+  accFlush(); if("accentsX" in s)accSaveExtras((s.accentsX||[]).map(a=>({...a})));
+  if(accTab!=="a1"){ if(!ACC_KEYS.some(k=>k in s)&&accA1)accSetCtl(accA1); accTab="a1"; accA1=null; } }
+function accList(){return [{id:"a1",name:"",accentColor:(accTab==="a1"?accCtl():(accA1||{})).accentColor||"#ff5a2c"},...readAccentsX()];}
+function accName(a,i){return a.name||("Accent "+(i+1));}
+function accSwitch(k){ if(k===accTab)return;
+  if(accTab==="a1")accA1=accCtl(); else accFlush();
+  accTab=k; accSetCtl(k==="a1"?accA1:(accExtras().find(a=>a.id===k)||{})); if(k==="a1")accA1=null; renderAccTabs();}
+function accAdd(){const X=readAccentsX(); let n=2; while(X.some(a=>a.id==="a"+n))n++;
+  const base=accTab==="a1"?accCtl():accA1||{};
+  const a={...ACC_DEF,...base,id:"a"+n,name:"",accentColor:ACC_SEED[(n-2)%ACC_SEED.length]}; X.push(a); accSaveExtras(X); accSwitch(a.id); accChanged();}
+function accDel(k){ if(k==="a1")return; const X=readAccentsX().filter(a=>a.id!==k);
+  if(accTab===k){accTab="a1"; accSetCtl(accA1||{}); accA1=null;} accSaveExtras(X); renderAccTabs(); accChanged();
+  setStatus("Акцент прибрано. Його слова тепер мають вигляд Акценту 1.","ok");}
+function accChanged(){ if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
+  if(typeof scheduleExact==="function")scheduleExact(); if(typeof presetDirtyCheck==="function")presetDirtyCheck();
+  if(txtView==="caps"&&typeof renderCapsView==="function")renderCapsView(true);}
+function renderAccTabs(){const T=$("accTabs"); if(!T)return; const L=accList();
+  const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  T.innerHTML=L.map((a,i)=>"<button type='button' class='acctab"+(a.id===accTab?" on":"")+"' data-at='"+a.id+"' title='Подвійний клік — перейменувати'>"
+      +"<i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>"+esc(accName(a,i))
+      +(a.id!=="a1"&&a.id===accTab?"<b data-ad='"+a.id+"' title='Прибрати цей акцент'>✕</b>":"")+"</button>").join("")
+    +"<button type='button' class='acctab add' id='accAddBtn' title='Ще один акцент (свій колір, шрифт, плашка)'>＋</button>";
+  T.querySelectorAll("[data-at]").forEach(b=>{b.onclick=e=>{const d=e.target.closest("[data-ad]"); if(d){e.stopPropagation(); accDel(d.dataset.ad); return;} accSwitch(b.dataset.at);};
+    b.ondblclick=()=>{const k=b.dataset.at; if(k==="a1")return; const X=readAccentsX(), a=X.find(q=>q.id===k); if(!a)return;
+      const n=prompt("Назва акценту",a.name||""); if(n==null)return; a.name=n.trim(); accSaveExtras(X); renderAccTabs(); accChanged();};});
+  $("accAddBtn").onclick=accAdd;}
 (function wireAccent(){
   const g=$("grpAccent"); if(!g)return;
   g.addEventListener("toggle",()=>{if(g.open){fillAccFont();fillAccFrom();accUiSync();}});
-  g.addEventListener("change",()=>{accUiSync(); if(typeof invalidateLayout==="function")invalidateLayout();});
+  g.addEventListener("change",()=>{accUiSync(); if(typeof invalidateLayout==="function")invalidateLayout(); renderAccTabs();});
+  g.addEventListener("input",e=>{if(e.target&&e.target.id==="accentColor")renderAccTabs();});
+  renderAccTabs();
   if($("accCaseSeg"))$("accCaseSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("accCase").value=b.dataset.v;accUiSync();
     if(typeof invalidateLayout==="function")invalidateLayout(); saveLastStyle(); scheduleExact();});
   if($("accFrom"))$("accFrom").onchange=e=>{const n=e.target.value; e.target.value=""; if(n)accentFrom(n);};
   accUiSync();
+})();
+// ---------- 🎨 Video palette: paints for voices, captions, words (colour [+ stroke] only) ----------
+const PAINT_SEED=["#ffffff","#38bdf8","#facc15","#f472b6","#4ade80","#fb923c"];
+function readPalette(){try{return JSON.parse(($("paletteJson")&&$("paletteJson").value)||"[]")||[];}catch(_){return [];}}
+function writePalette(p){if($("paletteJson"))$("paletteJson").value=JSON.stringify(p); renderPalette(); paletteChanged();}
+function paletteChanged(){_effCache={k:"",t:0,v:null}; if(typeof saveLastStyle==="function")saveLastStyle();
+  if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof scheduleExact==="function")scheduleExact();
+  if(typeof presetDirtyCheck==="function")presetDirtyCheck(); if(txtView==="caps"&&typeof renderCapsView==="function")renderCapsView(true);
+  if(typeof renderVoices==="function")renderVoices();}
+function newPaint(name){const P=readPalette(); const id="p"+Date.now().toString(36).slice(-5)+P.length;
+  const p={id,name:name||("Character "+(P.length+1)),color:PAINT_SEED[P.length%PAINT_SEED.length],stroke:null}; P.push(p); writePalette(P); return p;}
+function renderPalette(){
+  const L=$("paletteList"); if(!L)return; const P=readPalette();
+  const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  L.innerHTML=P.length?P.map((p,i)=>"<div class='prow' data-pi='"+i+"'><input type='color' data-pc='"+i+"' value='"+esc(p.color)+"' title='Колір тексту'>"
+      +"<input type='text' data-pn='"+i+"' value='"+esc(p.name)+"' placeholder='e.g. Hero, Friend, Doctor'>"
+      +"<label title='Own stroke for this character'><input type='checkbox' data-ps='"+i+"'"+(p.stroke?" checked":"")+">stroke</label>"
+      +(p.stroke?"<input type='color' data-psc='"+i+"' value='"+esc(p.stroke)+"' title='Колір обведення'>":"")
+      +"<button type='button' class='ghost' data-pd='"+i+"' title='Прибрати персонажа (слова повернуться до кольору стилю)'>✕</button></div>").join("")
+    :"<div class='hint' style='margin:0 0 6px'>Поки порожньо. Додай персонажа, напр. «ГГ» біла, «Подруга» блакитна.</div>";
+  const upd=fn=>{const P2=readPalette(); fn(P2); if($("paletteJson"))$("paletteJson").value=JSON.stringify(P2); paletteChanged();};
+  L.querySelectorAll("[data-pc]").forEach(e=>e.oninput=()=>upd(P2=>{P2[+e.dataset.pc].color=e.value;}));
+  L.querySelectorAll("[data-pn]").forEach(e=>e.onchange=()=>upd(P2=>{P2[+e.dataset.pn].name=e.value.trim();}));
+  L.querySelectorAll("[data-ps]").forEach(e=>e.onchange=()=>{upd(P2=>{P2[+e.dataset.ps].stroke=e.checked?"#000000":null;}); renderPalette();});
+  L.querySelectorAll("[data-psc]").forEach(e=>e.oninput=()=>upd(P2=>{P2[+e.dataset.psc].stroke=e.value;}));
+  L.querySelectorAll("[data-pd]").forEach(e=>e.onclick=()=>{const P2=readPalette(), id=P2[+e.dataset.pd].id; P2.splice(+e.dataset.pd,1);
+    const ws=(realWords||[]).map(w=>{if(w.paint===id){const x={...w};delete x.paint;delete x.paintBy;return x;}return w;});
+    if($("paletteJson"))$("paletteJson").value=JSON.stringify(P2); commitWords(ws); renderPalette(); paletteChanged();});
+}
+// assign: word (explicit) > caption > voice — a broader paint never overwrites a narrower one
+const PAINT_RANK={voice:1,cap:2,word:3};
+function paintWords(idx,id,by){
+  if(by!=="voice")txtSnap("🎭 персонаж");
+  const ws=(realWords||[]).map(w=>({...w})); let n=0;
+  idx.forEach(i=>{const w=ws[i]; if(!w)return;
+    if(by!=="word"&&w.paintBy&&PAINT_RANK[w.paintBy]>PAINT_RANK[by])return;
+    if(id){w.paint=id;w.paintBy=by;} else if(!w.paintBy||PAINT_RANK[w.paintBy]<=PAINT_RANK[by]){delete w.paint;delete w.paintBy;}
+    n++;});
+  commitWords(ws); return n;
+}
+function paintChips(onPick){   // the palette as a row of buttons (+ new, ⊘ none)
+  const P=readPalette();
+  return P.map(p=>"<button type='button' class='pchip' data-pick='"+p.id+"' title='"+String(p.name).replace(/'/g,"&#39;")+"'><i style='background:"+p.color+(p.stroke?";box-shadow:0 0 0 2px "+p.stroke:"")+"'></i>"+String(p.name||"").replace(/</g,"&lt;").slice(0,12)+"</button>").join("")
+    +"<button type='button' class='pchip' data-pick='' title='Без персонажа (колір стилю)'>⊘</button><button type='button' class='pchip' data-pick='+' title='Новий персонаж'>＋</button>";
+}
+function wirePaintChips(root,apply){
+  root.querySelectorAll("[data-pick]").forEach(b=>{b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{e.stopPropagation();
+    let id=b.dataset.pick; if(id==="+"){const nm=(prompt("Ім'я персонажа (напр. ГГ, Подруга):","")||"").trim(); if(!nm)return; id=newPaint(nm).id;}
+    apply(id||null);};});
+}
+function charsOn(){return !$("charsOn")||$("charsOn").checked;}
+(function wirePalette(){
+  if($("paletteAdd"))$("paletteAdd").onclick=()=>newPaint();
+  if($("charsOn"))$("charsOn").addEventListener("change",()=>{paletteChanged();
+    setStatus(charsOn()?"🎭 Персонажі увімкнено.":"🎭 Персонажі вимкнено: усі титри в кольорі стилю (призначення збережені).","ok");});
+  renderPalette();
 })();
 function punctMode(v){return (v===true||v==="true"||v==="all")?"all":(v==="off"?"off":"qe");}
 function punctToEngine(v){v=punctMode(v);return v==="all"?true:(v==="off"?"off":false);}
@@ -3648,7 +4060,7 @@ $("caseSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("textCase").
 // ---------- Words view: click a word = seek, active phrase highlights during playback (editing stays in Text) ----------
 $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   $("txtViewSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
-  txtView=b.dataset.v; if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
+  txtView=b.dataset.v; document.body.classList.toggle("tvnot",txtView!=="text"); if(typeof renderDatePanel==="function")setTimeout(renderDatePanel,0);
   const ta=$("transcript"), box=$("transcriptWords");
   if($("wordTools"))$("wordTools").style.display=(txtView==="words")?"flex":"none";
   const sb=$("transcriptSents"); if(sb)sb.style.display=(txtView==="sents")?"flex":"none";
@@ -4008,6 +4420,8 @@ document.addEventListener("keydown",e=>{
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(currentMode!=="edit")return;
   e.preventDefault(); if(e.repeat)return;
+  if(txtView==="caps"||(typeof lyricsOn==="function"&&lyricsOn())){const v=variants[activeVar];
+    if((isY||e.shiftKey)?_txtRedo.some(x=>x.v===v):_txtUndo.some(x=>x.v===v)){if(isY||e.shiftKey)txtRedo(); else txtUndo(); return;}}
   if(isY||e.shiftKey){if(rvRedoStack())redoStep();}
   else if(rvUndoStack()){undoRevoice();renderHistory();if(typeof hmRefreshUndo==="function")hmRefreshUndo();}
 });
@@ -4563,7 +4977,7 @@ function renderDatePanel(){
     +"<div class='drow' style='color:var(--muted)'><select id='dpMode' title='Як міняти'>"
       +[["lips","🎙 ElevenLabs + 👄 губи (рекомендую)"],["voice","🎙 тільки голос (ElevenLabs)"],["seedance","✨ Seedance: звук і картинка"]].map(([v,l])=>"<option value='"+v+"'"+(mode===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
       +(mode!=="seedance"?"":"<select id='dpModel' title='2.5 Turbo — найновіша, якість 2.5, швидше й дешевше за повну 2.5'>"
-        +[["turbo25","Seedance 2.5 Turbo (рекомендую)"],["flash25","2.5 Flash Turbo — дешевше, 480p→1080p"],["2.5","Seedance 2.5 (повна)"],["turbo","2.0 Fast Turbo — найдешевша"]].map(([v,l])=>"<option value='"+v+"'"+(model===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
+        +[["turbo25","Seedance 2.5 Turbo (рекомендую)"],["flash25","2.5 Flash Turbo — дешевше, 480p→1080p"],["2.5","Seedance 2.5 (повна)"],["turbo","2.0 Fast Turbo — найдешевша"],["magi2","MAGI-2 — нова генерація з референсу ($0.08/с)"]].map(([v,l])=>"<option value='"+v+"'"+(model===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
       +"<label title='Широкий план, дві людини в кадрі — вклейку видно. Seedance перекадрує шматок на середній / середньо-крупний план того, хто говорить, як окремий кадр монтажу'><input type='checkbox' id='dpReframe'"+(_dateNew._reframe?" checked":"")+"> 📐 середній план мовця</label>")
       +"<span style='flex:1'>"+(mode==="lips"?"Голос — ElevenLabs тим самим голосом, губи — Sync Lipsync-2-Pro (≈ $0.08 / с), картинка не перемальовується.":mode==="seedance"?"Seedance сам каже нову дату і перемальовує ~4 с навколо.":"Тільки звук, картинка без змін.")+"</span></div>";
   P.style.display="flex";
@@ -4623,8 +5037,8 @@ function datesLips(list,nt,model,opt){
     return {a,b,ns:x.ns,ne:x.ne};}).sort((x,y)=>x.a-y.a);
   const M=[]; P.forEach(p=>{const l=M[M.length-1]; if(l&&p.a<l.b&&p.b-l.a<=15){l.b=Math.max(l.b,p.b);l.ne=p.ne;}else M.push({...p});});
   const sentOf=(ns,ne)=>{let a=ns,b=ne; while(a>0&&!/[.!?]$/.test(W[a-1].word||""))a--; while(b<W.length&&!/[.!?]$/.test(W[b-1].word||""))b++; return W.slice(a,Math.min(b,W.length)).map(w=>w.word).join(" ");};
-  const RATE={turbo25:0.234,flash25:0.171}, MN={lipsync:"👄 Sync Lipsync-2-Pro (тільки губи)",turbo25:"Seedance 2.5 Turbo · 1080p",flash25:"Seedance 2.5 Flash Turbo · 1080p",turbo:"Seedance 2.0 Fast Turbo · 1080p","2.5":"Seedance 2.5 · 720p"};
-  const est=M.reduce((s,p)=>{const d=p.b-p.a;return s+(LIP?Math.max(1,Math.ceil(d))*0.084:model==="turbo"?(Math.max(2,d)*0.0675+Math.max(4,d)*0.0855):model==="2.5"?2*Math.max(4,d)*0.22:Math.max(4,Math.ceil(d))*RATE[model]);},0);
+  const RATE={turbo25:0.234,flash25:0.171}, MN={lipsync:"👄 Sync Lipsync-2-Pro (тільки губи)",turbo25:"Seedance 2.5 Turbo · 1080p",flash25:"Seedance 2.5 Flash Turbo · 1080p",turbo:"Seedance 2.0 Fast Turbo · 1080p","2.5":"Seedance 2.5 · 720p",magi2:"MAGI-2 · 1080p (нова генерація з референсу)"};
+  const est=M.reduce((s,p)=>{const d=p.b-p.a;return s+(LIP?Math.max(1,Math.ceil(d))*0.084:model==="turbo"?(Math.max(2,d)*0.0675+Math.max(4,d)*0.0855):model==="2.5"?2*Math.max(4,d)*0.22:model==="magi2"?Math.max(4,Math.ceil(d))*0.08:Math.max(4,Math.ceil(d))*RATE[model]);},0);
   const reframe=!LIP&&!!_dateNew._reframe;
   if(!confirm((LIP?"👄 Губи під нову озвучку: ":keepAudio?"✨ Губи під нову дату: ":"✨ Seedance міняє звук і картинку: ")+M.length+" шматк. · "+MN[model]+(reframe?" · 📐 середній план":"")+" · ≈ $"+est.toFixed(2)+" з балансу WaveSpeed.\n\nЗапустити?"))
     {setStatus("📅 Голос замінено. Губи не чіпали — можна запустити пізніше з панелі 📅.","ok");return;}
@@ -4754,27 +5168,19 @@ function sentToolShow(){
   if(!t){t=document.createElement("div");t.id="sentTool";t.className="senttool";document.body.appendChild(t);
     t.addEventListener("mousedown",e=>e.preventDefault());}   // keep the text selection while clicking the bar
   if(S.edited){t.innerHTML="<span class='stnote'>Enter — зберегти правку, потім виділи слова</span>";}
-  else{const ws=realWords||[], txt=ws.slice(S.i0,S.i1+1).map(w=>w.word||w.text||"").join(" ");
-    const allAcc=ws.slice(S.i0,S.i1+1).every(w=>w.accent), ph=curPhraseStyles().some(p=>p.end>+ws[S.i0].start&&p.start<=+ws[S.i1].start);
-    t.innerHTML="<button type='button' id='stAcc' title='Ці слова — своїм виглядом усередині того самого титру. Як саме виглядають: Style → ✦ Accent'>"+(allAcc?"✦ Прибрати виділення":"✦ Виділити слова")+"</button>"
-      +"<button type='button' id='stSty' title='Ця фраза — ОКРЕМИМ титром у вибраному пресеті (свій розмір, регістр, позиція)'>🎨 Окремий титр ▾</button>"
-      +(ph?"<button type='button' id='stStyX' title='Прибрати окремий стиль фрази'>✕ стиль</button>":"")
-      +"<span class='stnote'>«"+String(txt).replace(/</g,"&lt;").slice(0,40)+"»</span>";
-    t.querySelector("#stAcc").onclick=()=>{sentAccent(S.i0,S.i1,!allAcc);};
-    t.querySelector("#stSty").onclick=ev=>{const names=presetNames();
-      ctxMenu(ev,[{head:"🎨 Стиль фрази — окремий титр"}].concat(names.map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>sentPhraseStyle(S.i0,S.i1,n)}))));};
-    if(t.querySelector("#stStyX"))t.querySelector("#stStyX").onclick=()=>sentPhraseStyle(S.i0,S.i1,null);}
+  else{ if(S.cap){_capWR=[S.i0,S.i1]; _wSel=S.i0;} wordToolOpen(S.i0,S.i1,S.rect,!!S.cap); return; }
   t.style.display="flex";
   const r=S.rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
   t.style.top=Math.max(8,r.top-t.offsetHeight-8)+"px";
 }
-function sentAccent(i0,i1,on){
-  const ws=(realWords||[]).map(w=>({...w}));
-  for(let i=i0;i<=i1&&i<ws.length;i++){if(on)ws[i].accent=true;else delete ws[i].accent;}
-  sentToolHide(); window.getSelection().removeAllRanges();
+function sentAccent(i0,i1,on,keepBar){
+  txtSnap("✦ акцент"); const ws=(realWords||[]).map(w=>({...w})), id=(on===true||on==="a1")?true:on;   // true = Акцент 1, "a2"… = the others
+  for(let i=i0;i<=i1&&i<ws.length;i++){if(id)ws[i].accent=id;else delete ws[i].accent;}
+  if(!keepBar){sentToolHide(); window.getSelection().removeAllRanges();}
   commitWords(ws); if(txtView==="sents")renderSentsView(true);
-  setStatus(on?"✦ Акцент. Як він виглядає — Style → ✦ Accent (колір, шрифт, italic, розмір, обведення, тінь, плашка).":"✦ Акцент прибрано.","ok");
+  const L=accList(), j=L.findIndex(a=>a.id===(id===true?"a1":id));
+  setStatus(id?"✦ "+(j>=0?accName(L[j],j):"Акцент")+". Як він виглядає — Style → ✦ Акценти (колір, шрифт, italic, розмір, обведення, тінь, плашка).":"✦ Акцент прибрано.","ok");
 }
 // ---------- ✎ Sentence style: one caption, edited with ALL the Style controls ----------
 // A sentence keeps only what you CHANGED (diff) on top of the caption style (and, optionally, a
@@ -4878,7 +5284,7 @@ function capsList(){
   const idx=new Map(); ws.forEach((w,i)=>{const k=(+w.start).toFixed(2); if(!idx.has(k))idx.set(k,i);});
   const caps=[]; let last=null;
   for(const e of L){const fw=[].concat(...(e.lines||[])); if(!fw.length)continue; const key=(+fw[0].start).toFixed(3);
-    if(!last||last.key!==key){last={key,a:+fw[0].start,b:+e.end,lines:e.lines.map(l=>l.map(w=>({text:w.text,start:+w.start,accent:!!w.accent,i:idx.has((+w.start).toFixed(2))?idx.get((+w.start).toFixed(2)):-1})))};caps.push(last);}
+    if(!last||last.key!==key){last={key,a:+fw[0].start,b:+e.end,lines:e.lines.map(l=>l.map(w=>({text:w.text,start:+w.start,accent:w.accent||false,i:idx.has((+w.start).toFixed(2))?idx.get((+w.start).toFixed(2)):-1})))};caps.push(last);}
     else last.b=Math.max(last.b,+e.end);}
   caps.forEach((c,k)=>{c.next=caps[k+1]?caps[k+1].a:c.b+0.05; c.words=[].concat(...c.lines).filter(w=>w.i>=0);});
   return caps;
@@ -4889,23 +5295,31 @@ function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
   if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Будую титри…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
-  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"");
+  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lline||w.lpos?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
   _caps=caps; _capsSig=sig;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-  const st=box.scrollTop;
+  const st=box.scrollTop, CH=charsOn()?readPalette():[], PALC=Object.fromEntries(CH.map(p=>[p.id,p]));
+  const ACOL=Object.fromEntries(accList().map(a=>[a.id,a.accentColor||"#ff5a2c"])), acol=w=>ACOL[(w.accent===true||!ACOL[w.accent])?"a1":w.accent];
+  const R=_capWR||[-1,-2];
   box.innerHTML="<div class='chelp'>"+CAPS_HELP_SHORT+"</div>"+caps.map((c,k)=>{const m=recFor(c.a,c.next,false), ed=_sentEdit&&_sentEdit.cap&&_sentEdit.rec===m&&m;
-    return "<div class='ccard"+(m?" cown":"")+(ed?" sedit":"")+(k===_capSel?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
-      +"<div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
+    const cp=capPaint(c);
+    const dots=CH.length?"<div class='cdots'>"+CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-cdot='"+p.id+"' data-ck='"+k+"' title='"+esc(p.name)+(cp===p.id?" (ще клік — прибрати)":"")+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")+"</div>":"";
+    return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+(k===_capSel?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
+      +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
       +(m?"<span class='cstyle' title='У титру свій стиль'>🎨 "+esc(m.name||"свій")+"</span>":"")+"<span style='flex:1'></span>"
+      +(lyricsOn()?"<button type='button' class='cbtn' data-lseed='"+k+"' title='Інша розкладка цього блоку'>🎲</button>"
+        +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&(r.lnx||r.lline||r.lpos);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Повернути слова й рядки цього блоку на автоматичні місця'>↺</button>":""):"")
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Злити цей титр з наступним в один'>⊕ злити ↓</button>":"")
       +"<button type='button' class='cbtn' data-cmenu='"+k+"' title='Дії з титром'>⋯</button></div>"
       +"<div class='ctext' contenteditable='true' spellcheck='false' data-c='"+k+"'>"
       +c.lines.map(l=>"<div class='cline'>"+l.map(w=>{const dt=w.i>=0&&typeof dateAt==="function"&&dateAt(w.i);
-          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i===_wSel?" wsel":"")+"'>"+esc(w.text)+"</span>";}).join(" ")+"</div>").join("")
-      +"</div></div>";}).join("")||"<div class='chint'>Титрів поки нема.</div>";
+          const rw=w.i>=0?(realWords||[])[w.i]:null, pp=rw&&rw.paint&&PALC[rw.paint];
+          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i>=R[0]&&w.i<=R[1]?" wsel":"")+"'"+(w.accent?" style='color:"+acol(w)+"'":(pp?" style='color:"+pp.color+"'":""))+">"+esc(w.text)+"</span>";}).join(" ")+"</div>").join("")
+      +"</div></div></div>";}).join("")||"<div class='chint'>Титрів поки нема.</div>";
   box.scrollTop=st;
+  if(_capWR)setTimeout(capWordTool,0);
   if(_capsCaret!=null){const sp=box.querySelector("[data-wi='"+_capsCaret+"']"); _capsCaret=null;
     if(sp){const card=sp.closest(".ctext"); card.focus(); const r=document.createRange(); r.setStart(sp.firstChild||sp,0); r.collapse(true); const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);}}
   else if(focused){/* the caret was lost by the rebuild — leave focus on the box */}
@@ -4928,7 +5342,7 @@ function capBreak(card,kind){
   const k=+card.dataset.c, c=_caps[k]; if(!c)return;
   const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card);
   if(j<0||j>=spans.length-1){setStatus(kind==="nl"?"↵ Постав курсор між словами — там почнеться новий рядок.":"✂ Постав курсор між словами — там почнеться новий титр.","");return;}
-  const i=+spans[j].dataset.wi; if(i<0)return;
+  const i=+spans[j].dataset.wi; if(i<0)return; txtSnap(kind==="nl"?"↵ рядок":"✂ титр");
   const ws=(realWords||[]).map(w=>({...w})), on=ws[i].brk!==kind;
   ws[i].brk=on?kind:null; _capsCaret=+spans[j+1].dataset.wi;
   if(kind==="soft"&&on&&ws[i+1])unmergeAt(+ws[i+1].start);
@@ -4937,7 +5351,7 @@ function capBreak(card,kind){
 }
 function capMerge(k){
   const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
-  const lw=c.words[c.words.length-1]; if(!lw)return;
+  const lw=c.words[c.words.length-1]; if(!lw)return; txtSnap("⊕ злиття");
   const ws=(realWords||[]).map(w=>({...w})), w=ws[lw.i], nx=ws[lw.i+1];
   if(w&&w.brk==="soft"){w.brk=null; commitWords(ws); setStatus("⊕ Злито з наступним титром.","ok"); return;}
   const lines=c.lines.length+n.lines.length;
@@ -4979,6 +5393,106 @@ function unmergeAt(t){
   m.parts.forEach(p=>{if(p.diff&&Object.keys(p.diff).length||p.name||p.parts){const q={start:p.start,end:p.end,diff:p.diff||{}}; if(p.name)q.name=p.name; if(p.parts)q.parts=p.parts; arr.push(q);}});
   arr.sort((x,y)=>x.start-y.start); _effCache={k:"",t:0,v:null}; return true;
 }
+// ↩ Text undo for Captions edits (words, breaks, merges, characters, accents): Cmd+Z / Cmd+Shift+Z.
+// Clip-level steps (cut, re-voice, Seedance) keep their own history.
+var _txtUndo=[], _txtRedo=[];
+function txtState(){return {v:variants[activeVar],words:(realWords||[]).map(w=>({...w})),ps:JSON.parse(JSON.stringify(curPhraseStyles()))};}
+function txtSnap(label){const st=txtState(); st.label=label||""; _txtUndo.push(st); if(_txtUndo.length>100)_txtUndo.shift(); _txtRedo=[];}
+function txtApply(st){const arr=curPhraseStyles(); arr.splice(0,arr.length,...JSON.parse(JSON.stringify(st.ps))); _effCache={k:"",t:0,v:null};
+  _capWR=null; sentToolHide(); commitWords(st.words.map(w=>({...w}))); if(typeof saveProjectSoon==="function")saveProjectSoon();}
+function txtUndo(){const v=variants[activeVar]; while(_txtUndo.length&&_txtUndo[_txtUndo.length-1].v!==v)_txtUndo.pop();
+  const st=_txtUndo.pop(); if(!st){setStatus("↩ Нема чого повертати в титрах.","");return false;}
+  const cur=txtState(); cur.label=st.label; _txtRedo.push(cur); txtApply(st); setStatus("↩ Повернуто"+(st.label?": "+st.label:"")+". Cmd+Shift+Z — знову.","ok"); return true;}
+function txtRedo(){const v=variants[activeVar]; while(_txtRedo.length&&_txtRedo[_txtRedo.length-1].v!==v)_txtRedo.pop();
+  const st=_txtRedo.pop(); if(!st)return false; const cur=txtState(); cur.label=st.label; _txtUndo.push(cur); txtApply(st); setStatus("↪ Знову"+(st.label?": "+st.label:"")+".","ok"); return true;}
+// 🎭 the caption's character = the paint all its words share (null if mixed / none)
+function capPaint(c){const ws=realWords||[]; let id; for(const w of c.words){const p=(w.i>=0&&ws[w.i]&&ws[w.i].paint)||null; if(id===undefined)id=p; else if(id!==p)return null;} return id||null;}
+function capSetChar(k,id){const c=_caps[k]; if(!c)return; const off=capPaint(c)===id; const P=readPalette().find(p=>p.id===id);
+  paintWords(c.words.map(w=>w.i).filter(i=>i>=0),off?null:id,"cap");
+  setStatus(off?"🎭 Титр "+(k+1)+": персонажа прибрано.":"🎭 Титр "+(k+1)+" — "+((P&&P.name)||"персонаж")+".","ok");}
+// a word clicked in a caption → it is selected and the word bar opens right above it
+var _capWR=null;   // [i0, i1] words selected by click / Shift+click
+function capWordSel(i0,i1){_capWR=i0<0?null:[Math.min(i0,i1),Math.max(i0,i1)]; _wSel=_capWR?_capWR[0]:-1;
+  const box=$("transcriptCaps"); if(box)box.querySelectorAll(".ccard .w").forEach(x=>{const i=+x.dataset.wi; x.classList.toggle("wsel",!!_capWR&&i>=_capWR[0]&&i<=_capWR[1]);});
+  if(_capWR)capWordTool(); else sentToolHide();}
+function capWordTool(){
+  const R=_capWR, box=$("transcriptCaps"); if(!R||!box||txtView!=="caps"){sentToolHide();return;}
+  const a=box.querySelector(".ctext [data-wi='"+R[0]+"']"), b=box.querySelector(".ctext [data-wi='"+R[1]+"']")||a; if(!a){sentToolHide();return;}
+  wordToolOpen(R[0],R[1],(()=>{const r1=a.getBoundingClientRect(), r2=b.getBoundingClientRect(); const l=Math.min(r1.left,r2.left), rt=Math.max(r1.right,r2.right);
+    return {left:l,top:Math.min(r1.top,r2.top),width:rt-l};})(),true);}
+// one bar for Captions (click / Shift+click / drag) and Sentences (drag): 🎭 characters · ✦ accents · ✎ · ✕
+function wordToolOpen(i0,i1,rect,caps){
+  let t=$("sentTool");
+  if(!t){t=document.createElement("div");t.id="sentTool";t.className="senttool";document.body.appendChild(t);
+    t.addEventListener("mousedown",e=>e.preventDefault());}
+  const ws=realWords||[], W=ws.slice(i0,i1+1), txt=W.map(w=>w.word||w.text||"").join(" ");
+  const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  const CH=charsOn()?readPalette():[], same=k=>W.length&&W.every(w=>(w[k]||null)===(W[0][k]||null))?(W[0][k]||null):undefined;
+  const cp=same("paint"), AK=w=>!w.accent?null:((w.accent===true||!accList().some(a=>a.id===w.accent))?"a1":w.accent);
+  const ak=W.length&&W.every(w=>AK(w)===AK(W[0]))?AK(W[0]):undefined;
+  let h="";
+  if(CH.length)h+=CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-tch='"+p.id+"' title='"+esc(p.name)+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")
+    +(W.some(w=>w.paint)?"<button type='button' class='stx' data-tch='' title='Без персонажа'>⊘</button>":"")+"<span class='stsep'></span>";
+  if(lyricsOn()){const lr=same("lrole"); h+=[["hero","A⁺","Головне — велике, кольорове"],["mid","A","Середнє"],["small","a","Дрібне — біле, маленьке"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
+    +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Роль — автоматично'>↺</button>":"")+"<span class='stsep'></span>";}
+  h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — ще клік прибрати":"")+" (вигляд: Style → ✦ Акценти)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
+    +"<button type='button' class='stx' data-tacc='+' title='Новий акцент (Style → ✦ Акценти)'>＋</button>";
+  if(caps){h+="<span class='stsep'></span>"+(i0===i1?"<button type='button' class='stx' data-tedit title='Змінити слово (або подвійний клік)'>✎</button>":"")
+    +"<button type='button' class='stx' data-tdel title='Прибрати з титрів (звук не міняється)'>✕</button>";}
+  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  t.innerHTML=h;
+  const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
+  const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
+  t.querySelectorAll("[data-tch]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const id=b.dataset.tch||null, off=id&&cp===id;
+    paintWords(idx,off?null:id,"word"); after();
+    setStatus(off||!id?"🎭 Персонажа слів прибрано.":"🎭 «"+txt.slice(0,30)+"» — "+((CH.find(p=>p.id===id)||{}).name||"персонаж")+".","ok");});
+  t.querySelectorAll("[data-tacc]").forEach(b=>b.onclick=e=>{e.stopPropagation(); let id=b.dataset.tacc;
+    if(id==="+"){accAdd(); const L=accList(); id=L[L.length-1].id; if(typeof insTab==="function"){/* stay here; the look is set in Style */}}
+    const off=ak===id&&b.dataset.tacc!=="+"; sentAccent(i0,i1,off?null:id,caps);});
+  t.querySelectorAll("[data-trole]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrRole(i0,i1,b.dataset.trole||null);
+    setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"головне",mid:"середнє",small:"дрібне"})[b.dataset.trole]+".":"🎵 Роль — автоматично.","ok");});
+  const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
+  const dl=t.querySelector("[data-tdel]"); if(dl)dl.onclick=e=>{e.stopPropagation(); sentToolHide(); _capWR=null; capDeleteWords(i0,i1);};
+  t.style.display="flex";
+  const r=rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
+  t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
+  t.style.top=Math.max(8,r.top-t.offsetHeight-8)+"px";
+}
+function capDeleteWords(i0,i1){
+  if(i0===i1)return capDeleteWord(i0);
+  const ws=(realWords||[]).map(x=>({...x})); const gone=ws.slice(i0,i1+1).map(w=>w.word).join(" "), last=ws[i1]; txtSnap("✕ «"+gone.slice(0,30)+"»");
+  if(i0>0&&last&&last.brk&&!ws[i0-1].brk)ws[i0-1].brk=last.brk;
+  ws.splice(i0,i1-i0+1); _wSel=-1; commitWords(ws);
+  setStatus("✕ «"+gone.slice(0,40)+"» прибрано з титрів (звук не змінився). Cmd+Z — повернути.","ok");
+}
+// ✎ edit ONE word right in the caption card: Enter / click away = save, Esc = cancel.
+// Several words («twenty eight» → «28 days») share the old word's time; empty = delete the word.
+function capEditWord(sp){
+  const i=+sp.dataset.wi, w=(realWords||[])[i]; if(!w)return;
+  const inp=document.createElement("input"); inp.type="text"; inp.className="cedit"; inp.value=w.word||w.text||"";
+  inp.style.width=Math.max(60,sp.offsetWidth+30)+"px";
+  sp.replaceWith(inp); inp.focus(); inp.select();
+  let done=false;
+  const finish=save=>{if(done)return; done=true;
+    if(!save){renderCapsView(true);return;}
+    const v=inp.value.trim();
+    if(v===(w.word||w.text||"").trim()){renderCapsView(true);return;}
+    if(!v){capDeleteWord(i);return;}
+    txtSnap("✎ «"+(w.word||"")+"»"); const toks=v.split(/\s+/), a=+w.start, b=+w.end, step=(b-a)/toks.length;
+    const ws=(realWords||[]).map(x=>({...x}));
+    ws.splice(i,1,...toks.map((t,j)=>({...w,word:t,start:+(a+j*step).toFixed(3),end:+(a+(j+1)*step).toFixed(3),
+      brk:j===toks.length-1?(w.brk||null):null,manual:true})));
+    commitWords(ws); setStatus("✎ «"+(w.word||"")+"» → «"+v+"»","ok");};
+  inp.addEventListener("keydown",e=>{e.stopPropagation(); if(e.key==="Enter"){e.preventDefault();finish(true);} else if(e.key==="Escape"){e.preventDefault();finish(false);}});
+  inp.addEventListener("blur",()=>finish(true));
+  ["beforeinput","paste","input"].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
+}
+function capDeleteWord(i){
+  const ws=(realWords||[]).map(x=>({...x})), w=ws[i]; if(!w)return; txtSnap("✕ «"+(w.word||"")+"»");
+  if(i>0&&w.brk&&!ws[i-1].brk)ws[i-1].brk=w.brk;   // the break it carried stays where it was
+  ws.splice(i,1); _wSel=-1; commitWords(ws);
+  setStatus("✕ «"+(w.word||"")+"» прибрано з титрів (звук не змінився). Cmd+Z — повернути.","ok");
+}
 function capMergeLines(a,lines){
   const k=_caps.findIndex(c=>Math.abs(c.a-a)<0.01); const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
   const mine=capRec(k), theirs=capRec(k+1), diff={...((theirs&&theirs.diff)||{}),...((mine&&mine.diff)||{})}, name=(mine&&mine.name)||null;
@@ -4996,8 +5510,11 @@ function capContext(e,kForce){
   const m=capRec(k), lastI=c.words.length?c.words[c.words.length-1].i:-1;
   const acc=i0>=0&&ws.slice(i0,i1+1).every(w=>w.accent);
   ctxMenu(e,[{head:"Титр "+(k+1)+" · «"+capText(k).slice(0,32)+"»"},
-    i0>=0?{label:(acc?"✦ Прибрати виділення":"✦ Виділити")+" «"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»",on:()=>sentAccent(i0,i1,!acc)}:null,
-    {label:"✎ Стиль цього титру…",title:"Праві вкладки Style редагують тільки цей титр",on:()=>sentEditStart(k,undefined,[c.a,c.next])},
+    i0>=0?{label:(acc?"✦ Прибрати акцент":"✦ Акцент 1")+" «"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»",on:()=>sentAccent(i0,i1,acc?null:true)}:null,
+    {label:"🎭 Персонаж титру ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Персонаж титру "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ Без персонажа",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ Новий персонаж…",on:()=>{const nm=(prompt("Ім'я персонажа:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
+    i0>=0?{label:"🎭 Персонаж слів ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ Без персонажа",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
+    "-",
+    {label:"✎ Стиль цього титру… (розмір, позиція)",title:"Просунуто: праві вкладки Style редагують тільки цей титр",on:()=>sentEditStart(k,undefined,[c.a,c.next])},
     {label:"🎨 Стиль з пресету ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Титр "+(k+1)+" у стилі"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>sentEditStart(k,n,[c.a,c.next])})))),0)},
     m?{label:"↺ Стиль як у всіх",on:()=>{const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();}}:null,
     "-",
@@ -5013,32 +5530,43 @@ function capContext(e,kForce){
     const go=e.target.closest("[data-cgo]"); if(go){const c=_caps[+go.dataset.cgo]; if(c&&videoLoaded){video.currentTime=Math.max(0,c.a);_sentStopAt=c.b;video.play();} return;}
     const mg=e.target.closest("[data-cmerge]"); if(mg){mg.blur();capMerge(+mg.dataset.cmerge);return;}
     const mn=e.target.closest("[data-cmenu]"); if(mn){mn.blur();capContext(e,+mn.dataset.cmenu);return;}
+    const ls=e.target.closest("[data-lseed]"); if(ls){ls.blur(); lyrReseed(+ls.dataset.lseed); return;}
+    const lr=e.target.closest("[data-lreset]"); if(lr){lr.blur(); lyrResetMoves(+lr.dataset.lreset); return;}
+    const dt=e.target.closest("[data-cdot]"); if(dt){dt.blur(); capSetChar(+dt.dataset.ck,dt.dataset.cdot); return;}
     const card=e.target.closest(".ccard");
     if(card&&!e.target.closest("[data-wi]")&&window.getSelection().isCollapsed){   // a click on the card's free space = select this caption
-      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c;
+      _capWR=null; sentToolHide();
+      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c; renderCapsView(true);
       const c=_caps[_capSel]; if(c&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=c.a+0.5/fps(); if(typeof scheduleExact==="function")scheduleExact();}
       const ct=card.querySelector(".ctext"); if(ct&&!e.target.closest(".ctext"))ct.focus({preventScroll:true});
       return;}
-    const sp=e.target.closest(".ctext [data-wi]"); if(sp&&window.getSelection().isCollapsed){const i=+sp.dataset.wi; if(i<0)return;
-      _wSel=i; box.querySelectorAll(".wsel").forEach(x=>x.classList.remove("wsel")); sp.classList.add("wsel");
+    const sp=e.target.closest(".ctext [data-wi]"); if(sp&&(window.getSelection().isCollapsed||e.shiftKey)){const i=+sp.dataset.wi; if(i<0)return;
+      if(e.shiftKey&&_capWR){const a=_capWR[0]===_wSel?_capWR[0]:_capWR[1]; window.getSelection().removeAllRanges(); capWordSel(a,i); return;}   // Shift+click = extend
+      if(e.detail>1)return;   // the 2nd click of a double-click → edit (dblclick)
+      capWordSel(i,i);
       const w=(realWords||[])[i]; if(w&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=Math.max(0,+w.start+0.5/fps()); if(typeof scheduleExact==="function")scheduleExact();}
       if(typeof updateWordTools==="function")updateWordTools();}
   });
   box.addEventListener("keydown",e=>{
-    const card=e.target.closest&&e.target.closest(".ctext"); if(!card)return;
+    const card=e.target.closest&&e.target.closest(".ctext"); if(!card||e.target.classList.contains("cedit"))return;
     if(e.key==="Enter"){e.preventDefault(); capBreak(card,e.shiftKey?"soft":"nl"); return;}
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
-    if(e.key==="Escape"){card.blur();return;}
+    if(e.key==="Escape"){if(_capWR){capWordSel(-1);return;} card.blur();return;}
+    if((e.key==="Backspace"||e.key==="Delete")&&_capWR&&card.querySelector("[data-wi='"+_capWR[0]+"']")){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]); return;}
+    if((e.key==="Backspace"||e.key==="Delete")&&_wSel>=0&&card.querySelector("[data-wi='"+_wSel+"']")){e.preventDefault(); capDeleteWord(_wSel); return;}
+    if(e.key==="F2"&&_wSel>=0){e.preventDefault(); const sp=card.querySelector("[data-wi='"+_wSel+"']"); if(sp)capEditWord(sp); return;}
     if(/^(Arrow|Home|End|PageUp|PageDown|Tab|Shift|Alt|Meta|Control)/.test(e.key))return;
-    if((e.metaKey||e.ctrlKey)&&/^[acz]$/i.test(e.key))return;   // copy / select all / undo stay
+    if((e.metaKey||e.ctrlKey)&&e.code==="KeyZ"){e.preventDefault(); if(e.shiftKey)txtRedo(); else txtUndo(); return;}
+    if((e.metaKey||e.ctrlKey)&&/^[ac]$/i.test(e.key))return;   // copy / select all stay
     e.preventDefault();
-    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Тут титри як на екрані: Enter — новий рядок, Shift+Enter — новий титр, правий клік — ще. Сам текст правиться в Text або Sentences.","");}
+    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Слово: подвійний клік (або F2) — змінити, клік + Delete — видалити. Enter — новий рядок, Shift+Enter — новий титр.","");}
   });
-  ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext"))e.preventDefault();}));
+  box.addEventListener("dblclick",e=>{const sp=e.target.closest&&e.target.closest(".ctext [data-wi]"); if(!sp||+sp.dataset.wi<0)return; e.preventDefault(); _capWR=null; sentToolHide(); capEditWord(sp);});
+  ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Клік по картці</b> — вибрати титр · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним в один · <b>правий клік</b> — ✦ виділити слова, ✎ стиль титру, 🎨 пресет, ↺ · <b>клік по слову</b> — плейхед, <b>[ / ]</b> — початок / кінець слова. Текст — у Text, голос — у Sentences.";
+const CAPS_HELP_SHORT="<b>Клік по слову</b> — панель: 🎭 персонаж · ✦ акцент 1 / 2 · ✎ · ✕ (<b>Shift+клік</b> — кілька слів) · <b>подвійний клік</b> — змінити слово · <b>кружечок зліва</b> — персонаж усього титру · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним · <b>правий клік</b> — ✎ стиль титру, пресет, ↺ · <b>[ / ]</b> — початок / кінець слова.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — титри як на екрані</b><ul>"
       +"<li><b>Одна картка = один титр</b>, рівно як у кадрі: його рядки, час і стиль.</li>"
@@ -5065,7 +5593,7 @@ function sentPhraseStyle(i0,i1,name){
   setStatus(name?"🎨 «"+ws.slice(i0,i1+1).map(w=>w.word||w.text).join(" ")+"» — окремий титр у стилі "+name+".":"🎨 Окремий стиль фрази прибрано.","ok");
 }
 window.addEventListener("scroll",e=>{const t=$("sentTool");if(t&&t.style.display!=="none"&&!t.contains(e.target))sentToolHide();},true);
-document.addEventListener("selectionchange",()=>{clearTimeout(window._stT);window._stT=setTimeout(()=>{if(txtView==="caps")sentToolShow();else sentToolHide();},120);});
+document.addEventListener("selectionchange",()=>{clearTimeout(window._stT);window._stT=setTimeout(()=>{if(txtView==="caps"){if(sentSelWords())sentToolShow(); else if(_capWR)capWordTool(); else sentToolHide();}else sentToolHide();},120);});
 function renderSentBar(canVoice){
   const bar=$("sentBar"); if(!bar)return;
   const _st=rvUndoStack(), undo=!!(_st&&_st.length&&_st[_st.length-1].kind==="revoice"), n=_sentPick?(_sentPick[1]-_sentPick[0]):0;
@@ -5166,7 +5694,7 @@ function voiceSentences(k0,k1){
 // ---------- ♪ Hook music (ElevenLabs): one bed for every hook, not one per shot ----------
 let _hm={preset:"drama",track:null,presets:[]};
 const HM_LABELS={drama:"Drama",action:"Action",epic:"Epic",sadness:"Sadness",uplifting:"Uplifting",suspense:"Suspense"};
-async function hmInit(){
+async function hmInit(){ if(SUB)return;
   try{const r=await fetch(API+"/api/hookmusic/presets");const d=await r.json();_hm.presets=d.presets||[];}catch(_){_hm.presets=[];}
   const box=$("hmPresets"); if(!box)return;
   box.innerHTML=_hm.presets.map(p=>"<div class='chip"+(p.id===_hm.preset?" on":"")+"' data-mp='"+p.id+"'>"+(HM_LABELS[p.id]||p.id)+"</div>").join("");
@@ -5785,7 +6313,7 @@ function laneMute(k){
 // try without reading a guide (right-click, V / C keys, Delete) just works.
 let _tlTool="sel";
 // ✂ Split = a cut AT THE PLAYHEAD (like Premiere's Add Edit): you see the frame you split on.
-function splitAtPlayhead(){if(!videoLoaded)return; addSplit((curFrame()+0)/fps());}
+function splitAtPlayhead(){if(!videoLoaded||SUB)return; addSplit((curFrame()+0)/fps());}
 function clearSplits(){const o=cutHolder(); if(!o||!(o.splits||[]).length)return; o.splits=[]; const v=variants[activeVar]; if(v&&v!==o)v.splits=o.splits; drawSplits(); setStatus("↺ Розрізи прибрано.","ok");}
 function removeSplit(t){const o=cutHolder(); if(!o||!o.splits)return; o.splits=o.splits.filter(x=>x!==t); const v=variants[activeVar]; if(v&&v!==o)v.splits=o.splits; drawSplits(); setStatus("↺ Розріз "+tc(t)+" прибрано.","ok");}
 function setTool(t){_tlTool=t;document.querySelectorAll("#tlTools .ttool").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));
@@ -5890,6 +6418,8 @@ async function addOwnMusic(f){
 }
 // ---------- ⋯ More (header): what used to crowd the top bar ----------
 function moreMenu(ev){
+  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()},
+    {label:"123 Числа цифрами",disabled:!(realWords&&realWords.length),on:digitsNow}]);return;}
   const vis=id=>{const e=$(id);return !!(e&&e.style.display!=="none"&&!e.disabled);};
   ctxMenu(ev,[{head:"More"},
     {label:"⚙ Normalize for the board",title:"Підготувати кліп до збірки без титрів (швидке склеювання на дошці)",disabled:!vis("normalizeBtn"),on:()=>$("normalizeBtn").click()},
@@ -5913,6 +6443,8 @@ async function digitsNow(){
 // ---------- Export ▾ ----------
 function exportMenu(ev){
   const o=mixHolder(), hasWords=!!(realWords&&realWords.length)&&!capsOffNow();
+  if(SUB){ctxMenu(ev,[{head:"Export"},{label:"🎬 Video",title:"Відео з титрами",on:()=>doExport()},
+    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);return;}
   ctxMenu(ev,[{head:"Export"},
     {label:"🎬 Video",title:"Відео з титрами, тайтлами і звуком доріжок",on:()=>doExport()},
     {label:"🔊 Audio only",title:"Звук, як у відео: голос + музика + SFX (зона тріму). FFmpeg, без кредитів",on:()=>audioAsIs(o&&o.clip,trimZoneNow(),"audio")},
@@ -5920,7 +6452,7 @@ function exportMenu(ev){
     {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);
 }
 // ---------- right-click on the lanes ----------
-function tlContext(ev){
+function tlContext(ev){ if(SUB)return;
   const body=ev.target.closest&&ev.target.closest(".lbody[data-lane], #trimBar"); if(!body)return;
   if(!videoLoaded){return;}
   const o=mixHolder(), m=o&&o.mix, isPic=body.id==="trimBar"||body.querySelector&&body.querySelector("#trimBar")&&!body.dataset.lane;
@@ -5978,7 +6510,7 @@ function tlContext(ev){
   }
 }
 let _selPiece=null;
-function selectPieceAt(t){const ps=pieces();
+function selectPieceAt(t){if(SUB)return; const ps=pieces();
   if(ps.length<2){_selPiece=null;hlPiece(null);return;}
   const p=pieceAt(t); if(_selPiece&&p&&_selPiece[0]===p[0]&&_selPiece[1]===p[1]){_selPiece=null;hlPiece(null);return;}
   _selPiece=p; hlPiece(p); if(p)setStatus("Шматок "+tc(p[0])+"–"+tc(p[1])+" вибрано · Delete — видалити · правий клік — ще дії.","");}
@@ -5986,7 +6518,7 @@ document.addEventListener("keydown",e=>{if(!_selPiece)return; const tg=e.target,
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(e.key==="Escape"){_selPiece=null;hlPiece(null);return;}
   if((e.key==="Delete"||e.key==="Backspace")&&!(_laneSel&&_laneSel.kind==="sfx")){e.preventDefault();const p=_selPiece;_selPiece=null;deletePiece(p);}});
-async function deletePiece(pc){
+async function deletePiece(pc){ if(SUB)return;
   if(!pc)return; hlPiece(null);
   await doCut([[pc[0],pc[1]]],false,{label:"✂ Delete piece "+tc(pc[1]-pc[0])+" @ "+tc(pc[0])});
   drawSplits();   // splits after the piece moved with the cut (cutApplyTimes)
@@ -6078,31 +6610,48 @@ function renderVoices(){
   const o=cutHolder(), V=o&&o.voices, esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   const opts=cur=>"<option value=''>— base style —</option>"+presetNames().map(n=>"<option value='"+esc(n)+"'"+(n===cur?" selected":"")+">"+((savedStyles&&savedStyles[n]&&!(officialNames&&officialNames.has(n)))?"★ ":"")+esc(n)+"</option>").join("");
   if(!V||!V.list||!V.list.length){
-    card.innerHTML="<div class='vhead'><b>🗣 Voices</b><span class='vhint'>різні голоси — різні титри</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button></div>"
+    card.innerHTML="<div class='vhead'><b>🗣 Voices</b><span class='vhint'>a style per voice</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button><span class='vchev'>›</span></div>"
       +"<div class='vhint'>Транскрайб через <b>Scribe</b> знаходить голоси сам, без зайвих кредитів. Після Whisper — 🔍 Detect voices (один запит у Scribe на кліп). Тоді кожному голосу — свій стиль, і видно в Sentences, хто що каже.</div>"
       +bodyRow(o,V,opts,esc);
   }else{
     const sv=sentenceVoices(realWords||[],V), cnt=id=>sv.filter(s=>s.voice===id).length;
-    card.innerHTML="<div class='vhead'><b>🗣 Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label></div>"
+    card.innerHTML="<div class='vhead'><b>🗣 Voices · "+V.list.length+"</b><span class='vhint'>Style by voice</span><label class='switch'><input type='checkbox' id='vOn'"+(V.on!==false?" checked":"")+"><span class='slider'></span></label><span class='vchev'>›</span></div>"
       +V.list.map((x,i)=>"<div class='vrow"+(V.on===false?" off":"")+"'><span class='vdot' style='background:"+x.color+"'></span>"
         +"<input class='vname' data-vn='"+i+"' value='"+esc(x.name)+"' title='Назви як зручно: Hero, Mom, Narrator'>"
         +"<span class='vg' title='"+(x.hz?("Здогадка за висотою голосу: ~"+Math.round(x.hz)+" Hz. Scribe стать не визначає."):"Висоту голосу не визначено")+"'>"+(x.guess==="male"?"♂":x.guess==="female"?"♀":"·")+(x.hz?" "+Math.round(x.hz):"")+"</span>"
         +"<span class='vc' title='реплік'>"+cnt(x.id)+"</span>"
-        +"<select data-vs='"+i+"'>"+opts(x.style)+"</select></div>").join("")
+        +"<select data-vp='"+i+"' title='Персонаж голосу: тільки колір, розмір і позиція — зі стилю титрів'><option value=''>no character</option>"+readPalette().map(p=>"<option value='"+p.id+"'"+(x.paint===p.id?" selected":"")+">◐ "+esc(p.name)+"</option>").join("")+"<option value='+'>＋ new character…</option></select>"
+        +"<select data-vs='"+i+"' class='vstyle'"+(x.style?"":" style='display:none'")+" title='Просунуто: інший пресет для голосу (розмір / позиція можуть не збігатися)'>"+opts(x.style)+"</select></div>").join("")
       +bodyRow(o,V,opts,esc)
       +"<div class='vhint'>Не той голос у репліки — клікни кольорову мітку в Sentences. Окрема фраза — свій стиль, як і раніше (Style → per phrase). <span class='vlink' id='vDetect'>↻ re-detect</span></div>";
   }
+  // ▸ the card folds to its header (rarely needed) — remembered
+  let fold=true; try{fold=localStorage.getItem("cs_vFold")!=="0";}catch(_){}
+  card.classList.toggle("vfold",fold);
+  const hd=card.querySelector(".vhead"); if(hd){hd.title=fold?"Розгорнути Voices":"Згорнути Voices";
+    hd.onclick=e=>{if(e.target.closest("button,.switch,input,select"))return; const f=!card.classList.contains("vfold");
+      card.classList.toggle("vfold",f); hd.title=f?"Розгорнути Voices":"Згорнути Voices"; try{localStorage.setItem("cs_vFold",f?"1":"0");}catch(_){}};}
   const vd=$("vDetect"); if(vd)vd.onclick=detectVoices;
   if($("vOn"))$("vOn").onchange=e=>{V.on=e.target.checked;voicesChanged();};
   card.querySelectorAll("[data-vn]").forEach(inp=>{inp.oninput=e=>{V.list[+inp.dataset.vn].name=e.target.value;};inp.onchange=()=>voicesChanged();});
   card.querySelectorAll("[data-vs]").forEach(s=>s.onchange=()=>{V.list[+s.dataset.vs].style=s.value;voicesChanged();});
+  card.querySelectorAll("[data-vp]").forEach(s=>s.onchange=()=>{const it=V.list[+s.dataset.vp]; let id=s.value;
+    if(id==="+"){const nm=(prompt("Ім'я персонажа для «"+it.name+"»:",it.name)||"").trim(); if(!nm){renderVoices();return;} id=newPaint(nm).id;}
+    it.paint=id||null; voicePaint(V,it);});
   const bo=$("vBodyOn"), bs=$("vBodyStyle");
   if(bo)bo.onchange=e=>{const oo=cutHolder(); oo.voices=oo.voices||{on:true,list:[],spans:[],fix:{},body:{on:false,style:""}}; oo.voices.body.on=e.target.checked; const v=variants[activeVar];if(v&&v!==oo)v.voices=oo.voices; voicesChanged();};
   if(bs)bs.onchange=e=>{const oo=cutHolder(); oo.voices=oo.voices||{on:true,list:[],spans:[],fix:{},body:{on:false,style:""}}; oo.voices.body.style=e.target.value; oo.voices.body.on=!!e.target.value; const v=variants[activeVar];if(v&&v!==oo)v.voices=oo.voices; voicesChanged();};
 }
+// a voice's paint goes onto the words that voice says (unless a caption / word has its own)
+function voicePaint(V,it){
+  const ws=realWords||[], idx=[]; ws.forEach((w,i)=>{if(voiceForRange(V,+w.start,+w.end)===it.id)idx.push(i);});
+  const n=paintWords(idx,it.paint,"voice");
+  setStatus(it.paint?"🎭 «"+it.name+"» — "+((readPalette().find(p=>p.id===it.paint)||{}).name||"персонаж")+" ("+n+" сл.). Окремі титри й слова можна змінити в Captions.":"🎭 Персонажа голосу прибрано.","ok");
+  renderVoices();
+}
 function bodyRow(o,V,opts,esc){
   const B=(V&&V.body)||{on:false,style:""}, has=!!(o&&o.body!=null);
-  return "<div class='vrow vbody"+(has?"":" off")+"'><span class='vdot' style='background:#38bdf8;border-radius:2px'></span><span class='vbl'>Body "+(has?"(з "+tc(o.body)+")":"— постав BODY ▸ на таймлайні")+"</span>"
+  return "<div class='vrow vbody"+(has?"":" off")+"'><span class='vdot' style='background:#38bdf8;border-radius:2px'></span><span class='vbl'>Body "+(has?"(from "+tc(o.body)+")":"— set BODY ▸ on the timeline")+"</span>"
     +"<label class='switch' title='Окремий стиль титрів для боді'><input type='checkbox' id='vBodyOn'"+(B.on?" checked":"")+(has?"":" disabled")+"><span class='slider'></span></label>"
     +"<select id='vBodyStyle'"+(has?"":" disabled")+">"+opts(B.style)+"</select></div>";
 }
@@ -6169,6 +6718,9 @@ segPick("wrapSeg","wrapMode",v=>{updateWrapSeg();const inp=$("maxChars");if(v===
 function segPick(segId,hiddenId,after){$(segId).querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;$(hiddenId).value=b.dataset.v;$(segId).querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));if(after)after(b.dataset.v);});}
 segPick("engineSeg","engine",v=>{$("modelRow").style.display=v==="whisper"?"flex":"none";});
 segPick("modelSeg","modelSize");
+if(SUB){   // Sub_: Scribe only (no local Whisper) — the engine row goes away
+  $("engine").value="scribe"; $("engineSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v==="scribe"));
+  const er=$("engineSeg").closest(".row"); if(er)er.style.display="none"; if($("modelRow"))$("modelRow").style.display="none";}
 $("locProvider").onchange=e=>{$("locProviderHint").textContent=e.target.value==="heygen"?"Lip-sync: new mouth movement + voice (HeyGen). Slower, costs more, clip ≤32MB.":"Voice dub: new voice on the original video. Fast & cheap.";};
 
 
@@ -6207,6 +6759,8 @@ $("transcribeBtn").onclick=async()=>{
     setStatus("Транскрибовано "+realWords.length+" слів ("+(d.language||"")+").","ok");busyDone("Транскрибовано");
     $("renderBtn").disabled=false;if($("localizeBtn"))$("localizeBtn").disabled=false;
     if(d.voices&&typeof voicesFor==="function"){const _o=cutHolder(); if(_o)voicesFor(_o,(_o.mix&&_o.mix.base)||_o.clip,true);}   // 🗣 Scribe already split the voices — free
+    // Sub_: the scene cuts come with the transcribe (ffmpeg, free) — captions never cross a cut
+    {const _v=variants[activeVar]; if(SUB&&_v&&!(_v.cuts&&_v.cuts.length))setTimeout(()=>detectCuts(),50);}
   }catch(e){setStatus("Transcription error: "+e.message,"err");busyStop();}
   $("transcribeBtn").disabled=false;
   updateEditButtons();   // words exist now → the Transcribe CTA stops pulsing
@@ -6369,7 +6923,7 @@ function remapWords(text, stored){
   const pairs=[]; {let i=0,j=0;
     while(i<n&&j<m){ if(A[i]===B[j]){pairs.push([i,j]);i++;j++;} else if(dp[i+1][j]>=dp[i][j+1]) i++; else j++; }}
   const out=toks.map(t=>({word:t,start:null,end:null,brk:null}));
-  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;if(w.manual)out[a].manual=true;if(w.accent)out[a].accent=true;});
+  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;if(w.manual)out[a].manual=true;if(w.accent)out[a].accent=true;if(w.paint){out[a].paint=w.paint;out[a].paintBy=w.paintBy;}});
   // spread new words over [s,e], longer words get proportionally more time
   const spread=(ns,ne,s,e)=>{let tot=0;for(let k=ns;k<ne;k++)tot+=Math.max(1,toks[k].length);
     let t=s;for(let k=ns;k<ne;k++){const d=(e-s)*Math.max(1,toks[k].length)/tot;out[k].start=t;out[k].end=t+d;t+=d;}};
@@ -6381,7 +6935,7 @@ function remapWords(text, stored){
     const nCnt=ne-ns, oCnt=oe-os;
     if(nCnt<=0)continue;                              // pure deletion: nothing to place
     if(oCnt>0){                                       // replacement
-      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;if(w.manual)out[ns+k].manual=true;if(w.accent)out[ns+k].accent=true;}continue;}
+      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;if(w.manual)out[ns+k].manual=true;if(w.accent)out[ns+k].accent=true;if(w.paint){out[ns+k].paint=w.paint;out[ns+k].paintBy=w.paintBy;}}continue;}
       const s0=+stored[os].start, e0=+stored[oe-1].end;
       spread(ns,ne,s0,Math.max(e0,s0+0.08*nCnt));continue;
     }
@@ -6504,7 +7058,7 @@ function loadVariant(key){
 
 // ---------- library + assemble ----------
 let libItems=[], libDirOk=true, libDirPath="";
-async function loadLibrary(){
+async function loadLibrary(){ if(SUB)return;
   try{const r=await fetch(API+"/api/library");const d=await r.json();libItems=d.items||[];libDirOk=(d.dir_ok!==false);libDirPath=d.dir||"";
     renderLib();if(typeof populateMusicLib==="function")populateMusicLib();
     if(!libDirOk)setStatus("Папка бібліотеки недоступна ("+libDirPath+") — Google Drive не змонтований або папку перейменували. Бібліотека тимчасово порожня.","err");}
@@ -7044,7 +7598,7 @@ async function detectCuts(){
     v.cuts=d.cuts||[];
     if(editingHook)editingHook.cuts=v.cuts;
     if(activeHook>=0&&editPack[activeHook])editPack[activeHook].cuts=v.cuts;
-    updateCutsLabel();if(typeof scheduleExact==="function")scheduleExact();
+    updateCutsLabel();if(typeof invalidateLayout==="function")invalidateLayout();if(typeof scheduleExact==="function")scheduleExact();
     setStatus("Знайдено катів: "+v.cuts.length+(v.cuts.length?" → титри не перетинатимуть склейки":""),"ok");
   }catch(e){setStatus("Детект катів: "+e.message,"err");}
   if(btn){btn.textContent=old||"🎬 Detect cuts";btn.disabled=false;}
@@ -7470,10 +8024,19 @@ function buildInspector(){
   [...qp.children].forEach(c=>{if(c.id==="grpBaseText")return; panes.text.appendChild(c);});
   // Style: presets first, then base text, then every style group of the old left sidebar
   const ez=document.querySelector(".editzone");
-  const pre=mk("div","ipresets"); pre.appendChild(mk("div","ilbl","Presets"));
-  const acts=mk("div","ipreacts"); ["saveStyleBtn2","copyAllBtn"].forEach(id=>{const e=$(id);if(e){e.style.cssText="";acts.appendChild(e);}}); pre.appendChild(acts);
-  if($("presetRail"))pre.appendChild($("presetRail"));
-  if(ez)[...ez.children].forEach(c=>{if(!c.classList.contains("railhead")&&c.id!=="presetRail")pre.appendChild(c);});
+  // Presets = ONE line: name ▾ (the grid pops over the panel) · ‹ › to try them on the video · ＋ Save · ⋯ the rare actions
+  const pre=mk("div","ipresets pcompact");
+  const pbar=mk("div","pbar");
+  pbar.innerHTML="<span class='plbl'>Preset</span><button type='button' id='pbName' title='All presets'><span id='pbNameT'>Custom</span> ▾</button>"
+    +"<button type='button' id='pbPrev' class='pbarr' title='Previous preset'>‹</button><button type='button' id='pbNext' class='pbarr' title='Next preset'>›</button>";
+  const sv=$("saveStyleBtn2"); if(sv){sv.style.cssText=""; sv.textContent="＋ Save"; pbar.appendChild(sv);}
+  pbar.appendChild(mk("button","pbarr","⋯")); pbar.lastChild.type="button"; pbar.lastChild.id="pbMore"; pbar.lastChild.title="Import · Export · Style → all";
+  pre.appendChild(pbar);
+  const pop=mk("div","ppop"); pop.id="presetPop";
+  if($("presetRail"))pop.appendChild($("presetRail"));
+  if(ez)[...ez.children].forEach(c=>{if(!c.classList.contains("railhead")&&c.id!=="presetRail")pop.appendChild(c);});
+  const ca=$("copyAllBtn"); if(ca){ca.style.cssText=""; ca.classList.add("pcopyall"); pop.appendChild(ca);}
+  pre.appendChild(pop);
   panes.style.appendChild(pre);
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
@@ -7493,7 +8056,9 @@ function buildInspector(){
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Розгорнути панель тексту"; L.appendChild(rail);
   const pc=$("previewCol"); if(pc&&pc.parentElement)pc.parentElement.insertBefore(L,pc);
   const colSet=c=>{L.classList.toggle("col",c);document.body.classList.toggle("ilcol",c);try{localStorage.setItem("cs_ilCol",c?"1":"0");}catch(_){}setTimeout(()=>{if(typeof fitVideo==="function")fitVideo();if(typeof drawLanes==="function")drawLanes();},320);};
-  L.querySelector("#ilCol").onclick=()=>colSet(true); rail.onclick=()=>colSet(false);
+  L.querySelector("#ilCol").onclick=()=>colSet(true);
+  rail.onclick=()=>{colSet(false);   // Sub_: opening Text on a clip without words starts the transcribe right away
+    const tb=$("transcribeBtn"); if(SUB&&videoLoaded&&!(realWords&&realWords.length)&&tb&&!tb.disabled)setTimeout(()=>tb.click(),60);};
   L.addEventListener("input",()=>{saveLastStyle();scheduleExact();}); L.addEventListener("change",()=>{saveLastStyle();scheduleExact();});
   colSet(true);   // Assembler always OPENS clean: both panels folded, just the video (open what you need)
   qp.classList.add("insp");
@@ -7939,7 +8504,7 @@ function decorateGroupIcons(){
   // purpose: a title that falls through to "•" looks like a bug, not like a default.
   const MAP=[["transcription","✦"],["base text","T"],["smart captions","✧"],
              ["style regions","◫"],["stroke","A"],["shadow","☼"],["scrim","▚"],["plate","▭"],
-             ["gradients","▨"],["karaoke","★"],["animation","∿"],["titles","¶"],["overlays","▣"],
+             ["gradients","▨"],["karaoke","★"],["animation","∿"],["lyrics","♫"],["characters","◐"],["accent","◆"],["titles","¶"],["overlays","▣"],
              ["export","↧"],["localize","⊕"],["hooks","☰"],["audio","♪"],["music","♪"],
              ["library","▤"]];
   document.querySelectorAll(".grp>summary").forEach(s=>{
@@ -7959,6 +8524,16 @@ async function init(){
   if(_last){writeControls(_last);markPreset(null);}   // restore the designer's last style…
   else{applyPreset(FALLBACK_PRESET);const _p=document.querySelector(".preset");if(_p)_p.classList.add("active");}  // …or the safety-net default on a truly fresh install
   autoGrow();
+  if(SUB){   // Sub_: the captions tool — its own name, only the settings it uses
+    document.title="Sub_ · captions";
+    const wm=document.querySelector(".logo .wm"); if(wm)wm.textContent="SUB_";
+    ["keyHeygen","keySynclab","keyWavespeed","libDir"].forEach(id=>{const e=$(id); if(!e)return; e.style.display="none";
+      const l=e.previousElementSibling; if(l&&l.classList.contains("mlbl"))l.style.display="none";});
+    {const je=$("jiraEmail"); if(je){const row=je.parentElement; row.style.display="none"; const l=row.previousElementSibling; if(l)l.style.display="none";
+      const h=row.nextElementSibling; if(h&&h.classList.contains("hint"))h.style.display="none";}}
+    ["libRoots","libStatus"].forEach(id=>{const e=$(id); if(e)e.style.display="none";});
+    {const lh=$("libDir")&&$("libDir").nextElementSibling; if(lh&&lh.classList.contains("hint"))lh.style.display="none";}
+  }
   try{const r=await fetch(API+"/api/info");const d=await r.json();
     IS_MAINTAINER=!!d.maintainer;if(typeof renderPresetRail==="function")renderPresetRail();   // reveal the 'Save as app default' button only in the repo clone
     // version FIRST: when the bar is tight the ellipsis eats the encoder name, never the version

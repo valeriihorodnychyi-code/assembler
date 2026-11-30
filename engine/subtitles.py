@@ -5,6 +5,7 @@ the hardened fixes from magic_loc (empty-line guard, negative-duration guard,
 timestamp normalization).
 """
 import os
+import math
 import re
 import json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -221,7 +222,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         if text:
             clean.append({"text": text, "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
-                          "accent": bool(w.get("accent"))})   # ✦ accent word: own colour inside the caption
+                          "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
+                          "paint": w.get("paint") or None})  # 🎨 a paint of the video palette (colour [+ stroke])
 
     if not clean:
         return []
@@ -240,7 +242,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             merged[-1]["end"] = w["end"]
             merged[-1]["ends_sentence"] = w["ends_sentence"]
             merged[-1]["brk"] = w.get("brk")
-            merged[-1]["accent"] = bool(merged[-1].get("accent") or w.get("accent"))
+            merged[-1]["accent"] = merged[-1].get("accent") or w.get("accent") or False
+            merged[-1]["paint"] = merged[-1].get("paint") or w.get("paint")
         else:
             merged.append(w)
     clean = merged
@@ -568,6 +571,12 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     render split one caption into "everything except the new word" + "the new word alone",
     which is what makes Pop / Rise possible without re-implementing the whole layout.
     """
+    if event.get("lyric"):   # 🎵 Lyrics mode: the words are already placed (engine/lyrics.py)
+        if scrim_only:
+            Image.new("RGBA", (width, height), (0, 0, 0, 0)).save(filename)
+            return filename
+        from . import lyrics as _ly
+        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter)
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     final_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
@@ -583,47 +592,56 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     active_idx = event["active_word_index"]
     # ✦ ACCENT words: their own look INSIDE the caption (font, italic, size, case, colour / gradient,
     # stroke, shadow, word plate) — the caption's layout, position and line breaks stay its own.
-    acc = style_cfg.get("accent") or {}
-    _acc_path = None
-    if acc.get("font_name"):
-        from engine import styles as _st   # lazy: styles doesn't import us, but keep the module light
-        _acc_path = _st.resolve_font(acc.get("font_name"))
-    _acc_scale = max(0.5, min(2.0, float(acc.get("scale", 1.0) or 1.0)))
-    _acc_case = acc.get("case") or ""
+    # Several accents: word["accent"] = True / "a1" → style["accent"]; any other id → style["accents"][…]
+    _acc_list = {"a1": style_cfg.get("accent") or {}}
+    for _a in (style_cfg.get("accents") or []):
+        if isinstance(_a, dict) and _a.get("id") and _a.get("id") != "a1":
+            from .styles import DEFAULT_STYLE as _DS, _deep_merge as _dm
+            _acc_list[str(_a["id"])] = _dm(_DS["accent"], _a)
     _afonts = {}
 
-    def _afont(fs):
-        k = int(max(8, fs * _acc_scale))
+    def _akey(w):
+        a = w.get("accent")
+        return None if not a else ("a1" if (a is True or str(a) not in _acc_list) else str(a))
+
+    def _afont_k(key, fs):
+        acc_ = _acc_list[key]
+        k = (key, int(max(8, fs * max(0.5, min(2.0, float(acc_.get("scale", 1.0) or 1.0))))))
         if k not in _afonts:
-            _afonts[k] = load_font(_acc_path or font_path, k)
+            pth = None
+            if acc_.get("font_name"):
+                from engine import styles as _st   # lazy: styles doesn't import us
+                pth = _st.resolve_font(acc_.get("font_name"))
+            _afonts[k] = load_font(pth or font_path, k[1])
         return _afonts[k]
 
     def _disp(w):
         t = w["text"]
-        if w.get("accent"):
-            if _acc_case == "uppercase":
+        key = _akey(w)
+        if key:
+            cs = _acc_list[key].get("case") or ""
+            if cs == "uppercase":
                 t = t.upper()
-            elif _acc_case == "lowercase":
+            elif cs == "lowercase":
                 t = t.lower()
         return t
 
-    def _wf(w, f, af):
-        return af if w.get("accent") else f
+    def _wfs(w, f, fs):
+        key = _akey(w)
+        return _afont_k(key, fs) if key else f
 
     # shrink-to-fit: never let a caption line exceed the safe frame width (keeps long
     # keep-together phrases or a single long word from spilling past the frame edge).
     safe_w = width * 0.92
     _sp = font.getlength(" ")
-    _af0 = _afont(font_size)
-    _maxw = max((sum(_wf(w, font, _af0).getlength(_disp(w)) for w in line) + (len(line) - 1) * _sp
+    _fs0 = font_size
+    _maxw = max((sum(_wfs(w, font, _fs0).getlength(_disp(w)) for w in line) + (len(line) - 1) * _sp
                  for line in lines), default=0)
     # Skip auto-shrink for MANUAL layouts (the user controls line breaks — respect their
     # size; if a line overflows they add a break). Otherwise shrink but never below 55%.
     if _maxw > safe_w > 0 and not event.get("manual"):
         font_size = max(8, int(font_size * max(safe_w / _maxw, 0.55)))
         font = load_font(font_path, font_size)
-    afont = _afont(font_size)
-    a_ascent = afont.getmetrics()[0]
     ascent, descent = font.getmetrics()
     line_height = ascent + descent
     line_spacing = int(int(style_cfg.get("line_spacing", 10)) * scale_factor)
@@ -635,7 +653,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     # box nudge: moves plate/highlight boxes up(+)/down(-) without moving the text
     box_off = int(int(style_cfg.get("box_offset_y", 0)) * scale_factor)
 
-    line_widths = [sum(_wf(w, font, afont).getlength(_disp(w)) for w in line) + (len(line) - 1) * space_width
+    line_widths = [sum(_wfs(w, font, font_size).getlength(_disp(w)) for w in line) + (len(line) - 1) * space_width
                    for line in lines]
 
     # Scrim: a soft, full-width dark band behind the text so captions stay readable
@@ -660,6 +678,10 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     word_positions, current_y, word_counter, cx = [], start_y, 0, width / 2
     word_accent = []   # parallel to word_positions (accent words live in acc_items instead)
     acc_items = []     # ✦ (x, y, text, is_active) — drawn in their own pass, karaoke never repaints them
+    word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
+    _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
+    if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
+        _pal = {}
     # Typewriter animation: words appear one by one as they're spoken. Positions are computed from
     # the FULL caption (so the layout never shifts) but words after the active one aren't drawn —
     # this matches the preview, and costs nothing: the engine already renders one PNG per word.
@@ -674,11 +696,14 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _keep = not (typewriter and word_counter > active_idx)
             if _keep:
                 if w.get("accent"):   # same baseline as the caption, its own font
-                    acc_items.append((current_x, current_y + (ascent - a_ascent), _disp(w), _is_act))
+                    _k = _akey(w)
+                    _aa = _afont_k(_k, font_size).getmetrics()[0]
+                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k))
                 else:
                     word_positions.append((current_x, current_y, w["text"], _is_act))
                     word_accent.append(False)
-            current_x += _wf(w, font, afont).getlength(_disp(w)) + space_width
+                    word_paint.append(w.get("paint"))
+            current_x += _wfs(w, font, font_size).getlength(_disp(w)) + space_width
             word_counter += 1
         current_y += line_height + line_spacing
 
@@ -798,15 +823,20 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 (kd.rounded_rectangle(r, radius=kp_rad, fill=kp_c) if kp_rad > 0 else kd.rectangle(r, fill=kp_c))
             final_img.alpha_composite(kp_img)
 
-    acc_pl = acc.get("plate") or {}
-    if acc_items and acc_pl.get("enabled") and not text_only:   # ✦ word plate under each accent word
+    for _k in sorted({it[4] for it in acc_items}):   # ✦ word plate under each accent word, per accent
+        acc = _acc_list[_k]; afont = _afont_k(_k, font_size); a_ascent = afont.getmetrics()[0]
+        acc_pl = acc.get("plate") or {}
+        if not (acc_pl.get("enabled") and not text_only):
+            continue
         ap_c = tuple(acc_pl.get("color", [255, 255, 255, 255]))
         ap_px = int(int(acc_pl.get("pad_x", 14)) * scale_factor)
         ap_py = int(int(acc_pl.get("pad_y", 6)) * scale_factor)
         ap_rad = int(int(acc_pl.get("border_radius", 10)) * scale_factor)
         ap_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         apd = ImageDraw.Draw(ap_img)
-        for x, y, text, _a in acc_items:
+        for x, y, text, _a, kk in acc_items:
+            if kk != _k:
+                continue
             bb = draw.textbbox((x, y), text, font=afont)
             xr = (y + a_ascent - bb[1]) * ACCENT_ITALIC * 0.5 if acc.get("italic") else 0
             r = [bb[0] - ap_px, bb[1] - ap_py - box_off, bb[2] + xr + ap_px, bb[3] + ap_py - box_off]
@@ -847,15 +877,17 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             td.text((x, y), text, font=font, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
     grad_glyphs = []
     for _wi, (x, y, text, is_active) in enumerate(word_positions):
-        use_grad = g_on_text or (g_on_active and is_active)
+        _pp = _pal.get(str(word_paint[_wi])) if word_paint[_wi] else None
+        _sc = tuple(_pp["stroke"]) if (_pp and _pp.get("stroke")) else s_c
+        use_grad = (g_on_text and not _pp) or (g_on_active and is_active)
         if use_grad:
             if s_w > 0:   # keep the inner stroke ring; the glyph body is filled by the gradient below
                 td.text((x, y), text, font=font, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
             grad_glyphs.append((x, y, text))
         else:
-            fill = karaoke_c if (karaoke_on and is_active) else text_c
+            fill = karaoke_c if (karaoke_on and is_active) else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else text_c)
             if s_w > 0:
-                td.text((x, y), text, font=font, fill=fill, stroke_width=s_w, stroke_fill=s_c)
+                td.text((x, y), text, font=font, fill=fill, stroke_width=s_w, stroke_fill=_sc)
             else:
                 td.text((x, y), text, font=font, fill=fill)
     if grad_glyphs:
@@ -865,8 +897,10 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             gmd.text((x, y), text, font=font, fill=255)
         text_img.alpha_composite(_grad_layer(gmask))
     final_img.alpha_composite(text_img)
-    if acc_items:
-        _draw_accents(final_img, acc_items, afont, a_ascent, acc, style_cfg, scale_factor, width, height,
+    for _k in sorted({it[4] for it in acc_items}):
+        afont = _afont_k(_k, font_size)
+        _draw_accents(final_img, [it[:4] for it in acc_items if it[4] == _k], afont, afont.getmetrics()[0], _acc_list[_k],
+                      style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
     final_img.save(filename)
@@ -1028,7 +1062,60 @@ def anim_word_state(kind, prog, scale_factor=1.0):
         return p, 1.0, (1 - _ease_out_cubic(p)) * 22.0 * scale_factor
     if kind == "pop":
         return p, 0.55 + 0.45 * _ease_out_back(p), 0.0
+    if kind == "pulse":   # the spoken word kicks: grows and settles back, always visible
+        return 1.0, 1.0 + 0.22 * math.sin(math.pi * p), 0.0
     return 1.0, 1.0, 0.0
+
+
+# ---- caption In / Out: the WHOLE caption (plate included) eases in when it appears and out
+# before a gap. Mirrors capIO() in web/index.html — same curves, so preview = render.
+def caption_io_state(kin, kout, pin, pout, scale_factor=1.0):
+    """(alpha, scale, dy) of the whole caption. pin / pout: 0→1 progress of In / Out (1 = settled)."""
+    a, sc, dy = 1.0, 1.0, 0.0
+    if kin and kin != "none" and pin < 1.0:
+        p = max(0.0, min(1.0, float(pin)))
+        a *= _ease_out_cubic(p) if kin != "pop" else p
+        if kin == "pop":
+            sc *= 0.7 + 0.3 * _ease_out_back(p)
+        elif kin == "rise":
+            dy += (1 - _ease_out_cubic(p)) * 40.0 * scale_factor
+        elif kin == "drop":
+            dy -= (1 - _ease_out_cubic(p)) * 40.0 * scale_factor
+    if kout and kout != "none" and pout < 1.0:
+        p = max(0.0, min(1.0, float(pout)))
+        a *= p
+        if kout == "shrink":
+            sc *= 0.8 + 0.2 * p
+        elif kout == "sink":
+            dy += (1 - p) * 30.0 * scale_factor
+    return a, sc, dy
+
+
+def transform_caption_png(src_png, out_png, a, sc, dy):
+    """The whole caption frame faded / scaled around its own centre / moved vertically."""
+    im = Image.open(src_png).convert("RGBA")
+    box = im.getbbox()
+    if box is None or a <= 0.002:
+        Image.new("RGBA", im.size, (0, 0, 0, 0)).save(out_png)
+        return out_png
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    crop = im.crop(box)
+    cw, ch = crop.size
+    if abs(sc - 1.0) > 0.002:
+        nw, nh = max(1, int(round(cw * sc))), max(1, int(round(ch * sc)))
+        crop = crop.resize((nw, nh), Image.LANCZOS)
+    else:
+        nw, nh = cw, ch
+    cx, cy = (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+    if a < 1.0:
+        crop.putalpha(crop.getchannel("A").point(lambda v, _a=a: int(v * _a)))
+    x, y = int(round(cx - nw / 2)), int(round(cy - nh / 2 + dy))
+    l, t = max(0, -x), max(0, -y)                       # alpha_composite needs dest ≥ 0: trim what's off-frame
+    r, bt = min(nw, im.size[0] - x), min(nh, im.size[1] - y)
+    if r > l and bt > t:
+        out.alpha_composite(crop.crop((l, t, r, bt)), (x + l, y + t))
+    out.save(out_png)
+    return out_png
 
 
 def compose_anim_frame(base_png, word_png, out_png, kind="pop", prog=1.0, scale_factor=1.0):

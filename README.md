@@ -30,6 +30,10 @@ styles/ fonts/    стилі титрів і шрифти за замовчув�
 caption_rules.json правила титрів за замовчуванням
 ```
 
+## Sub_ — тільки титри
+
+Той самий код, легкий профіль для кастомних титрів: Load · Transcribe · Text / Captions · Style · Titles · Export (Video, SRT). Запуск: `run_sub.command` (або `CS_PROFILE=sub python3 -m server.app`). Усе інше (Loc, Assemble, Jira, Seedance, переозвучка, музика, бібліотека) сховано в інтерфейсі й закрито на сервері. Звичайний запуск — повний Ассемблер, як і раніше.
+
 ## Запуск (розробка)
 
 Потрібні macOS, Python 3.9+ і ffmpeg (`brew install ffmpeg`).

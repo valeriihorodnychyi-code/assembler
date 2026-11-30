@@ -5,6 +5,22 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — **2.0.2 in main**: Lyrics · SUNO, Characters, Accents 1/2/＋, caption animation, Captions undo, compact presets, Sub_ (2.0.2)
+- **2026-11-30** — Voices card folds (default folded, remembered) (2.0.2-b15)
+- **2026-11-30** — Sub_: auto scene-cut detect after transcribe (2.0.2-b14)
+- **2026-11-30** — Presets collapsed to one line (name ▾ popover, ‹ › to try, ＋ Save, ⋯) (2.0.2-b13)
+- **2026-11-30** — Style tab: controls in English, hints in Ukrainian, consistent group icons (2.0.2-b12)
+- **2026-11-30** — 🎵 Lyrics: quick switch, number + partner, digits out of script fonts, blocks over cuts (option), hook / body split (2.0.2-b11)
+- **2026-11-30** — 🎵 Lyrics: drag a word along its line / Shift a line / Alt a block, ↺ reset, glue lines hang on the next line (2.0.2-b10)
+- **2026-11-30** — 🎵 Lyrics · SUNO mode: auto kinetic layout, looks, Suno text → fixes + blocks, roles / 🎲 / drag (2.0.2-b9)
+- **2026-11-29** — Sub_: Text rail auto-transcribes, Text / Captions on the left; EN sticker only in Text (2.0.2-b8)
+- **2026-11-29** — 🎬 Caption animation: In / Words / Out + presets + ▶, render = preview (2.0.2-b7)
+- **2026-11-29** — ↩ Cmd+Z / Cmd+Shift+Z for Captions edits (2.0.2-b6)
+- **2026-11-29** — 🎭 Characters (palette + voices in one, global switch), character dots in Captions, one-click word bar, Accents 1 / 2 / ＋ (2.0.2-b5)
+- **2026-11-29** — 🎨 Video palette: colour paints for voices / captions / words, layout untouched (2.0.2-b4)
+- **2026-11-29** — Captions: edit / delete words in the card; Sub_: Scribe only (2.0.2-b3)
+- **2026-11-29** — Sub_: captions-only profile of the same code (run_sub.command / CS_PROFILE=sub); the full Assembler unchanged (2.0.2-b2)
+- **2026-11-27** — MAGI-2 (reference-to-video) as a model for regenerated pieces (2.0.2-b1)
 - **2026-11-26** — Assembler 2.0.1: v2 merged into main (Captions tab, sentence / caption styles, accents, dates, lips, Seedance 2.5 Turbo, numbers as digits, dictation, MRTech export…). Rollback: tag v2.0.0
 - **2026-11-26** — Fix: merge + split no longer spreads one caption's style over the others (2.0.1-b15)
 - **2026-11-26** — Captions: merge across pauses / sentence ends, «⊕ злити ↓» label, click a card to select it (2.0.1-b14)
