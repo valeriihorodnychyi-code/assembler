@@ -2482,9 +2482,16 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(t-ev.start)/aDur)), wdt=ctx.measureText(p.text).width;
       let a=prog,k=1,dy=0; if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22; else if(aType==="pulse"){a=1;k=1+0.22*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;}
       ctx.globalAlpha*=a; ctx.translate(x+wdt/2,y-p.size*0.35+dy); ctx.scale(k,k); ctx.translate(-(x+wdt/2),-(y-p.size*0.35));}
-    if(sh.enabled){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
-    if(+sk.width>0){ctx.lineJoin="round"; ctx.lineWidth=sk.width*2*sc; const q=sk.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; ctx.strokeText(p.text,x,y);}
-    ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; ctx.fillText(p.text,x,y);
+    const trk=(+p.trk||0)*sc, T=(fn,xx,yy)=>{if(!trk){ctx[fn](p.text,xx,yy);return;} for(const ch of p.text){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
+    const wlen=ctx.measureText(p.text).width+trk*Math.max(0,p.text.length-1);
+    if(p.plate){const P=p.plate, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
+      ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
+      rr(x-P.pad_x*sc,y-ga-P.pad_y*sc,wlen+xr+P.pad_x*2*sc,ga+gd+P.pad_y*2*sc,P.radius*sc); ctx.fill(); ctx.restore();}
+    if(p.italic){ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0);}
+    if(sh.enabled&&!p.noshadow){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
+    const ks=p.astroke||sk;
+    if(+ks.width>0){ctx.lineJoin="round"; ctx.lineWidth=ks.width*2*sc; const q=ks.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; T("strokeText",x,y);}
+    ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; T("fillText",x,y);
     ctx.restore();}
   if(_lyrGuide){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([10,8]); ctx.strokeStyle="rgba(96,165,250,.9)"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(40,_lyrGuide.y+4); ctx.lineTo(W-40,_lyrGuide.y+4); ctx.stroke(); ctx.restore();}   // the rail

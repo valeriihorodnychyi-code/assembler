@@ -204,6 +204,33 @@ def layout_block(block, cfg, palette=None, block_index=0):
             roles[i] = w["lrole"]
     base = float(cfg["base"])
     maxw = REF_W * float(cfg["max_width"])
+    ACC = cfg.get("_acc") or {}
+
+    def _acc(w):   # ✦ the word's accent (True / "a1" → Accent 1, "a2"… → the others), or None
+        a = w.get("accent")
+        if not a:
+            return None
+        return ACC.get("a1" if (a is True or str(a) not in ACC) else str(a))
+
+    def _wlook(i, r, size):
+        """(font, size, text, tracking) of word i inside a line of role r at `size` — an accent can
+        bring its own font, scale, case and letter spacing; the word keeps its place in the line."""
+        w = block[i]
+        t, fn, sz, trk = _T(w), cfg["fonts"][r], size, 0.0
+        a = _acc(w)
+        if a:
+            if a.get("font_name"):
+                fn = a["font_name"]
+            sz = size * max(0.5, min(2.0, float(a.get("scale", 1.0) or 1.0)))
+            cs = a.get("case") or ""
+            t = t.upper() if cs == "uppercase" else (t.lower() if cs == "lowercase" else t)
+            trk = float(a.get("tracking", 0) or 0) * (sz / max(1.0, base))
+        return fn, sz, t, trk
+
+    def _wlen(i, r, size):
+        fn, sz, t, trk = _wlook(i, r, size)
+        return _font(fn, sz).getlength(t) + trk * len(t)
+
     # lines: words of one role share a line; a hero starts its own line; brk=nl forces a break
     lines = []
     for i, (w, r) in enumerate(zip(block, roles)):
@@ -212,13 +239,13 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(cfg["fonts"][r], size)
         if lines:
             L = lines[-1]
-            trial = L["w"] + max(f.getlength(" "), size * 0.22) + f.getlength(txt)
+            trial = L["w"] + max(f.getlength(" "), size * 0.22) + _wlen(i, r, size)
             prev_nl = block[i - 1].get("brk") == "nl"
             if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7) and trial <= maxw:
                 L["items"].append(i)
                 L["w"] = trial
                 continue
-        lines.append({"role": r, "items": [i], "w": f.getlength(txt), "size": size})
+        lines.append({"role": r, "items": [i], "w": _wlen(i, r, size), "size": size})
     # shrink a line that is still too wide
     for L in lines:
         if L["w"] > maxw:
@@ -255,6 +282,13 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(fname, L["size"])
         txt = " ".join(_T(block[i]) for i in L["items"])
         l, t, rr, b = f.getbbox(txt, anchor="ls")
+        for i in L["items"]:   # an accent can be taller (own font / scale / plate) — the line makes room
+            if _acc(block[i]):
+                fn2, sz2, t2, _k = _wlook(i, r, L["size"])
+                _l, _t, _r, _b = _font(fn2, sz2).getbbox(t2, anchor="ls")
+                pl = (_acc(block[i]).get("plate") or {})
+                pad = float(pl.get("pad_y", 6)) if pl.get("enabled") else 0.0
+                t, b = min(t, _t - pad), max(b, _b + pad)
         y = 0.0 if prev_b is None else y + prev_b + float(cfg["line_gap"]) * L["size"] + (-t)
         if prev_b is None:
             top0 = t
@@ -281,11 +315,27 @@ def layout_block(block, cfg, palette=None, block_index=0):
             p = pal.get(str(w.get("paint"))) if w.get("paint") else None
             if p and p.get("color"):
                 c = p["color"]
-            placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
-                           "size": round(L["size"], 1), "font": wf, "color": list(c), "role": r,
-                           "ln": li, "lf": L["items"][0]})
+            a = _acc(w)
+            sz, wlen, extra = L["size"], None, {}
+            if a:   # ✦ accent: its own look, same place in the line
+                fn2, sz, wt, trk = _wlook(i, r, L["size"])
+                wf, c = fn2, (a.get("color") or c)
+                st_, sh_, pl_ = a.get("stroke") or {}, a.get("shadow") or {}, a.get("plate") or {}
+                extra = {"acc": 1, "trk": round(trk, 2), "italic": bool(a.get("italic")),
+                         "astroke": ({"width": float(st_.get("width", 6)), "color": list(st_.get("color") or [0, 0, 0, 255])} if st_.get("mode") == "own"
+                                     else ({"width": 0} if st_.get("mode") == "none" else None)),
+                         "noshadow": sh_.get("mode") == "none",
+                         "plate": ({"color": list(pl_.get("color") or [255, 255, 255, 255]), "pad_x": float(pl_.get("pad_x", 14)),
+                                    "pad_y": float(pl_.get("pad_y", 6)), "radius": float(pl_.get("border_radius", 10))} if pl_.get("enabled") else None)}
+                wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
+            rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
+                   "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0]}
+            rec.update(extra)
+            placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
-            x += _f.getlength(wt) + max(_f.getlength(" "), L["size"] * 0.22)   # script fonts have hair-thin spaces
+            if wlen is None:
+                wlen = _f.getlength(wt)
+            x += wlen + max(f.getlength(" "), L["size"] * 0.22)   # script fonts have hair-thin spaces
         L["base"] = y
     bottom = y + (prev_b or 0)
     mid = (top0 + bottom) / 2
@@ -303,6 +353,11 @@ def build_lyric_events(words, style, cuts=None):
     """Karaoke-like events: one per sung word, all words of the block placed, the first k shown."""
     cfg = config(style)
     cfg["_punct"] = style.get("punctuation", False)
+    _acc = {"a1": st._deep_merge(st.DEFAULT_STYLE["accent"], style.get("accent") or {})}
+    for a in (style.get("accents") or []):
+        if isinstance(a, dict) and a.get("id") and a.get("id") != "a1":
+            _acc[str(a["id"])] = st._deep_merge(st.DEFAULT_STYLE["accent"], a)
+    cfg["_acc"] = _acc
     ws = [w for w in words if str(w.get("word") or w.get("text") or "").strip()]
     blocks = split_blocks(ws, cfg, cuts)
     palette = style.get("palette") if style.get("palette_on") is not False else []
@@ -324,7 +379,7 @@ def build_lyric_events(words, style, cuts=None):
                     break
         from .subtitles import _clean_display as _cd
         lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
-                   "accent": False, "paint": w.get("paint") or None} for w in block]]
+                   "accent": (w.get("accent") or False), "paint": w.get("paint") or None} for w in block]]
         for k, w in enumerate(block):
             s = float(w["start"])
             e = float(block[k + 1]["start"]) if k + 1 < len(block) else bend
@@ -337,16 +392,31 @@ def build_lyric_events(words, style, cuts=None):
     return events
 
 
+def _draw_word(d, xy, text, font, trk, **kw):
+    if not trk:
+        d.text(xy, text, font=font, anchor="ls", **kw)
+        return
+    x, y = xy
+    for ch in text:
+        d.text((x, y), ch, font=font, anchor="ls", **kw)
+        x += font.getlength(ch) + trk
+
+
+ITALIC_K = 0.21   # = subtitles.ACCENT_ITALIC (the preview uses the same slant)
+
+
 def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, **_):
-    """Draw the placed words that are already sung (idx ≤ active) — shadow, stroke, fill."""
+    """Draw the placed words that are already sung (idx ≤ active) — plates, shadow, stroke, fill.
+    ✦ accent words: own plate, stroke, italic, letter spacing; «no shadow» skips the shadow."""
     lay = event.get("lyric") or {}
     act = int(event.get("active_word_index", 0) or 0)
     s = float(scale_factor or 1.0)
     cx, cy = width / 2.0, float(lay.get("yc", 0.45)) * height
-    txt = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    d = ImageDraw.Draw(txt)
+    txt = Image.new("RGBA", (width, height), (0, 0, 0, 0))       # words that cast the block shadow
+    txt_ns = Image.new("RGBA", (width, height), (0, 0, 0, 0))    # accent words with «no shadow»
+    plates = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(plates)
     sk = lay.get("stroke") or {}
-    sw = int(round(float(sk.get("width") or 0) * s))
     vis = []
     for p in lay.get("words", []):
         i = int(p["i"])
@@ -357,28 +427,46 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         vis.append(p)
     for p in vis:
         f = _font(p["font"], float(p["size"]) * s)
-        d.text((cx + float(p["x"]) * s, cy + float(p["y"]) * s), p["text"], font=f, anchor="ls",
-               fill=tuple(p["color"]), stroke_width=sw, stroke_fill=tuple(sk.get("color") or (0, 0, 0, 255)))
+        x, y = cx + float(p["x"]) * s, cy + float(p["y"]) * s
+        trk = float(p.get("trk") or 0) * s
+        ast = p.get("astroke")
+        sw = int(round(float((ast if ast is not None else sk).get("width") or 0) * s))
+        sc = tuple((ast if ast is not None else sk).get("color") or (0, 0, 0, 255))
+        if p.get("plate"):
+            P = p["plate"]
+            l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
+            wlen = f.getlength(p["text"]) + trk * max(0, len(p["text"]) - 1)
+            xr = (-t_) * ITALIC_K * 0.5 if p.get("italic") else 0
+            rect = [x + min(0, l_) - P["pad_x"] * s, y + t_ - P["pad_y"] * s, x + wlen + xr + P["pad_x"] * s, y + b_ + P["pad_y"] * s]
+            rad = int(P["radius"] * s)
+            (pd.rounded_rectangle(rect, radius=rad, fill=tuple(P["color"])) if rad > 0 else pd.rectangle(rect, fill=tuple(P["color"])))
+        target = txt_ns if p.get("noshadow") else txt
+        if p.get("italic"):
+            one = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            _draw_word(ImageDraw.Draw(one), (x, y), p["text"], f, trk, fill=tuple(p["color"]), stroke_width=sw, stroke_fill=sc)
+            one = one.transform(one.size, Image.AFFINE, (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0), resample=Image.BICUBIC)
+            target.alpha_composite(one)
+        else:
+            _draw_word(ImageDraw.Draw(target), (x, y), p["text"], f, trk, fill=tuple(p["color"]), stroke_width=sw, stroke_fill=sc)
     out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    out.alpha_composite(plates)
     sh = lay.get("shadow") or {}
     if sh.get("enabled") and vis:
         a = txt.getchannel("A")
         col = sh.get("color") or [0, 0, 0, 150]
         layer = Image.new("RGBA", (width, height), tuple(col[:3]) + (0,))
         layer.putalpha(a.point(lambda v, _k=(col[3] if len(col) > 3 else 150) / 255.0: int(v * _k)))
-        moved = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        moved.alpha_composite(layer, (0, 0))
         dx, dy = int(round(float(sh.get("dx") or 0) * s)), int(round(float(sh.get("dy") or 0) * s))
         shifted = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        shifted.paste(moved, (dx, dy))
+        shifted.paste(layer, (dx, dy))
         b = float(sh.get("blur") or 0) * s
         if b > 0.3:
             shifted = shifted.filter(ImageFilter.GaussianBlur(b))
         out.alpha_composite(shifted)
     out.alpha_composite(txt)
+    out.alpha_composite(txt_ns)
     out.save(filename)
     return filename
-
 
 def apply_song_text(words, text):
     """The Suno lyrics fix misheard words and their LINES become the blocks.

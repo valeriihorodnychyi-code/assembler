@@ -96,6 +96,23 @@ def test_hook_in_lyrics_body_in_plain_captions():
     assert any(e.get("lyric") for e, _ in tl) and any(not e.get("lyric") for e, _ in tl)
 
 
+def test_accent_inside_lyrics_keeps_its_place_and_brings_its_look():
+    ws = W("Ready to get snatched by November 1")
+    ws[5]["accent"] = True
+    style = st.normalize({"lyrics": {"enabled": True}, "accent": {"color": [255, 95, 184, 255], "italic": True, "tracking": 4,
+                                                                    "plate": {"enabled": True}, "shadow": {"mode": "none"}}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])
+    ev = tl[-1][0]
+    a = [p for p in ev["lyric"]["words"] if p.get("acc")]
+    assert len(a) == 1 and a[0]["text"] == "November" and a[0]["color"][:3] == [255, 95, 184]
+    assert a[0]["italic"] and a[0]["plate"] and a[0]["noshadow"] and a[0]["trk"] > 0
+    assert ev["lines"][0][5]["accent"] is True
+    d = tempfile.mkdtemp()
+    S.render_subtitle_png(ev, d + "/a.png", 1080, 1920, None, style, 1.0)
+    cols = {px[:3] for px in Image.open(d + "/a.png").convert("RGBA").getdata() if px[3] == 255}
+    assert (255, 95, 184) in cols and (255, 255, 255) in cols
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
