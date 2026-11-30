@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — Lyrics: last word draggable; how-to texts behind ? (2.1.0-b2)
 - **2026-11-30** — Sub_ look: Sub_ logo, on-air caption focus, glow behind the video + background circles, Export sweep, Animated background toggle; Cuts chip refresh (2.1.0-b1)
 - **2026-11-30** — Sub_: Space Mono logo, animated background (toggle), log title (2.0.6-b2)
 - **2026-11-30** — Lyrics without scrim flicker, blinking SUB_ caret, solid theme accents (2.0.6-b1)

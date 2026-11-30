@@ -503,6 +503,11 @@
   .ccard .w.wacc{color:#ff8a5c}
   .ccard .w.wdate{background:rgba(250,204,21,.22);box-shadow:0 0 0 1px rgba(250,204,21,.5)}
   #capsHelp{position:fixed;z-index:4;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(22,24,31,.92);font-size:12px;line-height:1.45;color:var(--muted)}
+  /* ❔ how-to text is hidden until you ask for it (the ? in the Text header / the inspector tabs) */
+  body:not(.showhints) .ipane .grp .body>.hint:not(.keep),body:not(.showhints) .ipane>.hint:not(.keep),body:not(.showhints) .insleft .ipane .hint:not(.keep),
+  body:not(.showhints) #transcriptCaps .chelp,body:not(.showhints) #voicesCard .vhint{display:none!important}
+  .hintq{font-size:11px;font-weight:700;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;flex:none}
+  .hintq:hover{color:var(--txt);border-color:#5a5f6e} body.showhints .hintq{color:var(--accentInk,#fff);background:var(--accent);border-color:transparent}
   .tcaps .chelp{font-size:10.5px;line-height:1.5;color:var(--muted);padding:2px 4px 4px} .tcaps .chelp b{color:#b9bdc8;font-weight:600}
   #capsHelp b{color:var(--txt)} #capsHelp ul{margin:6px 0 0;padding-left:16px} #capsHelp li{margin:3px 0}
   .tsents{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow-y:auto;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
@@ -1409,7 +1414,7 @@
       <summary><span>Titles · text overlays</span> <label class="switch hdrsw" title="Enable titles" onclick="hdrTgl(event,this)"><input type="checkbox" id="hlOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <div class="hint">Static text burned over the video — any font, size, position and its own on/off timing. It stays <b>text</b>, so each language keeps its own copy (that's what makes titles localizable, unlike a PNG). Add as many as you need.</div>
-        <div id="titleScope" class="hint" style="display:none;color:var(--accent2);font-weight:600"></div>
+        <div id="titleScope" class="hint keep" style="display:none;color:var(--accent2);font-weight:600"></div>
         <div id="titleList" style="display:flex;flex-direction:column;gap:10px"></div>
         <button id="titleAdd" class="go" style="width:100%;margin-top:9px;font-size:12px;padding:7px">＋ Add title</button>
         <button id="titleAll" style="display:none;width:100%;margin-top:6px;font-size:12px;padding:7px" title="Скопіювати тайтли цього кліпа на всі кліпи паку">⧉ Titles → всі кліпи паку</button>
@@ -2495,7 +2500,8 @@ var _lyrGuide=null;
     L.words.forEach(w=>{if(+w.i>(+ev.active||0))return; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
       const x=cx+w.x, y=cy+w.y, ww=ctx.measureText(w.text).width, top=y-w.size*0.75, bot=y+w.size*0.22;
       if(p.x>=x-6&&p.x<=x+ww+6&&p.y>=top&&p.y<=bot){const d=Math.abs(p.y-(top+bot)/2)/(bot-top)+Math.abs(p.x-(x+ww/2))/(ww+12)*0.3; if(d<bd){bd=d;best=w;}}}); return best;};
-  const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; return w?(realWords||[]).findIndex(q=>Math.abs(+q.start-(+w.start))<0.005&&String(q.word||q.text)===String(w.text)):-1;};
+  const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; if(!w)return -1; let best=-1,bd=1e9;   // by time: the shown text may have lost its «.» to Punctuation
+    (realWords||[]).forEach((q,i)=>{const d=Math.abs(+q.start-(+w.start)); if(d<bd){bd=d;best=i;}}); return bd<0.02?best:-1;};
   vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
     const mode=e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word"));
@@ -3649,7 +3655,7 @@ if($("hlOn"))$("hlOn").addEventListener("change",()=>{syncTitlesToClip();if(type
 function updateAnimWarn(){
   const sel=$("animType");if(!sel)return;
   let w=$("animWarn");
-  if(!w){w=document.createElement("div");w.id="animWarn";w.className="hint";
+  if(!w){w=document.createElement("div");w.id="animWarn";w.className="hint keep";
     w.style.cssText="margin-top:6px;color:var(--accent);font-weight:600";
     (($("animIO")&&$("animIO").closest(".row"))||sel.closest(".row")).insertAdjacentElement("afterend",w);}
   const v=sel.value;
@@ -3905,6 +3911,10 @@ function themeLoad(){try{return JSON.parse(localStorage.getItem("cs_theme")||"nu
 function themeSave(t){try{localStorage.setItem("cs_theme",JSON.stringify(t));}catch(_){} themeApply(t);}
 function auraOn(){let v=null; try{v=localStorage.getItem("cs_aura");}catch(_){} return v==null?SUB:v==="1";}   // on by default in Sub_ only
 function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$("auraOn"); if(c)c.checked=auraOn();}
+// ❔ hints: off by default, one switch for the whole app (remembered)
+(function wireHints(){ try{if(localStorage.getItem("cs_hints")==="1")document.body.classList.add("showhints");}catch(_){}
+  document.addEventListener("click",e=>{const q=e.target.closest&&e.target.closest(".hintq"); if(!q)return; e.stopPropagation();
+    const on=document.body.classList.toggle("showhints"); try{localStorage.setItem("cs_hints",on?"1":"0");}catch(_){}},true);})();
 (function wireAura(){auraApply();
   const go=()=>{const c=$("auraOn"); if(!c)return setTimeout(go,400); c.checked=auraOn(); c.onchange=()=>{try{localStorage.setItem("cs_aura",c.checked?"1":"0");}catch(_){} auraApply();};
     const v=$("video"); if(v){v.addEventListener("play",()=>document.body.classList.add("vplay")); v.addEventListener("pause",()=>document.body.classList.remove("vplay")); v.addEventListener("ended",()=>document.body.classList.remove("vplay"));}};
@@ -8335,6 +8345,7 @@ function buildInspector(){
   const qp=$("quickPanel"); if(!qp||$("insTabs"))return;
   const mk=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
   const bar=mk("div","itabs"); bar.id="insTabs";
+  setTimeout(()=>{const q=document.createElement("button"); q.type="button"; q.className="hintq"; q.textContent="?"; q.title="Показати / сховати підказки"; q.style.margin="auto 4px"; const rc=bar.querySelector(".ircol"); bar.insertBefore(q,rc||null);},0);
   bar.innerHTML=INS_TABS.map(([k,l])=>"<button type='button' data-it='"+k+"'>"+l+"<i class='idot'></i></button>").join("");
   const panes={}; INS_TABS.concat([["text","Text"]]).forEach(([k])=>{panes[k]=mk("div","ipane");panes[k].dataset.ip=k;});
   // Text
@@ -8368,7 +8379,7 @@ function buildInspector(){
   if(ez)ez.style.display="none";
   // ---- LEFT: what is said — Projects (a pack) on top, then Text. Collapses IN PLACE to a thin rail ----
   const L=mk("div","insleft"); L.id="insLeft";
-  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='ilcol' id='ilCol' title='Згорнути / розгорнути панель тексту'>‹</button></div>";
+  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='hintq' title='Показати / сховати підказки'>?</button><button type='button' class='ilcol' id='ilCol' title='Згорнути / розгорнути панель тексту'>‹</button></div>";
   const lb=mk("div","ilbody"); panes.text.style.display=""; lb.appendChild(panes.text); L.appendChild(lb);
   {const gc=$("groupCol"), pcx=$("previewCol"); if(gc&&pcx){gc.classList.add("pstrip"); pcx.insertBefore(gc,pcx.firstChild); if(typeof renderHookStrip==="function")renderHookStrip();}}   // Projects: a strip over the video, only when there is more than one clip
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Розгорнути панель тексту"; L.appendChild(rail);
