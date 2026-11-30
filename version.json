@@ -1,5 +1,5 @@
 {
-  "version": "2.0.5",
-  "channel": "main",
-  "notes": "Assembler 2.0.5. 🎨 Settings → Theme: Red · Mint · Violet · Mono or your own Accent colour (button text adjusts itself); saved per computer, Assembler red / Sub_ mint by default. 🎵 Lyrics follow the Punctuation setting (no stray end dots). The log card sits right of the Style panel only when there is room."
+  "version": "2.0.6-b1",
+  "channel": "v2",
+  "notes": "🎵 Lyrics never use the scrim (it flickered on in the empty frames and off under a block; the render has none). Sub_: the «_» after SUB really blinks. Mint / Violet: solid accent buttons (no fade into white), the «Log ▸» tab and the hand-drawn stickers follow the theme colour. Assembler 2.0.5. 🎨 Settings → Theme: Red · Mint · Violet · Mono or your own Accent colour (button text adjusts itself); saved per computer, Assembler red / Sub_ mint by default. 🎵 Lyrics follow the Punctuation setting (no stray end dots). The log card sits right of the Style panel only when there is room."
 }

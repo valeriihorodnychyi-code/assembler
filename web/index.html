@@ -323,7 +323,7 @@
       box-shadow:0 10px 30px rgba(0,0,0,.45)}
     body.log-mini #logList{display:none}
     body.log-mini .lgtitle{font-family:'Caveat',cursive;font-size:18px;color:#22c55e;text-transform:none;letter-spacing:0;font-weight:700}
-    body.logon.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:#22c55e;
+    body.logon.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:var(--tutInk,#22c55e);
       background:rgba(34,197,94,.10);border:1.5px solid #22c55e;border-right:0;border-radius:12px 0 0 12px;padding:4px 10px}
     body.logon:not(.log-off) #status{visibility:hidden}
   }
@@ -524,9 +524,9 @@
   /* ===== Themes (Settings → Theme). Everything themable reads these variables; colours that MEAN something
      (cuts yellow, dates cyan, characters) stay fixed. Default: red for Assembler, mint for Sub_. ===== */
   :root{--accentInk:#fff;--accentGrad:var(--accent);--navBg:#1d4ed8;--navBorder:#3b82f6;--navInk:#fff;--saveBg:#22c55e;--saveInk:#06210f}
-  body.th-mint{--accent:#2ee6b6;--accent2:#7cf5d4;--ok:#2ee6b6;--accentInk:#04241b;--accentGrad:linear-gradient(120deg,#22d3a6 0%,#5ef0c8 45%,#e9fff8 100%);
+  body.th-mint{--accent:#2ee6b6;--accent2:#7cf5d4;--ok:#2ee6b6;--accentInk:#04241b;--accentGrad:linear-gradient(120deg,#1fd1a2 0%,#3fe8bd 100%);
     --bg:#0b0f0e;--panel:#121816;--panel2:#18201d;--line:#24302c;--navBg:#123a30;--navBorder:#2ee6b6;--navInk:#bff7e6;--saveBg:var(--accentGrad);--saveInk:#04241b}
-  body.th-violet{--accent:#8b7bff;--accent2:#b3a8ff;--accentInk:#130d3a;--accentGrad:linear-gradient(120deg,#6d5cff 0%,#a79bff 50%,#f1eeff 100%);
+  body.th-violet{--accent:#8b7bff;--accent2:#b3a8ff;--accentInk:#130d3a;--accentGrad:linear-gradient(120deg,#7564ff 0%,#9d90ff 100%);
     --bg:#0d0c13;--panel:#15141e;--panel2:#1c1a27;--line:#2b2839;--navBg:#2a2350;--navBorder:#8b7bff;--navInk:#e4e0ff;--saveBg:var(--accentGrad);--saveInk:#130d3a}
   body.th-mono{--accent:#e6e8ee;--accent2:#b9bfcc;--ok:#e6e8ee;--accentInk:#111318;--accentGrad:linear-gradient(120deg,#cfd4de,#ffffff);
     --navBg:#2a2e38;--navBorder:#6b7280;--navInk:#f3f4f6;--saveBg:#e6e8ee;--saveInk:#111318}
@@ -545,6 +545,10 @@
   body:not(.th-red) #logMini .lmtimer,body:not(.th-red) #logCol .lgdur,body:not(.th-red) #logCol .lgbtns button{color:var(--accent)}
   body:not(.th-red) #logCol .lgbtns button{border-color:var(--line)}
   body:not(.th-red) .tut-toggle{color:var(--accent);border-color:var(--accent);background:transparent}
+  body:not(.th-red){--tutInk:var(--accent)}
+  body:not(.th-red) #logPill{border-color:var(--accent)!important;background:transparent!important}
+  body:not(.th-red) #logMini .lmnow{color:var(--txt)}
+  body:not(.th-red) #logMini .lmold{color:var(--muted)}
   body:not(.th-red) header{background:linear-gradient(180deg,var(--panel),var(--bg))}
   #trimSplits i::after{background:var(--accent)} #trimSplits i::before{color:var(--accent)}
   .themerow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -555,7 +559,7 @@
   .themerow .thcustom input{width:30px;height:26px;padding:0;border:0;background:none}
   /* Sub_ only: the mono logo in the theme colours */
   body.sub .logo .wm{background:linear-gradient(90deg,#ffffff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
-  body.sub .logo .wm .caret{-webkit-text-fill-color:var(--accent);color:var(--accent)}
+  body.sub .logo .subcaret{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;font-weight:700;font-size:19px;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
@@ -627,7 +631,7 @@
   /* new shell: topbar + mode switch */
   .logo .wm{font-weight:800;font-size:17px;letter-spacing:1.4px;color:var(--txt)}
   body.sub .logo .wm{font-family:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;font-weight:700;font-size:19px;letter-spacing:1px}
-  body.sub .logo .wm .caret{font-style:normal;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
+
   @keyframes subcaret{0%,55%{opacity:1}56%,100%{opacity:0}}
   .modeswitch{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-shrink:0}
   .tactions{margin-left:auto}
@@ -2205,7 +2209,7 @@ function render(t,dur){
   if(!events.length)return;
   // #12 continuous faded scrim: opacity from the window fade, drawn even in gaps / pre-roll
   const _scFade=(s.scrimFade!=null?s.scrimFade:0.25);
-  const _scFac=s.scrimOn?scrimFactor(t,events,_scFade):0;
+  const _scFac=(s.scrimOn&&!s.lyrOn)?scrimFactor(t,events,_scFade):0;   // 🎵 Lyrics never use the scrim (= render)
   const paintScrim=(y0,Hh,fac)=>{if(!(fac>0)||!(Hh>0))return;const f=Math.max(1,(s.scrimFeather||70)*scale);
     const c=n=>rgba(s.scrimColor,n*fac);const gr=ctx.createLinearGradient(0,y0,0,y0+Hh);
     gr.addColorStop(0,c(0));gr.addColorStop(Math.min(.49,f/Hh),c(s.scrimAlpha));
@@ -8801,7 +8805,8 @@ async function init(){
   autoGrow();
   if(SUB){   // Sub_: the captions tool — its own name, only the settings it uses
     document.title="Sub_ · captions";
-    const wm=document.querySelector(".logo .wm"); if(wm){wm.innerHTML="SUB<i class='caret'>_</i>"; const sv=wm.parentElement&&wm.parentElement.querySelector("svg"); if(sv)sv.remove();}
+    const wm=document.querySelector(".logo .wm"); if(wm){wm.textContent="SUB"; const c=document.createElement("span"); c.className="subcaret"; c.textContent="_"; wm.after(c);
+      const box=wm.parentElement; if(box){box.style.flexDirection="row"; box.style.alignItems="baseline"; box.style.gap="1px";} const sv=box&&box.querySelector("svg"); if(sv)sv.remove();}
     ["keyHeygen","keySynclab","keyWavespeed","libDir"].forEach(id=>{const e=$(id); if(!e)return; e.style.display="none";
       const l=e.previousElementSibling; if(l&&l.classList.contains("mlbl"))l.style.display="none";});
     {const je=$("jiraEmail"); if(je){const row=je.parentElement; row.style.display="none"; const l=row.previousElementSibling; if(l)l.style.display="none";
