@@ -12,6 +12,8 @@ Everything the designer changes lives ON THE WORDS, so undo / save / projects ke
   w["lrole"]  = "hero" | "mid" | "small"   — the word's role (overrides the auto pick)
   w["lseed"]  = int   (first word of a block) — 🎲 another composition for that block
   w["lpos"]   = {"dx", "dy"} px (first word of a block) — the block moved
+  w["lline"]  = {"dx", "dy"} px (first word of a line) — the line moved
+  w["lnx"]    = px — the word slid along its line (its rail)
   w["brk"]    = "soft" → a new block after this word, "nl" → a new line after it
   w["paint"]  = a 🎭 character colour
 
@@ -189,6 +191,20 @@ def layout_block(block, cfg, palette=None, block_index=0):
     aligns = _aligns(cfg.get("align") or "auto", len(lines), rnd)
     bw = max(L["w"] for L in lines)
     bx = -bw / 2
+    # where every line starts — then the PATTERN rule: a short line of glue words ("I", "and my")
+    # reads INTO the next line, so it hangs over that line's start (or, at the very end of a
+    # block, under the previous line's end) instead of flying off to the other side alone
+    for li, L in enumerate(lines):
+        al = aligns[li]
+        L["lx"] = bx if al == "left" else (bx + bw - L["w"] if al == "right" else -L["w"] / 2)
+    for li, L in enumerate(lines):
+        if L["role"] != "small" or aligns[li] == "center" or L["w"] > bw * 0.6:
+            continue
+        if li + 1 < len(lines):
+            L["lx"] = lines[li + 1]["lx"]
+        elif li > 0:
+            P = lines[li - 1]
+            L["lx"] = P["lx"] + P["w"] - L["w"]
     pal = {str(p.get("id")): p for p in (palette or []) if isinstance(p, dict) and p.get("id")}
     hero_cols = cfg["colors"]["hero"]
     if hero_cols and not isinstance(hero_cols[0], (list, tuple)):
@@ -206,8 +222,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
         if prev_b is None:
             top0 = t
         prev_b = b
-        al = aligns[li]
-        lx = bx if al == "left" else (bx + bw - L["w"] if al == "right" else -L["w"] / 2)
+        lx = L["lx"]
+        # ✋ the designer's moves: a LINE (its first word keeps {dx, dy}) and a WORD along its line (dx)
+        lo = block[L["items"][0]].get("lline") or {}
+        lx += float(lo.get("dx") or 0)
+        ly = float(lo.get("dy") or 0)
         if r == "hero":
             col = hero_cols[hc % len(hero_cols)]
             hc += 1
@@ -221,8 +240,9 @@ def layout_block(block, cfg, palette=None, block_index=0):
             p = pal.get(str(w.get("paint"))) if w.get("paint") else None
             if p and p.get("color"):
                 c = p["color"]
-            placed.append({"i": i, "text": wt, "x": round(x, 1), "y": round(y, 1), "size": round(L["size"], 1),
-                           "font": fname, "color": list(c), "role": r})
+            placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly, 1),
+                           "size": round(L["size"], 1), "font": fname, "color": list(c), "role": r,
+                           "ln": li, "lf": L["items"][0]})
             x += f.getlength(wt + " ")
         L["base"] = y
     bottom = y + (prev_b or 0)

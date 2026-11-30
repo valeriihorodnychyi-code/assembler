@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — 🎵 Lyrics: drag a word along its line / Shift a line / Alt a block, ↺ reset, glue lines hang on the next line (2.0.2-b10)
 - **2026-11-30** — 🎵 Lyrics · SUNO mode: auto kinetic layout, looks, Suno text → fixes + blocks, roles / 🎲 / drag (2.0.2-b9)
 - **2026-11-29** — Sub_: Text rail auto-transcribes, Text / Captions on the left; EN sticker only in Text (2.0.2-b8)
 - **2026-11-29** — 🎬 Caption animation: In / Words / Out + presets + ▶, render = preview (2.0.2-b7)
