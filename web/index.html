@@ -3953,9 +3953,10 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
     setTimeout(()=>{b.classList.remove("done"); b.querySelector("small").textContent="project";},1800);};
   // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
   const place=()=>{const L=$("insLeft")||document.querySelector(".insleft"); if(!L||b.style.display==="none")return;
-    const r=L.getBoundingClientRect(), w=b.offsetWidth||150, h=b.offsetHeight||80;
+    // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
+    const r=L.getBoundingClientRect(), w=156, h=b.offsetHeight||80, tight=b.classList.contains("tight");
     const left=r.left-w-160, top=r.top+Math.min(320,Math.max(60,r.height*0.38));
-    if(left<16){b.classList.add("tight"); b.style.left="12px"; b.style.top="112px";}
+    if(left<(tight?40:16)){b.classList.add("tight"); b.style.left="12px"; b.style.top="112px";}   // + hysteresis
     else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}};
   const vis=()=>{try{b.style.display=(currentMode==="edit"&&projHasWork())?"":"none";}catch(_){b.style.display="none";} place();};
   b.style.display="none"; setInterval(vis,1500); addEventListener("resize",place);
