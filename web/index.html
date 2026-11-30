@@ -6748,6 +6748,8 @@ $("transcribeBtn").onclick=async()=>{
     setStatus("Транскрибовано "+realWords.length+" слів ("+(d.language||"")+").","ok");busyDone("Транскрибовано");
     $("renderBtn").disabled=false;if($("localizeBtn"))$("localizeBtn").disabled=false;
     if(d.voices&&typeof voicesFor==="function"){const _o=cutHolder(); if(_o)voicesFor(_o,(_o.mix&&_o.mix.base)||_o.clip,true);}   // 🗣 Scribe already split the voices — free
+    // Sub_: the scene cuts come with the transcribe (ffmpeg, free) — captions never cross a cut
+    {const _v=variants[activeVar]; if(SUB&&_v&&!(_v.cuts&&_v.cuts.length))setTimeout(()=>detectCuts(),50);}
   }catch(e){setStatus("Transcription error: "+e.message,"err");busyStop();}
   $("transcribeBtn").disabled=false;
   updateEditButtons();   // words exist now → the Transcribe CTA stops pulsing
@@ -7585,7 +7587,7 @@ async function detectCuts(){
     v.cuts=d.cuts||[];
     if(editingHook)editingHook.cuts=v.cuts;
     if(activeHook>=0&&editPack[activeHook])editPack[activeHook].cuts=v.cuts;
-    updateCutsLabel();if(typeof scheduleExact==="function")scheduleExact();
+    updateCutsLabel();if(typeof invalidateLayout==="function")invalidateLayout();if(typeof scheduleExact==="function")scheduleExact();
     setStatus("Знайдено катів: "+v.cuts.length+(v.cuts.length?" → титри не перетинатимуть склейки":""),"ok");
   }catch(e){setStatus("Детект катів: "+e.message,"err");}
   if(btn){btn.textContent=old||"🎬 Detect cuts";btn.disabled=false;}
