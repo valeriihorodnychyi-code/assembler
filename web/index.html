@@ -1242,7 +1242,8 @@
         <div class="row"><label>Shadow</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
-        <button type="button" id="lyrShuffle" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
+        <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
+          <button type="button" id="lyrResetAll" style="font-size:12px;padding:7px 10px" title="Як було спочатку: автоматична розкладка всіх блоків без ручних змін">↺ Reset</button></div>
         <div class="row" style="margin-top:8px"><label>Song lyrics (Suno)</label></div>
         <textarea id="lyrText" rows="5" placeholder="Paste the Suno lyrics (a line = a block; [Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
         <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the lyrics</button>
@@ -2350,15 +2351,20 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
   if($("lyrLook"))$("lyrLook").addEventListener("change",e=>{lyrLookApply(e.target.value); lyrChanged();});
   g.addEventListener("change",e=>{if(e.target&&e.target.id!=="lyrLook")lyrChanged();});
   g.addEventListener("input",e=>{if(e.target&&e.target.type==="range")lyrChanged();});
-  if($("lyrShuffle"))$("lyrShuffle").onclick=()=>{$("lyrSeed").value=String((+$("lyrSeed").value||0)+1+Math.floor(Math.random()*997));
-    const ws=(realWords||[]).map(w=>{if(w.lseed==null)return w; const x={...w}; delete x.lseed; return x;}); commitWords(ws); lyrChanged(); setStatus("🎲 Нова розкладка для всіх блоків.","ok");};
+  if($("lyrShuffle"))$("lyrShuffle").onclick=()=>{ if(typeof txtSnap==="function")txtSnap("🎲 усі блоки"); $("lyrSeed").value=String((+$("lyrSeed").value||0)+1+Math.floor(Math.random()*997));
+    const ws=(realWords||[]).map(w=>{if(!LYR_OVR.some(q=>q in w))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;}); commitWords(ws); lyrChanged(); setStatus("🎲 Нова розкладка для всіх блоків, ручні зміни скинуто. ↺ — як було спочатку, Cmd+Z — назад.","ok");};
+  if($("lyrResetAll"))$("lyrResetAll").onclick=lyrResetAll;
   if($("lyrApply"))$("lyrApply").onclick=lyrApplyText;
   setTimeout(lyrFillFonts,800);
 })();
 // 🎲 one block: a new composition (its first word carries the seed)
+// 🎲 a new composition for the block: a new seed AND a clean slate (roles, moves) — the auto pick again
+const LYR_OVR=["lrole","lnx","lline","lpos","lseed"];
 function lyrReseed(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
-  if(typeof txtSnap==="function")txtSnap("🎲 блок"); const ws=(realWords||[]).map(w=>({...w})); ws[i].lseed=Math.floor(Math.random()*1e6); commitWords(ws);
-  setStatus("🎲 Блок "+(k+1)+": інша розкладка. Ще клік — ще інша, Cmd+Z — назад.","ok");}
+  if(typeof txtSnap==="function")txtSnap("🎲 блок"); const idx=new Set(c.words.map(w=>w.i));
+  const ws=(realWords||[]).map((w,j)=>{if(!idx.has(j))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
+  ws[i].lseed=Math.floor(Math.random()*1e6); commitWords(ws);
+  setStatus("🎲 Блок "+(k+1)+": нова розкладка, ручні зміни скинуто. Ще клік — ще інша, ↺ — як було спочатку, Cmd+Z — назад.","ok");}
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
   for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
 // draw a lyric event: the server placed every word; show those already sung
@@ -2392,10 +2398,12 @@ var _lyrGuide=null;
   let D=null; const vp=$("viewport")||canvas;
   const evAt=t=>(serverLayout||[]).find(e=>e.lyric&&t>=e.start&&t<e.end);
   const pt=e=>{const r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};};
-  const wordAt=(ev,p)=>{const L=ev.lyric, cx=canvas.width/2, cy=(+L.yc||0.45)*canvas.height; let best=null;
+  // the word under the pointer: of all boxes that contain it, the one whose middle is nearest —
+  // a big word's box must not swallow the small line right above it
+  const wordAt=(ev,p)=>{const L=ev.lyric, cx=canvas.width/2, cy=(+L.yc||0.45)*canvas.height; let best=null, bd=1e9;
     L.words.forEach(w=>{if(+w.i>(+ev.active||0))return; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
-      const x=cx+w.x, y=cy+w.y, ww=ctx.measureText(w.text).width;
-      if(p.x>=x-8&&p.x<=x+ww+8&&p.y>=y-w.size*0.85&&p.y<=y+w.size*0.3)best=w;}); return best;};
+      const x=cx+w.x, y=cy+w.y, ww=ctx.measureText(w.text).width, top=y-w.size*0.75, bot=y+w.size*0.22;
+      if(p.x>=x-6&&p.x<=x+ww+6&&p.y>=top&&p.y<=bot){const d=Math.abs(p.y-(top+bot)/2)/(bot-top)+Math.abs(p.x-(x+ww/2))/(ww+12)*0.3; if(d<bd){bd=d;best=w;}}}); return best;};
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; return w?(realWords||[]).findIndex(q=>Math.abs(+q.start-(+w.start))<0.005&&String(q.word||q.text)===String(w.text)):-1;};
   vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
@@ -2425,9 +2433,12 @@ var _lyrGuide=null;
   vp.addEventListener("click",e=>{if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
 })();
 // ↺ reset the moves of one block (Captions card menu / 🎲 keeps them)
-function lyrResetMoves(k){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap("↺ позиції блоку");
-  const idx=new Set(c.words.map(w=>w.i)); const ws=(realWords||[]).map((w,i)=>{if(!idx.has(i))return w; const x={...w}; delete x.lnx; delete x.lline; delete x.lpos; return x;});
-  commitWords(ws); setStatus("↺ Блок "+(k+1)+": слова й рядки на автоматичних місцях.","ok");}
+function lyrResetMoves(k){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap("↺ блок як було");
+  const idx=new Set(c.words.map(w=>w.i)); const ws=(realWords||[]).map((w,i)=>{if(!idx.has(i))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
+  commitWords(ws); setStatus("↺ Блок "+(k+1)+" як було спочатку: автоматична розкладка, ролі й позиції без ручних змін.","ok");}
+function lyrResetAll(){ if(typeof txtSnap==="function")txtSnap("↺ усі блоки як було");
+  const ws=(realWords||[]).map(w=>{if(!LYR_OVR.some(q=>q in w))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
+  if($("lyrSeed"))$("lyrSeed").value="0"; commitWords(ws); lyrChanged(); setStatus("↺ Усі блоки як було спочатку.","ok");}
 // 🎬 presets: one click sets Поява · Слова · Зникнення
 const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"]};
 function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
@@ -5446,7 +5457,7 @@ function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
   if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Будую титри…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
-  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lline||w.lpos?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
+  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
   _caps=caps; _capsSig=sig;
@@ -5461,7 +5472,7 @@ function renderCapsView(force){
       +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
       +(m?"<span class='cstyle' title='У титру свій стиль'>🎨 "+esc(m.name||"свій")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?"<button type='button' class='cbtn' data-lseed='"+k+"' title='Інша розкладка цього блоку'>🎲</button>"
-        +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&(r.lnx||r.lline||r.lpos);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Повернути слова й рядки цього блоку на автоматичні місця'>↺</button>":""):"")
+        +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&LYR_OVR.some(q=>r[q]!=null);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Як було спочатку: автоматична розкладка без ручних ролей і зсувів'>↺</button>":""):"")
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Злити цей титр з наступним в один'>⊕ злити ↓</button>":"")
       +"<button type='button' class='cbtn' data-cmenu='"+k+"' title='Дії з титром'>⋯</button></div>"
       +"<div class='ctext' contenteditable='true' spellcheck='false' data-c='"+k+"'>"

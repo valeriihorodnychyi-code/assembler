@@ -208,7 +208,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(cfg["fonts"][r], size)
         if lines:
             L = lines[-1]
-            trial = L["w"] + f.getlength(" " + txt)
+            trial = L["w"] + max(f.getlength(" "), size * 0.22) + f.getlength(txt)
             prev_nl = block[i - 1].get("brk") == "nl"
             if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7) and trial <= maxw:
                 L["items"].append(i)
@@ -280,7 +280,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
             placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly, 1),
                            "size": round(L["size"], 1), "font": wf, "color": list(c), "role": r,
                            "ln": li, "lf": L["items"][0]})
-            x += (_font(wf, L["size"]) if wf != fname else f).getlength(wt + " ")
+            _f = _font(wf, L["size"]) if wf != fname else f
+            x += _f.getlength(wt) + max(_f.getlength(" "), L["size"] * 0.22)   # script fonts have hair-thin spaces
         L["base"] = y
     bottom = y + (prev_b or 0)
     mid = (top0 + bottom) / 2
