@@ -1653,7 +1653,7 @@ const setStatus=(m,c="",busy=false)=>{const s=$("status");s.className="status "+
 var _logLast="";
 function logPush(m,c,busy){ if(!m)return; let L=$("logCol");
   if(!L){L=document.createElement("div");L.id="logCol";
-    L.innerHTML="<div class='lghead'><b class='lgtitle'>що зараз робить "+(SUB?"Sub_":"Assembler")+"</b><span class='lgbtns'><button type='button' id='logBig' title='Весь лог'>⤢</button><button type='button' id='logSmall' title='Згорнути до маленького'>▾</button><button type='button' id='logOff' title='Сховати лог'>✕</button></span></div>"
+    L.innerHTML="<div class='lghead'><b class='lgtitle'>що зараз робить "+(window.CS_PROFILE==="sub"?"Sub_":"Assembler")+"</b><span class='lgbtns'><button type='button' id='logBig' title='Весь лог'>⤢</button><button type='button' id='logSmall' title='Згорнути до маленького'>▾</button><button type='button' id='logOff' title='Сховати лог'>✕</button></span></div>"
       +"<div class='lgmini' id='logMini'></div><div class='lglist' id='logList'></div>";
     document.body.appendChild(L);
     const pill=document.createElement("button"); pill.type="button"; pill.id="logPill"; pill.textContent="Log ▸"; pill.title="Показати лог"; pill.onclick=()=>logSetMode("mini"); document.body.appendChild(pill);
