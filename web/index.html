@@ -521,26 +521,41 @@
   #sentEditBar div{flex:1;min-width:0} #sentEditBar span{color:#c4b5fd;font-size:11px}
   #sentEditBar button{font-size:11px;padding:5px 10px;white-space:nowrap}
   body.sentedit #quickPanel .ipane[data-ip='style']{box-shadow:inset 3px 0 0 #a78bfa}
-  /* ===== Sub_ theme: mint accents fading into white. ONLY variables + a few accent surfaces, so Sub_ keeps
-     updating together with Assembler (same markup, same logic). ===== */
-  body.sub{--accent:#2ee6b6;--accent2:#7cf5d4;--ok:#2ee6b6;--subgrad:linear-gradient(120deg,#22d3a6 0%,#5ef0c8 45%,#e9fff8 100%);
-    --bg:#0b0f0e;--panel:#121816;--panel2:#18201d;--line:#24302c}
-  body.sub button.primary,body.sub .itabs button.on,body.sub #exportBtn,body.sub .go{background:var(--subgrad)!important;color:#04241b!important;border-color:transparent!important}
-  body.sub button.primary:hover,body.sub .go:hover{filter:brightness(1.05) saturate(1.1)}
-  body.sub .switch input:checked+.slider{background:var(--subgrad)}
-  body.sub .switch input:checked+.slider:before{background:#04241b}
-  body.sub header{background:linear-gradient(180deg,#121816,#0f1513)}
-  body.sub .logo .wm{background:linear-gradient(90deg,#e9fff8,#5ef0c8);-webkit-background-clip:text;background-clip:text;color:transparent}
-  body.sub .logo .wm .caret{-webkit-text-fill-color:#2ee6b6;color:#2ee6b6}
-  body.sub .insleft:not(.col) .ilhead b,body.sub .grp>summary .ic{color:#2ee6b6}
-  body.sub .ccard.csel,body.sub .ccard:focus-within{border-color:#2ee6b6}
-  body.sub .seg button.active{background:#1f2b27;color:#e9fff8}
-  body.sub #saveSticker{background:var(--subgrad);color:#04241b}
-  body.sub #logCol{border-color:#2ee6b6}
-  body.sub .tut-toggle{color:#2ee6b6;border-color:#2ee6b6;background:rgba(46,230,182,.08)}
-  body.sub #logCol .lgtitle{color:#2ee6b6}
-  body.sub .dockBar #frameBack,body.sub .dockBar #frameFwd{background:#123a30;border-color:#2ee6b6;color:#bff7e6}
-  body.sub .dockBar #frameBack:hover,body.sub .dockBar #frameFwd:hover{background:#185244}
+  /* ===== Themes (Settings → Theme). Everything themable reads these variables; colours that MEAN something
+     (cuts yellow, dates cyan, characters) stay fixed. Default: red for Assembler, mint for Sub_. ===== */
+  :root{--accentInk:#fff;--accentGrad:var(--accent);--navBg:#1d4ed8;--navBorder:#3b82f6;--navInk:#fff;--saveBg:#22c55e;--saveInk:#06210f}
+  body.th-mint{--accent:#2ee6b6;--accent2:#7cf5d4;--ok:#2ee6b6;--accentInk:#04241b;--accentGrad:linear-gradient(120deg,#22d3a6 0%,#5ef0c8 45%,#e9fff8 100%);
+    --bg:#0b0f0e;--panel:#121816;--panel2:#18201d;--line:#24302c;--navBg:#123a30;--navBorder:#2ee6b6;--navInk:#bff7e6;--saveBg:var(--accentGrad);--saveInk:#04241b}
+  body.th-violet{--accent:#8b7bff;--accent2:#b3a8ff;--accentInk:#130d3a;--accentGrad:linear-gradient(120deg,#6d5cff 0%,#a79bff 50%,#f1eeff 100%);
+    --bg:#0d0c13;--panel:#15141e;--panel2:#1c1a27;--line:#2b2839;--navBg:#2a2350;--navBorder:#8b7bff;--navInk:#e4e0ff;--saveBg:var(--accentGrad);--saveInk:#130d3a}
+  body.th-mono{--accent:#e6e8ee;--accent2:#b9bfcc;--ok:#e6e8ee;--accentInk:#111318;--accentGrad:linear-gradient(120deg,#cfd4de,#ffffff);
+    --navBg:#2a2e38;--navBorder:#6b7280;--navInk:#f3f4f6;--saveBg:#e6e8ee;--saveInk:#111318}
+  body.th-custom{--accentGrad:linear-gradient(120deg,var(--accent) 0%,var(--accentLite) 100%);--navBg:var(--accentDeep);--navBorder:var(--accent);--navInk:#fff;--saveBg:var(--accentGrad);--saveInk:var(--accentInk)}
+  button.primary,.itabs button.on{background:var(--accentGrad)!important;color:var(--accentInk)!important}
+  body:not(.th-red) button.go,body:not(.th-red) #exportBtn{background:var(--accentGrad)!important;color:var(--accentInk)!important;border-color:transparent!important}
+  .switch input:checked+.slider{background:var(--accentGrad)}
+  body:not(.th-red) .switch input:checked+.slider:before{background:var(--accentInk)}
+  .dockBar #frameBack,.dockBar #frameFwd{background:var(--navBg)!important;border-color:var(--navBorder)!important;color:var(--navInk)!important}
+  #saveSticker{background:var(--saveBg)!important;color:var(--saveInk)!important}
+  body:not(.th-red) .grp>summary .ic,body:not(.th-red) .insleft:not(.col) .ilhead b{color:var(--accent)}
+  body:not(.th-red) .ccard.csel,body:not(.th-red) .ccard:focus-within{border-color:var(--accent)}
+  body:not(.th-red) .seg button.active{background:var(--panel2);color:var(--txt)}
+  body:not(.th-red) #logCol{border-color:var(--accent)} body:not(.th-red) #logCol .lgtitle{color:var(--accent)}
+  body:not(.th-red).log-mini #logCol{background:var(--panel2)!important}
+  body:not(.th-red) #logMini .lmtimer,body:not(.th-red) #logCol .lgdur,body:not(.th-red) #logCol .lgbtns button{color:var(--accent)}
+  body:not(.th-red) #logCol .lgbtns button{border-color:var(--line)}
+  body:not(.th-red) .tut-toggle{color:var(--accent);border-color:var(--accent);background:transparent}
+  body:not(.th-red) header{background:linear-gradient(180deg,var(--panel),var(--bg))}
+  #trimSplits i::after{background:var(--accent)} #trimSplits i::before{color:var(--accent)}
+  .themerow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .themerow button{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 10px;border-radius:8px}
+  .themerow button i{width:14px;height:14px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  .themerow button.on{outline:2px solid var(--accent);outline-offset:1px}
+  .themerow .thcustom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-left:4px}
+  .themerow .thcustom input{width:30px;height:26px;padding:0;border:0;background:none}
+  /* Sub_ only: the mono logo in the theme colours */
+  body.sub .logo .wm{background:linear-gradient(90deg,#ffffff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  body.sub .logo .wm .caret{-webkit-text-fill-color:var(--accent);color:var(--accent)}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
@@ -1507,6 +1522,15 @@
     <div class="mhead"><h3>Settings</h3>
     <div class="hint">Keys live locally on this Mac (<b>~/.assembler/</b>), not in the shared folder.</div></div>
     <div class="mbody">
+    <div class="mlbl">Theme</div>
+    <div class="themerow" id="themeRow">
+      <button type="button" data-th="red"><i style="background:#ff3a22"></i>Red</button>
+      <button type="button" data-th="mint"><i style="background:linear-gradient(120deg,#22d3a6,#e9fff8)"></i>Mint</button>
+      <button type="button" data-th="violet"><i style="background:linear-gradient(120deg,#7c6cff,#ece9ff)"></i>Violet</button>
+      <button type="button" data-th="mono"><i style="background:#d7dbe3"></i>Mono</button>
+      <label class="thcustom" title="Свій колір акценту (текст на кнопках сам стає темним чи світлим)"><input type="color" id="themeAccent" value="#ff3a22"> Accent</label>
+    </div>
+    <div class="hint" style="margin-top:4px">Тільки на цьому комп'ютері. Кольори зі змістом (склейки, дати, персонажі) у всіх темах однакові.</div>
     <div class="mlbl">This machine ID</div>
     <div class="midrow"><span id="machineId" style="font-family:monospace;flex:1">…</span><button id="copyMid" class="ghost" style="font-size:11px;padding:4px 9px">copy</button></div>
     <div class="mlbl">ElevenLabs API key (voice dub + Scribe)</div>
@@ -3827,6 +3851,29 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
     {label:"⤓ Export this style (.json)",on:()=>{const b=$("railExport"); if(b)b.click();}},
     caOn?{label:"⧉ Style → all clips",on:()=>ca.click()}:null,
     (IS_MAINTAINER&&$("railBase"))?{label:"⭳ Save as app default (base)",on:()=>$("railBase").click()}:null]);}
+// 🎨 Themes — Settings → Theme. Saved on this machine; default red (Assembler) / mint (Sub_)
+function _hex2rgb(h){h=String(h||"").replace("#",""); if(h.length===3)h=h.split("").map(c=>c+c).join(""); const n=parseInt(h,16)||0; return [(n>>16)&255,(n>>8)&255,n&255];}
+function _mix(h,w,k){const a=_hex2rgb(h),b=_hex2rgb(w); return "#"+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,"0")).join("");}
+function _lum(h){const c=_hex2rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+function themeApply(t){
+  const B=document.body; if(!B)return;
+  ["th-red","th-mint","th-violet","th-mono","th-custom"].forEach(c=>B.classList.remove(c));
+  ["--accent","--accentInk","--accentLite","--accentDeep"].forEach(v=>B.style.removeProperty(v));
+  t=t||{}; let name=t.name||(SUB?"mint":"red");
+  if(name==="custom"&&t.accent){B.classList.add("th-custom"); B.style.setProperty("--accent",t.accent);
+    B.style.setProperty("--accentLite",_mix(t.accent,"#ffffff",.7)); B.style.setProperty("--accentDeep",_mix(t.accent,"#000000",.55));
+    B.style.setProperty("--accentInk",_lum(t.accent)>0.45?"#101216":"#ffffff");}
+  else B.classList.add("th-"+name);
+  document.querySelectorAll("#themeRow [data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===name));
+  const ac=$("themeAccent"); if(ac&&t.accent)ac.value=t.accent;}
+function themeLoad(){try{return JSON.parse(localStorage.getItem("cs_theme")||"null")||null;}catch(_){return null;}}
+function themeSave(t){try{localStorage.setItem("cs_theme",JSON.stringify(t));}catch(_){} themeApply(t);}
+(function wireTheme(){ themeApply(themeLoad());
+  const go=()=>{const R=$("themeRow"); if(!R)return setTimeout(go,400);
+    R.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>themeSave({name:b.dataset.th}));
+    const ac=$("themeAccent"); if(ac)ac.addEventListener("input",()=>themeSave({name:"custom",accent:ac.value}));
+    themeApply(themeLoad());};
+  setTimeout(go,0);})();
 (function logMode(){
   // the log lives in the free space RIGHT of the Style panel — only if there is room (never over a panel)
   const place=()=>{const L=$("logCol"), Q=$("quickPanel"); if(!L||!Q){document.body.classList.remove("logon");return;}
