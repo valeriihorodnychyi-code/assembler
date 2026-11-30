@@ -789,6 +789,9 @@
   .ipane{display:flex;flex-direction:column;gap:8px}
   .ipresets{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
   .ipresets.pcompact{padding:7px 8px;position:relative}
+  #restartOv{position:fixed;inset:0;z-index:999;background:rgba(8,9,12,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
+  #restartOv div{font-size:20px;font-weight:700;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px}
+  #restartOv small{font-size:12px;font-weight:400;color:var(--muted)}
   #saveSticker{position:fixed;left:34px;top:118px;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .25s;display:flex;flex-direction:column;align-items:center;gap:0;
     font-family:'Caveat',cursive;color:#06210f;background:#22c55e;border:0;border-radius:16px;padding:10px 22px 8px;
     transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
@@ -6738,13 +6741,24 @@ async function addOwnMusic(f){
 }
 // ---------- ⋯ More (header): what used to crowd the top bar ----------
 function moreMenu(ev){
-  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()}]);return;}
+  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()},"-",{label:"↻ Restart (apply update)",title:"Перезапустити тул без закриття вікна — підхопить оновлення",on:appRestart}]);return;}
   const vis=id=>{const e=$(id);return !!(e&&e.style.display!=="none"&&!e.disabled);};
   ctxMenu(ev,[{head:"More"},
     {label:"⚙ Normalize for the board",title:"Підготувати кліп до збірки без титрів (швидке склеювання на дошці)",disabled:!vis("normalizeBtn"),on:()=>$("normalizeBtn").click()},
     {label:"⬇ SRT",title:"Титри файлом .srt",disabled:!vis("srtBtn"),on:()=>$("srtBtn").click()},
-    {label:"→ LOC",title:"Відправити кліп у локалізації",disabled:!vis("sLocBtn"),on:()=>$("sLocBtn").click()}]);
+    {label:"→ LOC",title:"Відправити кліп у локалізації",disabled:!vis("sLocBtn"),on:()=>$("sLocBtn").click()},
+    "-",{label:"↻ Restart (apply update)",title:"Перезапустити тул без закриття вікна — підхопить оновлення",on:appRestart}]);
 }
+// ↻ Restart: save the project, restart the server in place, come back to the same tab when it's up
+async function appRestart(){
+  try{if(typeof projHasWork==="function"&&projHasWork())await projSave(true);}catch(_){}
+  let boot=null; try{boot=(await (await fetch(API+"/api/restart",{method:"POST"})).json()).boot;}catch(_){}
+  setStatus("↻ Перезапускаю… (вікно не закривай)","",true);
+  const ov=document.createElement("div"); ov.id="restartOv"; ov.innerHTML="<div>↻ Restarting…<small>підхоплюю оновлення, кілька секунд</small></div>"; document.body.appendChild(ov);
+  const t0=Date.now();
+  const poll=async()=>{try{const r=await fetch(API+"/api/info",{cache:"no-store"}); if(r.ok){const d=await r.json(); if(d.boot&&d.boot!==boot){location.reload();return;}}}catch(_){}
+    if(Date.now()-t0>90000){ov.querySelector("small").textContent="не піднявся за 90 с — запусти тул вручну"; return;} setTimeout(poll,700);};
+  setTimeout(poll,1200);}
 // 123: the same clean-up the server runs after every transcribe, for a transcript made before it
 async function digitsNow(){
   const v=variants[activeVar]; if(!realWords||!realWords.length)return;

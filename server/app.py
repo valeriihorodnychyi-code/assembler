@@ -420,7 +420,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 # Everything else (Loc, Assemble, Seedance, re-voice, music, Jira, the library…) is hidden in the
 # UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
-SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
+SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
@@ -505,6 +505,7 @@ def info():
         "machine_id": machine_id(),
         "allowed": license_ok(),
         "version": app_version(),
+        "boot": _BOOT,
         # true only in the maintainer's git clone (run.command from the repo). The packaged .app
         # and auto-updated code have no .git, so the 'Save as app default' button is hidden there
         # (it would write into the bundle and never reach GitHub).
@@ -691,6 +692,27 @@ def wavespeed_status():
         return {"ok": False, "error": str(e)}
     except Exception as e:  # noqa: BLE001  (network)
         return {"ok": False, "error": f"WaveSpeed недоступний: {e}"}
+
+
+_BOOT = str(int(__import__("time").time() * 1000))   # changes on every start → the page knows a restart finished
+
+
+@app.post("/api/restart")
+def restart():
+    """↻ Restart in place (⋯ More): the same command starts again, so the .app picks up the
+    update from main on its way up and a repo run reloads the code from disk. No new browser tab."""
+    import threading
+    import sys as _sys
+
+    def _again():
+        os.environ["CS_NO_BROWSER"] = "1"
+        args = list(getattr(_sys, "orig_argv", None) or ([_sys.executable] + _sys.argv))
+        try:
+            os.execv(_sys.executable, args)
+        except Exception:
+            os._exit(3)
+    threading.Timer(0.5, _again).start()
+    return {"ok": True, "boot": _BOOT}
 
 
 @app.post("/api/shutdown")
@@ -3299,7 +3321,8 @@ def main():
     import uvicorn
 
     host, port = "127.0.0.1", int(os.environ.get("CS_PORT", "8765"))
-    threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
+    if not os.environ.pop("CS_NO_BROWSER", None):   # a ↻ Restart keeps the tab you are in
+        threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Captions Studio -> http://{host}:{port}  (encoder: {ffmpeg_utils.video_encoder()})\n")
     # log_config=None: don't let uvicorn run its dictConfig (fails in a frozen .app
     # with "Unable to configure formatter 'default'"). loop/http forced to pure-Python

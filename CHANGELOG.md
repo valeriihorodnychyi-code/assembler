@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — ⋯ More → ↻ Restart (apply update) without closing the window (2.1.0-b6)
 - **2026-11-30** — Export gradient + sweep in all themes and Assembler, Apple-style caption focus in Assembler (2.1.0-b4)
 - **2026-11-30** — Lyrics: last word draggable; how-to texts behind ? (2.1.0-b2)
 - **2026-11-30** — Sub_ look: Sub_ logo, on-air caption focus, glow behind the video + background circles, Export sweep, Animated background toggle; Cuts chip refresh (2.1.0-b1)
