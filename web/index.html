@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Assembler</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0d0e12;--panel:#16181f;--panel2:#1d2029;--line:#2a2e3a;--txt:#e8eaf0;--muted:#8a90a0;--accent:#ff3a22;--accent2:#3b82f6;--ok:#22c55e;}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -568,9 +568,28 @@
   @keyframes auraDrift{0%{transform:translate(0,0) scale(1)}33%{transform:translate(4%,-3%) scale(1.06)}66%{transform:translate(-3%,4%) scale(.97)}100%{transform:translate(2%,2%) scale(1.04)}}
   body.aura.vplay .stage::before{animation-play-state:paused}
   @media (prefers-reduced-motion:reduce){body.aura .stage::before{animation:none}}
+  /* Sub_ (v3 look): while playing, the caption on air is bright and a touch bigger, the rest dim and soft */
+  body.sub .ccard{transition:opacity .45s cubic-bezier(.16,1,.3,1),filter .45s,transform .45s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s;transform-origin:center}
+  body.sub.vplay #transcriptCaps .ccard:not(.cur){opacity:.34;filter:blur(.7px)}
+  body.sub.vplay #transcriptCaps .ccard.cur{transform:scale(1.025);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--panel2));box-shadow:0 8px 24px rgba(0,0,0,.28)}
+  body.sub #transcriptCaps .ccard:hover{opacity:1;filter:none}
+  /* Sub_ (v3 look): a soft glow behind the video instead of blobs over the whole background */
+  body.sub.aura .stage::before{display:none}
+  body.sub .preview-row{position:relative;isolation:isolate}
+  body.sub.aura .preview-row::before{content:"";position:absolute;left:50%;top:50%;width:min(62vh,560px);height:min(80vh,760px);transform:translate(-50%,-50%);z-index:-1;pointer-events:none;border-radius:50%;
+    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 70%,transparent) 0%,color-mix(in srgb,var(--accent2) 30%,transparent) 42%,transparent 75%);
+    filter:blur(80px);opacity:.16;animation:subGlow 7s ease-in-out infinite alternate}
+  @keyframes subGlow{0%{transform:translate(-51%,-49%) scale(.92);opacity:.11}100%{transform:translate(-49%,-51%) scale(1.08);opacity:.22}}
+  body.sub.aura.vplay .preview-row::before{animation-play-state:paused}
+  @media (prefers-reduced-motion:reduce){body.sub.aura .preview-row::before{animation:none}}
+  /* Sub_ (v3 look): the main action with a light sweep on hover */
+  body.sub #exportBtn{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent2))!important;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s}
+  body.sub #exportBtn::after{content:"";position:absolute;top:0;left:-110%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transition:left .55s}
+  body.sub #exportBtn:hover::after{left:120%}
+  body.sub #exportBtn:hover{transform:translateY(-1px);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
   /* Sub_ only: the mono logo in the theme colours */
   body.sub .logo .wm{color:#f4fffb}
-  body.sub .logo .subcaret{font-family:"Bricolage Grotesque",-apple-system,sans-serif;font-weight:800;font-size:23px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
+  body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
@@ -641,7 +660,7 @@
   ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#2a2e3a;border-radius:6px}
   /* new shell: topbar + mode switch */
   .logo .wm{font-weight:800;font-size:17px;letter-spacing:1.4px;color:var(--txt)}
-  body.sub .logo .wm{font-family:"Bricolage Grotesque",-apple-system,sans-serif;font-weight:800;font-size:23px;letter-spacing:.2px;line-height:1}
+  body.sub .logo .wm{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;letter-spacing:-.6px;line-height:1}
 
   @keyframes subcaret{0%,55%{opacity:1}56%,100%{opacity:0}}
   .modeswitch{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-shrink:0}
@@ -6954,7 +6973,9 @@ function cycleSentVoice(k){const V=voicesOf(); if(!V||!V.list.length)return; con
   setStatus("🗣 Речення «"+inf.text.slice(0,40)+"» → "+V.list.find(x=>x.id===nx).name+".","ok");}
 // ======================= /step 3 =======================
 function updateWordHighlight(){
-  if(txtView==="caps"){const t=video&&video.currentTime||0; document.querySelectorAll("#transcriptCaps .ccard").forEach(c=>c.classList.toggle("cur",t>=+c.dataset.a&&t<+c.dataset.b)); return;}
+  if(txtView==="caps"){const t=video&&video.currentTime||0; let on=null; document.querySelectorAll("#transcriptCaps .ccard").forEach(c=>{const k=t>=+c.dataset.a&&t<+c.dataset.b; c.classList.toggle("cur",k); if(k)on=c;});
+    if(SUB&&on&&video&&!video.paused&&on!==window._capOnAir){window._capOnAir=on; try{on.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}}   // Sub_: the list follows the song / voice
+    return;}
   if(txtView!=="words")return;
   const box=$("transcriptWords"); if(!box||box.style.display==="none")return;
   const focused=(document.activeElement===box);
@@ -8823,7 +8844,7 @@ async function init(){
   autoGrow();
   if(SUB){   // Sub_: the captions tool — its own name, only the settings it uses
     document.title="Sub_ · captions";
-    const wm=document.querySelector(".logo .wm"); if(wm){wm.textContent="SUB"; const c=document.createElement("span"); c.className="subcaret"; c.textContent="_"; wm.after(c);
+    const wm=document.querySelector(".logo .wm"); if(wm){wm.textContent="Sub"; const c=document.createElement("span"); c.className="subcaret"; c.textContent="_"; wm.after(c);
       const box=wm.parentElement; if(box){box.style.flexDirection="row"; box.style.alignItems="baseline"; box.style.gap="1px";} const sv=box&&box.querySelector("svg"); if(sv)sv.remove();}
     ["keyHeygen","keySynclab","keyWavespeed","libDir"].forEach(id=>{const e=$(id); if(!e)return; e.style.display="none";
       const l=e.previousElementSibling; if(l&&l.classList.contains("mlbl"))l.style.display="none";});
