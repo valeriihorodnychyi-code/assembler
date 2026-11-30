@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-11-30** — Role buttons show the real role, no style flash on re-layout, animated stickers, Smart → Titles, Voices only with 2+ voices, Text panel hierarchy (2.0.4-b1)
 - **2026-11-30** — **2.0.3 in main**: Lyrics editing (🎲 / ↺, Cmd-drag), ⊘ Clear, accent spacing, Save / Detect cuts stickers, Dates chip, Voice isolation, log card, 3 timeline widths, Scribe default (2.0.3)
 - **2026-11-30** — 🎵 Lyrics: Cmd+drag = one word anywhere (2.0.3-b5)
 - **2026-11-30** — 🎵 Lyrics: 🎲 resets roles + moves, ↺ / Reset = as at the start, small words draggable, script word gap (2.0.3-b4)
