@@ -69,6 +69,33 @@ def test_render_typewriter_and_timeline():
     assert sorted(set(compose._caption_spans(tl)))[0][0] == 0.3
 
 
+def test_numbers_take_their_partner_and_stay_out_of_the_script_font():
+    ws = W("Do this for 7 minutes a day to get snatched by November 1")
+    cfg = L.config({"lyrics": {"enabled": True, "look": "serif_script"}})
+    lay = L.layout_block(ws, cfg)
+    by = {p["text"]: p for p in lay["words"]}
+    assert by["minutes"]["role"] == "hero" and by["November"]["role"] == "hero"
+    assert "Dancing" in by["November"]["font"] and "Playfair" in by["1"]["font"], "digits never in the script"
+
+
+def test_blocks_run_over_scene_cuts_unless_asked():
+    ws = W("one two three four five six")
+    style = st.normalize({"lyrics": {"enabled": True}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}], cuts=[1.2])
+    assert len({id(e["lyric"]) for e, _ in tl}) == 1
+    style = st.normalize({"lyrics": {"enabled": True, "cut_split": True}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}], cuts=[1.2])
+    assert len({id(e["lyric"]) for e, _ in tl}) == 2
+
+
+def test_hook_in_lyrics_body_in_plain_captions():
+    ws = W("Do this for 7 minutes a day Just 7 minutes a day")
+    hook = st.normalize({"lyrics": {"enabled": True}})
+    body = st.normalize({})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": 3.0, "style": hook}, {"start": 3.0, "end": None, "style": body}])
+    assert any(e.get("lyric") for e, _ in tl) and any(not e.get("lyric") for e, _ in tl)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

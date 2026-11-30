@@ -73,7 +73,8 @@ LOOKS = {
 }
 
 DEFAULT = {"enabled": False, "look": "serif_bold", "zone": [0.3, 0.62], "max_width": 0.84,
-           "pause": 0.6, "max_words": 12, "seed": 0, "line_gap": 0.06}
+           "pause": 0.6, "max_words": 16, "seed": 0, "line_gap": 0.06,
+           "cut_split": False}   # a sung line usually runs OVER the scene cuts; True = cut blocks at cuts
 
 
 def config(style):
@@ -99,6 +100,19 @@ def _font(name, size):
     return _FONTS[k]
 
 
+MONTHS = set("january february march april may june july august september october november december "
+             "jan feb mar apr jun jul aug sep sept oct nov dec".split())
+UNITS = set("minutes minute mins min days day weeks week months month lbs lb pounds kg kilos sizes size steps "
+            "hours hour seconds sec reps times percent %".split())
+
+SCRIPT_HINTS = ("script", "pacifico", "caveat", "vibes", "allura", "satisfy", "sacramento", "brush", "hand")
+
+
+def _is_script(font_name):
+    n = str(font_name or "").lower()
+    return any(h in n for h in SCRIPT_HINTS)
+
+
 def _clean(w):
     return re.sub(r"[^\w'’\-]", "", (w or "").lower())
 
@@ -112,6 +126,11 @@ def auto_roles(words):
         content = list(range(n))
     heroes = {i for i in content if any(ch.isdigit() for ch in cl[i])}
     heroes.add(content[-1])                                   # the phrase lands on its last word
+    # a number takes its partner with it: "7 minutes", "180 lbs", "November 1", "August 25"
+    for i in sorted(h for h in heroes if any(ch.isdigit() for ch in cl[h])):
+        for j in (i - 1, i + 1):
+            if 0 <= j < n and (cl[j] in MONTHS or (j == i + 1 and cl[j] in UNITS)):
+                heroes.add(j)
     if len(heroes) < 2 and len(content) > 2:
         heroes.add(max((i for i in content if i not in heroes), key=lambda i: len(cl[i])))
     rest = sorted((i for i in content if i not in heroes), key=lambda i: -len(cl[i]))[:2]
@@ -133,7 +152,7 @@ def split_blocks(words, cfg, cuts=None):
             break
         t = str(w.get("word") or w.get("text") or "")
         gap = float(nx["start"]) - float(w["end"])
-        cut = any(float(w["start"]) < c <= float(nx["start"]) for c in cl)
+        cut = bool(cfg.get("cut_split")) and any(float(w["start"]) < c <= float(nx["start"]) for c in cl)
         if (w.get("brk") == "soft" or cut or gap > float(cfg["pause"]) or len(cur) >= int(cfg["max_words"])
                 or (re.search(r"[.!?…]['\"»”]?$", t) and len(cur) >= 3) or nx.get("brk") == "block"):
             if w.get("brk") != "join":
@@ -233,17 +252,21 @@ def layout_block(block, cfg, palette=None, block_index=0):
         else:
             col = cfg["colors"][r]
         x = lx
+        script = r == "hero" and _is_script(fname)
         for i in L["items"]:
             w = block[i]
             wt = str(w.get("word") or w.get("text") or "")
             c = col
+            wf = fname
+            if script and any(ch.isdigit() for ch in wt):      # "November 1": the 1 in the serif, white
+                wf, c = cfg["fonts"]["mid"], cfg["colors"]["mid"]
             p = pal.get(str(w.get("paint"))) if w.get("paint") else None
             if p and p.get("color"):
                 c = p["color"]
             placed.append({"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly, 1),
-                           "size": round(L["size"], 1), "font": fname, "color": list(c), "role": r,
+                           "size": round(L["size"], 1), "font": wf, "color": list(c), "role": r,
                            "ln": li, "lf": L["items"][0]})
-            x += f.getlength(wt + " ")
+            x += (_font(wf, L["size"]) if wf != fname else f).getlength(wt + " ")
         L["base"] = y
     bottom = y + (prev_b or 0)
     mid = (top0 + bottom) / 2
@@ -274,10 +297,11 @@ def build_lyric_events(words, style, cuts=None):
             bend = float(nxt["start"]) if gap <= 1.5 else last_end + 0.4
         else:
             bend = last_end + 0.4
-        for c in cl:
-            if float(block[0]["start"]) < c < bend:
-                bend = c
-                break
+        if cfg.get("cut_split"):
+            for c in cl:
+                if float(block[0]["start"]) < c < bend:
+                    bend = c
+                    break
         lines = [[{"text": str(w.get("word") or w.get("text") or ""), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": False, "paint": w.get("paint") or None} for w in block]]
         for k, w in enumerate(block):

@@ -746,6 +746,8 @@
   .ovRm{position:absolute;right:-8px;top:-8px;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;line-height:15px;text-align:center;cursor:pointer;pointer-events:auto}
   .ovRot{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:var(--ok);border:2px solid #fff;cursor:grab;pointer-events:auto}
   .ovRot::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:12px;background:var(--ok);transform:translateX(-50%)}
+.lyrq{font-size:14px;padding:4px 9px;margin-right:6px;opacity:.55}
+.lyrq.on{opacity:1;background:rgba(255,95,184,.18);border-color:#ff5fb8;box-shadow:0 0 0 1px #ff5fb8 inset}
 .animpre{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
 .animpre button{padding:5px 10px;border-radius:7px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
 .animpre button.on{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);font-weight:700}
@@ -943,6 +945,7 @@
         <div class="tvrow" style="display:flex;justify-content:flex-end;margin:4px 0 7px;padding-right:78px" title="Text — редагувати; Words — навігація: клік по слову перемотує, активна фраза підсвічується під час програвання">
           <button type="button" id="restoreTimingsBtn" class="ghost" disabled style="margin-right:auto;font-size:11px;padding:5px 9px;white-space:nowrap"
             title="Накласти поточний текст на ОРИГІНАЛЬНІ тайминги транскрайбу. Твої правки тексту лишаються, зіпсований час повертається — без нового транскрайбу. (Ручні правки часу слів теж скинуться.)">↺<span class="rtl"> Тайминги</span></button>
+          <button type="button" id="lyrQuick" class="ghost lyrq" title="🎵 Lyrics · SUNO — кінетичні титри під пісню (налаштування: Style → 🎵 Lyrics)">🎵</button>
           <div class="seg" id="txtViewSeg">
             <button type="button" data-v="text" class="active">Text</button>
             <button type="button" data-v="caps" title="Титри — рівно як на екрані: розриви, акценти, стиль окремого титру">Captions</button>
@@ -1162,6 +1165,7 @@
         <div class="row"><label>Шрифт головних</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
         <div class="row"><label>Шрифт тексту</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
         <div class="row"><label>Тінь</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
+        <div class="row"><label title="Зазвичай рядок пісні йде поверх склейок. Увімкни, якщо блок має мінятися разом із кадром">Новий блок на склейці</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
         <button type="button" id="lyrShuffle" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">🎲 Перемішати всі блоки</button>
         <div class="row" style="margin-top:8px"><label>Текст пісні з Suno</label></div>
@@ -1469,7 +1473,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontText","lyrShadow","lyrSeed","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontText","lyrShadow","lyrCut","lyrSeed","accentColor","accGrad","accFont","accItalic","accScale","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -1685,6 +1689,7 @@ function writeControls(s){
   if("palette" in s&&$("paletteJson")){$("paletteJson").value=JSON.stringify(s.palette||[]); if(typeof renderPalette==="function")renderPalette();}
   if(typeof renderAccTabs==="function")renderAccTabs();
   if(typeof animSummary==="function")animSummary();
+  if(typeof lyrQuickSync==="function")lyrQuickSync();
   if("fontFamily" in s && s.fontFamily) applyStyleFont(s.fontFamily);   // sync dropdown + customFontName + load font so preview AND render use the style's font (not a stale one)
   if($("caseSeg"))updateCaseSeg();
   if($("punct")){$("punct").value=punctMode("punct" in s?s.punct:"qe");updatePunctSeg();}
@@ -2197,18 +2202,18 @@ const LYR_LOOKS={serif_bold:{base:150,align:"auto",hero:["#4aa3ff","#f7c948"],mi
   bold_sans:{base:160,align:"center",hero:["#ffd400","#ff5a2c"],mid:"#ffffff",small:"#ffffff",fh:"Anton-Regular.ttf",ft:"Poppins-Bold.ttf"}};
 function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
-    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrSeed:+v("lyrSeed")||0};}
+    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0};}
 function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
   const ft=s.lyrFontText||L.ft, fh=s.lyrFontHero||L.fh;
   return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
     fonts:{small:ft,mid:ft,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
-    shadow:{enabled:s.lyrShadow!==false}};}
+    shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
-    lyrFontHero:f.hero||"",lyrFontText:f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false)};}
+    lyrFontHero:f.hero||"",lyrFontText:f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split};}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>як у луку</option>"+src.innerHTML;
@@ -2216,7 +2221,7 @@ function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("se
 function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
   set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontText","");}
-function lyrChanged(){_effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
+function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
 async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав текст пісні з Suno.","");return;}
   if(!(realWords&&realWords.length)){setStatus("Спершу ① Transcribe — потім текст пісні виправить слова.","err");return;}
@@ -2226,8 +2231,11 @@ async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; 
     if(!lyricsOn()&&$("lyrOn")){$("lyrOn").checked=true; lyrChanged();}
     setStatus("🎵 Текст пісні: "+(d.fixes||[]).length+" виправлень, "+d.blocks+" блок(ів) за рядками."+((d.fixes||[]).length?" Напр.: «"+d.fixes[0].from+"» → «"+d.fixes[0].to+"».":""),"ok");}
   catch(e){setStatus("Текст пісні: "+e.message,"err");}}
+function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyricsOn());}
 (function wireLyrics(){
   const g=$("grpLyrics"); if(!g)return;
+  if($("lyrQuick"))$("lyrQuick").onclick=()=>{$("lyrOn").checked=!$("lyrOn").checked; $("lyrOn").dispatchEvent(new Event("change",{bubbles:true}));
+    lyrQuickSync(); setStatus(lyricsOn()?"🎵 Lyrics увімкнено — лук, кольори й шрифти: Style → 🎵 Lyrics · SUNO.":"🎵 Lyrics вимкнено — звичайні титри.","ok");};
   g.addEventListener("toggle",()=>{if(g.open)lyrFillFonts();});
   if($("lyrLook"))$("lyrLook").addEventListener("change",e=>{lyrLookApply(e.target.value); lyrChanged();});
   g.addEventListener("change",e=>{if(e.target&&e.target.id!=="lyrLook")lyrChanged();});
