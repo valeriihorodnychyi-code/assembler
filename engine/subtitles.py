@@ -571,6 +571,12 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     render split one caption into "everything except the new word" + "the new word alone",
     which is what makes Pop / Rise possible without re-implementing the whole layout.
     """
+    if event.get("lyric"):   # 🎵 Lyrics mode: the words are already placed (engine/lyrics.py)
+        if scrim_only:
+            Image.new("RGBA", (width, height), (0, 0, 0, 0)).save(filename)
+            return filename
+        from . import lyrics as _ly
+        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter)
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     final_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)

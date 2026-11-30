@@ -113,6 +113,11 @@ def build_timeline(words, regions, lang="en", cuts=None):
     tagged = []
     for i, r in enumerate(regions):
         style = st.normalize(r["style"])
+        if (style.get("lyrics") or {}).get("enabled"):      # 🎵 Lyrics (SUNO): free kinetic layout
+            from . import lyrics as _ly
+            for e in _ly.build_lyric_events(groups[i], style, cuts):
+                tagged.append((e, style))
+            continue
         _wm = style.get("wrap_mode", "chars")
         _lim = style.get("words_per_line", 3) if _wm == "words" else style.get("max_chars_per_line", 15)
         evs = build_events(

@@ -421,7 +421,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 # UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
-           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean",
+           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
 
@@ -2167,6 +2167,19 @@ class TextCleanReq(BaseModel):
     lang: str = "en"
 
 
+class SongTextReq(BaseModel):
+    words: List[dict] = []
+    text: str = ""
+
+
+@app.post("/api/text/song")
+def api_text_song(req: SongTextReq):
+    """🎵 Lyrics: the Suno text fixes misheard words (timings stay) and its lines become blocks."""
+    from engine import lyrics as LY
+    words, fixes, n = LY.apply_song_text(req.words or [], req.text or "")
+    return {"words": words, "fixes": fixes, "blocks": n}
+
+
 @app.post("/api/text/clean")
 def api_text_clean(req: TextCleanReq):
     """The after-transcribe clean-up (numbers → digits, unit swaps) for a transcript made before it."""
@@ -2382,6 +2395,7 @@ def api_layout(req: LayoutReq):
             "lines": [[{"text": w.get("text", ""), "start": w.get("start", 0), "end": w.get("end", 0),
                         "accent": (w.get("accent") or False), "paint": w.get("paint") or None}
                        for w in line] for line in e.get("lines", [])],
+            **({"lyric": e["lyric"]} if e.get("lyric") else {}),
         })
     return {"events": events}
 
