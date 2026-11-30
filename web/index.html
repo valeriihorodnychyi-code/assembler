@@ -650,6 +650,19 @@
   .ibody{overflow-y:auto;padding:10px;flex:1 1 auto;min-height:0}
   .ipane{display:flex;flex-direction:column;gap:8px}
   .ipresets{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .ipresets.pcompact{padding:7px 8px;position:relative}
+  .pbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .pbar .plbl{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b7080;margin-right:2px}
+  #pbName{flex:1;min-width:0;text-align:left;font-size:12px;font-weight:700;padding:6px 9px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pbName.on{border-color:#8a8fa0;background:#23262f}
+  .pbar .pbarr{font-size:14px;line-height:1;padding:5px 9px;border-radius:7px}
+  .pbar #saveStyleBtn2{font-size:11px;font-weight:700;padding:6px 10px;border-radius:7px}
+  .pbar #savePresetChanges{order:10;flex-basis:100%;margin:5px 0 0!important;font-size:11px;padding:5px 8px}
+  .ppop{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--panel2);border:1px solid #3a3e4a;border-radius:10px;
+    padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:62vh;overflow:auto}
+  .ppop.open{display:block}
+  .ppop #railActs{display:none}
+  .ppop .pcopyall{display:none}
   .ipresets .ilbl{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b7080;margin-bottom:6px}
   .ipreacts{display:flex;gap:6px;margin-bottom:8px}
   .ipreacts button{flex:1;font-size:11px;padding:5px 8px;border-radius:7px}
@@ -1178,8 +1191,8 @@
       <summary><span>Characters</span> <label class="switch hdrsw" title="Turn character colours on" onclick="hdrTgl(event,this)"><input type="checkbox" id="charsOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <input type="hidden" id="paletteJson" value="[]">
+        <button type="button" class="tmini" id="paletteAdd" style="font-weight:800;margin-bottom:8px">＋ Character</button>
         <div id="paletteList"></div>
-        <button type="button" class="tmini" id="paletteAdd" style="font-weight:800">＋ Character</button>
         <div class="hint">Персонаж міняє тільки колір (і, за бажанням, обведення). Розмір, шрифт і позиція — зі стилю титрів, тож усе метчиться. Призначити: Captions → кружечок зліва від титру або клік по слову; Voices → персонаж голосу. Зберігається разом із пресетом.</div>
       </div>
     </details>
@@ -1239,8 +1252,8 @@
           <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option></select></div>
         <div class="row"><label title="How the caption leaves before a pause (when nothing follows)">Caption out</label>
           <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="shrink">Shrink</option><option value="sink">Sink</option></select></div>
-        <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.08" max="0.8" step="0.02" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
-        <div class="row"><label>In / out time</label><input type="range" id="animIO" min="0.08" max="0.8" step="0.02" value="0.2"><span class="val" id="animIOV">0.2</span></div>
+        <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.05" max="0.8" step="0.01" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
+        <div class="row"><label>In / out time</label><input type="range" id="animIO" min="0.05" max="0.8" step="0.01" value="0.2"><span class="val" id="animIOV">0.2</span></div>
         <button type="button" id="animPlay" class="go" style="width:100%;margin-top:6px;font-size:12px;padding:7px">▶ Play the caption at the playhead</button>
         <div class="hint">Анімацію видно, коли відео грає. Рендер малює ті самі криві, що й прев'ю. Зникнення — тільки коли після титру пауза, інакше зміну робить поява наступного.</div>
       </div>
@@ -3656,7 +3669,32 @@ let savedStyles={};   // name -> engine-schema JSON (loaded from the shared styl
 let officialNames=new Set();   // names that ship with the code (repo styles/) → shown WITHOUT a ★, not deletable
 let IS_MAINTAINER=false;       // true only in the git-clone dev run (run.command from the repo); gates the 'Save as app default' button
 function markPreset(b){document.querySelectorAll(".preset").forEach(p=>p.classList.remove("active"));if(b)b.classList.add("active");
-  window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0);}
+  window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0); presetBarSync();}
+function presetBarSync(){const t=$("pbNameT"); if(!t)return; const n=window._activePreset;
+  t.textContent=n?(n+(presetDirty(n)?" •":"")):"Custom"; t.parentElement.title=n?("Preset: "+n+(presetDirty(n)?" (changed)":"")):"No preset — your own style";}
+function presetPopToggle(on){const p=$("presetPop"); if(!p)return; on=on==null?!p.classList.contains("open"):on; p.classList.toggle("open",on);
+  const b=$("pbName"); if(b)b.classList.toggle("on",on);
+  if(on){const a=p.querySelector(".preset.active"); if(a)a.scrollIntoView({block:"nearest"});}}
+function presetStep(d){const cards=[...document.querySelectorAll("#presets .preset")].filter(c=>c.offsetParent!==null||$("presetPop"));
+  if(!cards.length)return; const i=cards.findIndex(c=>c.classList.contains("active")); const n=cards[(i<0?(d>0?0:cards.length-1):(i+d+cards.length)%cards.length)];
+  n.click(); setStatus("Preset: "+n.dataset.pname+"  ( ‹ › — next )","ok");}
+function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="none";
+  ctxMenu(e,[{head:"Presets"},
+    {label:"⤴ Import preset (.json)",on:()=>$("styleFileInput").click()},
+    {label:"⤓ Export this style (.json)",on:()=>{const b=$("railExport"); if(b)b.click();}},
+    caOn?{label:"⧉ Style → all clips",on:()=>ca.click()}:null,
+    (IS_MAINTAINER&&$("railBase"))?{label:"⭳ Save as app default (base)",on:()=>$("railBase").click()}:null]);}
+(function wirePresetBar(){
+  const go=()=>{ if(!$("pbName"))return setTimeout(go,300);
+    $("pbName").onclick=e=>{e.stopPropagation(); presetPopToggle();};
+    $("pbPrev").onclick=()=>presetStep(-1); $("pbNext").onclick=()=>presetStep(1);
+    $("pbMore").onclick=e=>presetMore(e);
+    $("presetPop").addEventListener("click",e=>{const c=e.target.closest(".preset"); if(c&&!e.target.closest(".presetdel"))setTimeout(()=>presetPopToggle(false),60);});
+    document.addEventListener("pointerdown",e=>{const p=$("presetPop"); if(p&&p.classList.contains("open")&&!p.contains(e.target)&&!e.target.closest("#pbName"))presetPopToggle(false);},true);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")presetPopToggle(false);});
+    presetBarSync();};
+  setTimeout(go,0);
+})();
 // 💾 save what you changed straight into the preset you're on (no «duplicate → rename» dance)
 function presetEngine(name){return (savedStyles&&savedStyles[name])||((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})[name]||null;}
 function presetDirty(name){const e=presetEngine(name); if(!e)return false;
@@ -3667,7 +3705,8 @@ function presetDirtyCheck(){
   if(!b){b=document.createElement("button");b.type="button";b.id="savePresetChanges";b.className="go";b.style.cssText="margin-left:6px";anchor.insertAdjacentElement("afterend",b);
     b.onclick=()=>savePresetChanges(window._activePreset);}
   const show=!!(n&&!_sentEdit&&presetDirty(n));
-  b.style.display=show?"":"none"; if(show)b.textContent="💾 Зберегти в «"+n+"»";
+  b.style.display=show?"":"none"; if(show)b.textContent="💾 Save to «"+n+"»";
+  presetBarSync();
 }
 async function savePresetChanges(name){
   if(!name)return; const k=presetKind(name), style=toEngineStyle(readPanel());
@@ -7972,10 +8011,19 @@ function buildInspector(){
   [...qp.children].forEach(c=>{if(c.id==="grpBaseText")return; panes.text.appendChild(c);});
   // Style: presets first, then base text, then every style group of the old left sidebar
   const ez=document.querySelector(".editzone");
-  const pre=mk("div","ipresets"); pre.appendChild(mk("div","ilbl","Presets"));
-  const acts=mk("div","ipreacts"); ["saveStyleBtn2","copyAllBtn"].forEach(id=>{const e=$(id);if(e){e.style.cssText="";acts.appendChild(e);}}); pre.appendChild(acts);
-  if($("presetRail"))pre.appendChild($("presetRail"));
-  if(ez)[...ez.children].forEach(c=>{if(!c.classList.contains("railhead")&&c.id!=="presetRail")pre.appendChild(c);});
+  // Presets = ONE line: name ▾ (the grid pops over the panel) · ‹ › to try them on the video · ＋ Save · ⋯ the rare actions
+  const pre=mk("div","ipresets pcompact");
+  const pbar=mk("div","pbar");
+  pbar.innerHTML="<span class='plbl'>Preset</span><button type='button' id='pbName' title='All presets'><span id='pbNameT'>Custom</span> ▾</button>"
+    +"<button type='button' id='pbPrev' class='pbarr' title='Previous preset'>‹</button><button type='button' id='pbNext' class='pbarr' title='Next preset'>›</button>";
+  const sv=$("saveStyleBtn2"); if(sv){sv.style.cssText=""; sv.textContent="＋ Save"; pbar.appendChild(sv);}
+  pbar.appendChild(mk("button","pbarr","⋯")); pbar.lastChild.type="button"; pbar.lastChild.id="pbMore"; pbar.lastChild.title="Import · Export · Style → all";
+  pre.appendChild(pbar);
+  const pop=mk("div","ppop"); pop.id="presetPop";
+  if($("presetRail"))pop.appendChild($("presetRail"));
+  if(ez)[...ez.children].forEach(c=>{if(!c.classList.contains("railhead")&&c.id!=="presetRail")pop.appendChild(c);});
+  const ca=$("copyAllBtn"); if(ca){ca.style.cssText=""; ca.classList.add("pcopyall"); pop.appendChild(ca);}
+  pre.appendChild(pop);
   panes.style.appendChild(pre);
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
