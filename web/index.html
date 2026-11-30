@@ -6738,14 +6738,12 @@ async function addOwnMusic(f){
 }
 // ---------- ⋯ More (header): what used to crowd the top bar ----------
 function moreMenu(ev){
-  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()},
-    {label:"123 Числа цифрами",disabled:!(realWords&&realWords.length),on:digitsNow}]);return;}
+  if(SUB){ctxMenu(ev,[{head:"More"},{label:"⬇ SRT",on:()=>$("srtBtn").click()}]);return;}
   const vis=id=>{const e=$(id);return !!(e&&e.style.display!=="none"&&!e.disabled);};
   ctxMenu(ev,[{head:"More"},
     {label:"⚙ Normalize for the board",title:"Підготувати кліп до збірки без титрів (швидке склеювання на дошці)",disabled:!vis("normalizeBtn"),on:()=>$("normalizeBtn").click()},
     {label:"⬇ SRT",title:"Титри файлом .srt",disabled:!vis("srtBtn"),on:()=>$("srtBtn").click()},
-    {label:"→ LOC",title:"Відправити кліп у локалізації",disabled:!vis("sLocBtn"),on:()=>$("sLocBtn").click()},
-    "-",{label:"123 Числа цифрами",title:"«twenty-eight day», «four weeks» → «28-day», «4 weeks» у вже готовому транскрипті (новий Transcribe робить це сам)",disabled:!(realWords&&realWords.length),on:digitsNow}]);
+    {label:"→ LOC",title:"Відправити кліп у локалізації",disabled:!vis("sLocBtn"),on:()=>$("sLocBtn").click()}]);
 }
 // 123: the same clean-up the server runs after every transcribe, for a transcript made before it
 async function digitsNow(){
