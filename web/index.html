@@ -313,17 +313,17 @@
   .status{font-size:12px;color:var(--muted);min-height:16px;text-align:center}
   #logCol{display:none}
   #logPill{display:none}
-  @media (min-width:1500px){
-    body.log-full #logCol{display:flex;flex-direction:column;position:fixed;right:18px;top:120px;bottom:24px;width:min(300px,calc((100vw - 1290px)/2 - 30px));min-width:220px;z-index:5;
+  @media (min-width:0px){
+    body.logon.log-full #logCol{display:flex;flex-direction:column;position:fixed;right:18px;top:120px;bottom:24px;width:min(300px,calc((100vw - 1290px)/2 - 30px));min-width:220px;z-index:5;
       background:rgba(20,22,28,.6);border:1px solid var(--line);border-radius:10px;padding:8px 10px;backdrop-filter:blur(4px)}
     body.log-full #logMini{display:none}
     /* mini: a small hand-made card in the style of «як це працює?» — what's happening now + a timer */
-    body.log-mini #logCol{display:flex;flex-direction:column;position:fixed;right:30px;top:128px;width:250px;z-index:5;
+    body.logon.log-mini #logCol{display:flex;flex-direction:column;position:fixed;right:30px;top:128px;width:250px;z-index:5;
       background:rgba(14,26,19,.92);border:1.5px solid #22c55e;border-radius:16px 16px 16px 4px;padding:9px 12px 10px;transform:rotate(1.6deg);
       box-shadow:0 10px 30px rgba(0,0,0,.45)}
     body.log-mini #logList{display:none}
     body.log-mini .lgtitle{font-family:'Caveat',cursive;font-size:18px;color:#22c55e;text-transform:none;letter-spacing:0;font-weight:700}
-    body.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:#22c55e;
+    body.logon.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:#22c55e;
       background:rgba(34,197,94,.10);border:1.5px solid #22c55e;border-right:0;border-radius:12px 0 0 12px;padding:4px 10px}
     body.logon:not(.log-off) #status{visibility:hidden}
   }
@@ -521,6 +521,26 @@
   #sentEditBar div{flex:1;min-width:0} #sentEditBar span{color:#c4b5fd;font-size:11px}
   #sentEditBar button{font-size:11px;padding:5px 10px;white-space:nowrap}
   body.sentedit #quickPanel .ipane[data-ip='style']{box-shadow:inset 3px 0 0 #a78bfa}
+  /* ===== Sub_ theme: mint accents fading into white. ONLY variables + a few accent surfaces, so Sub_ keeps
+     updating together with Assembler (same markup, same logic). ===== */
+  body.sub{--accent:#2ee6b6;--accent2:#7cf5d4;--ok:#2ee6b6;--subgrad:linear-gradient(120deg,#22d3a6 0%,#5ef0c8 45%,#e9fff8 100%);
+    --bg:#0b0f0e;--panel:#121816;--panel2:#18201d;--line:#24302c}
+  body.sub button.primary,body.sub .itabs button.on,body.sub #exportBtn,body.sub .go{background:var(--subgrad)!important;color:#04241b!important;border-color:transparent!important}
+  body.sub button.primary:hover,body.sub .go:hover{filter:brightness(1.05) saturate(1.1)}
+  body.sub .switch input:checked+.slider{background:var(--subgrad)}
+  body.sub .switch input:checked+.slider:before{background:#04241b}
+  body.sub header{background:linear-gradient(180deg,#121816,#0f1513)}
+  body.sub .logo .wm{background:linear-gradient(90deg,#e9fff8,#5ef0c8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  body.sub .logo .wm .caret{-webkit-text-fill-color:#2ee6b6;color:#2ee6b6}
+  body.sub .insleft:not(.col) .ilhead b,body.sub .grp>summary .ic{color:#2ee6b6}
+  body.sub .ccard.csel,body.sub .ccard:focus-within{border-color:#2ee6b6}
+  body.sub .seg button.active{background:#1f2b27;color:#e9fff8}
+  body.sub #saveSticker{background:var(--subgrad);color:#04241b}
+  body.sub #logCol{border-color:#2ee6b6}
+  body.sub .tut-toggle{color:#2ee6b6;border-color:#2ee6b6;background:rgba(46,230,182,.08)}
+  body.sub #logCol .lgtitle{color:#2ee6b6}
+  body.sub .dockBar #frameBack,body.sub .dockBar #frameFwd{background:#123a30;border-color:#2ee6b6;color:#bff7e6}
+  body.sub .dockBar #frameBack:hover,body.sub .dockBar #frameFwd:hover{background:#185244}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
@@ -3807,7 +3827,16 @@ function presetMore(e){const ca=$("copyAllBtn"), caOn=ca&&ca.style.display!=="no
     {label:"⤓ Export this style (.json)",on:()=>{const b=$("railExport"); if(b)b.click();}},
     caOn?{label:"⧉ Style → all clips",on:()=>ca.click()}:null,
     (IS_MAINTAINER&&$("railBase"))?{label:"⭳ Save as app default (base)",on:()=>$("railBase").click()}:null]);}
-(function logMode(){const mq=window.matchMedia("(min-width:1500px)"); const f=()=>document.body.classList.toggle("logon",mq.matches); f(); try{mq.addEventListener("change",f);}catch(_){}})();
+(function logMode(){
+  // the log lives in the free space RIGHT of the Style panel — only if there is room (never over a panel)
+  const place=()=>{const L=$("logCol"), Q=$("quickPanel"); if(!L||!Q){document.body.classList.remove("logon");return;}
+    const r=Q.getBoundingClientRect(), free=innerWidth-r.right-28, ok=free>=220&&r.width>0;
+    document.body.classList.toggle("logon",ok);
+    if(ok){L.style.left=Math.round(r.right+18)+"px"; L.style.right="auto"; L.style.width=Math.round(Math.min(290,free-14))+"px";
+      const P=$("logPill"); if(P){P.style.left=Math.round(innerWidth-70)+"px";}}};
+  addEventListener("resize",place); setInterval(place,800); setTimeout(place,300);
+  const w=()=>{const Q=$("quickPanel"); if(!Q)return setTimeout(w,500); try{new ResizeObserver(()=>requestAnimationFrame(place)).observe(Q);}catch(_){}}; w();
+})();
 // 🎙 Voice isolation (Sound tab): the clip's music out, voice only — one mix flag
 (function wireIsolate(){
   const go=()=>{const c=$("isoOn"); if(!c)return setTimeout(go,400);

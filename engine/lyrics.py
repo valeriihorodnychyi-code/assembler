@@ -192,6 +192,9 @@ def _aligns(kind, n, rnd):
 def layout_block(block, cfg, palette=None, block_index=0):
     """Place every word of one block. Returns {yc, words:[{text, x, y, size, font, color}]}."""
     n = len(block)
+    from .subtitles import _clean_display
+    _punct = cfg.get("_punct", False)
+    _T = lambda w: _clean_display(str(w.get("word") or w.get("text") or ""), _punct)   # the style's Punctuation (Off / ?! / All)
     seed = block[0].get("lseed")
     seed = int(seed) if seed is not None else (zlib.crc32(f"{float(block[0]['start']):.2f}".encode()) + int(cfg.get("seed") or 0))
     rnd = random.Random(seed)
@@ -204,7 +207,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
     # lines: words of one role share a line; a hero starts its own line; brk=nl forces a break
     lines = []
     for i, (w, r) in enumerate(zip(block, roles)):
-        txt = str(w.get("word") or w.get("text") or "")
+        txt = _T(w)
         size = base * float(cfg["scales"][r])
         f = _font(cfg["fonts"][r], size)
         if lines:
@@ -250,7 +253,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         r = L["role"]
         fname = cfg["fonts"][r]
         f = _font(fname, L["size"])
-        txt = " ".join(str(block[i].get("word") or block[i].get("text") or "") for i in L["items"])
+        txt = " ".join(_T(block[i]) for i in L["items"])
         l, t, rr, b = f.getbbox(txt, anchor="ls")
         y = 0.0 if prev_b is None else y + prev_b + float(cfg["line_gap"]) * L["size"] + (-t)
         if prev_b is None:
@@ -270,7 +273,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         script = r == "hero" and _is_script(fname)
         for i in L["items"]:
             w = block[i]
-            wt = str(w.get("word") or w.get("text") or "")
+            wt = _T(w)
             c = col
             wf = fname
             if script and any(ch.isdigit() for ch in wt):      # "November 1": the 1 in the serif, white
@@ -299,6 +302,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
 def build_lyric_events(words, style, cuts=None):
     """Karaoke-like events: one per sung word, all words of the block placed, the first k shown."""
     cfg = config(style)
+    cfg["_punct"] = style.get("punctuation", False)
     ws = [w for w in words if str(w.get("word") or w.get("text") or "").strip()]
     blocks = split_blocks(ws, cfg, cuts)
     palette = style.get("palette") if style.get("palette_on") is not False else []
@@ -318,7 +322,8 @@ def build_lyric_events(words, style, cuts=None):
                 if float(block[0]["start"]) < c < bend:
                     bend = c
                     break
-        lines = [[{"text": str(w.get("word") or w.get("text") or ""), "start": float(w["start"]), "end": float(w["end"]),
+        from .subtitles import _clean_display as _cd
+        lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": False, "paint": w.get("paint") or None} for w in block]]
         for k, w in enumerate(block):
             s = float(w["start"])
