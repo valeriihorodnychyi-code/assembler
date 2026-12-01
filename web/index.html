@@ -1370,9 +1370,11 @@
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
           <button type="button" id="lyrResetAll" style="font-size:12px;padding:7px 10px" title="Як було спочатку: автоматична розкладка всіх блоків без ручних змін">↺ Reset</button></div>
+        <div id="lyrExact" style="display:none">   <!-- hidden for now (not used yet); the code stays -->
         <div class="row" style="margin-top:8px"><label>Exact text (script / song)</label></div>
         <textarea id="lyrText" rows="5" placeholder="Paste the exact text: fixes the recognised words; a line = a block ([Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
         <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the text</button>
+        </div>
         <div class="hint">Слово з'являється, коли його кажуть / співають. Для хука: вмикай тут, а боді дай звичайний пресет у Sentences. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок; <b>R</b>+тягни — повернути слово; <b>R+Shift</b>+тягни — нахилити весь рядок. <b>↶ ↷</b> у панелі слова — нахилити рядок. Анімація появи — в Animation: <b>Slam / Slide / Marker / Letters</b> (або Pop / Rise). <b>★ Save</b> — зберегти весь лук як свій пресет.</div>
       </div>
     </details>
