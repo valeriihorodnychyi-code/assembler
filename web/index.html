@@ -1146,6 +1146,7 @@
         <div class="tvrow" style="display:flex;justify-content:flex-end;margin:4px 0 7px;padding-right:78px" title="Text — редагувати; Words — навігація: клік по слову перемотує, активна фраза підсвічується під час програвання">
           <button type="button" id="restoreTimingsBtn" class="ghost" disabled style="margin-right:auto;font-size:11px;padding:5px 9px;white-space:nowrap"
             title="Накласти поточний текст на ОРИГІНАЛЬНІ тайминги транскрайбу. Твої правки тексту лишаються, зіпсований час повертається — без нового транскрайбу. (Ручні правки часу слів теж скинуться.)">↺<span class="rtl"> Тайминги</span></button>
+          <button type="button" id="capsAllBtn" class="ghost" style="display:none;font-size:11px;padding:5px 9px;white-space:nowrap" title="⧉ Титри цього кліпу → на всі кліпи паку (та сама пісня / текст): стиль, розбивка на титри / блоки, Kinetic-ролі, позиції, нахил, 📌, акценти. Слова зіставляються за текстом, тайминги лишаються свої в кожному кліпі.">⧉ Captions→all</button>
           <button type="button" id="lyrQuick" class="ghost lyrq" title="⚡ Kinetic — видовищні титри: великі й малі слова, вільна розкладка, нахил (налаштування: Style → ⚡ Kinetic)">⚡</button>
           <div class="seg" id="txtViewSeg">
             <button type="button" data-v="text" class="active">Text</button>
@@ -2820,6 +2821,8 @@ $("sLocBtn").onclick=()=>sendToCompose("loc");
 $("sendPackBtn").onclick=()=>sendPack("loc");
 $("sendPackAsmBtn").onclick=()=>sendPack("asm");
 $("copyAllBtn").onclick=copyStyleToAll;
+if($("capsAllBtn"))$("capsAllBtn").onclick=e=>{ if(e.altKey){captionsUndoAll();return;}
+  if(!confirm("⧉ Перенести титри цього кліпу (стиль, розбивку, Kinetic-позиції, акценти) на інші "+(editPack.length-1)+" кліп(и) паку?\n\nЇхні поточні титри заміняться. Повернути: Alt+клік по ⧉ Captions→all."))return; captionsToAll();};
 $("saveHookBtn").onclick=saveEditingHook;
 $("saveLocPackBtn").onclick=saveLocPack;
 $("videoInput").onchange=e=>{const fs=e.target.files;if(!fs||!fs.length)return;
@@ -3144,6 +3147,51 @@ function sendPack(target){
   renderHookTiles();setMode(target==="asm"?"asm":"loc");
   setStatus("Пак ("+editPack.length+") → "+(target==="asm"?"Assemble":"LOC")+".","ok");
 }
+// ⧉ the captions of this clip → every clip of the pack (same song / script, own timing in each clip).
+// Words are matched by their text (LCS, like remapWords): a matched word takes the designer's text
+// and everything set on it (breaks, Kinetic roles / moves / tilt / 📌, accents, characters), but keeps
+// the TARGET clip's own start / end. A clip with no transcript gets an exact copy.
+function _crc32(str){let c,crc=0xFFFFFFFF; for(let i=0;i<str.length;i++){c=(crc^str.charCodeAt(i))&0xFF; for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); crc=(crc>>>8)^c;} return (crc^0xFFFFFFFF)>>>0;}   // = zlib.crc32
+function _capNorm(s){return String(s||"").toLowerCase().replace(/[\u2019\u2018\u02BC`\u00B4]/g,"'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");}
+function wordsTransfer(src,tgt){
+  const A=src.map(w=>_capNorm(w.word||w.text)), B=tgt.map(w=>_capNorm(w.word||w.text)), n=A.length, m=B.length;
+  const dp=Array.from({length:n+1},()=>new Int32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=(A[i]&&A[i]===B[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=tgt.map(w=>({...w})), pairs=[]; let hit=0, i=0, j=0;
+  const take=(i,j)=>{const s=src[i], t=tgt[j], o={...s, start:+t.start, end:+t.end};
+    if(s.cend!=null)o.cend=+(+t.end+(+s.cend-(+s.end))).toFixed(3); out[j]=o;};
+  while(i<n&&j<m){ if(A[i]&&A[i]===B[j]){pairs.push([i,j]); take(i,j); hit++; i++; j++;}
+    else if(dp[i+1][j]>=dp[i][j+1])i++; else j++;}
+  // between two matched words, the same number of words on both sides = the same words, just
+  // recognised differently («wakling» / «walking») → the designer's text, the clip's timing
+  const b=[[-1,-1],...pairs,[n,m]];
+  for(let g=0;g<b.length-1;g++){const si=b[g][0]+1, se=b[g+1][0], ti=b[g][1]+1, te=b[g+1][1];
+    if(se-si>0&&se-si===te-ti)for(let k=0;k<se-si;k++)take(si+k,ti+k);}
+  return {words:out, ratio:hit/Math.max(1,Math.min(n,m))};
+}
+function captionsToAll(){
+  if(editPack.length<2||activeHook<0)return;
+  saveActiveHook(); const me=editPack[activeHook], src=JSON.parse(JSON.stringify(realWords||me.words||[]));
+  if(!src.length){setStatus("⧉ Спершу зроби титри на цьому кліпі (Transcribe).","err");return;}
+  // ⚡ Kinetic: freeze each block's auto composition (its seed came from the block's start TIME, which
+  // differs per clip) — the same seed on the first word → the same layout in every clip
+  if(typeof lyricsOn==="function"&&lyricsOn()){const base=+(($("lyrSeed")||{}).value)||0;
+    (serverLayout||[]).forEach(ev=>{if(!ev.lyric||!ev.lines||!ev.lines[0]||!ev.lines[0][0])return; const fs=+ev.lines[0][0].start;
+      const k=src.findIndex(w=>Math.abs(+w.start-fs)<0.005); if(k>=0&&src[k].lseed==null)src[k].lseed=(_crc32(fs.toFixed(2))+base);});}
+  const ctrl=readControls(), done=[], skipped=[], copied=[];
+  editPack.forEach((h,k)=>{ if(h===me||h.part)return;
+    h._wordsBeforeCopy=h.words?JSON.parse(JSON.stringify(h.words)):null;   // one step back, per clip
+    if(h.words&&h.words.length){const r=wordsTransfer(src,h.words);
+      if(r.ratio<0.5){skipped.push(k+1);return;}
+      h.words=r.words; done.push(k+1);}
+    else{h.words=JSON.parse(JSON.stringify(src)); copied.push(k+1);}
+    h.ctrl=JSON.parse(JSON.stringify(ctrl));});
+  if(typeof renderHookStrip==="function")renderHookStrip(); if(typeof saveActiveHook==="function")saveActiveHook();
+  setStatus("⧉ Титри → кліпи "+[...done,...copied].join(", ")+(copied.length?" (кліпи "+copied.join(", ")+" без транскрипту — скопійовано з тими ж таймингами)":"")
+    +(skipped.length?" · пропущено "+skipped.join(", ")+": інший текст (менше половини слів збігається)":"")+". Відкрий кожен і підправ позиції під кадр.",(done.length+copied.length)?"ok":"err");
+}
+function captionsUndoAll(){let n=0; editPack.forEach(h=>{if(h._wordsBeforeCopy!==undefined){h.words=h._wordsBeforeCopy; delete h._wordsBeforeCopy; n++;}});
+  if(typeof renderHookStrip==="function")renderHookStrip(); setStatus(n?"↩ Титри інших кліпів повернуто як були ("+n+").":"Нема що повертати.",n?"ok":"");}
 function copyStyleToAll(){
   if(!editPack.length)return;
   saveActiveHook();const ctrl=readControls();
@@ -3155,7 +3203,7 @@ function updateEditButtons(){
   const pack=editPack.length>0, editing=!!editingHook, locpack=pack&&packMode==="loc";
   const show=(id,on)=>{const e=$(id);if(e)e.style.display=on?"inline-block":"none";};
   show("renderBtn",!pack&&!editing);show("sLocBtn",!pack&&!editing);
-  show("sendPackAsmBtn",pack&&!editing&&!locpack);show("sendPackBtn",false);show("copyAllBtn",pack);   // Style→all: available whenever a pack is loaded, incl. while editing a hook (that's exactly when you want to propagate)
+  show("sendPackAsmBtn",pack&&!editing&&!locpack);show("sendPackBtn",false);show("copyAllBtn",pack); show("capsAllBtn",pack&&editPack.length>1);   // Style→all: available whenever a pack is loaded, incl. while editing a hook (that's exactly when you want to propagate)
   show("saveLocPackBtn",locpack&&!editing);
   show("saveHookBtn",editing);
   // Export CTA: ONE current video → the green Export pulses (export it directly);
@@ -6514,7 +6562,7 @@ if($("tbBody"))$("tbBody").onclick=()=>toolPop($("tbBody"),[
 // State = plain data only. Blob URLs and history (↩ snapshots) are not saved: clips are re-served
 // from the session folder, and History starts fresh after opening a project.
 let _projName="", _projSavedKey="", _projTimer=null, _projBusy=false;
-const PROJ_SKIP=new Set(["videoUrl","peaks","_rvFrom","_rdTo","_cutsDone","pick"]);   // gen (✨ layer) is saved: base + pieces
+const PROJ_SKIP=new Set(["videoUrl","peaks","_rvFrom","_rdTo","_cutsDone","pick","_wordsBeforeCopy"]);   // gen (✨ layer) is saved: base + pieces
 function _projClean(o){return JSON.parse(JSON.stringify(o,(k,v)=>{
   if(PROJ_SKIP.has(k))return undefined;
   if(v instanceof Set||v instanceof Map)return undefined;
