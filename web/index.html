@@ -1128,7 +1128,7 @@
         <div class="tvrow" style="display:flex;justify-content:flex-end;margin:4px 0 7px;padding-right:78px" title="Text — редагувати; Words — навігація: клік по слову перемотує, активна фраза підсвічується під час програвання">
           <button type="button" id="restoreTimingsBtn" class="ghost" disabled style="margin-right:auto;font-size:11px;padding:5px 9px;white-space:nowrap"
             title="Накласти поточний текст на ОРИГІНАЛЬНІ тайминги транскрайбу. Твої правки тексту лишаються, зіпсований час повертається — без нового транскрайбу. (Ручні правки часу слів теж скинуться.)">↺<span class="rtl"> Тайминги</span></button>
-          <button type="button" id="lyrQuick" class="ghost lyrq" title="🎵 Lyrics · SUNO — кінетичні титри під пісню (налаштування: Style → 🎵 Lyrics)">🎵</button>
+          <button type="button" id="lyrQuick" class="ghost lyrq" title="⚡ Kinetic — видовищні титри: великі й малі слова, вільна розкладка, нахил (налаштування: Style → ⚡ Kinetic)">⚡</button>
           <div class="seg" id="txtViewSeg">
             <button type="button" data-v="text" class="active">Text</button>
             <button type="button" data-v="caps" title="Титри — рівно як на екрані: розриви, акценти, стиль окремого титру">Captions</button>
@@ -1336,7 +1336,7 @@
     </details>
 
     <details class="grp" id="grpLyrics">
-      <summary><span>Lyrics · SUNO</span><label class="switch hdrsw" title="Turn Lyrics mode on" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
+      <summary><span>⚡ Kinetic</span><label class="switch hdrsw" title="Turn Kinetic captions on (for a hook: give the body its own plain preset in Sentences)" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option></select>
           <button type="button" id="lyrLookSave" class="tmini" title="Save the current look (fonts, colours, size, layout, tilt, animation) as your own preset">★ Save</button>
@@ -1355,10 +1355,10 @@
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
           <button type="button" id="lyrResetAll" style="font-size:12px;padding:7px 10px" title="Як було спочатку: автоматична розкладка всіх блоків без ручних змін">↺ Reset</button></div>
-        <div class="row" style="margin-top:8px"><label>Song lyrics (Suno)</label></div>
-        <textarea id="lyrText" rows="5" placeholder="Paste the Suno lyrics (a line = a block; [Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
-        <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the lyrics</button>
-        <div class="hint">Слово з'являється, коли його співають. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок. <b>↶ ↷</b> у панелі слова — нахилити рядок. Анімація появи — в Animation: <b>Slam / Slide / Marker / Letters</b> (або Pop / Rise). <b>★ Save</b> — зберегти весь лук як свій пресет.</div>
+        <div class="row" style="margin-top:8px"><label>Exact text (script / song)</label></div>
+        <textarea id="lyrText" rows="5" placeholder="Paste the exact text: fixes the recognised words; a line = a block ([Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
+        <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the text</button>
+        <div class="hint">Слово з'являється, коли його кажуть / співають. Для хука: вмикай тут, а боді дай звичайний пресет у Sentences. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок; <b>R</b>+тягни — повернути слово; <b>R+Shift</b>+тягни — нахилити весь рядок. <b>↶ ↷</b> у панелі слова — нахилити рядок. Анімація появи — в Animation: <b>Slam / Slide / Marker / Letters</b> (або Pop / Rise). <b>★ Save</b> — зберегти весь лук як свій пресет.</div>
       </div>
     </details>
     <details class="grp" id="grpPalette">
@@ -1425,7 +1425,7 @@
         <div class="row"><label title="How the whole caption (with its plate) appears">Caption in</label>
           <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="pop">Pop (scale up)</option><option value="rise">Rise</option><option value="drop">Drop</option></select></div>
         <div class="row"><label title="How each word appears when it is said">Words</label>
-          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option><optgroup label="🎵 Lyrics"><option value="slam">Slam</option><option value="slide">Slide by line</option><option value="marker">Marker (key words)</option><option value="letters">Letters (key words)</option></optgroup></select></div>
+          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option><optgroup label="⚡ Kinetic"><option value="slam">Slam</option><option value="slide">Slide by line</option><option value="marker">Marker (key words)</option><option value="letters">Letters (key words)</option></optgroup></select></div>
         <div class="row"><label title="How the caption leaves before a pause (when nothing follows)">Caption out</label>
           <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="shrink">Shrink</option><option value="sink">Sink</option></select></div>
         <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.05" max="0.8" step="0.01" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
@@ -2455,19 +2455,19 @@ function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontText","");}
 function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
-async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав текст пісні з Suno.","");return;}
-  if(!(realWords&&realWords.length)){setStatus("Спершу ① Transcribe — потім текст пісні виправить слова.","err");return;}
+async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав точний текст (сценарій або пісню).","");return;}
+  if(!(realWords&&realWords.length)){setStatus("Спершу ① Transcribe — потім текст виправить слова.","err");return;}
   try{const r=await fetch(API+"/api/text/song",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({words:realWords,text:txt})});
     const d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed");
-    if(typeof txtSnap==="function")txtSnap("🎵 текст пісні"); commitWords(d.words);
+    if(typeof txtSnap==="function")txtSnap("⚡ точний текст"); commitWords(d.words);
     if(!lyricsOn()&&$("lyrOn")){$("lyrOn").checked=true; lyrChanged();}
-    setStatus("🎵 Текст пісні: "+(d.fixes||[]).length+" виправлень, "+d.blocks+" блок(ів) за рядками."+((d.fixes||[]).length?" Напр.: «"+d.fixes[0].from+"» → «"+d.fixes[0].to+"».":""),"ok");}
-  catch(e){setStatus("Текст пісні: "+e.message,"err");}}
+    setStatus("⚡ Текст: "+(d.fixes||[]).length+" виправлень, "+d.blocks+" блок(ів) за рядками."+((d.fixes||[]).length?" Напр.: «"+d.fixes[0].from+"» → «"+d.fixes[0].to+"».":""),"ok");}
+  catch(e){setStatus("Текст: "+e.message,"err");}}
 function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyricsOn());}
 (function wireLyrics(){
   const g=$("grpLyrics"); if(!g)return;
   if($("lyrQuick"))$("lyrQuick").onclick=()=>{$("lyrOn").checked=!$("lyrOn").checked; $("lyrOn").dispatchEvent(new Event("change",{bubbles:true}));
-    lyrQuickSync(); setStatus(lyricsOn()?"🎵 Lyrics увімкнено — лук, кольори й шрифти: Style → 🎵 Lyrics · SUNO.":"🎵 Lyrics вимкнено — звичайні титри.","ok");};
+    lyrQuickSync(); setStatus(lyricsOn()?"⚡ Kinetic увімкнено — лук, кольори, шрифти й нахил: Style → ⚡ Kinetic.":"⚡ Kinetic вимкнено — звичайні титри.","ok");};
   g.addEventListener("toggle",()=>{if(g.open)lyrFillFonts();});
   if($("lyrLook"))$("lyrLook").addEventListener("change",e=>{const v=e.target.value;
     if(v.startsWith("u:")){lyrMyApply(v.slice(2)); const b=$("lyrLook").value; if(b.startsWith("u:"))$("lyrLook").value="serif_bold";}   // the select shows the base look
@@ -2486,15 +2486,16 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
 })();
 // 🎲 one block: a new composition (its first word carries the seed)
 // 🎲 a new composition for the block: a new seed AND a clean slate (roles, moves) — the auto pick again
-const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed","lrot"];
+const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed","lrot","lwrot"];
 // ↶ ↷ turn the line(s) of the selected words by hand (the angle lives on the line's first word: lrot)
 function lyrTiltLine(i0,i1,delta){const ws=(realWords||[]).map(w=>({...w})), done=new Set(); let ang=null;
   for(let i=i0;i<=i1;i++){const w=ws[i]; if(!w)continue;
     const ev=(serverLayout||[]).find(e=>e.lyric&&e.lines&&e.lines[0].some(q=>Math.abs(+q.start-(+w.start))<0.005)); if(!ev)continue;
     const L0=ev.lines[0], p=ev.lyric.words.find(q=>L0[+q.i]&&Math.abs(+L0[+q.i].start-(+w.start))<0.005); if(!p)continue;
     const fw=L0[+p.lf]; if(!fw)continue; const j=ws.findIndex(q=>Math.abs(+q.start-(+fw.start))<0.005); if(j<0||done.has(j))continue; done.add(j);
-    ang=delta===0?0:Math.max(-20,Math.min(20,Math.round(((+p.rot||0)+delta)*2)/2)); ws[j].lrot=ang;}
-  if(!done.size){setStatus("↻ Нахил: увімкни Lyrics і вибери слово з рядка.","");return;}
+    ang=delta===0?0:Math.max(-20,Math.min(20,Math.round(((+p.rot||0)+delta)*2)/2)); ws[j].lrot=ang;
+    if(delta===0)for(let k=i0;k<=i1;k++)if(ws[k])delete ws[k].lwrot;}
+  if(!done.size){setStatus("↻ Нахил: увімкни ⚡ Kinetic і вибери слово з рядка.","");return;}
   if(typeof txtSnap==="function")txtSnap("↻ нахил рядка"); commitWords(ws); setStatus("↻ Рядок: "+ang+"°. Cmd+Z — назад, 🎲 / ↺ на картці — скинути.","ok");}
 // ★ own looks: the whole Lyrics group (+ the word animation) saved under a name, in this browser
 const LYR_MY_KEY="cs_lyrLooks";
@@ -2551,6 +2552,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(Math.abs(+p.rot||0)>0.01){const px=cx+(+p.pvx||p.x)*sc, py=cy+(+p.pvy||p.y)*sc; ctx.translate(px,py); ctx.rotate((+p.rot)*Math.PI/180); ctx.translate(-px,-py);}   // ↻ tilted line
     const trk=(+p.trk||0)*sc;
     const wlen=ctx.measureText(p.text).width+trk*Math.max(0,p.text.length-1);
+    if(Math.abs(+p.wrot||0)>0.01){const m0=ctx.measureText(p.text), wx=x+wlen/2, wy=y-((m0.actualBoundingBoxAscent||p.size*0.75)-(m0.actualBoundingBoxDescent||0))/2;
+      ctx.translate(wx,wy); ctx.rotate((+p.wrot)*Math.PI/180); ctx.translate(-wx,-wy);}   // R + drag: the word turns on its own
     let ST={a:1,sc:1,dx:0,dy:0,lf:1,mf:1};
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(t-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
@@ -2581,6 +2584,14 @@ function drawLyric(ev,t,s,W,H,playing,events){
 var _lyrGuide=null;
 (function lyrDrag(){
   let D=null; const vp=$("viewport")||canvas;
+  // R held = rotate: R + drag turns the word, R + Shift + drag turns its whole line
+  let rKey=false; const typingT=t=>t&&(t.isContentEditable||t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(t.type||"")));
+  document.addEventListener("keydown",e=>{if((e.code==="KeyR"||e.key==="r"||e.key==="R")&&!e.metaKey&&!e.ctrlKey&&!typingT(e.target)){rKey=true; if(lyricsOn())e.preventDefault();}},true);
+  document.addEventListener("keyup",e=>{if(e.code==="KeyR"||e.key==="r"||e.key==="R")rKey=false;},true);
+  window.addEventListener("blur",()=>{rKey=false;});
+  const cen=(ev,w)=>{const L=ev.lyric, cx=canvas.width/2, cy=(+L.yc||0.45)*canvas.height; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
+    return {x:cx+w.x+ctx.measureText(w.text).width/2, y:cy+w.y-w.size*0.3};};
+  const linePv=(ev,w)=>{const L=ev.lyric; return {x:canvas.width/2+(+w.pvx||w.x), y:(+L.yc||0.45)*canvas.height+(+w.pvy||w.y)};};
   const evAt=t=>(serverLayout||[]).find(e=>e.lyric&&t>=e.start&&t<e.end);
   const pt=e=>{const r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};};
   // the word under the pointer: of all boxes that contain it, the one whose middle is nearest —
@@ -2593,20 +2604,34 @@ var _lyrGuide=null;
     (realWords||[]).forEach((q,i)=>{const d=Math.abs(+q.start-(+w.start)); if(d<bd){bd=d;best=i;}}); return bd<0.02?best:-1;};
   vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
-    const mode=e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word"));
-    const gi=gIdx(ev,mode==="block"?0:(mode==="line"?+w.lf:+w.i)); if(gi<0)return;
+    const mode=rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
+    const gi=gIdx(ev,mode==="block"?0:((mode==="line"||mode==="rotline")?+w.lf:+w.i)); if(gi<0)return;
     if(mode==="free")e.preventDefault();
     e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
-    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y])}; vp.style.cursor=mode==="word"?"ew-resize":(mode==="free"?"move":"grabbing");},true);
+    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y,+q.rot||0,+q.wrot||0])};
+    if(mode==="rot"||mode==="rotline"){D.pv=mode==="rot"?cen(ev,w):linePv(ev,w); D.a0=Math.atan2(p.y-D.pv.y,p.x-D.pv.x);}
+    vp.style.cursor=mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
   vp.addEventListener("pointermove",e=>{
     if(!D){ if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
-    const p=pt(e); let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
+    const p=pt(e);
+    if(D.mode==="rot"||D.mode==="rotline"){let da=(Math.atan2(p.y-D.pv.y,p.x-D.pv.x)-D.a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360;
+      da=Math.round(da*2)/2;   // ½° steps
+      D.ev.lyric.words.forEach((q,j)=>{if(D.mode==="rot"&&q===D.w)q.wrot=Math.max(-45,Math.min(45,D.orig[j][3]+da));
+        if(D.mode==="rotline"&&+q.ln===+D.w.ln)q.rot=Math.max(-45,Math.min(45,D.orig[j][2]+da));});
+      D.da=da; D.d=[Math.abs(da),0]; setStatus("↻ "+(D.mode==="rot"?"Слово «"+D.w.text+"»":"Рядок")+": "+(D.mode==="rot"?D.w.wrot:D.w.rot)+"°","");
+      if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
+    let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
     const L=D.ev.lyric, cy=(+L.yc||0.45)*canvas.height;
     L.words.forEach((q,j)=>{const hit=D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||((D.mode==="word"||D.mode==="free")&&q===D.w);
       q.x=D.orig[j][0]+(hit?dx:0); q.y=D.orig[j][1]+(hit?dy:0);});
     _lyrGuide=D.mode==="word"?{y:cy+D.w.y}:(D.mode==="line"?{y:cy+D.w.y}:null);
     D.d=[dx,dy]; if(typeof drawFrame==="function")try{drawFrame();}catch(_){}},true);
   const up=()=>{ if(!D)return; const d=D.d||[0,0], M=D; D=null; _lyrGuide=null; vp.style.cursor="";
+    if(M.mode==="rot"||M.mode==="rotline"){if(!M.da){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
+      if(typeof txtSnap==="function")txtSnap(M.mode==="rot"?"↻ кут слова":"↻ нахил рядка");
+      const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi];
+      if(M.mode==="rot"){const v=+M.w.wrot||0; if(Math.abs(v)<0.25)delete w.lwrot; else w.lwrot=v;} else w.lrot=+M.w.rot||0;
+      commitWords(ws); setStatus("↻ "+(M.mode==="rot"?"Слово «"+M.w.text+"»: "+(+M.w.wrot||0):"Рядок: "+(+M.w.rot||0))+"°. Cmd+Z — назад, ⟂ у панелі слова — рівно.","ok"); return;}
     if(Math.abs(d[0])+Math.abs(d[1])<2){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     if(typeof txtSnap==="function")txtSnap(M.mode==="word"?"✋ слово":(M.mode==="line"?"✋ рядок":"✋ блок"));
     const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi], r=v=>Math.round(v);
@@ -3150,15 +3175,18 @@ $("seek").oninput=e=>{if(videoLoaded)video.currentTime=(e.target.value/100)*(vid
 document.addEventListener("pointerdown",e=>{
   const t=e.target; if(!t||!t.closest)return;
   if(t.closest("input,textarea,select,[contenteditable='true']"))return;   // clicking INTO a field keeps typing
-  if(!t.closest("#trimRow,#canvas,#exactImg,video,#transport"))return;
   const a=document.activeElement;
+  if(a&&a.tagName==="SELECT"){a.blur();return;}   // a dropdown never keeps the focus once you click elsewhere
+  if(!t.closest("#trimRow,#canvas,#exactImg,video,#transport,#viewport"))return;
   if(a&&a!==document.body&&(a.isContentEditable||a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type||""))))a.blur();
 },true);
+// a picked dropdown value lets go of the focus right away → Space / arrows go back to the player
+document.addEventListener("change",e=>{const t=e.target; if(t&&t.tagName==="SELECT"&&!t.multiple)setTimeout(()=>{try{if(document.activeElement===t)t.blur();}catch(_){}},0);},true);
 // ␣ Space = play / pause, ALWAYS — unless you're typing. Caught before anything else (capture), so a
 // focused button / checkbox / slider never eats it (a focused button used to get "clicked" instead).
 (function spacePlay(){
   const typing=t=>{if(!t)return false; if(t.isContentEditable)return true; const tag=t.tagName;
-    if(tag==="TEXTAREA"||tag==="SELECT")return true;
+    if(tag==="TEXTAREA")return true;   // a dropdown is NOT typing: Space plays (it used to re-open the list)
     if(tag==="INPUT"){const ty=(t.type||"text").toLowerCase();return !["checkbox","radio","range","button","submit","reset","color","file"].includes(ty);}
     return false;};
   const isSpace=e=>(e.code==="Space"||e.key===" ")&&!e.metaKey&&!e.ctrlKey&&!e.altKey;

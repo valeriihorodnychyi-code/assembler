@@ -13,6 +13,8 @@ Everything the designer changes lives ON THE WORDS, so undo / save / projects ke
   w["lseed"]  = int   (first word of a block) — 🎲 another composition for that block
   w["lpos"]   = {"dx", "dy"} px (first word of a block) — the block moved
   w["lline"]  = {"dx", "dy"} px (first word of a line) — the line moved
+  w["lrot"]   = degrees (first word of a line) — the line turned (↶ ↷ / R+Shift+drag)
+  w["lwrot"]  = degrees — the word turned on its own (R + drag)
   w["lnx"]    = px — the word slid along its line (its rail)
   w["lny"]    = px — the word lifted off its line (Cmd+drag: one word anywhere)
   w["brk"]    = "soft" → a new block after this word, "nl" → a new line after it
@@ -340,7 +342,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
                 wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
             rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
-                   "al": L["al"], "rot": L["rot"], "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
+                   "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
@@ -532,6 +534,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 M2.paste(crop, (ox, oy), crop)
                 out_l.append(M2)
             layers = out_l
+        wrot = float(p.get("wrot") or 0)
+        if abs(wrot) > 0.01:  # R + drag: the word itself turns around its own centre
+            wc = (x + wlen / 2, y + (t_ + b_) / 2)
+            layers = [L.rotate(-wrot, resample=Image.BICUBIC, center=wc) for L in layers]
         rot = float(p.get("rot") or 0)
         if abs(rot) > 0.01:   # the line leans around its centre (positive = clockwise, as in the preview)
             pv = (cx + float(p.get("pvx", p["x"])) * s, cy + float(p.get("pvy", p["y"])) * s)

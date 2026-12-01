@@ -157,6 +157,13 @@ def test_kinetic_moves_slam_slide_letters_marker():
         assert os.path.getsize(d + "/" + kind + ".png") > 0
 
 
+def test_word_turns_on_its_own():
+    ws = W("Do this 7-minute routine until Summer")
+    ws[2]["lwrot"] = 12
+    lay = L.layout_block(ws, L.config({"lyrics": {"enabled": True}}))
+    assert [p["wrot"] for p in lay["words"]] == [0, 0, 12, 0, 0, 0]
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
