@@ -350,9 +350,9 @@
   #logMini .lmold time{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;opacity:.8}
   #logMini .spin,#logCol .lgi .spin{display:inline-block;width:9px;height:9px;margin-right:5px;border:2px solid #86efac;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
   #logCol .lgdur{font-style:normal;color:#86efac;font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
-  #cutsSticker{position:fixed;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
+  #cutsSticker{position:fixed;z-index:6;transition:transform .15s,opacity .35s ease;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
     padding:4px 14px 3px;transform:rotate(2.5deg);box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
-  #addCutSticker{position:fixed;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s;font-family:'Caveat',cursive;font-size:17px;color:#1f1400;background:#fde68a;border:0;border-radius:10px 10px 10px 3px;padding:2px 10px;transform:rotate(2deg);box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
+  #addCutSticker{position:fixed;z-index:6;transition:transform .15s,opacity .35s ease;font-family:'Caveat',cursive;font-size:17px;color:#1f1400;background:#fde68a;border:0;border-radius:10px 10px 10px 3px;padding:2px 10px;transform:rotate(2deg);box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
   #addCutSticker:hover{transform:rotate(1deg) scale(1.06)} #addCutSticker b{font-weight:700}
   #cutsSticker b{font-weight:700} #cutsSticker:hover{transform:rotate(1deg) scale(1.05)} #cutsSticker.busy{opacity:.6}
   #logCol .lghead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7080;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
@@ -820,10 +820,17 @@
   #restartOv{position:fixed;inset:0;z-index:999;background:rgba(8,9,12,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
   #restartOv div{font-size:20px;font-weight:700;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px}
   #restartOv small{font-size:12px;font-weight:400;color:var(--muted)}
-  #saveSticker{position:fixed;left:34px;top:118px;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .25s;display:flex;flex-direction:column;align-items:center;gap:0;
+  #saveSticker,#openSticker{position:fixed;left:34px;top:118px;z-index:6;transition:transform .15s,opacity .35s ease;display:flex;flex-direction:column;align-items:center;gap:0;
     font-family:'Caveat',cursive;color:#06210f;background:#22c55e;border:0;border-radius:16px;padding:10px 22px 8px;
     transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
-  #saveSticker b{font-size:34px;line-height:1;font-weight:700}
+  #saveSticker b,#openSticker b{font-size:34px;line-height:1;font-weight:700}
+  /* stickers never fly in: they are placed first, then fade in */
+  .stk-off{opacity:0!important;pointer-events:none!important}
+  #openSticker{background:#93c5fd;color:#0b1a33;transform:rotate(3deg);max-width:220px}
+  #openSticker:hover{transform:rotate(1deg) scale(1.05)}
+  #openSticker small{font-size:16px;line-height:1.05;opacity:.85;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #openSticker i{font-style:normal;font-size:14px;margin-top:3px;opacity:.7;text-decoration:underline}
+  #openSticker i:hover{opacity:1}
   #saveSticker small{font-size:16px;line-height:1;opacity:.85}
   #saveSticker:hover{transform:rotate(-2deg) scale(1.05)}
   #saveSticker.busy{opacity:.7}
@@ -4117,6 +4124,11 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
   setTimeout(go,0);
 })();
 // 💾 the big Save sticker in the empty space left of the panels: saves the project now
+// show / hide a sticker without it flying in from its last spot: place it while invisible, then fade in
+function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none"&&!el.classList.contains("stk-off");
+  if(on&&!vis){el.classList.add("stk-off"); el.style.display=""; try{place&&place();}catch(_){} void el.offsetWidth; requestAnimationFrame(()=>el.classList.remove("stk-off"));}
+  else if(!on&&el.style.display!=="none"){el.style.display="none"; el.classList.remove("stk-off");}
+  else if(on){try{place&&place();}catch(_){}}}
 (function saveSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<b>Save</b><small>project</small>";
   b.title="Зберегти проект зараз (автозбереження й так кожні 20 с) · Projects — відкрити"; document.body.appendChild(b);
@@ -4124,13 +4136,14 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
     b.classList.add("busy"); await projSave(true); b.classList.remove("busy"); b.classList.add("done"); b.querySelector("small").textContent="saved ✓";
     setTimeout(()=>{b.classList.remove("done"); b.querySelector("small").textContent="project";},1800);};
   // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
-  const place=()=>{const L=$("insLeft")||document.querySelector(".insleft"); if(!L||b.style.display==="none")return;
+  const place=(el)=>{el=(el&&el.style)?el:b; const L=$("insLeft")||document.querySelector(".insleft"); if(!L||el.style.display==="none")return; const b0=b; {const b=el;
     // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
     const r=L.getBoundingClientRect(), w=156, h=b.offsetHeight||80, tight=b.classList.contains("tight");
     const left=r.left-w-160, top=r.top+Math.min(320,Math.max(60,r.height*0.38));
     if(left<(tight?40:16)){b.classList.add("tight"); b.style.left="12px"; b.style.top="112px";}   // + hysteresis
-    else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}};
-  const vis=()=>{try{b.style.display=(currentMode==="edit"&&projHasWork())?"":"none";}catch(_){b.style.display="none";} place();};
+    else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}}};
+  const vis=()=>{let on=false; try{on=currentMode==="edit"&&projHasWork();}catch(_){} stkShow(b,on,place);};
+  window._stickPlace=place;
   b.style.display="none"; setInterval(vis,1500); addEventListener("resize",place);
   // follow the Text panel the moment it opens / closes / resizes (not 1.5 s later)
   const watch=()=>{const L=$("insLeft"); if(!L)return setTimeout(watch,500);
@@ -4138,6 +4151,23 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
     L.addEventListener("transitionend",place); L.addEventListener("animationend",place);
     document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#ilRail,#ilCol"))[0,120,340,600].forEach(t=>setTimeout(place,t));},true);};
   watch();
+})();
+// 📂 Open sticker: right after start (nothing loaded yet) the last project fades in where Save lives —
+// no trip to Projects at the top of a big screen. Gone as soon as a project / video is open.
+(function openSticker(){
+  const b=document.createElement("button"); b.type="button"; b.id="openSticker"; b.style.display="none";
+  b.innerHTML="<b>Open</b><small></small><i data-all>all projects</i>"; document.body.appendChild(b);
+  let last=null, t0=Date.now(), asked=false;
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const load=async()=>{asked=true; try{const d=await (await fetch(API+"/api/projects")).json(); last=(d.projects||[])[0]||null;}catch(_){last=null;}
+    if(last){b.querySelector("small").innerHTML="«"+esc(last.name||"project")+"»"; b.title="Відкрити останній проект: "+(last.name||"")+(last.saved_at?" · "+new Date(last.saved_at*1000).toLocaleString().slice(0,17):"");}};
+  b.onclick=async e=>{ if(e.target.closest("[data-all]")){openProjModal(); return;}
+    if(!last)return; stkShow(b,false); setStatus("📂 Відкриваю «"+(last.name||last.file_id)+"»…",""); try{await projOpen(last.file_id);}catch(err){setStatus("Open project: "+err.message,"err");}};
+  const vis=()=>{let on=false; try{on=currentMode==="edit"&&!projHasWork()&&!videoLoaded&&!!last&&Date.now()-t0>1000;}catch(_){}
+    stkShow(b,on,()=>{if(window._stickPlace)window._stickPlace(b);});};
+  setTimeout(async()=>{await load(); vis();},1000);
+  setInterval(()=>{if(!asked)return; vis();},800);
+  addEventListener("resize",()=>{if(b.style.display!=="none"&&window._stickPlace)window._stickPlace(b);});
 })();
 // 🎬 Detect cuts sticker: above the timeline's top-left, nearer the middle (not a mirror of Save)
 (function cutsSticker(){
@@ -4150,7 +4180,9 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
   a.title="Поставити кат на плейхеді (кадр у кадр). Прибрати — подвійний клік по жовтій рисці"; document.body.appendChild(a);
   a.onclick=()=>{try{if(typeof snapFrame==="function"&&video&&video.paused)video.currentTime=snapFrame(video.currentTime||0);}catch(_){} addCutHere(); upd(); if(typeof renderToolBtns==="function")renderToolBtns();};
   const place=()=>{const D=$("trimRow"); let ok=false; try{ok=currentMode==="edit"&&videoLoaded&&!!fileId&&!!D&&D.offsetParent!==null;}catch(_){}
-    b.style.display=ok?"":"none"; a.style.display=ok?"":"none"; if(!ok)return; const r=D.getBoundingClientRect();
+    if(!ok){stkShow(b,false); stkShow(a,false); return;}
+    if(b.style.display==="none"||a.style.display==="none"){stkShow(b,true,place); stkShow(a,true,place); return;}
+    const r=D.getBoundingClientRect();
     // left of the timeline, at its top edge — in the free space, never over a panel
     const w=b.offsetWidth||130, lt=r.left-w-28;
     if(lt>12){b.style.left=Math.round(lt)+"px"; b.style.top=Math.round(r.top+4)+"px";
