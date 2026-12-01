@@ -481,6 +481,10 @@
   .ccard .ctime:hover{color:var(--accent)}
   .ccard .cdur{font-size:10px;color:#5d6270}
   .ccard .cstyle{font-size:10px;color:#c4b5fd}
+  /* focus: while a group is open, the other group headers step back (hover brings one back) */
+  .qpanel.insp .ipane>details.grp>summary{transition:opacity .2s ease}
+  .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary{opacity:.38}
+  .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary:hover{opacity:1}
   .ccard .cbtn.on{color:var(--accent);border-color:var(--accent)}
   .ccard .cbtn{font-size:11px;padding:1px 7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
   .ccard .cbtn:hover{color:var(--txt);border-color:#4a4e5a}
