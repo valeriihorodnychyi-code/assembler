@@ -164,6 +164,33 @@ def test_word_turns_on_its_own():
     assert [p["wrot"] for p in lay["words"]] == [0, 0, 12, 0, 0, 0]
 
 
+def test_held_block_stays_on_screen_and_the_next_one_avoids_it():
+    ws = W("March 3rd workout plan then we walk and walk every day", {"plan": 1.0})
+    style = st.normalize({"lyrics": {"enabled": True}})
+    plain = L.build_lyric_events(ws, style)
+    ws[0]["lhold"] = 1
+    ev = L.build_lyric_events(ws, style)
+    second = [e for e in ev if e["lines"][0][0]["text"] == "then"]
+    assert second, "two blocks"
+    held = [p for p in second[0]["lyric"]["words"] if p.get("held")]
+    assert [p["text"] for p in held] == ["March", "3rd", "workout", "plan"] and all(p["i"] == -1 for p in held)
+    first = [e for e in ev if e["lines"][0][0]["text"] == "March"][0]["lyric"]
+    a = L._extent([p for p in first["words"]], first["yc"])
+    lay = second[0]["lyric"]
+    b = L._extent([p for p in lay["words"] if not p.get("held")], lay["yc"])
+    assert b[1] < a[0] or b[0] > a[1], "the new block does not overlap the held one"
+    assert not any(p.get("held") for e in plain for p in e["lyric"]["words"])
+    d = tempfile.mkdtemp()
+    S.render_subtitle_png(second[0], d + "/h.png", 1080, 1920, None, style, 1.0)
+    assert Image.open(d + "/h.png").getbbox()
+
+
+def test_all_looks_have_three_fonts_that_exist():
+    for k, v in L.LOOKS.items():
+        for r in ("small", "mid", "hero"):
+            assert st.resolve_font(v["fonts"][r]), (k, r, v["fonts"][r])
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

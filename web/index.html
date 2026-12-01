@@ -352,6 +352,8 @@
   #logCol .lgdur{font-style:normal;color:#86efac;font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
   #cutsSticker{position:fixed;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s;font-family:'Caveat',cursive;font-size:19px;color:#1f1400;background:#fbbf24;border:0;border-radius:12px 12px 12px 3px;
     padding:4px 14px 3px;transform:rotate(2.5deg);box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
+  #addCutSticker{position:fixed;z-index:6;transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),transform .15s;font-family:'Caveat',cursive;font-size:17px;color:#1f1400;background:#fde68a;border:0;border-radius:10px 10px 10px 3px;padding:2px 10px;transform:rotate(2deg);box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
+  #addCutSticker:hover{transform:rotate(1deg) scale(1.06)} #addCutSticker b{font-weight:700}
   #cutsSticker b{font-weight:700} #cutsSticker:hover{transform:rotate(1deg) scale(1.05)} #cutsSticker.busy{opacity:.6}
   #logCol .lghead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7080;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
   #logCol .lghead button{font-size:10px;padding:1px 6px}
@@ -479,6 +481,7 @@
   .ccard .ctime:hover{color:var(--accent)}
   .ccard .cdur{font-size:10px;color:#5d6270}
   .ccard .cstyle{font-size:10px;color:#c4b5fd}
+  .ccard .cbtn.on{color:var(--accent);border-color:var(--accent)}
   .ccard .cbtn{font-size:11px;padding:1px 7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
   .ccard .cbtn:hover{color:var(--txt);border-color:#4a4e5a}
   .ccard .ctext{outline:none;font-weight:700;font-size:14px;line-height:1.35;text-align:center;padding:4px;border-radius:6px;caret-color:var(--accent)}
@@ -1342,7 +1345,10 @@
     <details class="grp" id="grpLyrics">
       <summary><span>⚡ Kinetic</span><label class="switch hdrsw" title="Turn Kinetic captions on (for a hook: give the body its own plain preset in Sentences)" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option></select>
+        <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option>
+          <option value="editorial">Editorial · italic serif + sans</option><option value="poster">Poster · Bebas + Anton</option><option value="marker_pop">Pop · Pacifico + Rubik</option>
+          <option value="handwritten">Handwritten · Caveat + Raleway</option><option value="slab">Slab · Roboto Slab + Condensed</option><option value="luxe">Luxe · gold Playfair + Lora</option>
+          <option value="street">Street · Archivo + outline</option><option value="soft_round">Soft · Figtree pastel</option><option value="script_mix">Script · Dancing + Oswald</option></select>
           <button type="button" id="lyrLookSave" class="tmini" title="Save the current look (fonts, colours, size, layout, tilt, animation) as your own preset">★ Save</button>
           <button type="button" id="lyrLookDel" class="tmini" style="display:none" title="Delete this saved look">🗑</button></div>
         <div class="row"><label>Layout</label><select id="lyrAlign" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
@@ -1352,8 +1358,9 @@
         <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
         <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
         <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
-        <div class="row"><label>Key word font</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
-        <div class="row"><label>Text font</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label title="Головні слова (A⁺)">A⁺ font</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label title="Середні слова (A)">A font</label><select id="lyrFontMid" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label title="Дрібні слова (a): and, to, my…">a font</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
         <div class="row"><label>Shadow</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
@@ -1682,7 +1689,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2434,30 +2441,40 @@ function capIO(t,events,ev,s){
   return {a,sc,dy};
 }
 // ---------- 🎵 Lyrics (SUNO): kinetic captions; the layout is the server's (engine/lyrics.py) ----------
-const LYR_LOOKS={serif_bold:{base:150,align:"auto",hero:["#4aa3ff","#f7c948"],mid:"#f7c948",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",ft:"PlayfairDisplay-ExtraBold.ttf"},
-  serif_script:{base:135,align:"zigzag",hero:["#ff5fb8","#ff5fb8"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",ft:"PlayfairDisplay-ExtraBold.ttf"},
-  bold_sans:{base:160,align:"center",hero:["#ffd400","#ff5a2c"],mid:"#ffffff",small:"#ffffff",fh:"Anton-Regular.ttf",ft:"Poppins-Bold.ttf"}};
+const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fonts)
+  serif_bold:{base:150,align:"auto",hero:["#4aa3ff","#f7c948"],mid:"#f7c948",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",fm:"PlayfairDisplay-ExtraBold.ttf",fs:"PlayfairDisplay-ExtraBold.ttf"},
+  serif_script:{base:135,align:"zigzag",hero:["#ff5fb8","#ff5fb8"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",fm:"PlayfairDisplay-ExtraBold.ttf",fs:"PlayfairDisplay-ExtraBold.ttf"},
+  bold_sans:{base:160,align:"center",hero:["#ffd400","#ff5a2c"],mid:"#ffffff",small:"#ffffff",fh:"Anton-Regular.ttf",fm:"Poppins-Bold.ttf",fs:"Poppins-Bold.ttf"},
+  editorial:{base:140,align:"auto",hero:["#ffd6a5","#ffd6a5"],mid:"#ffffff",small:"#ffffff",fh:"Lora/Lora-BoldItalic.ttf",fm:"Montserrat/Montserrat-Black.ttf",fs:"Montserrat/Montserrat-SemiBold.ttf"},
+  poster:{base:175,align:"center",hero:["#ff3b30","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"BebasNeue-Regular.ttf",fm:"Anton-Regular.ttf",fs:"Inter_24pt-Bold.ttf"},
+  marker_pop:{base:140,align:"zigzag",hero:["#beff3c","#ff78c8"],mid:"#ffffff",small:"#ffffff",fh:"Pacifico-Regular.ttf",fm:"Rubik/Rubik-Black.ttf",fs:"Rubik/Rubik-SemiBold.ttf"},
+  handwritten:{base:150,align:"stairs",hero:["#ffc83c","#ffc83c"],mid:"#ffecc8",small:"#ffffff",fh:"Caveat-Bold.ttf",fm:"Raleway/Raleway-Black.ttf",fs:"Raleway/Raleway-ExtraBold.ttf"},
+  slab:{base:150,align:"left",hero:["#ff8050","#78c8ff"],mid:"#ffffff",small:"#ffffff",fh:"Roboto/RobotoSlab-Black.ttf",fm:"Roboto/Roboto_Condensed-Black.ttf",fs:"Roboto/Roboto-ExtraBold.ttf"},
+  luxe:{base:135,align:"center",hero:["#e9c46a","#e9c46a"],mid:"#ffffff",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",fm:"Lora/Lora-Bold.ttf",fs:"Montserrat/Montserrat-SemiBold.ttf"},
+  street:{base:150,align:"auto",hero:["#00ffaa","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"ArchivoBlack-Regular.ttf",fm:"FrancoisOne-Regular.ttf",fs:"Oswald-Bold.ttf"},
+  soft_round:{base:150,align:"auto",hero:["#ffaac8","#aadcff"],mid:"#ffffff",small:"#ffffff",fh:"Figtree/Figtree-Black.ttf",fm:"Figtree/Figtree-ExtraBold.ttf",fs:"Figtree/Figtree-Bold.ttf"},
+  script_mix:{base:150,align:"zigzag",hero:["#ff5f5f","#ff5f5f"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",fm:"Oswald-Bold.ttf",fs:"Lato-Black.ttf"}};
 function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
-    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0};}
+    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0};}
 function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
-  const ft=s.lyrFontText||L.ft, fh=s.lyrFontHero||L.fh;
+  const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
   return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
-    fonts:{small:ft,mid:ft,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
+    fonts:{small:fs,mid:fm,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
-    lyrFontHero:f.hero||"",lyrFontText:f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0};}
+    lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0};}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;});}
 function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
-  set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontText","");}
+  set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontMid",""); set("lyrFontText","");}
 function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
 async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав точний текст (сценарій або пісню).","");return;}
@@ -2518,7 +2535,7 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
   _lyrMine=name; if($("lyrLookDel"))$("lyrLookDel").style.display="";
   if(typeof updateAnimWarn==="function")try{updateAnimWarn();}catch(_){}
   setStatus("★ Лук «"+name+"» застосовано.","ok");}
-const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontText","lyrShadow","lyrCut","lyrTilt","animType","animSpeed","animIn","animOut"];
+const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","animType","animSpeed","animIn","animOut"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Назва лука:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;
@@ -2531,6 +2548,11 @@ function lyrReseed(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c
   const ws=(realWords||[]).map((w,j)=>{if(!idx.has(j))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
   ws[i].lseed=Math.floor(Math.random()*1e6); commitWords(ws);
   setStatus("🎲 Блок "+(k+1)+": нова розкладка, ручні зміни скинуто. Ще клік — ще інша, ↺ — як було спочатку, Cmd+Z — назад.","ok");}
+// 📌 hold a block on screen while the next one (or two) are sung — dates, workout names
+function lyrHold(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
+  if(typeof txtSnap==="function")txtSnap("📌 тримати блок"); const ws=(realWords||[]).map(w=>({...w}));
+  const n=((+ws[i].lhold||0)+1)%3; if(n)ws[i].lhold=n; else delete ws[i].lhold; commitWords(ws);
+  setStatus(n?"📌 Блок "+(k+1)+" лишається на екрані, поки йде"+(n>1?" ще два наступні блоки":" наступний блок")+". Новий стане вище / нижче, щоб не накладатись.":"📌 Блок "+(k+1)+" більше не тримається.","ok");}
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
   for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
 // draw a lyric event: the server placed every word; show those already sung
@@ -2552,9 +2574,10 @@ function drawLyric(ev,t,s,W,H,playing,events){
   for(const p of L.words){ if(+p.i>act)continue;
     const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
     ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
-    const x=cx+p.x*sc, y=cy+p.y*sc, c=p.color||[255,255,255,255];
+    const cyw=p.yc!=null?(+p.yc)*H:cy;   // 📌 a held block keeps its own centre
+    const x=cx+p.x*sc, y=cyw+p.y*sc, c=p.color||[255,255,255,255];
     ctx.save();
-    if(Math.abs(+p.rot||0)>0.01){const px=cx+(+p.pvx||p.x)*sc, py=cy+(+p.pvy||p.y)*sc; ctx.translate(px,py); ctx.rotate((+p.rot)*Math.PI/180); ctx.translate(-px,-py);}   // ↻ tilted line
+    if(Math.abs(+p.rot||0)>0.01){const px=cx+(+p.pvx||p.x)*sc, py=cyw+(+p.pvy||p.y)*sc; ctx.translate(px,py); ctx.rotate((+p.rot)*Math.PI/180); ctx.translate(-px,-py);}   // ↻ tilted line
     const trk=(+p.trk||0)*sc;
     const wlen=ctx.measureText(p.text).width+trk*Math.max(0,p.text.length-1);
     if(Math.abs(+p.wrot||0)>0.01){const m0=ctx.measureText(p.text), wx=x+wlen/2, wy=y-((m0.actualBoundingBoxAscent||p.size*0.75)-(m0.actualBoundingBoxDescent||0))/2;
@@ -2602,7 +2625,7 @@ var _lyrGuide=null;
   // the word under the pointer: of all boxes that contain it, the one whose middle is nearest —
   // a big word's box must not swallow the small line right above it
   const wordAt=(ev,p)=>{const L=ev.lyric, cx=canvas.width/2, cy=(+L.yc||0.45)*canvas.height; let best=null, bd=1e9;
-    L.words.forEach(w=>{if(+w.i>(+ev.active||0))return; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
+    L.words.forEach(w=>{if(w.held||+w.i>(+ev.active||0))return; ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
       const x=cx+w.x, y=cy+w.y, ww=ctx.measureText(w.text).width, top=y-w.size*0.75, bot=y+w.size*0.22;
       if(p.x>=x-6&&p.x<=x+ww+6&&p.y>=top&&p.y<=bot){const d=Math.abs(p.y-(top+bot)/2)/(bot-top)+Math.abs(p.x-(x+ww/2))/(ww+12)*0.3; if(d<bd){bd=d;best=w;}}}); return best;};
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; if(!w)return -1; let best=-1,bd=1e9;   // by time: the shown text may have lost its «.» to Punctuation
@@ -4107,13 +4130,19 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
   b.title="Знайти склейки (ffmpeg, безкоштовно) — титри не переходитимуть через кат"; document.body.appendChild(b);
   b.onclick=async()=>{b.classList.add("busy"); await detectCuts(); b.classList.remove("busy"); upd();};
   const upd=()=>{const v=variants&&variants[activeVar], n=(v&&v.cuts&&v.cuts.length)||0; b.innerHTML=n?("🎬 <b>"+n+" cut"+(n===1?"":"s")+"</b> ↻"):"🎬 <b>Detect cuts</b>";};
+  // ＋ cut: a scene cut by hand at the playhead (for a cut Detect missed); double-click a cut mark removes it
+  const a=document.createElement("button"); a.type="button"; a.id="addCutSticker"; a.innerHTML="＋ <b>cut</b>";
+  a.title="Поставити кат на плейхеді (кадр у кадр). Прибрати — подвійний клік по жовтій рисці"; document.body.appendChild(a);
+  a.onclick=()=>{try{if(typeof snapFrame==="function"&&video&&video.paused)video.currentTime=snapFrame(video.currentTime||0);}catch(_){} addCutHere(); upd(); if(typeof renderToolBtns==="function")renderToolBtns();};
   const place=()=>{const D=$("trimRow"); let ok=false; try{ok=currentMode==="edit"&&videoLoaded&&!!fileId&&!!D&&D.offsetParent!==null;}catch(_){}
-    b.style.display=ok?"":"none"; if(!ok)return; const r=D.getBoundingClientRect();
+    b.style.display=ok?"":"none"; a.style.display=ok?"":"none"; if(!ok)return; const r=D.getBoundingClientRect();
     // left of the timeline, at its top edge — in the free space, never over a panel
     const w=b.offsetWidth||130, lt=r.left-w-28;
-    if(lt>12){b.style.left=Math.round(lt)+"px"; b.style.top=Math.round(r.top+4)+"px";}
-    else{b.style.left=Math.round(r.left+8)+"px"; b.style.top=Math.round(r.top-b.offsetHeight-10)+"px";}};
-  b.style.display="none"; setInterval(()=>{place(); upd();},1200); addEventListener("resize",place);
+    if(lt>12){b.style.left=Math.round(lt)+"px"; b.style.top=Math.round(r.top+4)+"px";
+      a.style.left=Math.round(lt+8)+"px"; a.style.top=Math.round(r.top+4+(b.offsetHeight||30)+8)+"px";}
+    else{b.style.left=Math.round(r.left+8)+"px"; b.style.top=Math.round(r.top-b.offsetHeight-10)+"px";
+      a.style.left=Math.round(r.left+8+(b.offsetWidth||130)+8)+"px"; a.style.top=b.style.top;}};
+  b.style.display="none"; a.style.display="none"; setInterval(()=>{place(); upd();},1200); addEventListener("resize",place);
 })();
 // 🧾 log window: mini (default — what Assembler is doing now, with a timer) · full column · off
 var _logMode="mini", _lgT0=0, _lgMsg="", _lgTick=null;
@@ -5743,7 +5772,7 @@ function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
   if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Будую титри…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
-  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lny||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
+  const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lny||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")+(w.lhold||"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
   _caps=caps; _capsSig=sig;
@@ -5757,7 +5786,9 @@ function renderCapsView(force){
     return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+(k===_capSel?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
       +(m?"<span class='cstyle' title='У титру свій стиль'>🎨 "+esc(m.name||"свій")+"</span>":"")+"<span style='flex:1'></span>"
-      +(lyricsOn()?"<button type='button' class='cbtn' data-lseed='"+k+"' title='Інша розкладка цього блоку'>🎲</button>"
+      +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
+          return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Тримати цей блок на екрані, поки йде наступний (ще клік — два наступні, ще — вимкнути). Для дат, назв воркаутів'>📌"+(h>1?h:"")+"</button>";})())
+        +"<button type='button' class='cbtn' data-lseed='"+k+"' title='Інша розкладка цього блоку'>🎲</button>"
         +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&LYR_OVR.some(q=>r[q]!=null);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Як було спочатку: автоматична розкладка без ручних ролей і зсувів'>↺</button>":""):"")
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Злити цей титр з наступним в один'>⊕ злити ↓</button>":"")
       +"<button type='button' class='cbtn' data-cmenu='"+k+"' title='Дії з титром'>⋯</button></div>"
@@ -5886,7 +5917,7 @@ function wordToolOpen(i0,i1,rect,caps){
   if(CH.length)h+=CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-tch='"+p.id+"' title='"+esc(p.name)+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")
     +(W.some(w=>w.paint)?"<button type='button' class='stx' data-tch='' title='Без персонажа'>⊘</button>":"")+"<span class='stsep'></span>";
   if(lyricsOn()){const effRole=w=>{if(w.lrole)return w.lrole; const ev=(serverLayout||[]).find(e=>e.lyric&&e.lyric.words&&e.lines[0].some(q=>Math.abs(+q.start-(+w.start))<0.005));
-      const p=ev&&ev.lyric.words.find(q=>Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
+      const p=ev&&ev.lyric.words.find(q=>ev.lines[0][+q.i]&&Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
     const rs=W.map(effRole), lr=rs.every(r=>r===rs[0])?rs[0]:undefined; h+=[["hero","A⁺","Головне — велике, кольорове"],["mid","A","Середнє"],["small","a","Дрібне — біле, маленьке"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Роль — автоматично'>↺</button>":"")
     +"<button type='button' class='stx' data-trot='-2' title='Нахилити рядок проти годинникової (−2°)'>↶</button><button type='button' class='stx' data-trot='2' title='Нахилити рядок за годинниковою (+2°)'>↷</button><button type='button' class='stx' data-trot='0' title='Рядок рівно (0°)'>⟂</button>"
@@ -6020,6 +6051,7 @@ function capContext(e,kForce){
     const mg=e.target.closest("[data-cmerge]"); if(mg){mg.blur();capMerge(+mg.dataset.cmerge);return;}
     const mn=e.target.closest("[data-cmenu]"); if(mn){mn.blur();capContext(e,+mn.dataset.cmenu);return;}
     const ls=e.target.closest("[data-lseed]"); if(ls){ls.blur(); lyrReseed(+ls.dataset.lseed); return;}
+    const lh=e.target.closest("[data-lhold]"); if(lh){lh.blur(); lyrHold(+lh.dataset.lhold); return;}
     const lr=e.target.closest("[data-lreset]"); if(lr){lr.blur(); lyrResetMoves(+lr.dataset.lreset); return;}
     const gp=e.target.closest(".wgap"); if(gp){e.preventDefault(); const gi=+gp.dataset.gi, ws=realWords||[], a=ws[gi], b=ws[gi+1]; if(!a||!b)return;
       ctxMenu(e,[{head:"«"+(a.word||"")+" | "+(b.word||"")+"»"},

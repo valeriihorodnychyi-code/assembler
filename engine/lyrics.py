@@ -87,6 +87,69 @@ LOOKS = {
         "stroke": {"width": 0, "color": [0, 0, 0, 255]},
         "align": "center",
     },
+    # editorial
+    "editorial":{"base": 140, "scales": {"small": 0.36, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Montserrat/Montserrat-SemiBold.ttf", "mid": "Montserrat/Montserrat-Black.ttf", "hero": "Lora/Lora-BoldItalic.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[255, 214, 165, 255]]},
+        "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "auto"},
+    # poster
+    "poster":{"base": 175, "scales": {"small": 0.3, "mid": 0.55, "hero": 1.0},
+        "fonts": {"small": "Inter_24pt-Bold.ttf", "mid": "Anton-Regular.ttf", "hero": "BebasNeue-Regular.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[255, 59, 48, 255], [255, 255, 255, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 5, "dy": 6, "color": [0, 0, 0, 210]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "center"},
+    # marker_pop
+    "marker_pop":{"base": 140, "scales": {"small": 0.36, "mid": 0.58, "hero": 1.0},
+        "fonts": {"small": "Rubik/Rubik-SemiBold.ttf", "mid": "Rubik/Rubik-Black.ttf", "hero": "Pacifico-Regular.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[190, 255, 60, 255], [255, 120, 200, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 5, "dy": 6, "color": [0, 0, 0, 210]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "zigzag"},
+    # handwritten
+    "handwritten":{"base": 150, "scales": {"small": 0.36, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Raleway/Raleway-ExtraBold.ttf", "mid": "Raleway/Raleway-Black.ttf", "hero": "Caveat-Bold.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 236, 200, 255], "hero": [[255, 200, 60, 255]]},
+        "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "stairs"},
+    # slab
+    "slab":{"base": 150, "scales": {"small": 0.34, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Roboto/Roboto-ExtraBold.ttf", "mid": "Roboto/Roboto_Condensed-Black.ttf", "hero": "Roboto/RobotoSlab-Black.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[255, 128, 80, 255], [120, 200, 255, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 5, "dy": 6, "color": [0, 0, 0, 210]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "left"},
+    # luxe
+    "luxe":{"base": 135, "scales": {"small": 0.34, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Montserrat/Montserrat-SemiBold.ttf", "mid": "Lora/Lora-Bold.ttf", "hero": "PlayfairDisplay-ExtraBold.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[233, 196, 106, 255]]},
+        "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "center"},
+    # street
+    "street":{"base": 150, "scales": {"small": 0.36, "mid": 0.58, "hero": 1.0},
+        "fonts": {"small": "Oswald-Bold.ttf", "mid": "FrancoisOne-Regular.ttf", "hero": "ArchivoBlack-Regular.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[0, 255, 170, 255], [255, 255, 255, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 5, "dy": 6, "color": [0, 0, 0, 210]},
+        "stroke": {"width": 3, "color": [0, 0, 0, 255]},
+        "align": "auto"},
+    # soft_round
+    "soft_round":{"base": 150, "scales": {"small": 0.36, "mid": 0.58, "hero": 1.0},
+        "fonts": {"small": "Figtree/Figtree-Bold.ttf", "mid": "Figtree/Figtree-ExtraBold.ttf", "hero": "Figtree/Figtree-Black.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[255, 170, 200, 255], [170, 220, 255, 255]]},
+        "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "auto"},
+    # script_mix
+    "script_mix":{"base": 150, "scales": {"small": 0.34, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Lato-Black.ttf", "mid": "Oswald-Bold.ttf", "hero": "DancingScript-Bold.ttf"},
+        "colors": {"small": [255, 255, 255, 255], "mid": [255, 255, 255, 255], "hero": [[255, 95, 95, 255]]},
+        "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "zigzag"},
 }
 
 DEFAULT = {"enabled": False, "look": "serif_bold", "zone": [0.3, 0.62], "max_width": 0.84,
@@ -364,6 +427,63 @@ def layout_block(block, cfg, palette=None, block_index=0):
             "shadow": cfg.get("shadow") or {}, "stroke": cfg.get("stroke") or {}}
 
 
+REF_H = 1920
+
+
+def _extent(words, yc):
+    """(top, bottom) of placed words in reference px (9:16 frame, 1920 tall)."""
+    if not words:
+        return None
+    c = float(yc) * REF_H
+    return (min(c + float(p["y"]) - float(p["size"]) * 0.82 for p in words),
+            max(c + float(p["y"]) + float(p["size"]) * 0.26 for p in words))
+
+
+def _place_held(blocks, lays):
+    """📌 lhold = N on a block's first word: it stays on screen while the next N blocks are sung.
+    Its words are copied into those blocks (index -1 = always shown, own centre `yc`), and a
+    following block that would overlap it moves above / below it (unless placed by hand)."""
+    for bi in range(1, len(blocks)):
+        held = []
+        for bj in range(bi - 1, -1, -1):
+            n = int(blocks[bj][0].get("lhold") or 0)
+            if n >= bi - bj:
+                held.append(bj)
+            elif bj == bi - 1:
+                break
+            else:
+                break
+        if not held:
+            continue
+        lay = lays[bi]
+        own = [p for p in lay["words"] if not p.get("held")]
+        if not blocks[bi][0].get("lpos"):
+            ex = _extent(own, lay["yc"])
+            for bj in held:
+                he = _extent([p for p in lays[bj]["words"] if not p.get("held")], lays[bj]["yc"])
+                if not ex or not he or ex[1] < he[0] - 30 or ex[0] > he[1] + 30:
+                    continue
+                h, gap = ex[1] - ex[0], 40
+                below, above = he[1] + gap, he[0] - gap - h
+                down_ok, up_ok = below + h <= REF_H * 0.92, above >= REF_H * 0.06
+                if down_ok and (not up_ok or (he[0] + he[1]) / 2 < REF_H * 0.5):
+                    shift = below - ex[0]
+                elif up_ok:
+                    shift = above - ex[0]
+                else:
+                    continue
+                lay["yc"] = round(float(lay["yc"]) + shift / REF_H, 4)
+                ex = (ex[0] + shift, ex[1] + shift)
+        extra = []
+        for bj in held:
+            for p in lays[bj]["words"]:
+                if p.get("held"):
+                    continue
+                q = dict(p, i=-1, held=True, yc=lays[bj]["yc"])
+                extra.append(q)
+        lay["words"] = extra + own
+
+
 def build_lyric_events(words, style, cuts=None):
     """Karaoke-like events: one per sung word, all words of the block placed, the first k shown."""
     cfg = config(style)
@@ -378,8 +498,10 @@ def build_lyric_events(words, style, cuts=None):
     palette = style.get("palette") if style.get("palette_on") is not False else []
     cl = sorted(float(c) for c in (cuts or []))
     events = []
+    lays = [layout_block(b, cfg, palette, bi) for bi, b in enumerate(blocks)]
+    _place_held(blocks, lays)
     for bi, block in enumerate(blocks):
-        lay = layout_block(block, cfg, palette, bi)
+        lay = lays[bi]
         nxt = blocks[bi + 1][0] if bi + 1 < len(blocks) else None
         last_end = float(block[-1]["end"])
         if nxt is not None:
@@ -481,7 +603,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if a_ <= 0.002:
             continue
         f = _font(p["font"], float(p["size"]) * s)
-        x, y = cx + float(p["x"]) * s, cy + float(p["y"]) * s
+        cyw = float(p["yc"]) * height if p.get("yc") is not None else cy   # 📌 a held block keeps its own centre
+        x, y = cx + float(p["x"]) * s, cyw + float(p["y"]) * s
         trk = float(p.get("trk") or 0) * s
         text = p["text"]
         if lf_ < 1.0:
@@ -540,7 +663,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             layers = [L.rotate(-wrot, resample=Image.BICUBIC, center=wc) for L in layers]
         rot = float(p.get("rot") or 0)
         if abs(rot) > 0.01:   # the line leans around its centre (positive = clockwise, as in the preview)
-            pv = (cx + float(p.get("pvx", p["x"])) * s, cy + float(p.get("pvy", p["y"])) * s)
+            pv = (cx + float(p.get("pvx", p["x"])) * s, cyw + float(p.get("pvy", p["y"])) * s)
             layers = [L.rotate(-rot, resample=Image.BICUBIC, center=pv) for L in layers]
         plates.alpha_composite(layers[0])
         (txt_ns if p.get("noshadow") else txt).alpha_composite(layers[1])

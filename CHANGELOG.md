@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — ⚡ Kinetic: 9 new font pairs, own font for A⁺ / A / a; 📌 hold a block on screen while the next one plays (the new one moves above / below); ＋ cut sticker next to Detect cuts (2.1.4)
 - **2026-12-01** — The background glow (Animated background) no longer makes the editor scroll down / sideways (2.1.3)
 - **2026-12-01** — No scrollbar in the editor: the video fits the space that is really left (measured), the empty status line is gone when the log card is on (2.1.2)
 - **2026-12-01** — Opening a long Style group no longer pushes the preview + timeline down; lists scroll only inside their panel (2.1.1)
