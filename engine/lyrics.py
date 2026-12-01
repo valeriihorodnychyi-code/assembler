@@ -150,6 +150,27 @@ LOOKS = {
         "shadow": {"enabled": True, "blur": 7, "dx": 3, "dy": 5, "color": [0, 0, 0, 150]},
         "stroke": {"width": 0, "color": [0, 0, 0, 255]},
         "align": "zigzag"},
+    # Doodle · outlined rounded letters + cartoon drop (flat illustration / doodle footage)
+    "doodle": {"base": 150, "scales": {"small": 0.38, "mid": 0.6, "hero": 1.0},
+        "fonts": {"small": "Rubik/Rubik-ExtraBold.ttf", "mid": "Rubik/Rubik-Black.ttf", "hero": "Rubik/Rubik-Black.ttf"},
+        "colors": {"small": [255, 250, 240, 255], "mid": [255, 250, 240, 255], "hero": [[255, 170, 200, 255], [196, 176, 255, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 0, "dy": 7, "color": [26, 22, 30, 255]},
+        "stroke": {"width": 6, "color": [26, 22, 30, 255]},
+        "align": "zigzag"},
+    # Ink · dark hand-drawn ink on pastel, no outline (reads like the drawing itself)
+    "ink": {"base": 150, "scales": {"small": 0.36, "mid": 0.56, "hero": 1.0},
+        "fonts": {"small": "Figtree/Figtree-Bold.ttf", "mid": "Figtree/Figtree-Black.ttf", "hero": "Permanent_Marker/PermanentMarker-Regular.ttf"},
+        "colors": {"small": [30, 26, 34, 255], "mid": [30, 26, 34, 255], "hero": [[124, 58, 237, 255], [226, 72, 120, 255]]},
+        "shadow": {"enabled": False, "blur": 0, "dx": 0, "dy": 0, "color": [0, 0, 0, 0]},
+        "stroke": {"width": 0, "color": [0, 0, 0, 255]},
+        "align": "stairs"},
+    # Sticker · white-outlined cut-out letters with a hard drop (cartoon sticker sheet)
+    "sticker": {"base": 140, "scales": {"small": 0.36, "mid": 0.58, "hero": 1.0},
+        "fonts": {"small": "Figtree/Figtree-Black.ttf", "mid": "Figtree/Figtree-Black.ttf", "hero": "Bungee/Bungee-Regular.ttf"},
+        "colors": {"small": [26, 22, 30, 255], "mid": [26, 22, 30, 255], "hero": [[255, 196, 120, 255], [150, 220, 180, 255]]},
+        "shadow": {"enabled": True, "blur": 0, "dx": 5, "dy": 7, "color": [26, 22, 30, 255]},
+        "stroke": {"width": 7, "color": [255, 255, 255, 255]},
+        "align": "center"},
     # Fatface · Abril + Space Grotesk
     "fatface": {"base": 160, "scales": {"small": 0.34, "mid": 0.56, "hero": 1.0},
         "fonts": {"small": "Space_Grotesk/static/SpaceGrotesk-Medium.ttf", "mid": "Space_Grotesk/static/SpaceGrotesk-Bold.ttf", "hero": "Abril_Fatface/AbrilFatface-Regular.ttf"},
@@ -480,7 +501,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
     z0, z1 = cfg["zone"]
     yc = float(z0) + (float(z1) - float(z0)) * rnd.random()
     return {"yc": round(yc, 4), "words": placed,
-            "shadow": cfg.get("shadow") or {}, "stroke": cfg.get("stroke") or {}}
+            "shadow": cfg.get("shadow") or {}, "stroke": cfg.get("stroke") or {},
+            "backdrop": cfg.get("backdrop") or {}}
 
 
 REF_H = 1920
@@ -724,6 +746,26 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         plates.alpha_composite(layers[0])
         (txt_ns if p.get("noshadow") else txt).alpha_composite(layers[1])
     out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    # ▒ backdrop: a soft dark / light cloud behind the WHOLE block (all its words, sung or not —
+    # so it does not grow word by word or flicker), for readability on busy / bright footage
+    bd = lay.get("backdrop") or {}
+    if bd.get("mode") in ("dark", "light") and lay.get("words"):
+        boxes = []
+        for p in lay["words"]:
+            f = _font(p["font"], float(p["size"]) * s)
+            cyw = float(p["yc"]) * height if p.get("yc") is not None else cy
+            x0 = cx + float(p["x"]) * s
+            y0 = cyw + float(p["y"]) * s
+            boxes.append((x0, y0 - float(p["size"]) * 0.8 * s, x0 + f.getlength(p["text"]), y0 + float(p["size"]) * 0.25 * s))
+        pad = float(bd.get("pad", 50)) * s
+        bx0, by0 = min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad
+        bx1, by1 = max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+        a = int(255 * float(bd.get("alpha", 0.45 if bd.get("mode") == "dark" else 0.6)))
+        col = (0, 0, 0, a) if bd.get("mode") == "dark" else (255, 248, 238, a)
+        cl = Image.new("RGBA", (width, height), col[:3] + (0,))
+        ImageDraw.Draw(cl).rounded_rectangle([bx0, by0, bx1, by1], radius=int(pad * 1.2), fill=col)
+        cl = cl.filter(ImageFilter.GaussianBlur(float(bd.get("blur", 40)) * s))
+        out.alpha_composite(cl)
     out.alpha_composite(plates)
     sh = lay.get("shadow") or {}
     if sh.get("enabled") and vis:

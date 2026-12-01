@@ -1356,24 +1356,28 @@
     <details class="grp" id="grpLyrics">
       <summary><span>⚡ Kinetic</span><label class="switch hdrsw" title="Turn Kinetic captions on (for a hook: give the body its own plain preset in Sentences)" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label>Look</label><select id="lyrLook" style="flex:1.4"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option>
+        <div class="row"><label>Look</label><select id="lyrLook" class="stepsel" style="flex:1.4" title="↑ ↓ — наступний / попередній лук (без відкриття списку)"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option>
           <option value="editorial">Editorial · italic serif + sans</option><option value="poster">Poster · Bebas + Anton</option><option value="marker_pop">Pop · Pacifico + Rubik</option>
           <option value="handwritten">Handwritten · Caveat + Raleway</option><option value="slab">Slab · Roboto Slab + Condensed</option><option value="luxe">Luxe · gold Playfair + Lora</option>
           <option value="street">Street · Archivo + outline</option><option value="soft_round">Soft · Figtree pastel</option><option value="script_mix">Script · Dancing + Oswald</option>
+          <optgroup label="Doodle / flat illustration"><option value="doodle">Doodle · outlined Rubik + cartoon drop</option><option value="ink">Ink · dark marker on pastel</option><option value="sticker">Sticker · white cut-out outline</option></optgroup>
           <optgroup label="New fonts"><option value="fatface">Fatface · Abril + Space Grotesk</option><option value="instrument">Instrument · thin italic + Unbounded</option><option value="marker_hand">Marker · Permanent Marker + Bungee</option><option value="retro">Retro · Shrikhand + DM Serif</option><option value="tech_wide">Tech · Unbounded + Syne</option><option value="serif_duo">Serif duo · DM Serif italic + roman</option><option value="block_poster">Block · Bungee + Unbounded, outline</option><option value="tactile">Tactile · Syne family</option></optgroup></select>
           <button type="button" id="lyrLookSave" class="tmini" title="Save the current look (fonts, colours, size, layout, tilt, animation) as your own preset">★ Save</button>
           <button type="button" id="lyrLookDel" class="tmini" style="display:none" title="Delete this saved look">🗑</button></div>
-        <div class="row"><label>Layout</label><select id="lyrAlign" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
+        <div class="row"><label>Layout</label><select id="lyrAlign" class="stepsel" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
         <div class="row"><label>Position</label><select id="lyrZone" style="flex:1.4"><option value="0.3,0.62">middle (varies)</option><option value="0.2,0.4">top</option><option value="0.42,0.5">dead center</option><option value="0.58,0.74">bottom</option><option value="0.2,0.75">anywhere</option></select></div>
         <div class="row"><label>Size</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
         <div class="row"><label title="Each line leans a little (random within ± this). A line can also be turned by hand: select a word in Captions → ↶ ↷">Tilt (±°)</label><input type="range" id="lyrTilt" min="0" max="8" step="0.5" value="0"><span class="val" id="lyrTiltV">0</span></div>
         <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
         <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
         <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
-        <div class="row"><label title="Головні слова (A⁺)">A⁺ font</label><select id="lyrFontHero" class="lyrfont" style="flex:1.4"></select></div>
-        <div class="row"><label title="Середні слова (A)">A font</label><select id="lyrFontMid" class="lyrfont" style="flex:1.4"></select></div>
-        <div class="row"><label title="Дрібні слова (a): and, to, my…">a font</label><select id="lyrFontText" class="lyrfont" style="flex:1.4"></select></div>
+        <div class="row"><label title="Головні слова (A⁺)">A⁺ font</label><select id="lyrFontHero" class="lyrfont stepsel" style="flex:1.4"></select></div>
+        <div class="row"><label title="Середні слова (A)">A font</label><select id="lyrFontMid" class="lyrfont stepsel" style="flex:1.4"></select></div>
+        <div class="row"><label title="Дрібні слова (a): and, to, my…">a font</label><select id="lyrFontText" class="lyrfont stepsel" style="flex:1.4"></select></div>
         <div class="row"><label>Shadow</label><label class="switch"><input type="checkbox" id="lyrShadow" checked><span class="slider"></span></label></div>
+        <div class="row"><label title="Обводка всіх слів (вимкнено — як у лука)">Outline</label><label class="switch"><input type="checkbox" id="lyrStrokeOn"><span class="slider"></span></label>
+          <input type="range" id="lyrStrokeW" min="1" max="16" value="6" style="flex:1"><span class="val" id="lyrStrokeWV">6</span><input type="color" id="lyrStrokeC" value="#1a161e"></div>
+        <div class="row"><label title="М'яка хмарка під усім блоком — читабельність на яскравому / строкатому фоні">Backdrop</label><select id="lyrBack" class="stepsel" style="flex:1.4"><option value="off">off</option><option value="dark">soft dark</option><option value="light">soft light</option></select></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
@@ -1450,7 +1454,7 @@
         <div class="row"><label title="How the whole caption (with its plate) appears">Caption in</label>
           <select id="animIn" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="pop">Pop (scale up)</option><option value="rise">Rise</option><option value="drop">Drop</option></select></div>
         <div class="row"><label title="How each word appears when it is said">Words</label>
-          <select id="animType" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option><optgroup label="⚡ Kinetic"><option value="slam">Slam</option><option value="slide">Slide by line</option><option value="marker">Marker (key words)</option><option value="letters">Letters (key words)</option></optgroup></select></div>
+          <select id="animType" class="stepsel" style="flex:1"><option value="none">—</option><option value="type">Typewriter (word by word)</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="pulse">Kick (the spoken word)</option><optgroup label="⚡ Kinetic"><option value="slam">Slam</option><option value="slide">Slide by line</option><option value="marker">Marker (key words)</option><option value="letters">Letters (key words)</option></optgroup></select></div>
         <div class="row"><label title="How the caption leaves before a pause (when nothing follows)">Caption out</label>
           <select id="animOut" style="flex:1"><option value="none">—</option><option value="fade">Fade</option><option value="shrink">Shrink</option><option value="sink">Sink</option></select></div>
         <div class="row"><label>Word speed</label><input type="range" id="animSpeed" min="0.05" max="0.8" step="0.01" value="0.25"><span class="val" id="animSpeedV">0.25</span></div>
@@ -1703,7 +1707,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2455,7 +2459,10 @@ function capIO(t,events,ev,s){
   return {a,sc,dy};
 }
 // ---------- 🎵 Lyrics (SUNO): kinetic captions; the layout is the server's (engine/lyrics.py) ----------
-const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fonts)
+const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fonts; sw / sc = the look's outline)
+  doodle:{base:150,align:"zigzag",hero:["#ffaac8","#c4b0ff"],mid:"#fffaf0",small:"#fffaf0",fh:"Rubik/Rubik-Black.ttf",fm:"Rubik/Rubik-Black.ttf",fs:"Rubik/Rubik-ExtraBold.ttf",sw:6,sc:"#1a161e"},
+  ink:{base:150,align:"stairs",hero:["#7c3aed","#e24878"],mid:"#1e1a22",small:"#1e1a22",fh:"Permanent_Marker/PermanentMarker-Regular.ttf",fm:"Figtree/Figtree-Black.ttf",fs:"Figtree/Figtree-Bold.ttf"},
+  sticker:{base:140,align:"center",hero:["#ffc478","#96dcb4"],mid:"#1a161e",small:"#1a161e",fh:"Bungee/Bungee-Regular.ttf",fm:"Figtree/Figtree-Black.ttf",fs:"Figtree/Figtree-Black.ttf",sw:7,sc:"#ffffff"},
   serif_bold:{base:150,align:"auto",hero:["#4aa3ff","#f7c948"],mid:"#f7c948",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",fm:"PlayfairDisplay-ExtraBold.ttf",fs:"PlayfairDisplay-ExtraBold.ttf"},
   serif_script:{base:135,align:"zigzag",hero:["#ff5fb8","#ff5fb8"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",fm:"PlayfairDisplay-ExtraBold.ttf",fs:"PlayfairDisplay-ExtraBold.ttf"},
   bold_sans:{base:160,align:"center",hero:["#ffd400","#ff5a2c"],mid:"#ffffff",small:"#ffffff",fh:"Anton-Regular.ttf",fm:"Poppins-Bold.ttf",fs:"Poppins-Bold.ttf"},
@@ -2465,7 +2472,7 @@ const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fon
   handwritten:{base:150,align:"stairs",hero:["#ffc83c","#ffc83c"],mid:"#ffecc8",small:"#ffffff",fh:"Caveat-Bold.ttf",fm:"Raleway/Raleway-Black.ttf",fs:"Raleway/Raleway-ExtraBold.ttf"},
   slab:{base:150,align:"left",hero:["#ff8050","#78c8ff"],mid:"#ffffff",small:"#ffffff",fh:"Roboto/RobotoSlab-Black.ttf",fm:"Roboto/Roboto_Condensed-Black.ttf",fs:"Roboto/Roboto-ExtraBold.ttf"},
   luxe:{base:135,align:"center",hero:["#e9c46a","#e9c46a"],mid:"#ffffff",small:"#ffffff",fh:"PlayfairDisplay-ExtraBold.ttf",fm:"Lora/Lora-Bold.ttf",fs:"Montserrat/Montserrat-SemiBold.ttf"},
-  street:{base:150,align:"auto",hero:["#00ffaa","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"ArchivoBlack-Regular.ttf",fm:"FrancoisOne-Regular.ttf",fs:"Oswald-Bold.ttf"},
+  street:{base:150,align:"auto",hero:["#00ffaa","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"ArchivoBlack-Regular.ttf",fm:"FrancoisOne-Regular.ttf",fs:"Oswald-Bold.ttf",sw:3,sc:"#000000"},
   soft_round:{base:150,align:"auto",hero:["#ffaac8","#aadcff"],mid:"#ffffff",small:"#ffffff",fh:"Figtree/Figtree-Black.ttf",fm:"Figtree/Figtree-ExtraBold.ttf",fs:"Figtree/Figtree-Bold.ttf"},
   script_mix:{base:150,align:"zigzag",hero:["#ff5f5f","#ff5f5f"],mid:"#ffffff",small:"#ffffff",fh:"DancingScript-Bold.ttf",fm:"Oswald-Bold.ttf",fs:"Lato-Black.ttf"},
   fatface:{base:160,align:"auto",hero:["#ff5c39","#ffd600"],mid:"#ffffff",small:"#ffffff",fh:"Abril_Fatface/AbrilFatface-Regular.ttf",fm:"Space_Grotesk/static/SpaceGrotesk-Bold.ttf",fs:"Space_Grotesk/static/SpaceGrotesk-Medium.ttf"},
@@ -2474,29 +2481,35 @@ const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fon
   retro:{base:150,align:"stairs",hero:["#ff8c3c","#ff5fa0"],mid:"#fff0d2",small:"#ffffff",fh:"Shrikhand/Shrikhand-Regular.ttf",fm:"DM_Serif_Display/DMSerifDisplay-Regular.ttf",fs:"Syne/static/Syne-Bold.ttf"},
   tech_wide:{base:130,align:"left",hero:["#78ffc8","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"Unbounded/static/Unbounded-Black.ttf",fm:"Syne/static/Syne-ExtraBold.ttf",fs:"Space_Grotesk/static/SpaceGrotesk-Medium.ttf"},
   serif_duo:{base:150,align:"center",hero:["#ffb6c8","#ffb6c8"],mid:"#ffffff",small:"#ffffff",fh:"DM_Serif_Display/DMSerifDisplay-Italic.ttf",fm:"DM_Serif_Display/DMSerifDisplay-Regular.ttf",fs:"Syne/static/Syne-SemiBold.ttf"},
-  block_poster:{base:140,align:"center",hero:["#ffd600","#00c8ff"],mid:"#ffffff",small:"#ffffff",fh:"Bungee/Bungee-Regular.ttf",fm:"Unbounded/static/Unbounded-Bold.ttf",fs:"Syne_Mono/SyneMono-Regular.ttf"},
+  block_poster:{sw:3,sc:"#000000",base:140,align:"center",hero:["#ffd600","#00c8ff"],mid:"#ffffff",small:"#ffffff",fh:"Bungee/Bungee-Regular.ttf",fm:"Unbounded/static/Unbounded-Bold.ttf",fs:"Syne_Mono/SyneMono-Regular.ttf"},
   tactile:{base:150,align:"zigzag",hero:["#ffaa5a","#bea0ff"],mid:"#ffffff",small:"#ffffff",fh:"Syne_Tactile/SyneTactile-Regular.ttf",fm:"Syne/static/Syne-ExtraBold.ttf",fs:"Syne_Mono/SyneMono-Regular.ttf"}};
 function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
-    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0};}
+    lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0,
+    lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off"};}
 function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
   const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
   return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
     fonts:{small:fs,mid:fm,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
-    shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0};}
+    shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
+    ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
+    backdrop:{mode:s.lyrBack||"off"}};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
-    lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0};}
+    lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
+    lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
+    lyrBack:(l.backdrop&&l.backdrop.mode)||"off"};}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;});}
 function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
-  set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontMid",""); set("lyrFontText","");}
+  set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontMid",""); set("lyrFontText","");
+  if($("lyrStrokeOn"))$("lyrStrokeOn").checked=false; set("lyrStrokeW",String(L.sw||6)); set("lyrStrokeC",L.sc||"#1a161e");}
 function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
 async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав точний текст (сценарій або пісню).","");return;}
@@ -2557,7 +2570,7 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
   _lyrMine=name; if($("lyrLookDel"))$("lyrLookDel").style.display="";
   if(typeof updateAnimWarn==="function")try{updateAnimWarn();}catch(_){}
   setStatus("★ Лук «"+name+"» застосовано.","ok");}
-const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","animType","animSpeed","animIn","animOut"];
+const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","animType","animSpeed","animIn","animOut"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Назва лука:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;
@@ -2592,6 +2605,13 @@ function drawLyric(ev,t,s,W,H,playing,events){
   ctx.save();
   if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s);
     if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(cx,cy+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-cy);}}
+  {const bd=L.backdrop||{};   // ▒ backdrop: a soft cloud behind the whole block (= engine render_png)
+    if((bd.mode==="dark"||bd.mode==="light")&&L.words&&L.words.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      for(const p of L.words){ctx.font=Math.round(p.size*sc)+'px "'+String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,"")+'"'; const cyw=p.yc!=null?(+p.yc)*H:cy, x=cx+p.x*sc, y=cyw+p.y*sc;
+        x0=Math.min(x0,x); x1=Math.max(x1,x+ctx.measureText(p.text).width); y0=Math.min(y0,y-p.size*0.8*sc); y1=Math.max(y1,y+p.size*0.25*sc);}
+      const pad=(+bd.pad||50)*sc, a=(bd.alpha!=null?+bd.alpha:(bd.mode==="dark"?0.45:0.6));
+      ctx.save(); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
+      rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
   const aType=playing?s.animType:"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
   for(const p of L.words){ if(+p.i>act)continue;
     const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
@@ -3242,7 +3262,11 @@ document.addEventListener("pointerdown",e=>{
   if(a&&a!==document.body&&(a.isContentEditable||a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type||""))))a.blur();
 },true);
 // a picked dropdown value lets go of the focus right away → Space / arrows go back to the player
-document.addEventListener("change",e=>{const t=e.target; if(t&&t.tagName==="SELECT"&&!t.multiple)setTimeout(()=>{try{if(document.activeElement===t)t.blur();}catch(_){}},0);},true);
+document.addEventListener("keydown",e=>{const t=e.target; if(!t||t.tagName!=="SELECT"||!t.classList.contains("stepsel")||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")||e.metaKey||e.ctrlKey||e.altKey)return;
+  e.preventDefault(); e.stopPropagation(); const o=[...t.options], i=t.selectedIndex, d=e.key==="ArrowDown"?1:-1; let j=i+d;
+  while(j>=0&&j<o.length&&o[j].disabled)j+=d; if(j<0||j>=o.length)return; t.selectedIndex=j; t.dispatchEvent(new Event("change",{bubbles:true}));
+  if(typeof setStatus==="function")setStatus("↕ "+o[j].textContent.trim()+"  (↑ ↓ — далі)","");},true);
+document.addEventListener("change",e=>{const t=e.target; if(t&&t.tagName==="SELECT"&&!t.multiple&&!t.classList.contains("stepsel"))setTimeout(()=>{try{if(document.activeElement===t)t.blur();}catch(_){}},0);},true);
 // ␣ Space = play / pause, ALWAYS — unless you're typing. Caught before anything else (capture), so a
 // focused button / checkbox / slider never eats it (a focused button used to get "clicked" instead).
 (function spacePlay(){

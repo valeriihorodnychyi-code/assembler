@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — ⚡ Kinetic: Doodle / Ink / Sticker looks for flat illustration, Outline (own width + colour), Backdrop (soft dark / light cloud behind the block), ↑ ↓ step through looks / fonts / layouts without opening the list (2.1.10)
 - **2026-12-02** — Stickers fade in where they belong (no more flying in); 📂 Open sticker with the last project right after start (gone once a project / video is open) (2.1.9)
 - **2026-12-02** — New fonts (Abril Fatface, Bungee, DM Serif Display, Instrument Serif, Permanent Marker, Shrikhand, Space Grotesk, Syne, Unbounded), 8 more ⚡ Kinetic pairs, 7 new caption presets: Editorial Serif, Marker Hand, Wide Tech, Retro Pop, Poster Block, Clean Grotesk, Fatface Glow (2.1.8)
 - **2026-12-02** — ⚡ Kinetic: the «Exact text» box is hidden (not used yet) (2.1.7)
