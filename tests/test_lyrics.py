@@ -113,6 +113,50 @@ def test_accent_inside_lyrics_keeps_its_place_and_brings_its_look():
     assert (255, 95, 184) in cols and (255, 255, 255) in cols
 
 
+def test_tilt_random_or_by_hand_and_rotates_the_render():
+    ws = W("and my stamina has increased I'm stoked")
+    flat = L.layout_block(ws, L.config({"lyrics": {"enabled": True}}))
+    assert all(p["rot"] == 0 for p in flat["words"])
+    tl = L.layout_block(ws, L.config({"lyrics": {"enabled": True, "tilt": 4}}))
+    assert any(p["rot"] != 0 for p in tl["words"]) and all(abs(p["rot"]) <= 4 for p in tl["words"])
+    assert [p["x"] for p in tl["words"]] == [p["x"] for p in flat["words"]], "tilt never moves the layout"
+    first = flat["words"][0]["lf"]
+    ws[first]["lrot"] = -7
+    hand = L.layout_block(ws, L.config({"lyrics": {"enabled": True}}))
+    assert all(p["rot"] == -7 for p in hand["words"] if p["ln"] == hand["words"][0]["ln"])
+    style = st.normalize({"lyrics": {"enabled": True}})
+    tlx = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])
+    ev = [e for e, _ in tlx if e.get("lyric")][-1]
+    d = tempfile.mkdtemp()
+    S.render_subtitle_png(ev, d + "/r.png", 1080, 1920, None, style, 1.0)
+    for p in ev["lyric"]["words"]:
+        p["rot"] = 0
+    S.render_subtitle_png(ev, d + "/f.png", 1080, 1920, None, style, 1.0)
+    assert Image.open(d + "/r.png").getbbox() != Image.open(d + "/f.png").getbbox()
+
+
+def test_kinetic_moves_slam_slide_letters_marker():
+    w = {"role": "hero", "al": "left"}
+    a, sc, dx, dy, lf, mf = L.anim_state("slam", 0.0, w)
+    assert sc > 1.7 and L.anim_state("slam", 1.0, w)[1] == 1.0
+    assert L.anim_state("slide", 0.0, w)[2] < -100 and L.anim_state("slide", 0.0, {"al": "right"})[2] > 100
+    assert L.anim_state("slide", 0.0, {"al": "center"})[3] > 0
+    assert L.anim_state("letters", 0.5, w)[4] == 0.5 and L.anim_state("letters", 0.5, {"role": "small"})[4] == 1.0
+    assert L.anim_state("marker", 0.0, w)[5] == 0.0
+    ws = W("Do this 7-minute routine until Summer")
+    style = st.normalize({"lyrics": {"enabled": True}, "animation": {"type": "marker"}})
+    tl = compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])
+    ev = [e for e, _ in tl if e.get("lyric")][-1]
+    d = tempfile.mkdtemp()
+    S.render_subtitle_png(ev, d + "/m.png", 1080, 1920, None, style, 1.0)
+    cols = {px[:3] for px in Image.open(d + "/m.png").convert("RGBA").getdata() if px[3] == 255}
+    assert L.MARKER_INK[:3] in cols, "key words sit on a marker with dark ink"
+    for kind in L.LYRIC_ANIMS:
+        st2 = st.normalize({"lyrics": {"enabled": True}, "animation": {"type": kind}})
+        S.render_subtitle_png(ev, d + "/" + kind + ".png", 1080, 1920, None, st2, 1.0, anim={"kind": kind, "p": 0.3})
+        assert os.path.getsize(d + "/" + kind + ".png") > 0
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

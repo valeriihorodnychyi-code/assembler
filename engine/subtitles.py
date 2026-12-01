@@ -582,7 +582,7 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
 
 
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
-                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False):
+                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
 
     `word_filter(idx, is_active) -> bool` picks WHICH words are drawn (positions are always
@@ -596,7 +596,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             Image.new("RGBA", (width, height), (0, 0, 0, 0)).save(filename)
             return filename
         from . import lyrics as _ly
-        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter)
+        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim)
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     final_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)

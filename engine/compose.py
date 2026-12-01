@@ -292,11 +292,36 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 _atype = _an.get("type")
                 _ev_len = float(event["end"]) - float(event["start"])
                 segs = []   # (png, seconds) for this event, then caption In / Out on top
+                # 🎵 Slam / Slide / Marker / Letters are Lyrics moves; normal captions get the
+                # nearest classic one (same mapping as the preview's animKind())
+                _lyr_kind = bool(event.get("lyric")) and _atype in ("slam", "slide", "marker", "letters")
+                if not event.get("lyric") and _atype in ("slam", "slide", "marker", "letters"):
+                    _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}[_atype]
+                    style = dict(style, animation=dict(_an, type=_atype))
+                if _lyr_kind and _ev_len > 0.04:
+                    # Lyrics engine draws the moving word itself (scale / slide / letters / marker
+                    # growing) — a few step frames, then the settled block for the rest
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _steps = max(1, min(12, int(round(_d * 30))))
+                    _step_d = _d / _steps
+                    for _k in range(_steps):
+                        _fr = f"sub_{i}_{_k}.png"
+                        render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                                            draw_scrim=not use_scrim, anim={"kind": _atype, "p": _k / _steps})
+                        segs.append((_fr, _step_d))
+                    _rest = _ev_len - _d
+                    if _rest > 0.02:
+                        render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                                            draw_scrim=not use_scrim)
+                        segs.append((png, _rest))
+                    else:   # the last-frame repeat (hold_last) still needs sub_i.png
+                        render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                                            draw_scrim=not use_scrim)
                 # Pop / Rise / Pulse: the caption track is a concat of PNGs, so an animation is just a
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
                 # step by step (same easing as the preview), then the settled caption for the
                 # rest. One 0.25s animation at 30fps is ~7 frames, so it stays cheap.
-                if _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
+                elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
                     _steps = max(1, min(9, int(round(_d * 30))))
                     _step_d = _d / _steps

@@ -88,7 +88,7 @@ LOOKS = {
 }
 
 DEFAULT = {"enabled": False, "look": "serif_bold", "zone": [0.3, 0.62], "max_width": 0.84,
-           "pause": 0.6, "max_words": 16, "seed": 0, "line_gap": 0.06,
+           "pause": 0.6, "max_words": 16, "seed": 0, "line_gap": 0.06, "tilt": 0,
            "cut_split": False}   # a sung line usually runs OVER the scene cuts; True = cut blocks at cuts
 
 
@@ -269,6 +269,16 @@ def layout_block(block, cfg, palette=None, block_index=0):
         elif li > 0:
             P = lines[li - 1]
             L["lx"] = P["lx"] + P["w"] - L["w"]
+    # effective alignment of every line (after the pattern rule) — Slide comes in from that side
+    for L in lines:
+        L["al"] = "left" if abs(L["lx"] - bx) < 1 else ("right" if abs(L["lx"] + L["w"] - (bx + bw)) < 1 else "center")
+    # ↻ tilt: each line leans a little (random within ±tilt°, own seed so positions don't change); a line's
+    # first word can carry its own angle (lrot) set by the designer
+    tilt = float(cfg.get("tilt") or 0)
+    trnd = random.Random(seed + 7919)
+    for L in lines:
+        own = block[L["items"][0]].get("lrot")
+        L["rot"] = float(own) if own is not None else (round(trnd.uniform(-tilt, tilt), 2) if tilt > 0 else 0.0)
     pal = {str(p.get("id")): p for p in (palette or []) if isinstance(p, dict) and p.get("id")}
     hero_cols = cfg["colors"]["hero"]
     if hero_cols and not isinstance(hero_cols[0], (list, tuple)):
@@ -329,7 +339,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
                                     "pad_y": float(pl_.get("pad_y", 6)), "radius": float(pl_.get("border_radius", 10))} if pl_.get("enabled") else None)}
                 wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
             rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
-                   "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0]}
+                   "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
+                   "al": L["al"], "rot": L["rot"], "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
@@ -343,6 +354,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
     for p in placed:
         p["y"] = round(p["y"] - mid + float(pos.get("dy") or 0), 1)
         p["x"] = round(p["x"] + float(pos.get("dx") or 0), 1)
+        p["pvy"] = round(p["pvy"] - mid + float(pos.get("dy") or 0), 1)
+        p["pvx"] = round(p["pvx"] + float(pos.get("dx") or 0), 1)
     z0, z1 = cfg["zone"]
     yc = float(z0) + (float(z1) - float(z0)) * rnd.random()
     return {"yc": round(yc, 4), "words": placed,
@@ -410,17 +423,46 @@ def _draw_word(d, xy, text, font, trk, **kw):
 ITALIC_K = 0.21   # = subtitles.ACCENT_ITALIC (the preview uses the same slant)
 
 
-def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, **_):
+def _eoc(x):
+    return 1 - (1 - x) ** 3
+
+
+LYRIC_ANIMS = ("slam", "slide", "marker", "letters")
+MARKER_INK = (17, 18, 22, 255)
+
+
+def anim_state(kind, p, word):
+    """(alpha, scale, dx, dy, letters_fraction, marker_fraction) of the word being sung.
+    Mirrors lyrAnimState() in web/index.html, so the preview moves like the render."""
+    p = max(0.0, min(1.0, float(p)))
+    hero = word.get("role") == "hero"
+    if kind == "slam":
+        return min(1.0, p * 2.5), 1 + 0.8 * (1 - _eoc(p)), 0.0, 0.0, 1.0, 1.0
+    if kind == "slide":
+        al = word.get("al")
+        d = -1 if al == "left" else (1 if al == "right" else 0)
+        return p, 1.0, d * (1 - _eoc(p)) * 160, (0 if d else (1 - _eoc(p)) * 40), 1.0, 1.0
+    if kind == "letters":
+        return (1.0 if hero else min(1.0, p * 3)), 1.0, 0.0, 0.0, (p if hero else 1.0), 1.0
+    if kind == "marker":
+        return (1.0 if hero else p), 1.0, 0.0, 0.0, 1.0, (_eoc(p) if hero else 1.0)
+    return 1.0, 1.0, 0.0, 0.0, 1.0, 1.0
+
+
+def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, anim=None, **_):
     """Draw the placed words that are already sung (idx ≤ active) — plates, shadow, stroke, fill.
-    ✦ accent words: own plate, stroke, italic, letter spacing; «no shadow» skips the shadow."""
+    ✦ accent words: own plate, stroke, italic, letter spacing; «no shadow» skips the shadow.
+    ↻ a tilted line turns around its centre. `anim` = {"kind", "p"}: the word being sung mid-way
+    through Slam / Slide / Letters / Marker. Marker also keeps its plate on the key words afterwards."""
+    import math as _m
     lay = event.get("lyric") or {}
     act = int(event.get("active_word_index", 0) or 0)
     s = float(scale_factor or 1.0)
     cx, cy = width / 2.0, float(lay.get("yc", 0.45)) * height
+    marker_look = ((style_cfg or {}).get("animation") or {}).get("type") == "marker"
     txt = Image.new("RGBA", (width, height), (0, 0, 0, 0))       # words that cast the block shadow
     txt_ns = Image.new("RGBA", (width, height), (0, 0, 0, 0))    # accent words with «no shadow»
     plates = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(plates)
     sk = lay.get("stroke") or {}
     vis = []
     for p in lay.get("words", []):
@@ -431,28 +473,71 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             continue
         vis.append(p)
     for p in vis:
+        i = int(p["i"])
+        st_ = anim_state(anim["kind"], anim["p"], p) if (anim and i == act) else (1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
+        a_, sc_, dx_, dy_, lf_, mf_ = st_
+        if a_ <= 0.002:
+            continue
         f = _font(p["font"], float(p["size"]) * s)
         x, y = cx + float(p["x"]) * s, cy + float(p["y"]) * s
         trk = float(p.get("trk") or 0) * s
+        text = p["text"]
+        if lf_ < 1.0:
+            text = text[:max(1, int(_m.ceil(len(text) * lf_)))]
         ast = p.get("astroke")
         sw = int(round(float((ast if ast is not None else sk).get("width") or 0) * s))
         sc = tuple((ast if ast is not None else sk).get("color") or (0, 0, 0, 255))
-        if p.get("plate"):
-            P = p["plate"]
-            l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
-            wlen = f.getlength(p["text"]) + trk * max(0, len(p["text"]) - 1)
+        fill = tuple(p["color"])
+        mk = marker_look and p.get("role") == "hero" and not p.get("plate")
+        one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
+        one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
+        l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
+        wlen = f.getlength(p["text"]) + trk * max(0, len(p["text"]) - 1)
+        if p.get("plate") or mk:
+            P = p.get("plate") or {"color": list(p["color"]), "pad_x": 12, "pad_y": 4, "radius": 6}
             xr = (-t_) * ITALIC_K * 0.5 if p.get("italic") else 0
-            rect = [x + min(0, l_) - P["pad_x"] * s, y + t_ - P["pad_y"] * s, x + wlen + xr + P["pad_x"] * s, y + b_ + P["pad_y"] * s]
+            x0, x1 = x + min(0, l_) - P["pad_x"] * s, x + wlen + xr + P["pad_x"] * s
+            rect = [x0, y + t_ - P["pad_y"] * s, x0 + (x1 - x0) * mf_, y + b_ + P["pad_y"] * s]
             rad = int(P["radius"] * s)
-            (pd.rounded_rectangle(rect, radius=rad, fill=tuple(P["color"])) if rad > 0 else pd.rectangle(rect, fill=tuple(P["color"])))
-        target = txt_ns if p.get("noshadow") else txt
+            if rect[2] > rect[0] + 1:
+                dd = ImageDraw.Draw(one_p)
+                (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(P["color"])) if rad > 0 else dd.rectangle(rect, fill=tuple(P["color"])))
+            if mk:
+                fill, sw = MARKER_INK, 0
+        _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fill=fill, stroke_width=sw, stroke_fill=sc)
+        if mk and mf_ < 1.0:   # the ink shows only where the marker already is
+            cut = Image.new("L", (width, height), 0)
+            ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mf_), height], fill=255)
+            a = one_t.getchannel("A"); one_t.putalpha(Image.composite(a, Image.new("L", a.size, 0), cut))
         if p.get("italic"):
-            one = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            _draw_word(ImageDraw.Draw(one), (x, y), p["text"], f, trk, fill=tuple(p["color"]), stroke_width=sw, stroke_fill=sc)
-            one = one.transform(one.size, Image.AFFINE, (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0), resample=Image.BICUBIC)
-            target.alpha_composite(one)
-        else:
-            _draw_word(ImageDraw.Draw(target), (x, y), p["text"], f, trk, fill=tuple(p["color"]), stroke_width=sw, stroke_fill=sc)
+            M = (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0)
+            one_t = one_t.transform(one_t.size, Image.AFFINE, M, resample=Image.BICUBIC)
+        layers = [one_p, one_t]
+        if abs(sc_ - 1) > 0.002 or abs(dx_) > 0.4 or abs(dy_) > 0.4 or a_ < 0.999:
+            out_l = []
+            for L in layers:
+                box = L.getbbox()
+                if box is None:
+                    out_l.append(L); continue
+                crop = L.crop(box)
+                cw, ch = crop.size
+                nw, nh = max(1, int(round(cw * sc_))), max(1, int(round(ch * sc_)))
+                if (nw, nh) != (cw, ch):
+                    crop = crop.resize((nw, nh), Image.LANCZOS)
+                if a_ < 0.999:
+                    crop.putalpha(crop.getchannel("A").point(lambda v, _a=a_: int(v * _a)))
+                ccx, ccy = x + wlen / 2, y + (t_ + b_) / 2
+                ox = int(round(ccx + (box[0] - ccx) * sc_ + dx_ * s)); oy = int(round(ccy + (box[1] - ccy) * sc_ + dy_ * s))
+                M2 = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+                M2.paste(crop, (ox, oy), crop)
+                out_l.append(M2)
+            layers = out_l
+        rot = float(p.get("rot") or 0)
+        if abs(rot) > 0.01:   # the line leans around its centre (positive = clockwise, as in the preview)
+            pv = (cx + float(p.get("pvx", p["x"])) * s, cy + float(p.get("pvy", p["y"])) * s)
+            layers = [L.rotate(-rot, resample=Image.BICUBIC, center=pv) for L in layers]
+        plates.alpha_composite(layers[0])
+        (txt_ns if p.get("noshadow") else txt).alpha_composite(layers[1])
     out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     out.alpha_composite(plates)
     sh = lay.get("shadow") or {}
@@ -472,6 +557,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
     out.alpha_composite(txt_ns)
     out.save(filename)
     return filename
+
 
 def apply_song_text(words, text):
     """The Suno lyrics fix misheard words and their LINES become the blocks.
