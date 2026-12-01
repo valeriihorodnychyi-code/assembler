@@ -798,6 +798,9 @@
   .insleft.col .ilhead,.insleft.col .ilbody{display:none}
   .insleft.col .ilrail{display:block}
   .qpanel.insp{height:calc(100vh - 168px - var(--dockh,0px));gap:0;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  /* the side panels follow the PREVIEW column's height and never set the row size themselves:
+     opening a long Style group used to make the row taller and push the preview + timeline down */
+  body.edit2 .editstage>.insleft:not(.col),body.edit2 .editstage>.qpanel.insp:not(.col){contain:size;height:auto;align-self:stretch;min-height:380px}
   .itabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);flex:0 0 auto}
   .itabs button{flex:1;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font-weight:600;font-size:12.5px;padding:8px 6px;position:relative}
   .itabs button.on{color:#fff;background:var(--panel2)}
@@ -2674,6 +2677,17 @@ function animPlay(){ if(!videoLoaded)return; const t=video.currentTime||0;
   animSummary();
 })();
 const ACCENT_ITALIC=0.21;   // = engine subtitles.ACCENT_ITALIC
+// scroll an element into view inside ITS OWN panel list only. Native scrollIntoView also scrolls
+// every ancestor (even overflow:hidden ones and the page), which pushed the preview + timeline down.
+// panels clip their content (overflow:hidden) — nothing may scroll them sideways/down by accident
+document.addEventListener("scroll",e=>{const t=e.target; if(t&&t.classList&&(t.classList.contains("insleft")||(t.classList.contains("qpanel")&&t.classList.contains("insp")))&&(t.scrollTop||t.scrollLeft)){t.scrollTop=0;t.scrollLeft=0;}},true);
+function panelScroll(el,block,smooth){ if(!el)return; let c=el.parentElement;
+  while(c&&c!==document.body){const oy=getComputedStyle(c).overflowY; if((oy==="auto"||oy==="scroll")&&c.scrollHeight>c.clientHeight+1)break; c=c.parentElement;}
+  if(!c||c===document.body)return;
+  const cr=c.getBoundingClientRect(), er=el.getBoundingClientRect(); let top=c.scrollTop+(er.top-cr.top);
+  if(block==="center")top-=(c.clientHeight-er.height)/2;
+  else if(block==="nearest"){if(er.top>=cr.top&&er.bottom<=cr.bottom)return; if(er.bottom>cr.bottom)top-=c.clientHeight-er.height;}
+  c.scrollTo({top:Math.max(0,top),behavior:smooth?"smooth":"auto"});}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 
 const video=$("video");let videoLoaded=false,demoT=0,lastTs=0;
@@ -4001,7 +4015,7 @@ function presetBarSync(){const t=$("pbNameT"); if(!t)return; const n=window._act
   t.textContent=n?(n+(presetDirty(n)?" •":"")):"Custom"; t.parentElement.title=n?("Preset: "+n+(presetDirty(n)?" (changed)":"")):"No preset — your own style";}
 function presetPopToggle(on){const p=$("presetPop"); if(!p)return; on=on==null?!p.classList.contains("open"):on; p.classList.toggle("open",on);
   const b=$("pbName"); if(b)b.classList.toggle("on",on);
-  if(on){const a=p.querySelector(".preset.active"); if(a)a.scrollIntoView({block:"nearest"});}}
+  if(on){const a=p.querySelector(".preset.active"); if(a)panelScroll(a,"nearest");}}
 function presetStep(d){const cards=[...document.querySelectorAll("#presets .preset")].filter(c=>c.offsetParent!==null||$("presetPop"));
   if(!cards.length)return; const i=cards.findIndex(c=>c.classList.contains("active")); const n=cards[(i<0?(d>0?0:cards.length-1):(i+d+cards.length)%cards.length)];
   n.click(); setStatus("Preset: "+n.dataset.pname+"  ( ‹ › — next )","ok");}
@@ -5927,7 +5941,7 @@ function capWordStep(d,ext){const n=(realWords||[]).length; if(!_capWR||!n)retur
   const cur=d<0?_capWR[0]:_capWR[1], j=Math.max(0,Math.min(n-1,cur+d));
   if(ext)capWordSel(Math.min(_wSel,j),Math.max(_wSel,j)); else capWordSel(j,j);
   const w=realWords[j]; if(w&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=Math.max(0,+w.start+0.5/fps()); if(typeof scheduleExact==="function")scheduleExact();}
-  const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+j+"']"); if(sp)sp.scrollIntoView({block:"nearest"});}
+  const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+j+"']"); if(sp)panelScroll(sp,"nearest");}
 // ⊘ the words stay, their look goes back to the caption style (accent, character, lyric role)
 function capClearFormat(i0,i1){ if(typeof txtSnap==="function")txtSnap("⊘ стиль слів");
   const ws=(realWords||[]).map(w=>({...w})); for(let i=i0;i<=i1&&i<ws.length;i++){["accent","paint","paintBy","lrole"].forEach(k=>delete ws[i][k]);}
@@ -6982,7 +6996,7 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
     const up=e=>{const D=_capLaneDrag; if(!D)return; _capLaneDrag=null; const tip=$("capLaneTip"); if(tip)tip.remove(); const sl=$("capLaneSnap"); if(sl)sl.remove();
       if(!D.moved){ // a click = select this caption, playhead to its start
         _capSel=D.k; const c=_caps[D.k]; if(c&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=c.a+0.5/fps(); if(typeof scheduleExact==="function")scheduleExact();}
-        if(txtView==="caps"){renderCapsView(true); const card=document.querySelector("#transcriptCaps .ccard[data-c='"+D.k+"']"); if(card)card.scrollIntoView({block:"center",behavior:"smooth"});}
+        if(txtView==="caps"){renderCapsView(true); const card=document.querySelector("#transcriptCaps .ccard[data-c='"+D.k+"']"); if(card)panelScroll(card,"center",true);}
         drawCapLane(); return;}
       if(typeof txtSnap==="function")txtSnap("Aa тайминг титру");
       const ws=(realWords||[]).map(w=>({...w})), r3=x=>Math.round(x*1000)/1000;
@@ -7246,7 +7260,7 @@ function cycleSentVoice(k){const V=voicesOf(); if(!V||!V.list.length)return; con
 function updateWordHighlight(){
   if(typeof capLaneOnAir==="function")capLaneOnAir();
   if(txtView==="caps"){const t=video&&video.currentTime||0; let on=null; document.querySelectorAll("#transcriptCaps .ccard").forEach(c=>{const k=t>=+c.dataset.a&&t<+c.dataset.b; c.classList.toggle("cur",k); if(k)on=c;});
-    if(on&&video&&!video.paused&&on!==window._capOnAir){window._capOnAir=on; try{on.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}}   // Sub_: the list follows the song / voice
+    if(on&&video&&!video.paused&&on!==window._capOnAir){window._capOnAir=on; try{panelScroll(on,"center",true);}catch(_){}}   // Sub_: the list follows the song / voice
     return;}
   if(txtView!=="words")return;
   const box=$("transcriptWords"); if(!box||box.style.display==="none")return;
@@ -8686,7 +8700,7 @@ function insDots(){   // a small dot on a tab that has something switched on
   const o=(typeof mixHolder==="function")?mixHolder():null; dot("sound",!!(o&&o.mix&&(o.mix.music||o.mix.sfx.length)));
   dot("style",false);
 }
-function openHookMusic(){insTab("sound");const g=$("grpHookMusic");if(g){g.open=true;setTimeout(()=>{try{g.scrollIntoView({behavior:"smooth",block:"start"});}catch(_){}},30);}}
+function openHookMusic(){insTab("sound");const g=$("grpHookMusic");if(g){g.open=true;setTimeout(()=>{try{panelScroll(g,"start",true);}catch(_){}},30);}}
 // Accordion: opening a section collapses its siblings in the same column, so the open one
 // always fits and nothing gets pushed off / hidden.
 function initGrpAccordion(){
@@ -8699,7 +8713,7 @@ function initGrpAccordion(){
         if(o!==d && o.tagName==="DETAILS" && o.classList.contains("grp")) o.open=false;
       });
       // pin the opened section to the top of its scroll column so the eye always lands there
-      requestAnimationFrame(function(){ try{ d.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} });
+      requestAnimationFrame(function(){ try{ panelScroll(d,"start",true); }catch(e){} });
     });
   });
 }
@@ -8810,7 +8824,7 @@ function showTut(){
   // ring the corner; skip to the next step instead
   if(target){const _r=target.getBoundingClientRect();
     if(!_r.width&&!_r.height){tutIdx++;showTut();return;}}
-  if(target&&target.scrollIntoView)target.scrollIntoView({block:"center",inline:"nearest"});
+  if(target)panelScroll(target,"center");
   let spot=$("tutSpot");if(!spot){spot=document.createElement("div");spot.id="tutSpot";spot.className="tut-spot";document.body.appendChild(spot);}
   let hint=$("tutHint");if(!hint){hint=document.createElement("div");hint.id="tutHint";hint.className="tut-hint";document.body.appendChild(hint);}
   tutBlurEls();
