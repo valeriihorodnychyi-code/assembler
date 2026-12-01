@@ -7562,7 +7562,11 @@ function remapWords(text, stored){
   const pairs=[]; {let i=0,j=0;
     while(i<n&&j<m){ if(A[i]===B[j]){pairs.push([i,j]);i++;j++;} else if(dp[i+1][j]>=dp[i][j+1]) i++; else j++; }}
   const out=toks.map(t=>({word:t,start:null,end:null,brk:null}));
-  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;if(w.manual)out[a].manual=true;if(w.accent)out[a].accent=true;if(w.paint){out[a].paint=w.paint;out[a].paintBy=w.paintBy;}});
+  // a kept word keeps EVERYTHING the designer set on it: accent (with its id), character, Kinetic
+  // roles / moves / tilt / 📌 hold, a hand-set caption end… (it used to keep only a few of them,
+  // so a save / switching clips silently dropped the Kinetic positions)
+  const keep=(o,w)=>{for(const k in w){if(k==="word"||k==="text"||k==="start"||k==="end"||k==="brk")continue; o[k]=w[k];}};
+  pairs.forEach(([a,b])=>{const w=stored[b];out[a].start=+w.start;out[a].end=+w.end;out[a].brk=w.brk||null;keep(out[a],w);});
   // spread new words over [s,e], longer words get proportionally more time
   const spread=(ns,ne,s,e)=>{let tot=0;for(let k=ns;k<ne;k++)tot+=Math.max(1,toks[k].length);
     let t=s;for(let k=ns;k<ne;k++){const d=(e-s)*Math.max(1,toks[k].length)/tot;out[k].start=t;out[k].end=t+d;t+=d;}};
@@ -7574,7 +7578,7 @@ function remapWords(text, stored){
     const nCnt=ne-ns, oCnt=oe-os;
     if(nCnt<=0)continue;                              // pure deletion: nothing to place
     if(oCnt>0){                                       // replacement
-      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;if(w.manual)out[ns+k].manual=true;if(w.accent)out[ns+k].accent=true;if(w.paint){out[ns+k].paint=w.paint;out[ns+k].paintBy=w.paintBy;}}continue;}
+      if(nCnt===oCnt){for(let k=0;k<nCnt;k++){const w=stored[os+k];out[ns+k].start=+w.start;out[ns+k].end=+w.end;out[ns+k].brk=w.brk||null;keep(out[ns+k],w);}continue;}
       const s0=+stored[os].start, e0=+stored[oe-1].end;
       spread(ns,ne,s0,Math.max(e0,s0+0.08*nCnt));continue;
     }
