@@ -325,11 +325,16 @@ def mix_layers(clip_path, out_path, base_volume=1.0, voice_path=None, music=None
 
 def peaks(path, n=800):
     """Waveform for the timeline lanes: n values 0..1 (max |sample| per bucket)."""
-    import array
     p = subprocess.run(["ffmpeg", "-v", "quiet", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
                        capture_output=True)
-    a = array.array("h")
-    a.frombytes(p.stdout[: len(p.stdout) // 2 * 2])
+    raw = p.stdout[: len(p.stdout) // 2 * 2]
+    try:
+        import array
+        a = array.array("h")
+        a.frombytes(raw)
+    except ImportError:   # an old .app bundle may lack `array` — struct always ships
+        import struct
+        a = list(struct.unpack("<%dh" % (len(raw) // 2), raw))
     if not a:
         return [0.0] * n
     step = max(1, len(a) // n)

@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-01** — **2.1.0 in main**: ⚡ Kinetic captions (Slam / Slide / Marker / Letters, tilt, R+drag rotate, own looks), BODY ▸ click = body caption style, Aa Captions lane, Enter / Shift+Enter splits, merge across cuts, ↻ Restart, Space after dropdowns (2.1.0)
 - **2026-12-01** — Click BODY ▸ on the timeline: captions after it get their own style (Plain = my style without Kinetic, or any preset; for all clips) (2.1.0-b14)
 - **2026-12-01** — Lyrics → ⚡ Kinetic (not tied to Suno), R + drag turns a word / R+Shift a line, Space plays after picking from a dropdown (2.1.0-b13)
 - **2026-12-01** — Lyrics: Slam / Slide by line / Marker / Letters, line tilt (random ± or ↶ ↷ by hand), ★ own looks (2.1.0-b12)
