@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-01** — The background glow (Animated background) no longer makes the editor scroll down / sideways (2.1.3)
 - **2026-12-01** — No scrollbar in the editor: the video fits the space that is really left (measured), the empty status line is gone when the log card is on (2.1.2)
 - **2026-12-01** — Opening a long Style group no longer pushes the preview + timeline down; lists scroll only inside their panel (2.1.1)
 - **2026-12-01** — **2.1.0 in main**: ⚡ Kinetic captions (Slam / Slide / Marker / Letters, tilt, R+drag rotate, own looks), BODY ▸ click = body caption style, Aa Captions lane, Enter / Shift+Enter splits, merge across cuts, ↻ Restart, Space after dropdowns (2.1.0)
