@@ -2182,6 +2182,7 @@ function listPhrases(){   // enumerate caption phrases at the base style, with t
   return out;
 }
 function presetToCtrl(name){ const base=readControls();
+  if(name==="__plain")return {...base,lyrOn:false};   // ◧ body = your own style, just without ⚡ Kinetic
   if(savedStyles[name]) return fromEngineStyle(savedStyles[name]);
   if(typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES[name]) return fromEngineStyle(BUILTIN_STYLES[name]);
   if(PRESETS[name]) return {...base,...PRESETS[name]};
@@ -6329,18 +6330,37 @@ function drawBodyMark(){
   if(!o||o.body==null||!dur){m.style.display="none";z.style.display="none";renderToolBtns();return;}
   const l=Math.max(0,Math.min(100,o.body/dur*100));
   m.style.display="block";m.style.left=l+"%";z.style.display="block";z.style.left=l+"%";z.style.width=(100-l)+"%";
-  m.title="Hook | Body @ "+tc(o.body)+(o.bodyManual?" (вручну)":o.bodyN?" · збіг з "+o.bodyN+" кліп(ами)":"")+" — тягни, щоб пересунути";
+  const bs=bodyStyleOf(o); m.querySelector("b").textContent="BODY ▸"+(bs?" · "+bodyStyleName(bs):"");
+  m.title="Hook | Body @ "+tc(o.body)+(o.bodyManual?" (вручну)":o.bodyN?" · збіг з "+o.bodyN+" кліп(ами)":"")+" — тягни, щоб пересунути · клік — стиль титрів боді";
   renderToolBtns();
 }
+// ◧ captions RIGHT of BODY ▸ take the body style, LEFT keep the hook (current) style
+function bodyStyleOf(o){const B=o&&o.voices&&o.voices.body; return (B&&B.on&&B.style)?B.style:"";}
+function bodyStyleName(n){return n==="__plain"?"Plain":n;}
+function bodyStyleSet(o,style){if(!o)return;
+  o.voices=o.voices||{on:true,list:[],spans:[],fix:{},body:{on:false,style:""}}; o.voices.body=o.voices.body||{on:false,style:""};
+  o.voices.body.style=style||""; o.voices.body.on=!!style;
+  const v=variants[activeVar]; if(v&&o===cutHolder()&&v!==o)v.voices=o.voices;}
+function bodyStylePop(){const o=cutHolder(), b=$("bodyMark").querySelector("b"); if(!o)return; const cur=bodyStyleOf(o), ck=x=>(x===cur?"✓ ":"　");
+  const apply=st=>{bodyStyleSet(o,st); if(typeof voicesChanged==="function")voicesChanged(); drawBodyMark();
+    setStatus(st?"◧ Титри після BODY ▸ — «"+bodyStyleName(st)+"», до — твій поточний стиль (хук).":"◧ Боді — той самий стиль, що й хук.","ok");};
+  const items=[{label:ck("")+"= Same as the hook",on:()=>apply("")},
+    {label:ck("__plain")+"Aa Plain — my style without ⚡ Kinetic",title:"Хук — кінетичні титри, боді — звичайні титри твого стилю",on:()=>apply("__plain")},"-"];
+  presetNames().forEach(n=>items.push({label:ck(n)+((savedStyles&&savedStyles[n]&&!(officialNames&&officialNames.has(n)))?"★ ":"")+n,on:()=>apply(n)}));
+  if(editPack.length>1)items.push("-",{label:"⧉ This body style for ALL clips",title:"Той самий стиль боді всім кліпам паку",on:()=>{const st=bodyStyleOf(o);
+    editPack.forEach(h=>bodyStyleSet(h,st)); if(typeof voicesChanged==="function")voicesChanged(); drawBodyMark(); setStatus("◧ Стиль боді «"+(st?bodyStyleName(st):"як хук")+"» — для всіх "+editPack.length+" кліпів.","ok");}});
+  items.push("-",{label:"✕ Remove BODY ▸",on:()=>{setBody(null,true); if(typeof voicesChanged==="function")voicesChanged(); setStatus("◧ Межу боді прибрано.","ok");}});
+  toolPop(b,items);}
 function setBody(t,manual){const o=cutHolder(); if(!o)return; o.body=(t==null)?null:+t.toFixed(3); o.bodyManual=!!manual;
   const v=variants[activeVar],h=openHookRef(); if(v&&h){v.body=o.body;h.body=o.body;h.bodyManual=o.bodyManual;}
   drawBodyMark();}
 (function wireBodyMark(){
   const m=$("bodyMark"); if(!m)return;
-  m.querySelector("b").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();
-    const move=ev=>{const t=snapFrame(xToTime(ev.clientX));setBody(t,true);if(videoLoaded&&video.paused)video.currentTime=Math.min(t,(video.duration||t)-0.001);};
+  m.querySelector("b").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation(); const x0=e.clientX; let moved=false;
+    const move=ev=>{if(!moved&&Math.abs(ev.clientX-x0)<4)return; moved=true; const t=snapFrame(xToTime(ev.clientX));setBody(t,true);if(videoLoaded&&video.paused)video.currentTime=Math.min(t,(video.duration||t)-0.001);};
     const up=()=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);
-      const o=cutHolder(); if(o&&o.body!=null)setStatus("◧ Body з "+tc(o.body)+" (вручну).","ok");};
+      if(!moved){bodyStylePop();return;}   // a click (no drag) = pick the body's caption style
+      const o=cutHolder(); if(o&&o.body!=null){setStatus("◧ Body з "+tc(o.body)+" (вручну)."+(bodyStyleOf(o)?"":" Клік по BODY ▸ — окремий стиль титрів для боді."),"ok"); if(typeof voicesChanged==="function"&&bodyStyleOf(o))voicesChanged();}};
     document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);});
 })();
 function toolPop(btn,items){
@@ -6365,6 +6385,7 @@ if($("tbCuts"))$("tbCuts").onclick=()=>toolPop($("tbCuts"),[
 if($("tbBody"))$("tbBody").onclick=()=>toolPop($("tbBody"),[
   {label:"↻ Detect body (compare the pack)",title:"Порівняти кліпи паку з кінця: де закінчується спільний хвіст — там боді",on:()=>autoAnalyze("body")},
   {label:"⇥ Set body here (playhead)",on:()=>{setBody(curFrame()/fps(),true);setStatus("◧ Body з "+tc(curFrame()/fps())+".","ok");}},
+  {label:"Aa Body captions style…",title:"Титри справа від BODY ▸ — окремий стиль (напр. хук ⚡ Kinetic, боді — звичайні)",on:()=>{const o=cutHolder(); if(!o||o.body==null){setStatus("Спершу постав BODY ▸ (Set body here або потягни межу).","err");return;} setTimeout(bodyStylePop,0);}},
   {label:"⧉ Same body for ALL clips (this time)",title:"Поставити цю саму межу всім кліпам паку — коли хуки однакової довжини",on:()=>{const o=cutHolder();
     if(!o||o.body==null){setStatus("Спершу постав межу на цьому кліпі (Set body here або потягни BODY ▸).","err");return;}
     editPack.forEach(h=>{h.body=o.body;h.bodyManual=true;}); drawBodyMark();
@@ -7122,7 +7143,7 @@ function effOverrides(v,words,holder){
   const manual=((v&&v.phraseStyles)||[]).map(m=>({start:m.start,end:m.end,ctrl:phraseCtrl(m)})), V=holder&&holder.voices;
   const useV=!!(V&&V.on&&V.list&&V.list.some(x=>x.style)), useB=!!(V&&V.body&&V.body.on&&V.body.style&&holder&&holder.body!=null);
   if(!useV&&!useB)return manual;
-  const key=JSON.stringify([V,holder&&holder.body,manual.length,((v&&v.phraseStyles)||[]).map(m=>[m.start,m.end,m.name||"",m.diff||0]),words.length,words.length?[words[0].start,words[words.length-1].end]:0]);
+  const key=JSON.stringify([V,holder&&holder.body,(useB&&V.body.style==="__plain")?readControls():0,manual.length,((v&&v.phraseStyles)||[]).map(m=>[m.start,m.end,m.name||"",m.diff||0]),words.length,words.length?[words[0].start,words[words.length-1].end]:0]);
   const now=performance.now(); if(!_sentEdit&&_effCache.k===key&&now-_effCache.t<400)return _effCache.v;
   const layers=[];
   manual.forEach(m=>layers.push({start:+m.start,end:+m.end,ctrl:m.ctrl,p:3}));
@@ -7213,7 +7234,7 @@ function bodyRow(o,V,opts,esc){
   const B=(V&&V.body)||{on:false,style:""}, has=!!(o&&o.body!=null);
   return "<div class='vrow vbody"+(has?"":" off")+"'><span class='vdot' style='background:#38bdf8;border-radius:2px'></span><span class='vbl'>Body "+(has?"(from "+tc(o.body)+")":"— set BODY ▸ on the timeline")+"</span>"
     +"<label class='switch' title='Окремий стиль титрів для боді'><input type='checkbox' id='vBodyOn'"+(B.on?" checked":"")+(has?"":" disabled")+"><span class='slider'></span></label>"
-    +"<select id='vBodyStyle'"+(has?"":" disabled")+">"+opts(B.style)+"</select></div>";
+    +"<select id='vBodyStyle'"+(has?"":" disabled")+">"+opts(B.style).replace("</option>","</option><option value='__plain'"+(B.style==="__plain"?" selected":"")+">Aa Plain (my style, no ⚡ Kinetic)</option>")+"</select></div>";
 }
 function voicesChanged(){_effCache.k=null; renderVoices(); if(typeof renderSentsView==="function")renderSentsView(true);
   if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof scheduleExact==="function")scheduleExact(); if(typeof saveActiveHook==="function")try{saveActiveHook();}catch(_){}}
