@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — New fonts (Abril Fatface, Bungee, DM Serif Display, Instrument Serif, Permanent Marker, Shrikhand, Space Grotesk, Syne, Unbounded), 8 more ⚡ Kinetic pairs, 7 new caption presets: Editorial Serif, Marker Hand, Wide Tech, Retro Pop, Poster Block, Clean Grotesk, Fatface Glow (2.1.8)
 - **2026-12-02** — ⚡ Kinetic: the «Exact text» box is hidden (not used yet) (2.1.7)
 - **2026-12-02** — Style panel focus: while a group is open, the other headers are dimmed (hover brings them back) (2.1.6)
 - **2026-12-02** — Fix: saving a project / switching clips no longer drops what was set on words — Kinetic moves, roles, tilt, 📌 hold, Accent 2/3, hand-set caption ends (2.1.5)

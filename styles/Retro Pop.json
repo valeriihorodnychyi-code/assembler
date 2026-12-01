@@ -1,0 +1,196 @@
+{
+  "font_name": "Shrikhand/Shrikhand-Regular.ttf",
+  "font_size": 84,
+  "text_color": [
+    255,
+    243,
+    214,
+    255
+  ],
+  "text_case": "",
+  "wrap_mode": "chars",
+  "max_chars_per_line": 16,
+  "words_per_line": 3,
+  "max_lines": 2,
+  "line_spacing": 4,
+  "margin_bottom": 750,
+  "box_offset_y": 0,
+  "force_single_line": false,
+  "punctuation": false,
+  "hold_last": false,
+  "stroke_on": true,
+  "stroke": {
+    "width": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "stroke_outer": {
+    "width": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "shadow": {
+    "enabled": true,
+    "offset_x": 6,
+    "offset_y": 8,
+    "glow_blur": 0,
+    "color": [
+      255,
+      92,
+      57,
+      255
+    ]
+  },
+  "shadow2": {
+    "enabled": true,
+    "offset_x": 12,
+    "offset_y": 16,
+    "glow_blur": 0,
+    "color": [
+      40,
+      12,
+      40,
+      255
+    ]
+  },
+  "plate_shadow": {
+    "enabled": false,
+    "offset_x": 0,
+    "offset_y": 8,
+    "glow_blur": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "plate": {
+    "enabled": false,
+    "per_line": false,
+    "color": [
+      0,
+      0,
+      0,
+      160
+    ],
+    "pad_x": 30,
+    "pad_y": 15,
+    "border_radius": 15
+  },
+  "scrim": {
+    "enabled": false,
+    "color": [
+      0,
+      0,
+      0,
+      150
+    ],
+    "pad": 40,
+    "feather": 70,
+    "fade": 0.25
+  },
+  "gradient": {
+    "colors": [
+      [
+        255,
+        90,
+        44,
+        255
+      ],
+      [
+        255,
+        212,
+        0,
+        255
+      ]
+    ],
+    "direction": "vertical",
+    "on_text": false,
+    "on_active": false,
+    "on_plate": false
+  },
+  "karaoke": {
+    "enabled": true,
+    "active_color": [
+      255,
+      214,
+      0,
+      255
+    ]
+  },
+  "accent": {
+    "color": [
+      255,
+      90,
+      44,
+      255
+    ],
+    "gradient": false,
+    "font_name": "",
+    "italic": false,
+    "scale": 1.0,
+    "case": "",
+    "stroke": {
+      "mode": "inherit",
+      "width": 6,
+      "color": [
+        0,
+        0,
+        0,
+        255
+      ]
+    },
+    "shadow": {
+      "mode": "inherit",
+      "offset_x": 0,
+      "offset_y": 6,
+      "glow_blur": 0,
+      "color": [
+        0,
+        0,
+        0,
+        255
+      ]
+    },
+    "plate": {
+      "enabled": false,
+      "color": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "pad_x": 14,
+      "pad_y": 6,
+      "border_radius": 10
+    }
+  },
+  "karaoke_plate": {
+    "enabled": false,
+    "color": [
+      255,
+      92,
+      57,
+      255
+    ],
+    "pad_x": 14,
+    "pad_y": 6,
+    "border_radius": 10
+  },
+  "animation": {
+    "type": "pop",
+    "speed": 0.25,
+    "in": "pop",
+    "out": "fade",
+    "io": 0.2
+  }
+}
