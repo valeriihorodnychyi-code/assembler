@@ -339,7 +339,7 @@
     body.log-mini .lgtitle{font-family:'Caveat',cursive;font-size:18px;color:#22c55e;text-transform:none;letter-spacing:0;font-weight:700}
     body.logon.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:var(--tutInk,#22c55e);
       background:rgba(34,197,94,.10);border:1.5px solid #22c55e;border-right:0;border-radius:12px 0 0 12px;padding:4px 10px}
-    body.logon:not(.log-off) #status{visibility:hidden}
+    body.logon:not(.log-off) #status{display:none}   /* the log card shows it — and the empty line no longer adds a scroll */
   }
   #logCol .lgbtns{display:flex;gap:3px} #logCol .lgbtns button{font-size:10px;padding:1px 6px;background:transparent;border:1px solid #2f5a48;color:#86efac;border-radius:6px}
   body.log-full #logBig,body.log-mini #logSmall{display:none}
@@ -716,6 +716,7 @@
   body.edit2 .app{grid-template-columns:1fr}
   body.edit2 .app>.panel{display:none}
   body.edit2 .stage{grid-column:1}
+  body.edit2 .stage{overflow-x:hidden}
   body.edit2{--lw:clamp(380px,27vw,580px);--rw:clamp(380px,22vw,460px)}
   body.edit2.ilcol{--lw:40px}
   body.edit2.ircol{--rw:40px}
@@ -800,7 +801,7 @@
   .qpanel.insp{height:calc(100vh - 168px - var(--dockh,0px));gap:0;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px}
   /* the side panels follow the PREVIEW column's height and never set the row size themselves:
      opening a long Style group used to make the row taller and push the preview + timeline down */
-  body.edit2 .editstage>.insleft:not(.col),body.edit2 .editstage>.qpanel.insp:not(.col){contain:size;height:auto;align-self:stretch;min-height:380px}
+  body.edit2 .editstage>.insleft:not(.col),body.edit2 .editstage>.qpanel.insp:not(.col){contain:size;height:auto;align-self:stretch;min-height:240px}
   .itabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);flex:0 0 auto}
   .itabs button{flex:1;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font-weight:600;font-size:12.5px;padding:8px 6px;position:relative}
   .itabs button.on{color:#fff;background:var(--panel2)}
@@ -6529,13 +6530,21 @@ function fitVideo(){
   let ctl=0;
   ["transport","trimRow","status","varTabs","groupCol"].forEach(id=>{const e=$(id); if(e&&e.offsetParent!==null){const r=e.getBoundingClientRect(); ctl+=r.height+12;}});
   const strip=$("filmstrip"), extra=58+36+30+(document.querySelector(".tut-wrap")?0:0);   // header + stage padding + breathing room
-  const v=Math.round(ctl+extra);
+  const v=Math.round(ctl+extra+(fitVideo._corr||0));
   if(Math.abs((fitVideo._v||0)-v)>2){fitVideo._v=v;document.documentElement.style.setProperty("--ctlh",v+"px");}
+  // the estimate above misses things (lanes, stickers, browser zoom) → measure: if the stage still
+  // scrolls, shrink the video by exactly the overflow. No scrollbar in the editor, ever.
+  clearTimeout(fitVideo._t); fitVideo._t=setTimeout(()=>{const st=document.querySelector(".stage"); if(!st||!videoLoaded||!(video.videoHeight>0))return;
+    const kids=[...st.children].filter(e=>e.offsetParent!==null&&getComputedStyle(e).position!=="absolute"&&getComputedStyle(e).position!=="fixed"); if(!kids.length)return;
+    const bottom=Math.max(...kids.map(e=>e.getBoundingClientRect().bottom)), pad=parseFloat(getComputedStyle(st).paddingBottom)||0;
+    const over=Math.round(bottom+pad-st.getBoundingClientRect().bottom), c=fitVideo._corr||0;
+    let n=c; if(over>1)n=Math.min(600,c+over+2); else if(over<-24&&c>0)n=Math.max(0,c+over+12);   // too tall → shrink; room again → give it back
+    if(n!==c){fitVideo._corr=n; fitVideo._v=0; fitVideo();}},250);
   const dk=$("trimRow"), dh=(dk&&dk.offsetParent!==null)?Math.round(dk.getBoundingClientRect().height+12):0;
   if(Math.abs((fitVideo._d||0)-dh)>2){fitVideo._d=dh;document.documentElement.style.setProperty("--dockh",dh+"px");}
 }
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>fitVideo());["transport","trimRow","status"].forEach(id=>{if($(id))ro.observe($(id));});}
-window.addEventListener("resize",fitVideo);
+window.addEventListener("resize",()=>{fitVideo._corr=0; fitVideo._v=0; fitVideo();});
 // ---------- 🎚 Audio lanes: Clip audio · Music · SFX as LAYERS, never baked ----------
 // The hook keeps its clean clip (mix.base: picture + voice) and a list of layers. Every change on
 // a lane (mute, volume, move, delete, another take) rebuilds the playback clip on the server from
