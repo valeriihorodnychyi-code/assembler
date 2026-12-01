@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-01** — Hand-set caption length wins (Lyrics too), moving no longer stretches the previous caption (2.1.0-b11)
 - **2026-12-01** — Captions: Enter / Shift+Enter before the selected word, ← →, cut marks between words (2.1.0-b10)
 - **2026-12-01** — Aa Captions lane: select, drag edges / block, snap to cuts (2.1.0-b9)
 - **2026-12-01** — ⊕ merge across a scene cut (2.1.0-b8)

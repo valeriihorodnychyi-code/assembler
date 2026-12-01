@@ -377,6 +377,11 @@ def build_lyric_events(words, style, cuts=None):
                 if float(block[0]["start"]) < c < bend:
                     bend = c
                     break
+        # ⇥ the end set by hand on the timeline wins over pauses and cuts (only the next block limits it)
+        ce = block[-1].get("cend")
+        if ce is not None:
+            hi = float(nxt["start"]) if nxt is not None else float(ce)
+            bend = max(float(block[-1]["start"]) + 0.04, min(float(ce), hi))
         from .subtitles import _clean_display as _cd
         lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": (w.get("accent") or False), "paint": w.get("paint") or None} for w in block]]
@@ -387,8 +392,8 @@ def build_lyric_events(words, style, cuts=None):
                 e = s + 0.04
             ev = {"start": s, "end": e, "lines": lines, "active_word_index": k, "lyric": lay}
             events.append(ev)
-        if events:
-            events[-1]["_nat_end"] = last_end
+        if events and bi == len(blocks) - 1 and ce is None:
+            events[-1]["_nat_end"] = last_end     # only the region's LAST block is re-bridged by build_timeline
     return events
 
 

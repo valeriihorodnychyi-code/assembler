@@ -6877,6 +6877,9 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
       if(D.mode==="start"){ws[D.idx[0]].start=r3(D.na);}
       else if(D.mode==="end"){const L=ws[D.idx[D.idx.length-1]]; L.cend=r3(D.nb); if(+L.end>D.nb)L.end=r3(Math.max(+L.start+0.05,D.nb));}
       else{D.idx.forEach(i=>{ws[i].start=r3(+ws[i].start+D.dt); ws[i].end=r3(+ws[i].end+D.dt);}); const L=ws[D.idx[D.idx.length-1]]; if(L.cend!=null)L.cend=r3(+L.cend+D.dt);}
+      // the neighbour BEFORE keeps the end you see — it must not stretch on its own into the room this move opened
+      if((D.mode==="move"&&D.dt>0)||D.mode==="start"){const pc=_caps[D.k-1];
+        if(pc&&pc.words.length){const pl=ws[pc.words[pc.words.length-1].i]; if(pl&&pl.cend==null){const newA=D.mode==="move"?D.a+D.dt:D.na; pl.cend=r3(Math.min(pc.b,newA));}}}
       _capSel=D.k; commitWords(ws);
       setStatus(D.mode==="start"?"⇤ Титр "+(D.k+1)+" починається з "+D.na.toFixed(2)+" с.":(D.mode==="end"?"⇥ Титр "+(D.k+1)+" закінчується на "+D.nb.toFixed(2)+" с.":"↔ Титр "+(D.k+1)+" зсунуто на "+(D.dt>0?"+":"")+D.dt.toFixed(2)+" с.")+" Cmd+Z — назад.","ok");};
     B.addEventListener("pointerup",up); B.addEventListener("pointercancel",up);
