@@ -223,7 +223,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             clean.append({"text": text, "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
-                          "paint": w.get("paint") or None})  # 🎨 a paint of the video palette (colour [+ stroke])
+                          "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
+                          **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
 
     if not clean:
         return []
@@ -396,6 +397,20 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                 if e["start"] < c < e["end"]:
                     e["end"] = c
                     break
+    # ⇥ a caption end set by hand on the timeline (its last word carries "cend"): the caption's last
+    # event ends exactly there — shorter than the auto bridge, or longer up to the next caption
+    _f0 = lambda ev: (ev["lines"][0][0]["start"] if ev.get("lines") and ev["lines"][0] else None)
+    for k, e in enumerate(events):
+        nxt = events[k + 1] if k + 1 < len(events) else None
+        if nxt is not None and _f0(nxt) == _f0(e):
+            continue                                   # not the caption's last event
+        lw = e["lines"][-1][-1] if e.get("lines") and e["lines"][-1] else None
+        ce = lw.get("cend") if lw else None
+        if ce is None:
+            continue
+        hi = float(nxt["start"]) if nxt is not None else float(ce)
+        e["end"] = max(e["start"] + 0.04, min(float(ce), hi))
+        e.pop("_nat_end", None)
     return events
 
 
