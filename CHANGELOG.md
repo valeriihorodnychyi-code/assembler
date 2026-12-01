@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-01** — ⊕ merge across a scene cut (2.1.0-b8)
 - **2026-11-30** — Accents work inside Lyrics (2.1.0-b7)
 - **2026-11-30** — ⋯ More → ↻ Restart (apply update) without closing the window (2.1.0-b6)
 - **2026-11-30** — Export gradient + sweep in all themes and Assembler, Apple-style caption focus in Assembler (2.1.0-b4)

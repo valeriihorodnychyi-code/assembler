@@ -5692,6 +5692,9 @@ function capMerge(k){
     commitWords(ws);
     setStatus("⊕ Злито"+(end?" через кінець речення":" через паузу "+pause.toFixed(1)+" с")+". Розділити знову — Shift+Enter між ними.","ok");
     return;}
+  // a scene cut between them: «together anyway» means across the cut
+  {const cl=((variants[activeVar]&&variants[activeVar].cuts)||[]).map(Number);
+   if(nx&&cl.some(c=>+w.start<c&&c<=+nx.start)){w.brk="join"; commitWords(ws); setStatus("⊕ Злито через склейку — титр лишається на екрані через кат. Розділити — Shift+Enter між ними.","ok"); return;}}
   // the next caption only exists because this one hit the style's line limit → give THESE two
   // captions room for all their lines (their own style: more lines), so they become one
   const mine=capRec(k), theirs=capRec(k+1), diff={...((theirs&&theirs.diff)||{}),...((mine&&mine.diff)||{})}, name=(mine&&mine.name)||null;

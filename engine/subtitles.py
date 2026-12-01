@@ -386,7 +386,12 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
     # over the next shot (the post-cut words already start a fresh caption above).
     if cuts:
         cl = sorted(float(c) for c in cuts)
-        for e in events:
+        _first = lambda ev: (ev["lines"][0][0]["start"] if ev.get("lines") and ev["lines"][0] else None)
+        for k, e in enumerate(events):
+            # a caption the designer merged ACROSS a cut (brk "join") stays on through it: the next
+            # event is the same caption, so its words must not blink off at the cut
+            if k + 1 < len(events) and _first(events[k + 1]) is not None and _first(events[k + 1]) == _first(e):
+                continue
             for c in cl:
                 if e["start"] < c < e["end"]:
                     e["end"] = c
