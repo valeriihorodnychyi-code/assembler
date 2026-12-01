@@ -486,6 +486,9 @@
   .ccard .cline{min-height:1em}
   .ccard .w{cursor:pointer;border-radius:3px}
   .ccard .w:hover{background:rgba(255,255,255,.06)}
+  .ccard .wgap{display:inline-block;width:.42em;height:1.05em;vertical-align:-2px;cursor:pointer;position:relative;border-radius:3px}
+  .ccard .wgap:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .ccard .wgap:hover::after{content:"";position:absolute;top:8%;bottom:8%;left:calc(50% - 1px);width:2px;border-radius:1px;background:var(--accent)}
   .ccard .w.wsel{box-shadow:0 0 0 1px #60a5fa}
   .pchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 7px;border-radius:7px;background:#23262f;border:1px solid var(--line);color:var(--txt);white-space:nowrap}
   .pchip i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
@@ -5657,7 +5660,7 @@ function renderCapsView(force){
       +"<div class='ctext' contenteditable='true' spellcheck='false' data-c='"+k+"'>"
       +c.lines.map(l=>"<div class='cline'>"+l.map(w=>{const dt=w.i>=0&&typeof dateAt==="function"&&dateAt(w.i);
           const rw=w.i>=0?(realWords||[])[w.i]:null, pp=rw&&rw.paint&&PALC[rw.paint];
-          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i>=R[0]&&w.i<=R[1]?" wsel":"")+"'"+(w.accent?" style='color:"+acol(w)+"'":(pp?" style='color:"+pp.color+"'":""))+">"+esc(w.text)+"</span>";}).join(" ")+"</div>").join("")
+          return "<span data-wi='"+w.i+"' class='w"+(w.accent?" wacc":"")+(dt?" wdate":"")+(w.i>=R[0]&&w.i<=R[1]?" wsel":"")+"'"+(w.accent?" style='color:"+acol(w)+"'":(pp?" style='color:"+pp.color+"'":""))+">"+esc(w.text)+"</span>";}).map((h,q,arr)=>q<arr.length-1&&l[q].i>=0?h+"<span class='wgap' contenteditable='false' data-gi='"+l[q].i+"' title='Розрізати тут: новий рядок / новий титр'> </span>":h).join("")+"</div>").join("")
       +"</div></div></div>";}).join("")||"<div class='chint'>Титрів поки нема.</div>";
   box.scrollTop=st;
   if(_capWR)setTimeout(capWordTool,0);
@@ -5805,6 +5808,34 @@ function wordToolOpen(i0,i1,rect,caps){
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
   t.style.top=Math.max(8,r.top-t.offsetHeight-8)+"px";
 }
+// ↵ / ✂ BEFORE word i: a new line (nl) or a new caption (soft) starts with it; the same again = undo the break
+function capBreakBefore(i,kind){
+  const ws=(realWords||[]).map(w=>({...w})); if(i<=0||!ws[i]||!ws[i-1])return;
+  const c=(_caps||[]).find(c=>c.words.some(w=>w.i===i)), first=c&&c.words.length&&c.words[0].i===i;
+  if(first&&ws[i-1].brk!==kind&&kind==="soft"){setStatus("✂ «"+ws[i].word+"» і так починає титр.","");return;}
+  if(first&&kind==="nl"){setStatus("↵ «"+ws[i].word+"» — перше слово титру. Щоб приєднати його до попереднього титру — ⊕ злити.","");return;}
+  if(typeof txtSnap==="function")txtSnap(kind==="nl"?"↵ рядок":"✂ титр");
+  const on=ws[i-1].brk!==kind; ws[i-1].brk=on?kind:null;
+  if(kind==="soft"&&on)unmergeAt(+ws[i].start);
+  _capWR=[i,i]; _wSel=i; commitWords(ws);
+  setStatus(kind==="nl"?(on?"↵ Новий рядок з «"+ws[i].word+"». Ще раз Enter — прибрати.":"↵ Розрив рядка прибрано."):(on?"✂ Новий титр з «"+ws[i].word+"». Ще раз Shift+Enter — назад.":"Титри злито назад."),"ok");}
+// the same keys work when the card lost focus after a change (the list re-renders) — as long as a word is selected
+document.addEventListener("keydown",e=>{ if(typeof txtView==="undefined"||txtView!=="caps"||!_capWR)return;
+  const tg=e.target, tag=(tg&&tg.tagName)||""; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+  if(tg&&tg.closest&&tg.closest("#transcriptCaps .ctext"))return;   // the card's own handler has it
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="Enter"){e.preventDefault(); capBreakBefore(_capWR[0],e.shiftKey?"soft":"nl");}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey);}
+  else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]);}
+  else if(e.key==="F2"){e.preventDefault(); const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+_capWR[0]+"']"); if(sp){_capWR=null; sentToolHide(); capEditWord(sp);}}
+  else if(e.key==="Escape"){capWordSel(-1);}
+});
+// ← / → : the next word (any caption), the playhead follows; Shift extends the selection
+function capWordStep(d,ext){const n=(realWords||[]).length; if(!_capWR||!n)return;
+  const cur=d<0?_capWR[0]:_capWR[1], j=Math.max(0,Math.min(n-1,cur+d));
+  if(ext)capWordSel(Math.min(_wSel,j),Math.max(_wSel,j)); else capWordSel(j,j);
+  const w=realWords[j]; if(w&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=Math.max(0,+w.start+0.5/fps()); if(typeof scheduleExact==="function")scheduleExact();}
+  const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+j+"']"); if(sp)sp.scrollIntoView({block:"nearest"});}
 // ⊘ the words stay, their look goes back to the caption style (accent, character, lyric role)
 function capClearFormat(i0,i1){ if(typeof txtSnap==="function")txtSnap("⊘ стиль слів");
   const ws=(realWords||[]).map(w=>({...w})); for(let i=i0;i<=i1&&i<ws.length;i++){["accent","paint","paintBy","lrole"].forEach(k=>delete ws[i][k]);}
@@ -5883,6 +5914,10 @@ function capContext(e,kForce){
     const mn=e.target.closest("[data-cmenu]"); if(mn){mn.blur();capContext(e,+mn.dataset.cmenu);return;}
     const ls=e.target.closest("[data-lseed]"); if(ls){ls.blur(); lyrReseed(+ls.dataset.lseed); return;}
     const lr=e.target.closest("[data-lreset]"); if(lr){lr.blur(); lyrResetMoves(+lr.dataset.lreset); return;}
+    const gp=e.target.closest(".wgap"); if(gp){e.preventDefault(); const gi=+gp.dataset.gi, ws=realWords||[], a=ws[gi], b=ws[gi+1]; if(!a||!b)return;
+      ctxMenu(e,[{head:"«"+(a.word||"")+" | "+(b.word||"")+"»"},
+        {label:a.brk==="nl"?"↵ Прибрати розрив рядка":"↵ Новий рядок тут",on:()=>capBreakBefore(gi+1,"nl")},
+        {label:a.brk==="soft"?"⊕ Злити тут назад":"✂ Новий титр тут",on:()=>capBreakBefore(gi+1,"soft")}]); return;}
     const dt=e.target.closest("[data-cdot]"); if(dt){dt.blur(); capSetChar(+dt.dataset.ck,dt.dataset.cdot); return;}
     const card=e.target.closest(".ccard");
     if(card&&!e.target.closest("[data-wi]")&&window.getSelection().isCollapsed){   // a click on the card's free space = select this caption
@@ -5900,7 +5935,8 @@ function capContext(e,kForce){
   });
   box.addEventListener("keydown",e=>{
     const card=e.target.closest&&e.target.closest(".ctext"); if(!card||e.target.classList.contains("cedit"))return;
-    if(e.key==="Enter"){e.preventDefault(); capBreak(card,e.shiftKey?"soft":"nl"); return;}
+    if(e.key==="Enter"){e.preventDefault(); if(_capWR)capBreakBefore(_capWR[0],e.shiftKey?"soft":"nl"); else capBreak(card,e.shiftKey?"soft":"nl"); return;}
+    if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&_capWR&&!e.metaKey&&!e.altKey){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey); return;}
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
     if(e.key==="Escape"){if(_capWR){capWordSel(-1);return;} card.blur();return;}
@@ -5917,7 +5953,7 @@ function capContext(e,kForce){
   ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Клік по слову</b> — панель: 🎭 персонаж · ✦ акцент 1 / 2 · ✎ · ⊘ Clear (<b>Shift+клік</b> — кілька слів) · <b>Delete / Backspace</b> — видалити слово · <b>подвійний клік</b> — змінити слово · <b>кружечок зліва</b> — персонаж усього титру · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним · <b>правий клік</b> — ✎ стиль титру, пресет, ↺ · <b>[ / ]</b> — початок / кінець слова.";
+const CAPS_HELP_SHORT="<b>Вибране слово + Enter</b> — новий рядок з нього, <b>Shift+Enter</b> — новий титр, <b>← →</b> — сусіднє слово · <b>наведи між словами</b> — розріз мишкою · <b>Клік по слову</b> — панель: 🎭 персонаж · ✦ акцент 1 / 2 · ✎ · ⊘ Clear (<b>Shift+клік</b> — кілька слів) · <b>Delete / Backspace</b> — видалити слово · <b>подвійний клік</b> — змінити слово · <b>кружечок зліва</b> — персонаж усього титру · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним · <b>правий клік</b> — ✎ стиль титру, пресет, ↺ · <b>[ / ]</b> — початок / кінець слова.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — титри як на екрані</b><ul>"
       +"<li><b>Одна картка = один титр</b>, рівно як у кадрі: його рядки, час і стиль.</li>"
