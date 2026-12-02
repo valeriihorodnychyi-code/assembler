@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — No more flicker at 100% zoom (the video size no longer flips between two values); captions lane in its own tint, a caption stretched past its words is striped (teal); 🎨 Match video keeps text white + an outline in the creative's deep tone; clearer «copying the video into the Assembler folder» message (2.1.14)
 - **2026-12-02** — Polish before the demo: stickers wait for their spot then fade in and float on zoom; long names wrap in the log; a 📌 held block stays put while you drag the next; Transcription compacts after the first transcript (↻ / ⚙ in the row); Cmd+Shift+Z works with a list focused and for lane edits; 🎨 Match video colours (Kinetic + base); right-click never starts a drag, no browser menu outside text fields; own music slides on the timeline (double-click = back); voice isolation reused when music is re-added; Body chip: one click = BODY ▸ at the playhead (2.1.13)
 - **2026-12-02** — ← → step frames again (they walk words only while you work in the Captions list); Enter = new caption / block from the word, Shift+Enter = new line (as in the Text tab); 📌 on the Captions lane: hover a block → 📌, the striped tail shows how long it stays, drag the tail (2.1.12)
 - **2026-12-02** — ⧉ Captions→all: this clip's captions (style, splits, Kinetic layout / moves / tilt / 📌, accents) onto every clip of the pack, matched by text, each clip keeps its own timing; Alt+click = undo (2.1.11)

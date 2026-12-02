@@ -263,13 +263,16 @@
   .tchip.caplane .tdot{background:var(--accent);border-radius:2px}
   /* Aa Captions lane: blocks = captions; shown with the Text panel (Assembler) / always (Sub_) / by the chip */
   #laneCaps{display:none} body.caplane #laneCaps{display:grid}
-  #laneCapsBody{background:#15171d;cursor:default}
-  #laneCapsBody .cblk{position:absolute;top:3px;bottom:3px;border-radius:5px;background:#2a2e38;border:1px solid #3a3f4c;color:#c9ced8;font-size:10.5px;line-height:1;
+  #laneCapsBody{background:color-mix(in srgb,#7c6cff 7%,#15171d);cursor:default}   /* its own tint — captions are not the picture */
+  #laneCaps .lhead{background:color-mix(in srgb,#7c6cff 9%,transparent)}
+  #laneCapsBody .cblk{position:absolute;top:3px;bottom:3px;border-radius:5px;background:#2b2c44;border:1px solid #42446a;color:#c9ced8;font-size:10.5px;line-height:1;
     display:flex;align-items:center;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;min-width:4px}
   #laneCapsBody .cblk:hover{border-color:#5a5f6e}
   #laneCapsBody .cblk.on{background:color-mix(in srgb,var(--accent) 22%,#2a2e38);border-color:color-mix(in srgb,var(--accent) 60%,#3a3f4c);color:#fff}
   #laneCapsBody .cblk.sel{box-shadow:0 0 0 2px var(--accent);z-index:2}
   #laneCapsBody .cblk i{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
+  #laneCapsBody .cblk i.xt{position:absolute;right:0;top:0;bottom:0;left:auto;cursor:inherit;pointer-events:none;border-radius:0 5px 5px 0;
+    background:repeating-linear-gradient(135deg,rgba(94,234,212,.30) 0 5px,transparent 5px 10px);border-left:1px dashed rgba(94,234,212,.55)}
   #laneCapsBody .cpin{display:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:10px;cursor:pointer;opacity:.75;z-index:3;font-weight:400}
   #laneCapsBody .cblk:hover .cpin{display:block} #laneCapsBody .cpin:hover{opacity:1;transform:translateY(-50%) scale(1.2)}
   #laneCapsBody .cblk.held{border-color:color-mix(in srgb,var(--accent) 70%,#3a3f4c)}
@@ -2624,14 +2627,17 @@ function matchVideoColors(kind){
   const L=lum/Math.max(1,ln)/255, light=L>0.58, mid=L>0.38&&L<=0.58;
   const top=bins.map((b,i)=>({i,...b})).filter(b=>b.n>8).sort((a,b)=>b.n*b.s-a.n*a.s);
   // key colours: the creative's 2 strongest hues, pushed vivid; lightness away from the background
-  const kl=light?0.45:0.66, pick=k=>{const b=top[k]; if(!b)return null; return hsl2hex(b.i*30+15,Math.min(0.95,Math.max(0.65,b.s/b.n+0.25)),kl);};
+  const kl=light?0.56:0.66, pick=k=>{const b=top[k]; if(!b)return null; return hsl2hex(b.i*30+15,Math.min(0.95,Math.max(0.65,b.s/b.n+0.25)),kl);};
   const h1=pick(0)||(light?"#7c3aed":"#ffd400"), h2=pick(1)||(top[0]?hsl2hex(((top[0].i*30+15)+150)%360,0.85,kl):(light?"#e24878":"#ff5a2c"));
-  const ink=light?"#1e1a22":"#ffffff", outline=mid, oc=light?"#ffffff":"#1a161e";
+  // text stays WHITE (dark ink on bright footage read as «black captions» — not the look); on a light /
+  // mid background it gets an outline in a deep tone of the creative's own main hue, not plain black
+  const deep=top[0]?hsl2hex(top[0].i*30+15,0.55,0.18):"#1a161e";
+  const ink="#ffffff", outline=light||mid, oc=deep;
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.type==="checkbox")e.checked=!!v; else e.value=v; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new Event("change",{bubbles:true}));};
-  if(kind==="kin"){set("lyrHero1",h1); set("lyrHero2",h2); set("lyrMid",ink); set("lyrSmall",ink); set("lyrStrokeOn",outline); if(outline){set("lyrStrokeC","#1a161e"); set("lyrStrokeW","5");}
+  if(kind==="kin"){set("lyrHero1",h1); set("lyrHero2",h2); set("lyrMid",ink); set("lyrSmall",ink); set("lyrStrokeOn",outline); if(outline){set("lyrStrokeC",oc); set("lyrStrokeW",light?"7":"5");}
     if(typeof lyrChanged==="function")lyrChanged();}
   else{set("textColor",ink); set("karaokeColor",h1); if($("strokeW")&&(mid||light)){set("strokeOn",true); set("strokeColor",oc); if(+$("strokeW").value<4)set("strokeW","6");}}
-  setStatus("🎨 Під кадр: фон "+(light?"світлий":mid?"середній":"темний")+" → текст "+(light?"темний":"білий")+", акценти "+h1+" / "+h2+(outline||kind!=="kin"&&(mid||light)?" + обводка":"")+". Можна поправити будь-який колір.","ok");}
+  setStatus("🎨 Під кадр: фон "+(light?"світлий":mid?"середній":"темний")+" → білий текст, акценти з кольорів креативу "+h1+" / "+h2+(outline?" + обводка "+oc:"")+". Можна поправити будь-який колір.","ok");}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-match]"); if(b){e.preventDefault(); matchVideoColors(b.dataset.match);}});
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
   for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
@@ -5158,7 +5164,7 @@ async function ensureSessionClip(){
   const v=variants[activeVar]||(variants[activeVar]={clip:null,words:null,style:readControls(),trim:null});
   if(fileId&&v.clip)return true;
   if(!videoFile)return false;
-  setStatus("Завантажую кліп у сесію…","",true);
+  setStatus("Копіюю відео в робочу папку Assembler (на цьому Mac, один раз — для катів, транскрипту й рендеру)…","",true);
   const fd=new FormData();fd.append("file",videoFile);fd.append("file_id",fileId||"");
   const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd});const d=await r.json();
   if(!r.ok)throw new Error(d.detail||"upload failed");
@@ -6767,7 +6773,8 @@ function fitVideo(){
     const kids=[...st.children].filter(e=>e.offsetParent!==null&&getComputedStyle(e).position!=="absolute"&&getComputedStyle(e).position!=="fixed"); if(!kids.length)return;
     const bottom=Math.max(...kids.map(e=>e.getBoundingClientRect().bottom)), pad=parseFloat(getComputedStyle(st).paddingBottom)||0;
     const over=Math.round(bottom+pad-st.getBoundingClientRect().bottom), c=fitVideo._corr||0;
-    let n=c; if(over>1)n=Math.min(600,c+over+2); else if(over<-24&&c>0)n=Math.max(0,c+over+12);   // too tall → shrink; room again → give it back
+    // only ever shrinks (a window resize starts over): giving room back made it flip between two sizes — the 100% «double image» flicker
+    let n=c; if(over>1)n=Math.min(600,c+over+2);
     if(n!==c){fitVideo._corr=n; fitVideo._v=0; fitVideo();}},250);
   const dk=$("trimRow"), dh=(dk&&dk.offsetParent!==null)?Math.round(dk.getBoundingClientRect().height+12):0;
   if(Math.abs((fitVideo._d||0)-dh)>2){fitVideo._d=dh;document.documentElement.style.setProperty("--dockh",dh+"px");}
@@ -7206,7 +7213,10 @@ function drawCapLane(){
     const kin=typeof lyricsOn==="function"&&lyricsOn(), fw=kin&&c.words[0]&&c.words[0].i>=0?(realWords||[])[c.words[0].i]:null, hn=+(fw&&fw.lhold)||0;
     // 📌 a held block: its tail runs on over the next block(s) — drag the tail to hold it longer / shorter
     const tail=hn?("<div class='chold' data-hk='"+k+"' style='left:"+pct(c.b)+"%;width:"+Math.max(0.2,pct(caps[Math.min(k+hn,caps.length-1)].b)-pct(c.b))+"%' title='📌 Лишається на екрані ще "+hn+" блок(и). Тягни край — довше / коротше, до нуля — відпустити'><i class='hr'></i></div>"):"";
-    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · 📌 — тримати на екрані, поки йдуть наступні":"")+"'><i class='l'></i>"+(kin&&k<caps.length-1?"<b class='cpin' data-pk='"+k+"'>📌</b>":"")+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
+    // ⇥ stretched past its words (a hand-set end, or held over a pause): that part is striped
+    const lw=c.words.length?(realWords||[])[c.words[c.words.length-1].i]:null, wEnd=lw?+lw.end:c.b, xs=(c.b-wEnd>0.12&&c.b>c.a)?Math.min(100,(c.b-wEnd)/(c.b-c.a)*100):0;
+    const xt=xs?"<i class='xt' style='width:"+xs.toFixed(1)+"%' title='Титр висить далі за свої слова на "+(c.b-wEnd).toFixed(2)+" с'></i>":"";
+    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · 📌 — тримати на екрані, поки йдуть наступні":"")+"'>"+xt+"<i class='l'></i>"+(kin&&k<caps.length-1?"<b class='cpin' data-pk='"+k+"'>📌</b>":"")+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
   capLaneOnAir();
 }
 function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; const t=video.currentTime||0;
