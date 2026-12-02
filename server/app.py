@@ -421,7 +421,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 # UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
-           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song",
+           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
 
@@ -2213,6 +2213,28 @@ def api_text_song(req: SongTextReq):
     from engine import lyrics as LY
     words, fixes, n = LY.apply_song_text(req.words or [], req.text or "")
     return {"words": words, "fixes": fixes, "blocks": n}
+
+
+class CapTransReq(BaseModel):
+    lines: List[str] = []
+    langs: List[str] = []
+
+
+@app.post("/api/text/translate")
+def api_text_translate(req: CapTransReq):
+    """🌐 Caption lines (one per caption / Kinetic block) → the same lines in each language."""
+    import requests as _rq
+    from engine import wavespeed, captrans
+    if not os.environ.get("WAVESPEED_API_KEY"):
+        raise HTTPException(400, "Немає ключа WaveSpeed (LLM) — Settings → API keys.")
+    lines = [str(x or "") for x in (req.lines or [])][:200]
+    out = {}
+    for lang in [str(l).lower() for l in (req.langs or [])][:10]:
+        try:
+            out[lang] = captrans.translate(lines, lang, lambda pr, sy: wavespeed.llm(pr, _rq, system=sy, max_tokens=2500, timeout=90))
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(502, f"{lang}: {e}")
+    return {"langs": out}
 
 
 @app.post("/api/text/clean")

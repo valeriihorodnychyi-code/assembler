@@ -517,7 +517,52 @@ def _extent(words, yc):
             max(c + float(p["y"]) + float(p["size"]) * 0.26 for p in words))
 
 
-def _avoid_faces(blocks, lays, faces):
+def _xext(words):
+    xs = [(REF_W / 2 + float(p["x"]), REF_W / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"]) + float(p.get("trk") or 0) * max(0, len(p["text"]) - 1)) for p in words]
+    return (min(a for a, _ in xs), max(b for _, b in xs)) if xs else None
+
+
+def _fit_safe(lay, safe):
+    """⧉ Safe zone on: the block must fit inside it — scaled down when it is bigger (whatever the Size
+    slider says), then moved inside. safe = {"l", "t", "r", "b"} margins as parts of the frame."""
+    words = [p for p in lay["words"] if not p.get("held")]
+    if not words:
+        return
+    sx0, sx1 = float(safe.get("l", 0)) * REF_W, REF_W - float(safe.get("r", 0)) * REF_W
+    sy0, sy1 = float(safe.get("t", 0)) * REF_H, REF_H - float(safe.get("b", 0)) * REF_H
+    xe, ye = _xext(words), _extent(words, lay["yc"])
+    if not xe or not ye:
+        return
+    w, h = xe[1] - xe[0], ye[1] - ye[0]
+    f = min(1.0, (sx1 - sx0) / max(1.0, w), (sy1 - sy0) / max(1.0, h))
+    yc_px = float(lay["yc"]) * REF_H
+    if f < 0.999:
+        f *= 0.97
+        cx, cy = (xe[0] + xe[1]) / 2, (ye[0] + ye[1]) / 2
+        for p in words:
+            X = REF_W / 2 + float(p["x"]); Y = yc_px + float(p["y"])
+            p["x"] = round(cx + (X - cx) * f - REF_W / 2, 1)
+            p["y"] = round(cy + (Y - cy) * f - yc_px, 1)
+            if "pvx" in p:
+                p["pvx"] = round(cx + (REF_W / 2 + float(p["pvx"]) - cx) * f - REF_W / 2, 1)
+                p["pvy"] = round(cy + (yc_px + float(p["pvy"]) - cy) * f - yc_px, 1)
+            p["size"] = round(float(p["size"]) * f, 1)
+            if p.get("trk"):
+                p["trk"] = round(float(p["trk"]) * f, 2)
+        xe, ye = _xext(words), _extent(words, lay["yc"])
+    dx = (sx0 - xe[0]) if xe[0] < sx0 else ((sx1 - xe[1]) if xe[1] > sx1 else 0.0)
+    dy = (sy0 - ye[0]) if ye[0] < sy0 else ((sy1 - ye[1]) if ye[1] > sy1 else 0.0)
+    if dx:
+        for p in words:
+            p["x"] = round(float(p["x"]) + dx, 1)
+            if "pvx" in p:
+                p["pvx"] = round(float(p["pvx"]) + dx, 1)
+    if dy:
+        lay["yc"] = round(float(lay["yc"]) + dy / REF_H, 4)
+    lay["safe_fit"] = round(f, 3)
+
+
+def _avoid_faces(blocks, lays, faces, safe=None):
     """BETA · faces = [{"t": sec, "b": [[x0, y0, x1, y1], …]}] (0..1 of the frame, found in the browser).
     A block that would sit on a face seen while it is on screen moves straight above / below it —
     the nearer free side, inside the frame. Blocks placed by hand (lpos) stay where they are."""
@@ -551,11 +596,13 @@ def _avoid_faces(blocks, lays, faces):
             continue                                            # already clear
         h, gap = ex[1] - ex[0], 30
         opts = []
+        lo_y = float(safe.get("t", 0.05)) * REF_H if safe else REF_H * 0.05
+        hi_y = REF_H - float(safe.get("b", 0.05)) * REF_H if safe else REF_H * 0.95
         up = fy0 - gap - h                                      # top of the block when it sits above the face
-        if up >= REF_H * 0.05:
+        if up >= lo_y:
             opts.append(up - ex[0])
         dn = fy1 + gap                                          # … or below it
-        if dn + h <= REF_H * 0.95:
+        if dn + h <= hi_y:
             opts.append(dn - ex[0])
         if not opts:
             continue
@@ -624,8 +671,12 @@ def build_lyric_events(words, style, cuts=None):
     cl = sorted(float(c) for c in (cuts or []))
     events = []
     lays = [layout_block(b, cfg, palette, bi) for bi, b in enumerate(blocks)]
+    safe = cfg.get("safe")
+    if safe:
+        for lay in lays:
+            _fit_safe(lay, safe)
     if cfg.get("faces"):
-        _avoid_faces(blocks, lays, cfg["faces"])
+        _avoid_faces(blocks, lays, cfg["faces"], safe)
     _place_held(blocks, lays)
     for bi, block in enumerate(blocks):
         lay = lays[bi]

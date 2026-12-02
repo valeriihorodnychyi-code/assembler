@@ -2518,7 +2518,8 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
     backdrop:{mode:s.lyrBack||"off"},
-    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{})};}
+    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
+    ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
@@ -2564,6 +2565,56 @@ async function detectFaces(){ const o=cutHolder(); if(!o||_fdBusy||!videoLoaded)
   _fdBusy=false;}
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="lyrAvoidInfo"&&!_fdBusy){const o=cutHolder(); if(o){o.faces=null; detectFaces();}}});   // click the result = detect again
 setInterval(()=>{const a=$("lyrAvoid"); if(!a||!a.checked||_fdBusy)return; try{const o=cutHolder(); if(o&&videoLoaded&&(!o.faces||o.faces.clip!==(o.clip||"")))detectFaces();}catch(_){}},1000);
+// ---------- 🌐 Translate captions (BETA): the EN audio stays, each caption / Kinetic block gets its
+// translation on the EN block's own timing. Languages live on the clip: o.capLangs = {en:{words}, es:{words}…}
+const CT_LANGS=[["es","ES"],["fr","FR"],["de","DE"],["it","IT"],["pt","PT"]];
+function capTransHTML(){
+  return "<summary><span>🌐 Translate captions</span> <span class='betaTag'>BETA</span> <span class='chev'>›</span></summary><div class='body'>"
+    +"<div class='hint keep' style='margin-top:0'>Пісня / голос лишаються англійськими. Кожен титр (Kinetic-блок) отримує переклад на <b>своїх EN таймінгах</b>; розкладка, лук, 📌 і позиції блоків — як в EN.</div>"
+    +"<div class='row' style='flex-wrap:wrap;gap:6px'>"+CT_LANGS.map(([k,l])=>"<label style='display:inline-flex;gap:4px;align-items:center;font-size:12px'><input type='checkbox' data-ctl='"+k+"' checked>"+l+"</label>").join("")+"</div>"
+    +"<div class='row'><label title='Як з’являються слова перекладу всередині блоку'>Words</label><select id='ctMode' style='flex:1.4'><option value='rhythm'>by rhythm (spread over the block)</option><option value='block'>whole block at once</option></select></div>"
+    +"<button type='button' id='ctGo' class='go' style='width:100%;font-size:12px;padding:7px'>🌐 Translate</button>"
+    +"<div class='row' style='margin-top:8px;flex-wrap:wrap;gap:5px'><label>Show</label><span id='ctShow' style='display:flex;gap:5px;flex-wrap:wrap'></span></div>"
+    +"<div class='hint keep'>Переклад — чернетка: дай глянути носію / loc-команді. Обіцянки результату, ціни й підписка — на погодження в Legal. Експорт: обери мову в Show → ⬇ Export (у назві файлу _EN_ стане _ES_ тощо).</div></div>";}
+function capLangsOf(o){o=o||cutHolder(); return o&&o.capLangs?o:null;}
+function capTransRender(){const el=$("ctShow"); if(!el)return; const o=cutHolder(); const L=(o&&o.capLangs)||null;
+  if(!L){el.innerHTML="<span style='font-size:11px;color:var(--muted)'>— ще немає перекладів</span>";return;}
+  const cur=o.capCur||"en"; el.innerHTML=["en",...CT_LANGS.map(x=>x[0])].filter(k=>L[k]).map(k=>"<button type='button' class='tmini"+(k===cur?" primary":"")+"' data-ctshow='"+k+"'>"+k.toUpperCase()+"</button>").join("");}
+function capTransSwitch(lang){const o=cutHolder(); if(!o||!o.capLangs||!o.capLangs[lang])return; const cur=o.capCur||"en";
+  o.capLangs[cur]={words:JSON.parse(JSON.stringify(realWords||[]))};   // your edits in this language stay with it
+  o.capCur=lang; commitWords(JSON.parse(JSON.stringify(o.capLangs[lang].words)));
+  if(typeof saveActiveHook==="function")try{saveActiveHook();}catch(_){} capTransRender();
+  setStatus("🌐 Титри: "+lang.toUpperCase()+(lang==="en"?" (оригінал)":" — правиться як завжди; ⬇ Export збере цю мову."),"ok");}
+async function capTransGo(){const o=cutHolder(); if(!o||!(realWords&&realWords.length)){setStatus("🌐 Спершу транскрипт / титри.","err");return;}
+  const langs=[...document.querySelectorAll("[data-ctl]")].filter(c=>c.checked).map(c=>c.dataset.ctl); if(!langs.length){setStatus("🌐 Обери хоч одну мову.","");return;}
+  if(o.capCur&&o.capCur!=="en")capTransSwitch("en");   // always translate from the English
+  const caps=capsList(); if(!caps.length){setStatus("🌐 Немає титрів.","err");return;}
+  const src=realWords.map(w=>({...w}));
+  const blocks=caps.map(c=>c.words.map(w=>w.i).filter(i=>i>=0&&src[i]).map(i=>src[i])).filter(b=>b.length);
+  const lines=blocks.map(b=>b.map(w=>w.word||w.text||"").join(" "));
+  busyStart("🌐 Перекладаю "+lines.length+" титрів → "+langs.map(x=>x.toUpperCase()).join(", ")+"…");
+  try{const r=await fetch(API+"/api/text/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lines,langs})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"translate failed");
+    const mode=($("ctMode")||{}).value||"rhythm", kin=lyricsOn();
+    o.capLangs=o.capLangs||{}; o.capLangs.en={words:src}; o.capCur="en";
+    Object.entries(d.langs||{}).forEach(([lang,arr])=>{const out=[];
+      blocks.forEach((b,bi)=>{const t0=+b[0].start, t1=Math.max(t0+0.2,+b[b.length-1].end), raw=String(arr[bi]||"").trim()||lines[bi];
+        const toks=raw.split(/\s+/).filter(Boolean).map(t=>{const key=/\*/.test(t); return {text:t.replace(/\*/g,""),key};}).filter(t=>t.text);
+        const tot=toks.reduce((a,t)=>a+Math.max(1,t.text.length),0)||1; let acc=0;
+        toks.forEach((t,k)=>{let s,e; if(mode==="block"){s=t0+k*0.02; e=t1;} else {s=t0+(t1-t0)*acc/tot; acc+=Math.max(1,t.text.length); e=t0+(t1-t0)*acc/tot;}
+          const w={word:t.text,start:+s.toFixed(3),end:+Math.max(s+0.05,e).toFixed(3)};
+          if(kin&&t.key)w.lrole="hero";
+          if(k===0){["lpos","lseed","lhold","paint","paintBy"].forEach(f=>{if(b[0][f]!=null)w[f]=b[0][f];});}
+          if(b[0].paint&&w.paint==null){w.paint=b[0].paint; w.paintBy=b[0].paintBy;}
+          if(k===toks.length-1){w.brk="soft"; const lw=b[b.length-1]; if(lw.cend!=null)w.cend=lw.cend; if(lw.brk==="join")w.brk="join";}
+          out.push(w);});});
+      o.capLangs[lang]={words:out};});
+    busyDone("Переклад готовий"); capTransRender();
+    setStatus("🌐 Готово: "+Object.keys(d.langs||{}).map(x=>x.toUpperCase()).join(", ")+". Перемикай мову в Show — і правиш / експортуєш як завжди.","ok");
+  }catch(e){busyStop(); setStatus("🌐 Переклад: "+e.message,"err");}}
+function capTransWire(){ if($("ctGo"))$("ctGo").onclick=capTransGo; capTransRender();
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ctshow]"); if(b){e.preventDefault(); capTransSwitch(b.dataset.ctshow);}});
+  setInterval(()=>{const g=$("grpTrans"); if(g&&g.open)capTransRender();},1500);}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
@@ -4123,7 +4174,8 @@ function renderSafeZones(){
     `<div style="position:absolute;top:${T}%;bottom:${B}%;left:${L}%;right:${R}%;border:1.5px dashed rgba(255,255,255,.65);border-radius:3px"></div>`+
     `<div style="position:absolute;top:calc(${T}% + 4px);left:calc(${L}% + 6px);font:700 9.5px/1 system-ui,sans-serif;letter-spacing:1.5px;color:rgba(255,255,255,.7)">SAFE</div>`;
 }
-$("safeToggle").onclick=()=>{safeOn=!safeOn;$("safeToggle").classList.toggle("on",safeOn);renderSafeZones();};
+$("safeToggle").onclick=()=>{safeOn=!safeOn;$("safeToggle").classList.toggle("on",safeOn);renderSafeZones();
+  if(typeof lyricsOn==="function"&&lyricsOn()){lyrChanged(); setStatus(safeOn?"⧉ Safe: Kinetic-блоки вміщаються в безпечну зону (зменшуються, якщо треба) — і в прев'ю, і в рендері.":"⧉ Safe вимкнено — блоки знову за своїм розміром.","ok");}};
 video.addEventListener("play",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeking",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeked",scheduleExact);
@@ -7783,7 +7835,8 @@ async function doExport(){
     // MarTech flow: the _nSub clip comes INTO Assembler for captioning; the subtitled version
     // must be delivered as <name>.mp4 — i.e. the same name with the _nSub suffix removed.
     const srcName=((videoFile&&videoFile.name)||v.clip||"creative.mp4").replace(/\.[^.]+$/,"");
-    const outBase=srcName.replace(/_nSub$/i,"");
+    let outBase=srcName.replace(/_nSub$/i,"");
+    {const ho=(typeof cutHolder==="function")?cutHolder():null, cl=ho&&ho.capCur; if(cl&&cl!=="en"){const U=cl.toUpperCase(); outBase=/_EN_/i.test(outBase)?outBase.replace(/_EN_/i,"_"+U+"_"):(outBase+"_"+U);}}   // 🌐 a translated caption version
     (d.outputs||[]).forEach((o,i)=>{const a=document.createElement("a");a.href=API+o.url;a.download=outBase+(i?("_"+i):"")+".mp4";document.body.appendChild(a);a.click();a.remove();});
     (d.outputs||[]).forEach(o=>exportedNames.add(o.name));   // remember these so the board doesn't re-add them as duplicate hooks
     setStatus("Exported: "+outBase+".mp4  (суфікс _nSub прибрано) 🎬","ok");busyDone("Готово");
@@ -8955,7 +9008,7 @@ function buildStudioLayout(){
 // Text (captions on/off, transcribe, smart captions) · Style (presets + every caption-style group,
 // folded) · Titles (titles, stickers) · Sound (hook music). The left sidebar is gone in Edit — the
 // video and the timeline get its width. Elements are MOVED (ids, handlers, state stay).
-const INS_TABS=[["style","Style"],["titles","Titles"],["sound","Sound"]];   // Text lives in the LEFT panel (2.0)
+const INS_TABS=[["style","Style"],["titles","Extras"],["sound","Sound"]];   // Extras = Titles + the less-used tools (🌐 translate…)   // Text lives in the LEFT panel (2.0)
 function buildInspector(){
   const qp=$("quickPanel"); if(!qp||$("insTabs"))return;
   const mk=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
@@ -8983,7 +9036,8 @@ function buildInspector(){
   panes.style.appendChild(pre);
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
-  {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}   // rarely used → out of the Text panel (panes are not in the page yet: no $())
+  {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}
+  {const tg=document.createElement("details"); tg.className="grp"; tg.id="grpTrans"; tg.innerHTML=capTransHTML(); panes.titles.insertBefore(tg,panes.titles.firstChild); setTimeout(capTransWire,0);}   // rarely used → out of the Text panel (panes are not in the page yet: no $())
   if(sec)[...sec.querySelectorAll(":scope > details.grp")].forEach(d=>{
     const t=(d.querySelector("summary")||{}).textContent||"";
     if(d.id==="grpHookMusic"||d.id==="grpIsolate")panes.sound.appendChild(d);
