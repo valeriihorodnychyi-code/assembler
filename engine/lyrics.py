@@ -517,6 +517,53 @@ def _extent(words, yc):
             max(c + float(p["y"]) + float(p["size"]) * 0.26 for p in words))
 
 
+def _avoid_faces(blocks, lays, faces):
+    """BETA · faces = [{"t": sec, "b": [[x0, y0, x1, y1], …]}] (0..1 of the frame, found in the browser).
+    A block that would sit on a face seen while it is on screen moves straight above / below it —
+    the nearer free side, inside the frame. Blocks placed by hand (lpos) stay where they are."""
+    for bi, block in enumerate(blocks):
+        if block[0].get("lpos"):
+            continue
+        t0 = float(block[0]["start"]) - 0.2
+        t1 = (float(blocks[bi + 1][0]["start"]) if bi + 1 < len(blocks) else float(block[-1]["end"]) + 0.6) + 0.2
+        lay = lays[bi]
+        words = lay["words"]
+        if not words:
+            continue
+        xs = [(REF_W / 2 + float(p["x"]), REF_W / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"])) for p in words]
+        bx0, bx1 = min(a for a, _ in xs), max(b for _, b in xs)
+        ex = _extent(words, lay["yc"])
+        fb = []
+        for f in faces or []:
+            try:
+                if t0 <= float(f.get("t", -1)) <= t1:
+                    for b in f.get("b") or []:
+                        x0, y0, x1, y1 = (float(b[0]) * REF_W, float(b[1]) * REF_H, float(b[2]) * REF_W, float(b[3]) * REF_H)
+                        pad = 0.12 * (y1 - y0)                   # a little air around the face (hair / chin)
+                        if x1 > bx0 and x0 < bx1:                 # only faces under the block's width matter
+                            fb.append((x0, y0 - pad, x1, y1 + pad))
+            except (TypeError, ValueError, IndexError):
+                continue
+        if not fb or not ex:
+            continue
+        fy0, fy1 = min(b[1] for b in fb), max(b[3] for b in fb)
+        if ex[1] < fy0 or ex[0] > fy1:
+            continue                                            # already clear
+        h, gap = ex[1] - ex[0], 30
+        opts = []
+        up = fy0 - gap - h                                      # top of the block when it sits above the face
+        if up >= REF_H * 0.05:
+            opts.append(up - ex[0])
+        dn = fy1 + gap                                          # … or below it
+        if dn + h <= REF_H * 0.95:
+            opts.append(dn - ex[0])
+        if not opts:
+            continue
+        shift = min(opts, key=abs)
+        lay["yc"] = round(float(lay["yc"]) + shift / REF_H, 4)
+        lay["avoided"] = True
+
+
 def _place_held(blocks, lays):
     """📌 lhold = N on a block's first word: it stays on screen while the next N blocks are sung.
     Its words are copied into those blocks (index -1 = always shown, own centre `yc`), and a
@@ -577,6 +624,8 @@ def build_lyric_events(words, style, cuts=None):
     cl = sorted(float(c) for c in (cuts or []))
     events = []
     lays = [layout_block(b, cfg, palette, bi) for bi, b in enumerate(blocks)]
+    if cfg.get("faces"):
+        _avoid_faces(blocks, lays, cfg["faces"])
     _place_held(blocks, lays)
     for bi, block in enumerate(blocks):
         lay = lays[bi]

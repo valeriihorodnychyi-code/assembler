@@ -501,6 +501,7 @@
   .qpanel.insp .ipane>details.grp>summary{transition:opacity .2s ease}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary{opacity:.38}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary:hover{opacity:1}
+  .betaTag{font-size:9px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:5px;background:var(--accent);color:var(--accentInk,#fff);vertical-align:1px;margin-left:3px}
   .ccard .cbtn.on{color:var(--accent);border-color:var(--accent)}
   .ccard .cbtn{font-size:11px;padding:1px 7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
   .ccard .cbtn:hover{color:var(--txt);border-color:#4a4e5a}
@@ -1397,6 +1398,7 @@
         <div class="row"><label title="Обводка всіх слів (вимкнено — як у лука)">Outline</label><label class="switch"><input type="checkbox" id="lyrStrokeOn"><span class="slider"></span></label>
           <input type="range" id="lyrStrokeW" min="1" max="16" value="6" style="flex:1"><span class="val" id="lyrStrokeWV">6</span><input type="color" id="lyrStrokeC" value="#1a161e"></div>
         <div class="row"><label title="М'яка хмарка під усім блоком — читабельність на яскравому / строкатому фоні">Backdrop</label><select id="lyrBack" class="stepsel" style="flex:1.4"><option value="off">off</option><option value="dark">soft dark</option><option value="light">soft light</option></select></div>
+        <div class="row"><label title="Блоки не стають на обличчя: детектор облич працює в браузері, на цьому Mac (MediaPipe), кадри нікуди не йдуть">Avoid faces <span class="betaTag">BETA</span></label><label class="switch"><input type="checkbox" id="lyrAvoid"><span class="slider"></span></label><span id="lyrAvoidInfo" class="val" title="Клік — знайти обличчя ще раз" style="flex:1;text-align:left;font-size:11px;color:var(--muted);cursor:pointer"></span></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
@@ -1726,7 +1728,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2507,7 +2509,7 @@ const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fon
 function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
     lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0,
-    lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off"};}
+    lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off",lyrAvoid:c("lyrAvoid")};}
 function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
   const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
@@ -2515,14 +2517,53 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     fonts:{small:fs,mid:fm,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
-    backdrop:{mode:s.lyrBack||"off"}};}
+    backdrop:{mode:s.lyrBack||"off"},
+    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
     lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
-    lyrBack:(l.backdrop&&l.backdrop.mode)||"off"};}
+    lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces};}
+// 🙂 BETA · Avoid faces: MediaPipe Face Detector in the browser (this Mac; frames never leave it).
+// Every 0.5 s of the clip → face boxes (0..1) on the clip holder → the layout moves a block off a face.
+let _fd=null, _fdBusy=false;
+const FD_VER="0.10.14";
+async function faceDetector(){ if(_fd)return _fd;
+  const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+FD_VER+"/vision_bundle.mjs");
+  const fs=await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+FD_VER+"/wasm");
+  _fd=await vision.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"CPU"},runningMode:"IMAGE",minDetectionConfidence:0.45});
+  return _fd;}
+function faceList(){try{const o=cutHolder(); return (o&&o.faces&&o.faces.clip===(o.clip||"")&&o.faces.list)||[];}catch(_){return [];}}
+async function detectFaces(){ const o=cutHolder(); if(!o||_fdBusy||!videoLoaded)return; _fdBusy=true; const info=$("lyrAvoidInfo");
+  try{ if(info)info.textContent="⏳ завантажую детектор…"; const fd=await faceDetector();
+    const v=document.createElement("video"); v.muted=true; v.preload="auto"; v.src=video.currentSrc||video.src;
+    await new Promise((res,rej)=>{v.onloadeddata=res; v.onerror=()=>rej(new Error("video")); setTimeout(()=>rej(new Error("timeout")),15000);});
+    const dur=v.duration||video.duration||0, vw=v.videoWidth||1080, vh=v.videoHeight||1920, cv=document.createElement("canvas"), c=cv.getContext("2d");
+    // the whole frame + three overlapping bands, each scaled up: the detector is a close-up model, a face
+    // that is small in a 9:16 frame is found only when its band is enlarged
+    const passes=[[0,1],[0,0.5],[0.25,0.5],[0.5,0.5]];
+    const iou=(a,b)=>{const x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[2],b[2]),y1=Math.min(a[3],b[3]); const i=Math.max(0,x1-x0)*Math.max(0,y1-y0);
+      const u=(a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i; return u>0?i/u:0;};
+    const list=[]; let n=0;
+    for(let t=0.15;t<dur;t+=0.5){ v.currentTime=t; await new Promise(r=>{const f=()=>{v.removeEventListener("seeked",f);r();}; v.addEventListener("seeked",f); setTimeout(r,1500);});
+      let found=[];
+      for(const [sy,sh] of passes){const W=480, H=Math.round(W*(vh*sh)/vw); cv.width=W; cv.height=H; c.drawImage(v,0,vh*sy,vw,vh*sh,0,0,W,H);
+        const r=fd.detect(cv);
+        (r.detections||[]).forEach(d=>{const sc=(d.categories&&d.categories[0]&&d.categories[0].score)||0; if(sc<0.6)return; const bb=d.boundingBox;
+          const box=[bb.originX/W, sy+bb.originY/H*sh, (bb.originX+bb.width)/W, sy+(bb.originY+bb.height)/H*sh, sc];
+          const k=found.findIndex(f=>iou(f,box)>0.3); if(k<0)found.push(box); else if(found[k][4]<sc)found[k]=box;});}
+      const b=found.map(x=>x.slice(0,4).map(q=>+Math.max(0,Math.min(1,q)).toFixed(3)));
+      if(b.length){list.push({t:+t.toFixed(2),b}); n++;}
+      if(info)info.textContent="🔍 "+Math.round(t/dur*100)+"%";}
+    o.faces={clip:o.clip||"",list}; if(info)info.textContent=n?("🙂 обличчя в "+n+" кадрах"):"облич не знайдено";
+    setStatus(n?"🙂 Обличчя знайдено в "+n+" кадрах — Kinetic-блоки їх обходять.":"🙂 Облич не знайдено — розкладка як була.","ok");
+    if(typeof lyrChanged==="function")lyrChanged();
+  }catch(e){ if(info)info.textContent="⚠ детектор не завантажився"; setStatus("🙂 Avoid faces: "+(e&&e.message||e)+" (потрібен інтернет, щоб один раз завантажити детектор).","err");}
+  _fdBusy=false;}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="lyrAvoidInfo"&&!_fdBusy){const o=cutHolder(); if(o){o.faces=null; detectFaces();}}});   // click the result = detect again
+setInterval(()=>{const a=$("lyrAvoid"); if(!a||!a.checked||_fdBusy)return; try{const o=cutHolder(); if(o&&videoLoaded&&(!o.faces||o.faces.clip!==(o.clip||"")))detectFaces();}catch(_){}},1000);
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
@@ -2592,7 +2633,7 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
   _lyrMine=name; if($("lyrLookDel"))$("lyrLookDel").style.display="";
   if(typeof updateAnimWarn==="function")try{updateAnimWarn();}catch(_){}
   setStatus("★ Лук «"+name+"» застосовано.","ok");}
-const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","animType","animSpeed","animIn","animOut"];
+const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Назва лука:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;
@@ -2707,6 +2748,9 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const fc=mk?[17,18,22,255]:c;
     ctx.fillStyle="rgba("+fc[0]+","+fc[1]+","+fc[2]+","+((fc[3]!=null?fc[3]:255)/255)+")"; T("fillText",x,y);
     ctx.restore();}
+  if(!playing&&s.lyrAvoid){const fl=faceList(); if(fl.length){let best=null,bd=1e9; fl.forEach(f=>{const d=Math.abs(f.t-t); if(d<bd){bd=d;best=f;}});
+    if(best&&bd<0.6){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([12,8]); ctx.lineWidth=3; ctx.strokeStyle="rgba(94,234,212,.85)";
+      best.b.forEach(b=>{ctx.strokeRect(b[0]*W,b[1]*H,(b[2]-b[0])*W,(b[3]-b[1])*H);}); ctx.restore();}}}   // 🙂 BETA: the faces the layout avoids
   if(_lyrGuide){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([10,8]); ctx.strokeStyle="rgba(96,165,250,.9)"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(40,_lyrGuide.y+4); ctx.lineTo(W-40,_lyrGuide.y+4); ctx.stroke(); ctx.restore();}   // the rail
   ctx.restore();

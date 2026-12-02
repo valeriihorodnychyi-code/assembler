@@ -191,6 +191,20 @@ def test_all_looks_have_three_fonts_that_exist():
             assert st.resolve_font(v["fonts"][r]), (k, r, v["fonts"][r])
 
 
+def test_avoid_faces_moves_a_block_off_a_face():
+    ws = W("I do home walking workouts in my living room")
+    base = L.build_lyric_events(ws, st.normalize({"lyrics": {"enabled": True, "zone": [0.45, 0.45]}}))[-1]["lyric"]
+    face = [{"t": 1.0, "b": [[0.2, 0.35, 0.8, 0.55]]}]
+    lay = L.build_lyric_events(ws, st.normalize({"lyrics": {"enabled": True, "zone": [0.45, 0.45], "faces": face}}))[-1]["lyric"]
+    a, b = L._extent(base["words"], base["yc"]), L._extent(lay["words"], lay["yc"])
+    f0, f1 = 0.35 * 1920, 0.55 * 1920
+    assert not (a[1] < f0 or a[0] > f1), "the test block starts on the face"
+    assert b[1] < f0 or b[0] > f1, "…and is moved off it"
+    ws[0]["lpos"] = {"dx": 0, "dy": 0}
+    hand = L.build_lyric_events(ws, st.normalize({"lyrics": {"enabled": True, "zone": [0.45, 0.45], "faces": face}}))[-1]["lyric"]
+    assert hand["yc"] == base["yc"], "a block placed by hand stays"
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
