@@ -1706,12 +1706,13 @@ def project_save(req: ProjectSaveReq):
 
 
 @app.get("/api/projects")
-def projects_list():
+def projects_list(trash: int = 0):
+    """Saved projects, newest first. ?trash=1 → the deleted ones still in the trash (restorable)."""
     import json as _json
     out = []
     for d in os.listdir(WORK_ROOT):
         pj = os.path.join(WORK_ROOT, d, "project.json")
-        if d.startswith(TRASH_PREFIX) or not os.path.exists(pj):
+        if (d.startswith(TRASH_PREFIX) != bool(trash)) or not os.path.exists(pj):
             continue
         try:
             with open(pj, encoding="utf-8") as f:
@@ -1719,7 +1720,8 @@ def projects_list():
         except Exception:
             continue
         st_ = doc.get("state") or {}
-        out.append({"file_id": d, "name": doc.get("name"), "saved_at": doc.get("saved_at"),
+        out.append({"file_id": d[len(TRASH_PREFIX):] if trash else d, "name": doc.get("name"), "saved_at": doc.get("saved_at"),
+                    "deleted_at": os.path.getmtime(os.path.join(WORK_ROOT, d)) if trash else None,
                     "clips": len(st_.get("pack") or []) or (1 if st_.get("variants") else 0),
                     "mb": round(_dir_size(os.path.join(WORK_ROOT, d)) / 1e6, 1)})
     out.sort(key=lambda x: -(x.get("saved_at") or 0))
@@ -1745,7 +1747,27 @@ class ProjectDeleteReq(BaseModel):
 def project_delete(req: ProjectDeleteReq):
     """Not deleted on the spot: moved to a trash folder that is cleared after TRASH_DAYS."""
     sdir = _session_dir(req.file_id)
-    os.replace(sdir, os.path.join(WORK_ROOT, TRASH_PREFIX + req.file_id))
+    dst = os.path.join(WORK_ROOT, TRASH_PREFIX + req.file_id)
+    os.replace(sdir, dst)
+    try:
+        os.utime(dst, None)          # the 14 days count from the deletion, not from the last save
+    except OSError:
+        pass
+    return {"ok": True}
+
+
+@app.post("/api/project/restore")
+def project_restore(req: ProjectDeleteReq):
+    """↩ A deleted project back from the trash (within TRASH_DAYS)."""
+    if not _fid_ok(req.file_id):
+        raise HTTPException(400, "Bad session id")
+    src = os.path.join(WORK_ROOT, TRASH_PREFIX + req.file_id)
+    dst = os.path.join(WORK_ROOT, req.file_id)
+    if not os.path.isdir(src):
+        raise HTTPException(404, "Цього проекту вже немає в кошику")
+    if os.path.exists(dst):
+        raise HTTPException(409, "Проект з таким id уже є")
+    os.replace(src, dst)
     return {"ok": True}
 
 

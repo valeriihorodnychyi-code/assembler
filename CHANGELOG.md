@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — 📁 Projects: deleted projects listed under 🗑 with ↩ Restore (14 days from the deletion — the clock now starts at deletion, not the last save) (2.1.20)
 - **2026-12-02** — 🌐 Translate captions BETA (Extras tab, ex-Titles): the EN audio stays, each caption / Kinetic block gets ES / FR / DE / IT / PT on its EN timing (WaveSpeed LLM, *key words* → A⁺), switch languages in Show, export names _EN_ → _ES_; ⧉ Safe on = Kinetic blocks fit inside the safe zone (shrink + move), preview and render (2.1.19)
 - **2026-12-02** — Fix: doubled words (the same word at the same time) are drawn once — they laid a Kinetic block out twice on top of itself; an old exact frame never stays over a new Kinetic look (2.1.18)
 - **2026-12-02** — ⚡ Kinetic · Avoid faces BETA: faces found in the browser (MediaPipe, on this Mac, every 0.5 s, close-up bands for small faces), a block that would sit on a face moves above / below it; dashed boxes on the paused preview; blocks placed by hand stay (2.1.17)

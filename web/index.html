@@ -6859,6 +6859,14 @@ async function openProjModal(){
       +"<button class='tmini' data-popen='"+esc(p.file_id)+"'>Open</button>"
       +"<button class='tmini ticon' data-pdel='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Delete'>🗑</button></div>").join("");
     $("projList").innerHTML=rows||"<div style='color:var(--muted)'>Ще немає збережених проектів.</div>";
+    try{const t=await (await fetch(API+"/api/projects?trash=1")).json(); const del=(t.projects||[]);   // 🗑 deleted, still restorable
+      if(del.length){const box=document.createElement("div"); box.style.cssText="margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)";
+        box.innerHTML="<div style='font-size:11px;color:var(--muted);margin-bottom:4px'>🗑 Видалені — ще можна повернути (зникають через 14 днів після видалення)</div>"
+          +del.map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:5px 4px;opacity:.85'><span style='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(p.name||p.file_id)+"</span>"
+            +"<span style='color:var(--muted);font-size:11px'>"+(p.deleted_at?new Date(p.deleted_at*1000).toLocaleDateString():"")+"</span><button type='button' class='tmini' data-prest='"+esc(p.file_id)+"'>↩ Restore</button></div>").join("");
+        $("projList").appendChild(box);
+        box.querySelectorAll("[data-prest]").forEach(b=>b.onclick=async()=>{try{const r=await fetch(API+"/api/project/restore",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.prest})});
+          const dd=await r.json(); if(!r.ok)throw new Error(dd.detail||"restore failed"); setStatus("↩ Проект повернуто — він знову в списку.","ok"); openProjModal();}catch(e){setStatus("Restore: "+e.message,"err");}});}}catch(_){}
     $("projList").querySelectorAll("[data-popen]").forEach(b=>b.onclick=()=>projOpen(b.dataset.popen));
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>projDelete(b.dataset.pdel,b.dataset.pname));
   }catch(e){$("projList").textContent="Не вдалося прочитати список: "+e.message;}
