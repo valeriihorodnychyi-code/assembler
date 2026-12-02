@@ -2572,7 +2572,8 @@ function lyrLookApply(k){const L=LYR_LOOKS[k]; if(!L)return; lyrFillFonts();
   const set=(id,v)=>{const e=$(id); if(!e)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v.replace(/\.(ttf|otf)$/i,"");e.appendChild(o);} e.value=v; const l=$(id+"V"); if(l)l.textContent=v;};
   set("lyrBase",L.base); set("lyrAlign",L.align); set("lyrHero1",L.hero[0]); set("lyrHero2",L.hero[1]); set("lyrMid",L.mid); set("lyrSmall",L.small); set("lyrFontHero",""); set("lyrFontMid",""); set("lyrFontText","");
   if($("lyrStrokeOn"))$("lyrStrokeOn").checked=false; set("lyrStrokeW",String(L.sw||6)); set("lyrStrokeC",L.sc||"#1a161e");}
-function lyrChanged(){if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
+function lyrChanged(){if(typeof hideExact==="function"&&typeof exactOn!=="undefined"&&exactOn)try{hideExact();}catch(_){}   // never an old exact frame over the new look
+  if(typeof lyrQuickSync==="function")lyrQuickSync(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof scheduleExact==="function")scheduleExact(); if(txtView==="caps"&&typeof renderCapsView==="function")setTimeout(()=>renderCapsView(true),0);}
 async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; if(!txt.trim()){setStatus("Встав точний текст (сценарій або пісню).","");return;}
   if(!(realWords&&realWords.length)){setStatus("Спершу ① Transcribe — потім текст виправить слова.","err");return;}
@@ -4833,6 +4834,8 @@ function renderWordsView(){
 // ---------- caption timing tools: ↺ back to the recogniser's timings, and word edge = playhead ----------
 // write the current word list back to every place that holds it, then refresh the preview
 function commitWords(ws){
+  {const seen=new Set(), out=[]; (ws||[]).forEach(w=>{const k=String(w.word||w.text||"").trim().toLowerCase()+"@"+(+w.start).toFixed(2); if(seen.has(k))return; seen.add(k); out.push(w);});
+    if(out.length!==(ws||[]).length){ws=out; setTimeout(()=>setStatus("🧹 Прибрав подвоєні слова (той самий текст на тому самому часі).",""),0);}}
   realWords=ws;
   if(variants[activeVar])variants[activeVar].words=ws;
   const h=(typeof openHookRef==="function")?openHookRef():null; if(h)h.words=ws;

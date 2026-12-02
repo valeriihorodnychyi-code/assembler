@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — Fix: doubled words (the same word at the same time) are drawn once — they laid a Kinetic block out twice on top of itself; an old exact frame never stays over a new Kinetic look (2.1.18)
 - **2026-12-02** — ⚡ Kinetic · Avoid faces BETA: faces found in the browser (MediaPipe, on this Mac, every 0.5 s, close-up bands for small faces), a block that would sit on a face moves above / below it; dashed boxes on the paused preview; blocks placed by hand stay (2.1.17)
 - **2026-12-02** — Fix: «Transcribe pack» no longer loses the open clip's transcript (the autosave read its still-empty text box); body auto-detect OFF by default; the exact preview never sticks on an old / failed frame; Outline switches on when you move its width / colour; a note in Kinetic when the caption under the playhead has its own style (2.1.16)
 - **2026-12-02** — Fix: at a scene cut the first word no longer hangs alone as its own caption — a word starting < 0.6 s before the cut goes with the new shot, and the caption switches exactly on the cut (engine + preview) (2.1.15)

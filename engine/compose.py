@@ -102,6 +102,16 @@ def build_timeline(words, regions, lang="en", cuts=None):
     is just one region covering the whole clip. `lang` selects the language-specific
     auto-caption rules (no_line_end stopwords).
     """
+    # the same word twice at the same moment (a doubled transcript) is drawn once — two copies laid
+    # out side by side looked like two captions on top of each other
+    _seen, _dd = set(), []
+    for w in words or []:
+        k = (str(w.get("word") or w.get("text") or "").strip().lower(), round(float(w.get("start", 0)), 2))
+        if k in _seen:
+            continue
+        _seen.add(k)
+        _dd.append(w)
+    words = _dd
     # group words by region (by word start time) so chunks never cross a style boundary
     groups = {i: [] for i in range(len(regions))}
     for w in words:
