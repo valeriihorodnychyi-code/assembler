@@ -422,7 +422,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
-           "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
+           "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
 
 
@@ -1754,6 +1754,92 @@ def project_delete(req: ProjectDeleteReq):
     except OSError:
         pass
     return {"ok": True}
+
+
+# ---------- 📦 project package: one flat .zip that brings a project back anywhere ----------
+# project.assembler.json (the saved project) + every file it refers to (the clean clips, music, SFX,
+# re-voiced / regenerated pieces) + the exported videos WITH captions. PNG frames, caches and the
+# diarization scratch are not needed — Assembler makes them again. Flat: no folders inside.
+PKG_SKIP_EXT = (".png", ".part", ".raw", ".in.mp3")
+
+
+def _pkg_files(sdir, state):
+    names = set(os.listdir(sdir))
+    found = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+        elif isinstance(v, str):
+            b = os.path.basename(v)
+            if b in names and os.path.isfile(os.path.join(sdir, b)):
+                found.add(b)
+    walk(state)
+    return sorted(f for f in found if not f.lower().endswith(PKG_SKIP_EXT) and not f.startswith(("_diar_", "words_")))
+
+
+@app.get("/api/project_package")
+def project_package(file_id: str, with_outputs: int = 1):
+    import json as _json, zipfile, re as _re
+    sdir = _session_dir(file_id)
+    pj = os.path.join(sdir, "project.json")
+    if not os.path.exists(pj):
+        raise HTTPException(404, "Спершу збережи проект (Save project)")
+    with open(pj, encoding="utf-8") as f:
+        doc = _json.load(f)
+    files = _pkg_files(sdir, doc.get("state") or {})
+    outs = []
+    od = os.path.join(sdir, "output")
+    if with_outputs and os.path.isdir(od):
+        outs = sorted(f for f in os.listdir(od) if f.lower().endswith((".mp4", ".mov", ".srt")))
+    name = _re.sub(r"[^\w.\- ]+", "_", (doc.get("name") or file_id)).strip() or file_id
+    zp = os.path.join(sdir, f"{name}.assembler.zip")
+    with zipfile.ZipFile(zp, "w", compression=zipfile.ZIP_STORED) as z:   # videos don't compress — store = fast
+        doc2 = dict(doc, package={"files": files, "outputs": outs, "from": file_id})
+        z.writestr("project.assembler.json", _json.dumps(doc2, ensure_ascii=False))
+        for f in files:
+            z.write(os.path.join(sdir, f), f)
+        for f in outs:
+            if f not in files:
+                z.write(os.path.join(od, f), f)
+    from starlette.background import BackgroundTask
+    return FileResponse(zp, filename=os.path.basename(zp), media_type="application/zip",
+                        background=BackgroundTask(lambda: os.path.exists(zp) and os.remove(zp)))
+
+
+@app.post("/api/project_import")
+async def project_import(file: UploadFile = File(...)):
+    """📦 a package (.zip) → a new session with the same project — open it from Projects."""
+    import json as _json, zipfile, io, uuid as _u
+    data = await file.read()
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        raise HTTPException(400, "Це не пакет Assembler (.zip)")
+    if "project.assembler.json" not in z.namelist():
+        raise HTTPException(400, "У пакеті немає project.assembler.json")
+    doc = _json.loads(z.read("project.assembler.json").decode("utf-8"))
+    fid = _u.uuid4().hex[:12]
+    sdir = os.path.join(WORK_ROOT, fid)
+    os.makedirs(os.path.join(sdir, "output"), exist_ok=True)
+    outs = set((doc.get("package") or {}).get("outputs") or [])
+    for n in z.namelist():
+        b = os.path.basename(n)
+        if not b or b == "project.assembler.json" or b != n:      # flat only — nothing outside the folder
+            continue
+        dst = os.path.join(sdir, "output", b) if b in outs and b not in set((doc.get("package") or {}).get("files") or []) else os.path.join(sdir, b)
+        with open(dst, "wb") as f:
+            f.write(z.read(n))
+    doc.pop("package", None)
+    import time as _t
+    doc["saved_at"] = _t.time()
+    with open(os.path.join(sdir, "project.json"), "w", encoding="utf-8") as f:
+        _json.dump(doc, f, ensure_ascii=False)
+    return {"ok": True, "file_id": fid, "name": doc.get("name")}
 
 
 @app.post("/api/project/restore")

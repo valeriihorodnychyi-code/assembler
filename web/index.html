@@ -3407,7 +3407,9 @@ function SUB_NEEDS_ENGINE(){try{return !!document.getElementById("grpTranscribe"
 const dz=$("dropzone");
 dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");});
 ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
-dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
+dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;
+  if(/\.zip$/i.test(fs[0].name)){e.preventDefault(); projImport(fs[0]); return;}   // 📦 a project package
+  if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
 $("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){video.play();$("playBtn").textContent="❚❚";}else{video.pause();$("playBtn").textContent="▶";}};
 const FPS=30;   // render fps — the fallback grid when the source fps isn't known yet
 // The TRUE fps of the clip being edited. A 24 fps source on a 30 fps grid is off by up to a
@@ -6846,11 +6848,12 @@ async function openProjModal(){
     +"<span id='projX' style='margin-left:auto;cursor:pointer;color:var(--muted);font-size:16px'>✕</span></div>"
     +(projHasWork()?"<div style='display:flex;gap:6px;margin-bottom:12px'><input id='projName' value=\""+String(_projName||projDefaultName()).replace(/"/g,"&quot;")+"\" style='flex:1' placeholder='Project name'>"
       +"<button class='primary' id='projSaveBtn'>💾 Save</button></div>":"")
-    +"<div class='hint' style='margin:0 0 8px'>Проекти зберігаються самі кожні 20 с. Тут — останні, найновіші зверху.</div>"
+    +"<div class='hint' style='margin:0 0 8px;display:flex;gap:8px;align-items:center'><span style='flex:1'>Проекти зберігаються самі кожні 20 с. Тут — останні, найновіші зверху.</span><button type='button' class='tmini' id='projImpBtn' title='Відкрити пакет .assembler.zip (від колеги або свій бекап)'>📦 Import package…</button><input type='file' id='projImpFile' accept='.zip' style='display:none'></div>"
     +"<div id='projList' style='max-height:50vh;overflow:auto;font-size:12px'>…</div></div>";
   document.body.appendChild(m);
   m.onclick=e=>{if(e.target===m)closeProjModal();};
   $("projX").onclick=closeProjModal;
+  if($("projImpBtn")){$("projImpBtn").onclick=()=>$("projImpFile").click(); $("projImpFile").onchange=e=>{const f=e.target.files[0]; if(f){closeProjModal(); projImport(f);}};}
   if($("projSaveBtn"))$("projSaveBtn").onclick=async()=>{_projName=$("projName").value.trim()||projDefaultName();await projSave(true);openProjModal();};
   try{const d=await (await fetch(API+"/api/projects")).json(); const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
     const rows=(d.projects||[]).map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)'>"
@@ -6869,6 +6872,7 @@ async function openProjModal(){
           const dd=await r.json(); if(!r.ok)throw new Error(dd.detail||"restore failed"); setStatus("↩ Проект повернуто — він знову в списку.","ok"); openProjModal();}catch(e){setStatus("Restore: "+e.message,"err");}});}}catch(_){}
     $("projList").querySelectorAll("[data-popen]").forEach(b=>b.onclick=()=>projOpen(b.dataset.popen));
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>projDelete(b.dataset.pdel,b.dataset.pname));
+    $("projList").querySelectorAll("[data-pdel]").forEach(b=>{const k=document.createElement("button"); k.type="button"; k.className=b.className||"tmini"; k.textContent="📦"; k.title="Завантажити пакет проекту (.zip)"; k.onclick=()=>projPackage(b.dataset.pdel); b.parentElement.insertBefore(k,b);});
   }catch(e){$("projList").textContent="Не вдалося прочитати список: "+e.message;}
 }
 if($("projBtn"))$("projBtn").onclick=openProjModal;
@@ -7438,8 +7442,19 @@ function exportMenu(ev){
     {label:"🎬 Video",title:"Відео з титрами, тайтлами і звуком доріжок",on:()=>doExport()},
     {label:"🔊 Audio only",title:"Звук, як у відео: голос + музика + SFX (зона тріму). FFmpeg, без кредитів",on:()=>audioAsIs(o&&o.clip,trimZoneNow(),"audio")},
     {label:"🎚 Stems — voice · music · SFX",title:"Окремі WAV на всю довжину кліпу для AE",disabled:!(o&&o.mix),on:()=>laneStems()},
-    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);
+    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()},
+    "-",{label:"📦 Project package (.zip)",title:"Увесь проект одним файлом: чисті кліпи, музика / SFX, відео з титрами й project.assembler.json — кинь його в Assembler, і проект повернеться",on:()=>projPackage()}]);
 }
+// 📦 the whole project as one flat .zip (and back: drop it on Assembler / Projects → Import)
+async function projPackage(fid){ fid=fid||fileId; if(!fid){setStatus("Немає проекту.","");return;}
+  if(fid===fileId){try{await projSave(true);}catch(_){}}
+  setStatus("📦 Збираю пакет проекту…","",true);
+  const a=document.createElement("a"); a.href=API+"/api/project_package?file_id="+encodeURIComponent(fid); a.download=""; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>setStatus("📦 Пакет завантажується (.assembler.zip): чисті кліпи, звук, відео з титрами й проект. Повернути — кинь .zip у Assembler.","ok"),1200);}
+async function projImport(file){ if(!file)return; busyStart("📦 Відкриваю пакет «"+file.name+"»…");
+  try{const fd=new FormData(); fd.append("file",file); const r=await fetch(API+"/api/project_import",{method:"POST",body:fd}); const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||"import failed"); busyDone("Пакет відкрито"); await projOpen(d.file_id);}
+  catch(e){busyStop(); setStatus("📦 Імпорт: "+e.message,"err");}}
 // ---------- right-click on the lanes ----------
 function tlContext(ev){ if(SUB)return;
   const body=ev.target.closest&&ev.target.closest(".lbody[data-lane], #trimBar"); if(!body)return;
