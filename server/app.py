@@ -1816,6 +1816,9 @@ def audio_mix(req: AudioMixReq):
         elif m and m.get("strip") and music11.has_audio(src):
             tag = f"_{zone[0]:.2f}_{zone[1]:.2f}" if zone else ""
             voice = os.path.join(sdir, f"_voice_{stem}{tag}.wav")   # isolation is paid once per clip + zone
+            whole = os.path.join(sdir, f"_voice_{stem}.wav")          # 🎙 the whole clip already isolated → reuse it (same clock)
+            if not os.path.exists(voice) and os.path.exists(whole):
+                voice = whole
             if not os.path.exists(voice):
                 music11.isolate_voice(src, voice, _rq, start=(float(zone[0]) if zone else 0.0),
                                       end=(float(zone[1]) if zone else None))
@@ -1823,7 +1826,9 @@ def audio_mix(req: AudioMixReq):
         if m:
             music = {"path": J(m["name"]), "volume": float(m.get("volume", 0.35)), "duck": bool(m.get("duck", True)),
                      "offset": float(m.get("offset", 0) or 0),
-                     "start": float(zone[0]) if zone else 0.0, "end": float(zone[1]) if zone else None,
+                     # ♪ moved on the timeline: its own start (never before the zone)
+                     "start": max(float(zone[0]) if zone else 0.0, float(m["start"])) if m.get("start") is not None else (float(zone[0]) if zone else 0.0),
+                     "end": float(zone[1]) if zone else None,
                      "sfx_path": J(m["sfx"]) if m.get("sfx") and os.path.exists(J(m["sfx"])) else None,
                      "sfx_volume": float(m.get("sfx_volume", 0.8))}
         music11.mix_layers(src, os.path.join(sdir, out), base_volume=req.base_volume, voice_path=voice,
@@ -1857,6 +1862,9 @@ def audio_stems(req: AudioMixReq):
         if m and m.get("strip") and music11.has_audio(src):
             tag = f"_{zone[0]:.2f}_{zone[1]:.2f}" if zone else ""
             voice = os.path.join(sdir, f"_voice_{stem}{tag}.wav")
+            whole = os.path.join(sdir, f"_voice_{stem}.wav")          # 🎙 the whole clip already isolated → reuse it (same clock)
+            if not os.path.exists(voice) and os.path.exists(whole):
+                voice = whole
             if not os.path.exists(voice):
                 music11.isolate_voice(src, voice, _rq, start=(float(zone[0]) if zone else 0.0),
                                       end=(float(zone[1]) if zone else None))

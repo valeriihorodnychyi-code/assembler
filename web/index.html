@@ -308,6 +308,10 @@
   .laneEdit textarea{flex:1 1 100%;min-height:44px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 8px;font-size:12px;resize:vertical;font-family:inherit}
   .capsRow{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12.5px}
   .capsRow .cname{font-weight:700;color:var(--txt)}
+  body.hastx #grpTranscribe .row:has(#engineSeg),body.hastx #grpTranscribe #modelRow{display:none!important}
+  body.hastx .insleft .ipane>.capsRow{padding:5px 12px} body.hastx .capsRow .cnote{font-size:10.5px}
+  body.hastx #transcribeBtn{flex:0 0 auto!important;width:auto!important;font-size:12px!important;padding:5px 9px!important;margin:0 4px 0 0!important;min-width:0!important}
+  body.hastx #grpTranscribe>summary{padding-top:8px!important;padding-bottom:8px!important}
   .capsRow .cnote{flex:1;color:var(--muted);font-size:11px}
   .capsRow.off{border-color:#7a3036;background:#2a1719}
   .capsRow.off .cnote{color:#ffb3a8}
@@ -352,6 +356,7 @@
   #logCol .lgbtns{display:flex;gap:3px} #logCol .lgbtns button{font-size:10px;padding:1px 6px;background:transparent;border:1px solid #2f5a48;color:#86efac;border-radius:6px}
   body.log-full #logBig,body.log-mini #logSmall{display:none}
   #logMini .lmnow{font-size:13px;line-height:1.35;color:#e8f5ec}
+  #logMini,#logMini *,#logCol .lgi{overflow-wrap:anywhere;word-break:break-word;min-width:0}   /* a long task / file name wraps instead of leaving the card */
   #logMini .lmnow.err{color:#fca5a5}
   #logMini .lmtimer{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#86efac;margin-top:4px}
   #logMini .lmold{font-size:10.5px;color:#7fa892;margin-top:5px;line-height:1.3}
@@ -834,6 +839,7 @@
   #saveSticker b,#openSticker b{font-size:34px;line-height:1;font-weight:700}
   /* stickers never fly in: they are placed first, then fade in */
   .stk-off{opacity:0!important;pointer-events:none!important}
+  .stk-live{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .35s ease!important}   /* once shown it floats to a new spot (zoom, panels) */
   #openSticker{background:#93c5fd;color:#0b1a33;transform:rotate(3deg);max-width:220px}
   #openSticker:hover{transform:rotate(1deg) scale(1.05)}
   #openSticker small{font-size:16px;line-height:1.05;opacity:.85;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1243,7 +1249,7 @@
         <div class="row"><label data-i18n="lblNewFont">Upload new font</label><input type="file" id="fontInput" accept=".ttf,.otf" style="flex:1.3;font-size:11px"></div>
         <input type="hidden" id="fontFamily" value="Poppins-Bold">
         <div class="row"><label data-i18n="lblSize">Size</label><input type="range" id="fontSize" min="20" max="160" value="80"><span class="val" id="fontSizeV">80</span></div>
-        <div class="row"><label data-i18n="lblColor">Text color</label><input type="color" id="textColor" value="#ffffff"></div>
+        <div class="row"><label data-i18n="lblColor">Text color</label><input type="color" id="textColor" value="#ffffff"><button type="button" class="tmini" data-match="base" title="🎨 Підібрати кольори під кадр: колір тексту, підсвітка слова й обводка — щоб читалось на цьому відео">🎨 Match video</button></div>
         <div class="row"><label data-i18n="lblMargin">Bottom margin</label><input type="range" id="marginBottom" min="0" max="1700" value="320"><span class="val" id="marginBottomV">320</span></div>
         <div class="row"><label data-i18n="lblSpacing">Line spacing</label><input type="range" id="lineSpacing" min="-20" max="60" value="10"><span class="val" id="lineSpacingV">10</span></div>
       </div>
@@ -1378,7 +1384,7 @@
         <div class="row"><label>Size</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
         <div class="row"><label title="Each line leans a little (random within ± this). A line can also be turned by hand: select a word in Captions → ↶ ↷">Tilt (±°)</label><input type="range" id="lyrTilt" min="0" max="8" step="0.5" value="0"><span class="val" id="lyrTiltV">0</span></div>
         <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
-        <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"></div>
+        <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"><button type="button" class="tmini" data-match="kin" title="🎨 Підібрати кольори під кадр: ключові слова — з кольорів самого креативу, решта — щоб читалось; обводка, якщо фон середній">🎨 Match video</button></div>
         <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
         <div class="row"><label title="Головні слова (A⁺)">A⁺ font</label><select id="lyrFontHero" class="lyrfont stepsel" style="flex:1.4"></select></div>
         <div class="row"><label title="Середні слова (A)">A font</label><select id="lyrFontMid" class="lyrfont stepsel" style="flex:1.4"></select></div>
@@ -2601,6 +2607,32 @@ function lyrHold(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.w
   if(typeof txtSnap==="function")txtSnap("📌 тримати блок"); const ws=(realWords||[]).map(w=>({...w}));
   const n=((+ws[i].lhold||0)+1)%3; if(n)ws[i].lhold=n; else delete ws[i].lhold; commitWords(ws);
   setStatus(n?"📌 Блок "+(k+1)+" лишається на екрані, поки йде"+(n>1?" ще два наступні блоки":" наступний блок")+". Новий стане вище / нижче, щоб не накладатись.":"📌 Блок "+(k+1)+" більше не тримається.","ok");}
+// 🎨 colours from the creative: sample the frame (the caption band), find its vivid colours and how
+// light it is there → key words in the creative's own hues, the rest light or dark ink, an outline
+// when the background is mid-grey. A suggestion — change any colour after.
+function matchVideoColors(kind){
+  if(!videoLoaded||!video.videoWidth){setStatus("🎨 Спершу відкрий відео.","");return;}
+  const W=54, H=96, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d",{willReadFrequently:true});
+  try{c.drawImage(video,0,0,W,H);}catch(e){setStatus("🎨 Кадр недоступний: "+e.message,"err");return;}
+  const px=c.getImageData(0,0,W,H).data, toHsl=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sat=0;const l=(mx+mn)/2;
+    if(mx!==mn){const d=mx-mn;sat=l>0.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60;}return [h,sat,l];};
+  const hsl2hex=(h,s,l)=>{const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return "#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join("");};
+  const bins=new Array(12).fill(0).map(()=>({n:0,s:0,l:0})); let lum=0, ln=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4, [h,sa,l]=toHsl(px[i],px[i+1],px[i+2]);
+    if(y>H*0.28&&y<H*0.68){lum+=0.2126*px[i]+0.7152*px[i+1]+0.0722*px[i+2]; ln++;}
+    if(sa>0.25&&l>0.18&&l<0.85){const b=bins[Math.floor(h/30)%12]; b.n++; b.s+=sa; b.l+=l;}}
+  const L=lum/Math.max(1,ln)/255, light=L>0.58, mid=L>0.38&&L<=0.58;
+  const top=bins.map((b,i)=>({i,...b})).filter(b=>b.n>8).sort((a,b)=>b.n*b.s-a.n*a.s);
+  // key colours: the creative's 2 strongest hues, pushed vivid; lightness away from the background
+  const kl=light?0.45:0.66, pick=k=>{const b=top[k]; if(!b)return null; return hsl2hex(b.i*30+15,Math.min(0.95,Math.max(0.65,b.s/b.n+0.25)),kl);};
+  const h1=pick(0)||(light?"#7c3aed":"#ffd400"), h2=pick(1)||(top[0]?hsl2hex(((top[0].i*30+15)+150)%360,0.85,kl):(light?"#e24878":"#ff5a2c"));
+  const ink=light?"#1e1a22":"#ffffff", outline=mid, oc=light?"#ffffff":"#1a161e";
+  const set=(id,v)=>{const e=$(id); if(!e)return; if(e.type==="checkbox")e.checked=!!v; else e.value=v; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new Event("change",{bubbles:true}));};
+  if(kind==="kin"){set("lyrHero1",h1); set("lyrHero2",h2); set("lyrMid",ink); set("lyrSmall",ink); set("lyrStrokeOn",outline); if(outline){set("lyrStrokeC","#1a161e"); set("lyrStrokeW","5");}
+    if(typeof lyrChanged==="function")lyrChanged();}
+  else{set("textColor",ink); set("karaokeColor",h1); if($("strokeW")&&(mid||light)){set("strokeOn",true); set("strokeColor",oc); if(+$("strokeW").value<4)set("strokeW","6");}}
+  setStatus("🎨 Під кадр: фон "+(light?"світлий":mid?"середній":"темний")+" → текст "+(light?"темний":"білий")+", акценти "+h1+" / "+h2+(outline||kind!=="kin"&&(mid||light)?" + обводка":"")+". Можна поправити будь-який колір.","ok");}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-match]"); if(b){e.preventDefault(); matchVideoColors(b.dataset.match);}});
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
   for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
 // draw a lyric event: the server placed every word; show those already sung
@@ -2685,7 +2717,7 @@ var _lyrGuide=null;
       if(p.x>=x-6&&p.x<=x+ww+6&&p.y>=top&&p.y<=bot){const d=Math.abs(p.y-(top+bot)/2)/(bot-top)+Math.abs(p.x-(x+ww/2))/(ww+12)*0.3; if(d<bd){bd=d;best=w;}}}); return best;};
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; if(!w)return -1; let best=-1,bd=1e9;   // by time: the shown text may have lost its «.» to Punctuation
     (realWords||[]).forEach((q,i)=>{const d=Math.abs(+q.start-(+w.start)); if(d<bd){bd=d;best=i;}}); return bd<0.02?best:-1;};
-  vp.addEventListener("pointerdown",e=>{ if(!lyricsOn()||!videoLoaded||!video.paused)return;
+  vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyricsOn()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
     const mode=rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
     const gi=gIdx(ev,mode==="block"?0:((mode==="line"||mode==="rotline")?+w.lf:+w.i)); if(gi<0)return;
@@ -2700,12 +2732,12 @@ var _lyrGuide=null;
     if(D.mode==="rot"||D.mode==="rotline"){let da=(Math.atan2(p.y-D.pv.y,p.x-D.pv.x)-D.a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360;
       da=Math.round(da*2)/2;   // ½° steps
       D.ev.lyric.words.forEach((q,j)=>{if(D.mode==="rot"&&q===D.w)q.wrot=Math.max(-45,Math.min(45,D.orig[j][3]+da));
-        if(D.mode==="rotline"&&+q.ln===+D.w.ln)q.rot=Math.max(-45,Math.min(45,D.orig[j][2]+da));});
+        if(D.mode==="rotline"&&!q.held&&+q.ln===+D.w.ln)q.rot=Math.max(-45,Math.min(45,D.orig[j][2]+da));});
       D.da=da; D.d=[Math.abs(da),0]; setStatus("↻ "+(D.mode==="rot"?"Слово «"+D.w.text+"»":"Рядок")+": "+(D.mode==="rot"?D.w.wrot:D.w.rot)+"°","");
       if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
     const L=D.ev.lyric, cy=(+L.yc||0.45)*canvas.height;
-    L.words.forEach((q,j)=>{const hit=D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||((D.mode==="word"||D.mode==="free")&&q===D.w);
+    L.words.forEach((q,j)=>{const hit=!q.held&&(D.mode==="block"||(D.mode==="line"&&+q.ln===+D.w.ln)||((D.mode==="word"||D.mode==="free")&&q===D.w));   // 📌 a held block on screen stays put
       q.x=D.orig[j][0]+(hit?dx:0); q.y=D.orig[j][1]+(hit?dy:0);});
     _lyrGuide=D.mode==="word"?{y:cy+D.w.y}:(D.mode==="line"?{y:cy+D.w.y}:null);
     D.d=[dx,dy]; if(typeof drawFrame==="function")try{drawFrame();}catch(_){}},true);
@@ -3242,8 +3274,19 @@ function updateEditButtons(){
     const lead=need&&!showPtb;
     tb.textContent=showPtb?(need?"① лише цей кліп":"↻ цей кліп ще раз"):(has?"↻ Transcribe ще раз":"① Transcribe");
     tb.classList.toggle("primary",lead);tb.classList.toggle("txcta",lead);tb.classList.toggle("pulse-cta",lead);
-    tb.classList.toggle("txquiet",!lead);}
+    tb.classList.toggle("txquiet",!lead);
+    // ✂ after the first transcript the engine / model rows and the big button make room for the captions:
+    // ↻ Transcribe goes small into the Text / Captions row (back to full size when there is no transcript)
+    const done=has&&!showPtb&&!SUB_NEEDS_ENGINE(); document.body.classList.toggle("hastx",done);
+    const row=document.querySelector("#grpTranscribe .tvrow");
+    if(row){ let eg=$("engToggle"); if(!eg){eg=document.createElement("button"); eg.type="button"; eg.id="engToggle"; eg.className="ghost"; eg.textContent="⚙"; eg.title="Рушій транскрипту (Scribe / Whisper) — показати / сховати";
+        eg.style.cssText="font-size:12px;padding:5px 8px;margin-right:4px"; eg.onclick=()=>{$("grpTranscribe").classList.toggle("showeng"); updateEditButtons();};}
+      eg.style.display=(has&&!showPtb)?"":"none"; if(eg.parentElement!==row)row.insertBefore(eg,row.firstChild);
+      if(done&&tb.parentElement!==row){tb._home=tb._home||{p:tb.parentElement,n:tb.nextSibling}; row.insertBefore(tb,row.firstChild); tb.textContent="↻"; tb.title="Transcribe ще раз · ⚙ — рушій (Scribe / Whisper)";}
+      else if(done){tb.textContent="↻";}
+      else if(!done&&tb._home&&tb.parentElement===row){tb._home.p.insertBefore(tb,tb._home.n); tb.title="";}}}
 }
+function SUB_NEEDS_ENGINE(){try{return !!document.getElementById("grpTranscribe")&&document.getElementById("grpTranscribe").classList.contains("showeng");}catch(_){return false;}}
 const dz=$("dropzone");
 dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");});
 ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
@@ -4212,8 +4255,15 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
 // 💾 the big Save sticker in the empty space left of the panels: saves the project now
 // show / hide a sticker without it flying in from its last spot: place it while invisible, then fade in
 function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none"&&!el.classList.contains("stk-off");
-  if(on&&!vis){el.classList.add("stk-off"); el.style.display=""; try{place&&place();}catch(_){} void el.offsetWidth; requestAnimationFrame(()=>el.classList.remove("stk-off"));}
-  else if(!on&&el.style.display!=="none"){el.style.display="none"; el.classList.remove("stk-off");}
+  if(on&&!vis){ if(el._stkWait)return; el.classList.add("stk-off"); el.classList.remove("stk-live"); el.style.display="";
+    // wait until its spot stops changing (panels / fonts still settling at start), THEN fade in — no hops
+    let last="", n=0; const t0=Date.now(); el._stkWait=true;
+    const tick=()=>{ if(el.style.display==="none"){el._stkWait=false; return;} try{place&&place();}catch(_){} const k=el.style.left+"|"+el.style.top;
+      if(k===last)n++; else{n=0; last=k;}
+      if(n>=2||Date.now()-t0>1600){el._stkWait=false; el.classList.remove("stk-off"); setTimeout(()=>el.classList.add("stk-live"),450);}
+      else setTimeout(tick,140);};
+    tick();}
+  else if(!on&&el.style.display!=="none"){el.style.display="none"; el.classList.remove("stk-off","stk-live"); el._stkWait=false;}
   else if(on){try{place&&place();}catch(_){}}}
 (function saveSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<b>Save</b><small>project</small>";
@@ -5019,10 +5069,10 @@ document.addEventListener("keydown",e=>{
   const isZ=e.code==="KeyZ", isY=e.code==="KeyY"&&e.ctrlKey&&!e.metaKey;
   if(!isZ&&!isY)return;
   const tg=e.target,tag=(tg&&tg.tagName)||"";
-  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
+  if(tag==="INPUT"||tag==="TEXTAREA"||(tg&&tg.isContentEditable))return;   // a focused list (look, font…) no longer swallows Cmd+Z / Cmd+Shift+Z
   if(currentMode!=="edit")return;
   e.preventDefault(); if(e.repeat)return;
-  if(txtView==="caps"||(typeof lyricsOn==="function"&&lyricsOn())){const v=variants[activeVar];
+  {const v=variants[activeVar];   // caption / word edits first (any view: the Captions lane edits words too)
     if((isY||e.shiftKey)?_txtRedo.some(x=>x.v===v):_txtUndo.some(x=>x.v===v)){if(isY||e.shiftKey)txtRedo(); else txtUndo(); return;}}
   if(isY||e.shiftKey){if(rvRedoStack())redoStep();}
   else if(rvUndoStack()){undoRevoice();renderHistory();if(typeof hmRefreshUndo==="function")hmRefreshUndo();}
@@ -6094,6 +6144,13 @@ function capBreakBefore(i,kind){
 // …but only while you work in the Captions list: a click on the timeline / the picture gives ← → back
 // to the player (one frame), Enter to nothing — the selected word no longer "steals" the keys
 var _capKb=false;
+// 🖱 right button: never starts a drag (a block used to stick to the pointer after the menu closed),
+// and the browser's own menu shows only where it helps — text fields; everywhere else ours or none
+window.addEventListener("pointerdown",e=>{if(e.button===2)e.stopPropagation();},true);
+window.addEventListener("mousedown",e=>{if(e.button===2)e.stopPropagation();},true);
+window.addEventListener("contextmenu",e=>{if(e.defaultPrevented)return; const t=e.target;
+  if(t&&(t.isContentEditable||t.tagName==="INPUT"||t.tagName==="TEXTAREA"||(t.closest&&t.closest("[contenteditable='true'],.cedit"))))return;
+  e.preventDefault();});
 document.addEventListener("pointerdown",e=>{const t=e.target; _capKb=!!(t&&t.closest&&t.closest("#transcriptCaps,#sentTool,.senttool"));},true);
 document.addEventListener("keydown",e=>{ if(typeof txtView==="undefined"||txtView!=="caps"||!_capWR||!_capKb)return;
   const tg=e.target, tag=(tg&&tg.tagName)||""; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
@@ -6566,16 +6623,19 @@ if($("tbCuts"))$("tbCuts").onclick=()=>toolPop($("tbCuts"),[
   {label:"↻ Detect for all clips",on:()=>{editPack.forEach(h=>h._cutsDone=false);autoAnalyze("cuts");}},
   {label:"✕ Clear cuts of this clip",on:()=>{clearCuts();renderToolBtns();}},
   "-",{label:"Auto-detect when clips load",check:AUTO.cuts,on:v=>{AUTO.cuts=v;_prefSet("cs_autoCuts",v);renderToolBtns();}}]);
-if($("tbBody"))$("tbBody").onclick=()=>toolPop($("tbBody"),[
-  {label:"↻ Detect body (compare the pack)",title:"Порівняти кліпи паку з кінця: де закінчується спільний хвіст — там боді",on:()=>autoAnalyze("body")},
+// ◧ Body chip: no boundary yet → one click puts BODY ▸ at the playhead; with one → the menu
+if($("tbBody"))$("tbBody").onclick=()=>{const o=cutHolder();
+  if(o&&o.body==null&&videoLoaded){setBody(curFrame()/fps(),true); setStatus("◧ BODY ▸ на "+tc(curFrame()/fps())+" — тягни прапорець, клік по ньому — стиль титрів боді. Клік по Body — меню.","ok"); return;}
+  toolPop($("tbBody"),[
   {label:"⇥ Set body here (playhead)",on:()=>{setBody(curFrame()/fps(),true);setStatus("◧ Body з "+tc(curFrame()/fps())+".","ok");}},
+  {label:"↻ Detect body (compare the pack)",title:"Порівняти кліпи паку з кінця: де закінчується спільний хвіст — там боді",on:()=>autoAnalyze("body")},
   {label:"Aa Body captions style…",title:"Титри справа від BODY ▸ — окремий стиль (напр. хук ⚡ Kinetic, боді — звичайні)",on:()=>{const o=cutHolder(); if(!o||o.body==null){setStatus("Спершу постав BODY ▸ (Set body here або потягни межу).","err");return;} setTimeout(bodyStylePop,0);}},
   {label:"⧉ Same body for ALL clips (this time)",title:"Поставити цю саму межу всім кліпам паку — коли хуки однакової довжини",on:()=>{const o=cutHolder();
     if(!o||o.body==null){setStatus("Спершу постав межу на цьому кліпі (Set body here або потягни BODY ▸).","err");return;}
     editPack.forEach(h=>{h.body=o.body;h.bodyManual=true;}); drawBodyMark();
     setStatus("◧ Body з "+tc(o.body)+" — на всіх "+editPack.length+" кліпах.","ok");}},
   {label:"✕ No body (whole clip is the hook)",on:()=>{setBody(null,true);}},
-  "-",{label:"Auto-detect when a pack loads",check:AUTO.body,on:v=>{AUTO.body=v;_prefSet("cs_autoBody",v);renderToolBtns();}}]);
+  "-",{label:"Auto-detect when a pack loads",check:AUTO.body,on:v=>{AUTO.body=v;_prefSet("cs_autoBody",v);renderToolBtns();}}]);};
 // ---------- 📁 Projects: save / open / autosave — a closed tab no longer loses the pack ----------
 // State = plain data only. Blob URLs and history (↩ snapshots) are not saved: clips are re-served
 // from the session folder, and History starts fresh after opening a project.
@@ -6758,7 +6818,9 @@ async function mixRun(o){
     try{
       const r=await fetch(API+"/api/audio/mix",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         file_id:fileId,base:m.base,zone:musicZone(o),base_volume:m.orig.mute?0:(m.orig.vol??1),
-        music:(m.music&&!m.music.mute)?{name:m.music.name,volume:m.music.volume,duck:m.music.duck,strip:m.music.strip,sfx:m.music.sfx||""}:null,
+        music:(m.music&&!m.music.mute)?(()=>{const z=musicZone(o)||[0,video.duration||0], at=m.music.at!=null?+m.music.at:null;
+          return {name:m.music.name,volume:m.music.volume,duck:m.music.duck,strip:m.music.strip,sfx:m.music.sfx||"",
+            ...(at!=null?{start:Math.max(+z[0],at),offset:Math.max(0,+z[0]-at)}:{})};})():null,
         sfx:m.sfxMute?[]:m.sfx.filter(s=>!s.mute).map(s=>({name:s.name,at:s.at,volume:s.volume})),isolate:!!(m.orig&&m.orig.isolate)})});
       const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"mix failed"));
       clip=d.clip; url=API+d.url;
@@ -6796,7 +6858,7 @@ function drawLanes(){
   document.querySelectorAll(".lbody[data-lane]").forEach(b=>b.classList.toggle("sel",!!(_laneSel&&_laneSel.kind===b.dataset.lane&&_laneSel.kind!=="sfx")));
   // ♪ music: one block over its zone
   const mb=$("laneMusicBody");
-  if(m&&m.music){const z=musicZone(o)||[0,dur], a=z[0], e=Math.min(dur,z[1]);
+  if(m&&m.music){const z=musicZone(o)||[0,dur], at=m.music.at!=null?+m.music.at:+z[0], a=Math.max(+z[0],at), e=Math.min(dur,z[1],at+(+m.music.length||1e6));
     mb.innerHTML="<div class='lblk music"+(_laneSel&&_laneSel.kind==="music"?" sel":"")+"' data-blk='music' style='left:"+pct(a)+"%;width:"+Math.max(0.5,pct(e)-pct(a))+"%' title='Клік — налаштування музики · правий клік — меню'>"+(m.music.own?"🎵 ":"♪ ")+esc(m.music.label)+"<span class='lx' data-x='music' title='Прибрати музику'>✕</span></div>";}
   else mb.innerHTML="<div class='lempty'>Немає музики · <b data-go='music'>♪ Generate</b>&nbsp;у Hook music зліва — вона ляже сюди</div>";
   // 🔊 sfx blocks
@@ -6968,7 +7030,8 @@ function laneMute(k){
     const blk=e.target.closest(".lblk[data-blk]");
     if(blk&&blk.dataset.blk==="sfx"){const i=+blk.dataset.i, m=mixHolder().mix;
       drag={i,x0:e.clientX,at0:m.sfx[i].at,body,moved:false}; e.preventDefault(); return;}
-    if(blk&&blk.dataset.blk==="music"){laneSelect({kind:"music"});return;}
+    if(blk&&blk.dataset.blk==="music"){const o=mixHolder(), mu=o&&o.mix&&o.mix.music; if(!mu){laneSelect({kind:"music"});return;}
+      const z=musicZone(o)||[0,video.duration||0]; drag={music:true,x0:e.clientX,at0:(mu.at!=null?+mu.at:+z[0]),z,body,moved:false,el:blk}; e.preventDefault(); return;}
     // SFX lane: drag = pick a piece for auto sounds; a plain click still scrubs
     if(body.dataset.lane==="sfx"&&FOLEY_ON){const x0=e.clientX, t0=laneT(e,body); let rng=false;
       const mv=ev=>{if(!rng&&Math.abs(ev.clientX-x0)<6)return; rng=true; const t1=laneT(ev,body);
@@ -6983,12 +7046,18 @@ function laneMute(k){
   });
   window.addEventListener("mousemove",e=>{if(!drag)return; const r=drag.body.getBoundingClientRect(), dur=video.duration||1;
     const dt=(e.clientX-drag.x0)/r.width*dur; if(Math.abs(e.clientX-drag.x0)>3)drag.moved=true; if(!drag.moved)return;
+    if(drag.music){const mu=mixHolder().mix.music, len=+mu.length||30, z0=+drag.z[0], z1=+drag.z[1];   // ♪ the track slides: right = starts later, left = skips its intro
+      let at=+(drag.at0+dt).toFixed(3); at=Math.max(z0-Math.max(0,len-0.5),Math.min(z1-0.3,at)); mu.at=Math.abs(at-z0)<0.02?null:at;
+      const a=Math.max(z0,at), e2=Math.min(z1,at+len); drag.el.style.left=(a/dur*100)+"%"; drag.el.style.width=Math.max(0.5,(e2-a)/dur*100)+"%";
+      setStatus("♪ Музика з "+tc(Math.max(z0,at))+(at<z0?" · трек з "+(z0-at).toFixed(1)+" с":""),""); return;}
     const m=mixHolder().mix, x=m.sfx[drag.i]; x.at=Math.max(0,Math.min(dur-0.05,+(drag.at0+dt).toFixed(3)));
     const el=drag.body.querySelector(".lblk[data-i='"+drag.i+"']"); if(el)el.style.left=(x.at/dur*100)+"%";});
   window.addEventListener("mouseup",()=>{if(!drag)return; const d=drag; drag=null; const o=mixHolder();
+    if(d.music){ if(d.moved){drawLanes(); mixSoon(o,30); setStatus("♪ Музику посунуто. Подвійний клік по ній — назад на початок.","ok");} else laneSelect({kind:"music"}); return;}
     if(d.moved){const m=o.mix, x=m.sfx[d.i]; m.sfx.sort((a,b)=>a.at-b.at); _laneSel={kind:"sfx",i:m.sfx.indexOf(x)}; drawLanes(); mixSoon(o,30);}
     else laneSelect({kind:"sfx",i:d.i});});
-  L.addEventListener("dblclick",e=>{const body=e.target.closest&&e.target.closest(".lbody[data-lane='sfx']"); if(!body||e.target.closest(".lblk"))return;
+  L.addEventListener("dblclick",e=>{const mb=e.target.closest&&e.target.closest(".lblk[data-blk='music']"); if(mb){const o=mixHolder(); if(o&&o.mix&&o.mix.music&&o.mix.music.at!=null){o.mix.music.at=null; drawLanes(); mixSoon(o,30); setStatus("♪ Музика знову з початку.","ok");} return;}
+    const body=e.target.closest&&e.target.closest(".lbody[data-lane='sfx']"); if(!body||e.target.closest(".lblk"))return;
     laneSelect({kind:"add",at:laneT(e,body)});});
   document.addEventListener("keydown",e=>{if(!_laneSel||_laneSel.kind!=="sfx")return; const ae=document.activeElement;
     if(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.isContentEditable))return;
@@ -7148,7 +7217,7 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
       setStatus(capLaneShown()?"Aa Доріжка титрів показана.":"Aa Доріжка титрів схована (повернути — та сама кнопка).","");};
     const tAt=e=>{const r=B.getBoundingClientRect(), dur=video.duration||0; return Math.max(0,Math.min(dur,(e.clientX-r.left)/r.width*dur));};
     const pxT=px=>{const r=B.getBoundingClientRect(); return px/r.width*(video.duration||1);};
-    B.addEventListener("pointerdown",e=>{
+    B.addEventListener("pointerdown",e=>{ if(e.button!==0)return;
       const pin=e.target.closest(".cpin"); if(pin){e.preventDefault(); e.stopPropagation(); const k=+pin.dataset.pk, c=_caps[k], fw=c&&(realWords||[])[c.words[0].i];
         if(typeof lyrHold==="function"){ if(fw&&fw.lhold)lyrHoldSet(k,0); else lyrHoldSet(k,1);} return;}
       const ht=e.target.closest(".chold"); if(ht){e.preventDefault(); e.stopPropagation(); const k=+ht.dataset.hk, c0=_caps[k]; if(!c0)return;
