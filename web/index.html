@@ -2153,7 +2153,9 @@ function buildEvents(dur,limit,maxLines,wordsOverride,wrapMode,lang,cuts,keepPun
     if(lines.length)chunks.push(lines);
   }else{
     const phrases=[];let cur=[];
-    for(const w of words){if(cur.length){const p=cur[cur.length-1];if(p.ends||p.brk||(w.start-p.end)>PAUSE||cutBetween(p.start,w.start)){phrases.push(cur);cur=[];}}cur.push(w);}
+    const cutIn=(a,b)=>cutList.find(c=>a<c&&c<=b);   // = engine: a word starting < 0.6 s before a cut belongs to the new shot
+    for(const w of words){if(cur.length){const p=cur[cur.length-1]; if(p.brk!=="join"){const other=p.ends||p.brk==="soft"||(w.start-p.end)>PAUSE, c=other?undefined:cutIn(p.start,w.start);
+      if(other||c!==undefined){ if(!other&&c-p.start<0.6&&cur.length===1){} else if(!other&&c-p.start<0.25&&p.end>c){phrases.push(cur.slice(0,-1));cur=[p];} else {phrases.push(cur);cur=[];} }}}cur.push(w);}
     if(cur.length)phrases.push(cur);
     const lim=Math.max(1,limit||((wrapMode==="words")?3:15));   // parity with engine: chars OR words
     const minw=+((CAPTION_RULES||{}).min_last_line_words||0)||0;

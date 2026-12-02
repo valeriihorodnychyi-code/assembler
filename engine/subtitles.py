@@ -193,6 +193,9 @@ def build_groups(words, rules, lang="en", pause_gap=0.5):
     return groups
 
 
+LEAD_CUT = 0.6
+
+
 def build_events(words, limit, text_case="uppercase", replacements=None,
                  pause_gap=0.5, max_lines=2, wrap_mode="chars", lang="en", rules=None,
                  cuts=None, punctuation=False):
@@ -271,15 +274,28 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         def _cut_between(a_start, b_start):   # a scene cut falls between two words -> new caption
             return any(a_start < c <= b_start for c in cut_list)
 
+        def _cut_in(a_start, b_start):
+            for c in cut_list:
+                if a_start < c <= b_start:
+                    return c
+            return None
+
+        LEAD = 0.6   # a word that starts this close BEFORE a cut is the new shot's first word (J-cut / sloppy word timing)
         phrases, cur = [], []
         for w in clean:
             if cur:
                 prev = cur[-1]
-                if prev.get("brk") != "join" and (prev["ends_sentence"] or prev.get("brk") == "soft"
-                        or (w["start"] - prev["end"]) > pause_gap
-                        or _cut_between(prev["start"], w["start"])):   # "join" = the designer merged across it
-                    phrases.append(cur)
-                    cur = []
+                other = (prev["ends_sentence"] or prev.get("brk") == "soft" or (w["start"] - prev["end"]) > pause_gap)
+                c = None if other else _cut_in(prev["start"], w["start"])
+                if prev.get("brk") != "join" and (other or c is not None):   # "join" = the designer merged across it
+                    if not other and c - prev["start"] < LEAD and len(cur) == 1:
+                        pass                       # ✂ the lone first word stays with the words after the cut
+                    elif not other and c - prev["start"] < 0.25 and prev["end"] > c:
+                        phrases.append(cur[:-1])   # the word straddling the cut goes over to the new shot
+                        cur = [prev]
+                    else:
+                        phrases.append(cur)
+                        cur = []
             cur.append(w)
         if cur:
             phrases.append(cur)
@@ -396,6 +412,20 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             for c in cl:
                 if e["start"] < c < e["end"]:
                     e["end"] = c
+                    break
+    # ✂ a caption whose first word starts just before a cut switches ON the cut (not a few frames
+    # early over the old shot); the caption before it ends there too
+    if cuts:
+        cl2 = sorted(float(c) for c in cuts)
+        _fw = lambda ev: (ev["lines"][0][0]["start"] if ev.get("lines") and ev["lines"][0] else None)
+        for k, e in enumerate(events):
+            if k > 0 and _fw(events[k - 1]) == _fw(e):
+                continue                               # not the caption's first event
+            for c in cl2:
+                if e["start"] < c < min(e["end"], e["start"] + LEAD_CUT):
+                    e["start"] = c
+                    if k > 0 and events[k - 1]["end"] > c - 0.5:
+                        events[k - 1]["end"] = min(events[k - 1]["end"], c) if events[k - 1]["end"] > c else c
                     break
     # ⇥ a caption end set by hand on the timeline (its last word carries "cend"): the caption's last
     # event ends exactly there — shorter than the auto bridge, or longer up to the next caption
