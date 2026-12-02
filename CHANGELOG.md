@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — Fix: «Transcribe pack» no longer loses the open clip's transcript (the autosave read its still-empty text box); body auto-detect OFF by default; the exact preview never sticks on an old / failed frame; Outline switches on when you move its width / colour; a note in Kinetic when the caption under the playhead has its own style (2.1.16)
 - **2026-12-02** — Fix: at a scene cut the first word no longer hangs alone as its own caption — a word starting < 0.6 s before the cut goes with the new shot, and the caption switches exactly on the cut (engine + preview) (2.1.15)
 - **2026-12-02** — No more flicker at 100% zoom (the video size no longer flips between two values); captions lane in its own tint, a caption stretched past its words is striped (teal); 🎨 Match video keeps text white + an outline in the creative's deep tone; clearer «copying the video into the Assembler folder» message (2.1.14)
 - **2026-12-02** — Polish before the demo: stickers wait for their spot then fade in and float on zoom; long names wrap in the log; a 📌 held block stays put while you drag the next; Transcription compacts after the first transcript (↻ / ⚙ in the row); Cmd+Shift+Z works with a list focused and for lane edits; 🎨 Match video colours (Kinetic + base); right-click never starts a drag, no browser menu outside text fields; own music slides on the timeline (double-click = back); voice isolation reused when music is re-added; Body chip: one click = BODY ▸ at the playhead (2.1.13)

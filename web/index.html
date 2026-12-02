@@ -1374,6 +1374,7 @@
     <details class="grp" id="grpLyrics">
       <summary><span>⚡ Kinetic</span><label class="switch hdrsw" title="Turn Kinetic captions on (for a hook: give the body its own plain preset in Sentences)" onclick="hdrTgl(event,this)"><input type="checkbox" id="lyrOn"><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
+        <div id="lyrOwnNote" class="hint keep" style="display:none;margin:0 0 8px;padding:6px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--txt)"></div>
         <div class="row"><label>Look</label><select id="lyrLook" class="stepsel" style="flex:1.4" title="↑ ↓ — наступний / попередній лук (без відкриття списку)"><option value="serif_bold">Serif · blue / yellow</option><option value="serif_script">Serif + pink script</option><option value="bold_sans">Sans · loud</option>
           <option value="editorial">Editorial · italic serif + sans</option><option value="poster">Poster · Bebas + Anton</option><option value="marker_pop">Pop · Pacifico + Rubik</option>
           <option value="handwritten">Handwritten · Caveat + Raleway</option><option value="slab">Slab · Roboto Slab + Condensed</option><option value="luxe">Luxe · gold Playfair + Lora</option>
@@ -2546,6 +2547,7 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
   if($("lyrQuick"))$("lyrQuick").onclick=()=>{$("lyrOn").checked=!$("lyrOn").checked; $("lyrOn").dispatchEvent(new Event("change",{bubbles:true}));
     lyrQuickSync(); setStatus(lyricsOn()?"⚡ Kinetic увімкнено — лук, кольори, шрифти й нахил: Style → ⚡ Kinetic.":"⚡ Kinetic вимкнено — звичайні титри.","ok");};
   g.addEventListener("toggle",()=>{if(g.open)lyrFillFonts();});
+  ["lyrStrokeW","lyrStrokeC"].forEach(id=>{const el=$(id); if(el)el.addEventListener("input",()=>{const on=$("lyrStrokeOn"); if(on&&!on.checked){on.checked=true;}},true);});
   if($("lyrLook"))$("lyrLook").addEventListener("change",e=>{const v=e.target.value;
     if(v.startsWith("u:")){lyrMyApply(v.slice(2)); const b=$("lyrLook").value; if(b.startsWith("u:"))$("lyrLook").value="serif_bold";}   // the select shows the base look
     else {lyrLookApply(v); _lyrMine=null; if($("lyrLookDel"))$("lyrLookDel").style.display="none";}
@@ -2641,6 +2643,13 @@ function matchVideoColors(kind){
   else{set("textColor",ink); set("karaokeColor",h1); if($("strokeW")&&(mid||light)){set("strokeOn",true); set("strokeColor",oc); if(+$("strokeW").value<4)set("strokeW","6");}}
   setStatus("🎨 Під кадр: фон "+(light?"світлий":mid?"середній":"темний")+" → білий текст, акценти з кольорів креативу "+h1+" / "+h2+(outline?" + обводка "+oc:"")+". Можна поправити будь-який колір.","ok");}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-match]"); if(b){e.preventDefault(); matchVideoColors(b.dataset.match);}});
+// ⓘ the caption under the playhead has its OWN style (a preset per phrase / voice / the body) —
+// then the Kinetic settings here don't reach it; say so instead of leaving you guessing
+setInterval(()=>{const el=$("lyrOwnNote"); if(!el)return; let on=false;
+  try{ if(typeof lyricsOn==="function"&&lyricsOn()&&videoLoaded&&typeof effOverrides==="function"){const t=video.currentTime||0;
+      on=(effOverrides()||[]).some(o=>t>=+o.start&&t<+o.end);}}catch(_){}
+  if(on!==el._on){el._on=on; el.style.display=on?"":"none";
+    el.innerHTML=on?"ⓘ Титр під плейхедом має <b>свій стиль</b> (пресет на фразу / голос / боді) — ці налаштування Kinetic на нього не діють. Прибрати: Sentences → стиль фрази «—», Voices або клік по BODY ▸.":"";}},700);
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 роль слова"); const ws=(realWords||[]).map(w=>({...w}));
   for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
 // draw a lyric event: the server placed every word; show those already sung
@@ -3050,6 +3059,7 @@ async function transcribePack(){
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"transcribe failed");
       h.txCover=d.cover||null;
       h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language;   // origWords = the recogniser's own timings, the rescue for ↺
+      if(h===editPack[activeHook]){realWords=h.words; if(variants.en){variants.en.words=h.words;variants.en.lang=h.lang;} $("transcript").value=wordsToText(h.words);}   // the open clip shows its words at once (and an autosave can't wipe them)
       h.scriptFixes=(d.script_fixes||[]);fixedTotal+=h.scriptFixes.length;
       if(d.voices&&typeof voicesFor==="function")voicesFor(h,(h.mix&&h.mix.base)||h.clip,true);   // 🗣 free: Scribe diarized in the same call
     ok++;}catch(e){setStatus("Хук "+(i+1)+" помилка: "+e.message,"err");}
@@ -3078,7 +3088,10 @@ async function transcribePack(){
 function saveActiveHook(){
   if(activeHook<0||activeHook>=editPack.length)return;
   const h=editPack[activeHook];
-  try{const rw=parseBreaksToWords($("transcript").value,h.words);if(rw)h.words=rw;}catch(e){}
+  // the text box is read back only when it really holds THIS clip's text: an empty / stale box (e.g. the
+  // 20 s autosave firing mid «Transcribe pack») used to wipe the freshly recognised words of the open clip
+  try{const tv=String($("transcript").value||"").trim();
+    if(tv&&txtView==="text"&&!(h._txPending)){const rw=parseBreaksToWords($("transcript").value,h.words); if(rw&&(rw.length||!(h.words&&h.words.length)))h.words=rw;}}catch(e){}
   h.ctrl=readControls();h.style=toEngineStyle(h.ctrl);   // h is a board hook → board stays current
   if(splitOn){const ab=styleAB();h.ctrl=ab[0];h.style=toEngineStyle(ab[0]);}   // base = the HOOK style; the body style lives in the regions
   {const v=variants[activeVar];const rg=buildStyleRegions(h.style,(typeof effOverrides==="function")?effOverrides(v,h.words,h):((v&&v.phraseStyles)||[]),splitOn?(h.body!=null?+h.body:splitAt()):null);h.regions=rg||null;}
@@ -3665,14 +3678,17 @@ async function fetchExact(){
   const v=variants[activeVar];
   const _cw=capsOffNow()?[]:v&&v.words;
   if(!v||((!_cw||!_cw.length)&&!(typeof titlesCfg==="function"&&titlesCfg(tLang()).length))){if(typeof hideExact==="function")hideExact();return;}
+  const seq=fetchExact._seq=(fetchExact._seq||0)+1, at=video.currentTime||0;
   try{const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({style:toEngineStyle(readControls()),words:_cw,time:video.currentTime||0,format:ratio,dur:video.duration||0,cap_in:capWin().in,cap_out:capWin().out,lang:capLang(),cuts:v.cuts||null,titles:titlesCfg(tLang()),regions:curRegions()})});
+    if(seq!==fetchExact._seq)return;   // a newer request is on its way — an older (slower) answer must never land on top
     if(r.status===204){hideExact();return;}
-    if(!r.ok)return;
-    const url=URL.createObjectURL(await r.blob());const img=$("exactImg");
+    if(!r.ok){hideExact(); if(!fetchExact._told){fetchExact._told=1; setStatus("exact: сервер не зміг намалювати кадр ("+r.status+") — показую живе прев'ю.","err");} return;}
+    const blob=await r.blob(); if(seq!==fetchExact._seq||!video.paused||Math.abs((video.currentTime||0)-at)>0.02)return;
+    const url=URL.createObjectURL(blob);const img=$("exactImg");
     if(img._u)URL.revokeObjectURL(img._u);img._u=url;img.src=url;
     img.style.display="block";$("exactBadge").style.display="block";$("canvas").style.opacity="0";
-  }catch(e){}
+  }catch(e){ if(seq===fetchExact._seq)hideExact(); }
 }
 $("exactToggle").onclick=()=>{exactOn=!exactOn;$("exactToggle").classList.toggle("on",exactOn);if(exactOn)fetchExact();else hideExact();};
 
@@ -6528,7 +6544,7 @@ hmInit();
 // they run only from the ▾ menus. Double-click a yellow cut to remove it (L- / J-cuts).
 function _pref(k,d){try{const v=localStorage.getItem(k);return v==null?d:v==="1";}catch(_){return d;}}
 function _prefSet(k,v){try{localStorage.setItem(k,v?"1":"0");}catch(_){}}
-const AUTO={cuts:_pref("cs_autoCuts",false),body:_pref("cs_autoBody",true)};   // auto-cuts OFF by default: on AI footage they were more noise than help
+const AUTO={cuts:_pref("cs_autoCuts",false),body:_pref("cs_autoBody",false)};   // body auto-detect OFF by default: a shared packshot was taken for the body   // auto-cuts OFF by default: on AI footage they were more noise than help
 let _autoBusy=false;
 function cutHolder(){return openHookRef()||variants[activeVar]||null;}
 function autoStatus(t){const el=$("tbStatus");if(el)el.textContent=t||"";}
