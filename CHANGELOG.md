@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-02** — ← → step frames again (they walk words only while you work in the Captions list); Enter = new caption / block from the word, Shift+Enter = new line (as in the Text tab); 📌 on the Captions lane: hover a block → 📌, the striped tail shows how long it stays, drag the tail (2.1.12)
 - **2026-12-02** — ⧉ Captions→all: this clip's captions (style, splits, Kinetic layout / moves / tilt / 📌, accents) onto every clip of the pack, matched by text, each clip keeps its own timing; Alt+click = undo (2.1.11)
 - **2026-12-02** — ⚡ Kinetic: Doodle / Ink / Sticker looks for flat illustration, Outline (own width + colour), Backdrop (soft dark / light cloud behind the block), ↑ ↓ step through looks / fonts / layouts without opening the list (2.1.10)
 - **2026-12-02** — Stickers fade in where they belong (no more flying in); 📂 Open sticker with the last project right after start (gone once a project / video is open) (2.1.9)

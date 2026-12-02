@@ -270,6 +270,14 @@
   #laneCapsBody .cblk.on{background:color-mix(in srgb,var(--accent) 22%,#2a2e38);border-color:color-mix(in srgb,var(--accent) 60%,#3a3f4c);color:#fff}
   #laneCapsBody .cblk.sel{box-shadow:0 0 0 2px var(--accent);z-index:2}
   #laneCapsBody .cblk i{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
+  #laneCapsBody .cpin{display:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:10px;cursor:pointer;opacity:.75;z-index:3;font-weight:400}
+  #laneCapsBody .cblk:hover .cpin{display:block} #laneCapsBody .cpin:hover{opacity:1;transform:translateY(-50%) scale(1.2)}
+  #laneCapsBody .cblk.held{border-color:color-mix(in srgb,var(--accent) 70%,#3a3f4c)}
+  /* 📌 tail: a striped strip along the bottom of the lane, over the blocks it stays on top of; the 📌 at its end is the handle */
+  #laneCapsBody .chold{position:absolute;bottom:0;height:7px;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,var(--accent) 0 5px,color-mix(in srgb,var(--accent) 35%,transparent) 5px 10px);
+    z-index:4;pointer-events:auto;overflow:visible;font-size:0;cursor:ew-resize;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  #laneCapsBody .chold::after{content:"📌";position:absolute;right:-7px;bottom:-3px;font-size:11px;line-height:1;pointer-events:none}
+  #laneCapsBody .chold .hr{position:absolute;right:-8px;top:-8px;bottom:-4px;width:16px;cursor:ew-resize}
   #laneCapsBody .cblk i.l{left:0} #laneCapsBody .cblk i.r{right:0}
   #laneCapsBody .cblk i:hover{background:rgba(255,255,255,.18)}
   #laneCapsBody .ctip{position:absolute;top:-20px;transform:translateX(-50%);font-size:10px;font-family:ui-monospace,Menlo,monospace;background:#0b0c10;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--txt);pointer-events:none;white-space:nowrap;z-index:5}
@@ -1388,7 +1396,7 @@
         <textarea id="lyrText" rows="5" placeholder="Paste the exact text: fixes the recognised words; a line = a block ([Verse] / [Chorus] are skipped)" style="width:100%;font-size:12px"></textarea>
         <button type="button" id="lyrApply" style="width:100%;margin-top:6px;font-size:12px;padding:7px">✓ Fix words & split into blocks by the text</button>
         </div>
-        <div class="hint">Слово з'являється, коли його кажуть / співають. Для хука: вмикай тут, а боді дай звичайний пресет у Sentences. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Enter — новий рядок; Shift+Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок; <b>R</b>+тягни — повернути слово; <b>R+Shift</b>+тягни — нахилити весь рядок. <b>↶ ↷</b> у панелі слова — нахилити рядок. Анімація появи — в Animation: <b>Slam / Slide / Marker / Letters</b> (або Pop / Rise). <b>★ Save</b> — зберегти весь лук як свій пресет.</div>
+        <div class="hint">Слово з'являється, коли його кажуть / співають. Для хука: вмикай тут, а боді дай звичайний пресет у Sentences. У Captions: клік по слову — <b>A⁺ головне · A середнє · a дрібне</b>, колір — кружечки персонажів; 🎲 на картці — інша розкладка блоку, ↺ — прибрати ручні зсуви; Shift+Enter — новий рядок; Enter — новий блок. <b>На кадрі (пауза):</b> тягни слово — воно їде по своєму рядку; <b>Cmd</b>+тягни — одне слово куди завгодно; <b>Shift</b>+тягни — весь рядок; <b>Alt</b>+тягни — весь блок; <b>R</b>+тягни — повернути слово; <b>R+Shift</b>+тягни — нахилити весь рядок. <b>↶ ↷</b> у панелі слова — нахилити рядок. Анімація появи — в Animation: <b>Slam / Slide / Marker / Letters</b> (або Pop / Rise). <b>★ Save</b> — зберегти весь лук як свій пресет.</div>
       </div>
     </details>
     <details class="grp" id="grpPalette">
@@ -2585,6 +2593,10 @@ function lyrReseed(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c
   ws[i].lseed=Math.floor(Math.random()*1e6); commitWords(ws);
   setStatus("🎲 Блок "+(k+1)+": нова розкладка, ручні зміни скинуто. Ще клік — ще інша, ↺ — як було спочатку, Cmd+Z — назад.","ok");}
 // 📌 hold a block on screen while the next one (or two) are sung — dates, workout names
+function lyrHoldSet(k,n){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
+  if(typeof txtSnap==="function")txtSnap("📌 тримати блок"); const ws=(realWords||[]).map(w=>({...w}));
+  if(n>0)ws[i].lhold=n; else delete ws[i].lhold; commitWords(ws);
+  setStatus(n?"📌 «"+c.words.map(w=>w.text).join(" ").slice(0,30)+"» тримається на екрані ще "+n+" блок(и). Тягни 📌-хвіст на доріжці — довше / коротше.":"📌 Блок відпущено.","ok");}
 function lyrHold(k){const c=_caps[k]; if(!c||!c.words.length)return; const i=c.words[0].i; if(i<0)return;
   if(typeof txtSnap==="function")txtSnap("📌 тримати блок"); const ws=(realWords||[]).map(w=>({...w}));
   const n=((+ws[i].lhold||0)+1)%3; if(n)ws[i].lhold=n; else delete ws[i].lhold; commitWords(ws);
@@ -3283,7 +3295,9 @@ if($("frameFwd"))$("frameFwd").onclick=()=>stepFrame(1);
 document.addEventListener("keydown",(e)=>{
   if(currentMode!=="edit"||!videoLoaded)return;
   const tag=(e.target&&e.target.tagName)||"";
-  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||e.target.isContentEditable)return;
+  const _lr=e.key==="ArrowLeft"||e.key==="ArrowRight";
+  if(tag==="INPUT"||tag==="TEXTAREA"||(tag==="SELECT"&&!(_lr&&e.target.classList.contains("stepsel")))||e.target.isContentEditable)return;   // a ↑↓ list keeps ← → for the frames
+  if(_lr&&typeof _capKb!=="undefined"&&_capKb&&typeof _capWR!=="undefined"&&_capWR&&txtView==="caps")return;   // ← → walk the words in the Captions list
   const k=({KeyI:"i",KeyO:"o"})[e.code]||e.key.toLowerCase();   // by the physical key: works in any keyboard layout (UA too)
   // I / O stamp the playhead into the trim (NLE muscle memory)
   if(e.key==="Escape"&&_wRng&&typeof setWordRange==="function"){e.preventDefault();setWordRange(null);return;}
@@ -5906,7 +5920,7 @@ function renderCapsView(force){
       +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Програти цей титр'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" с</span>"
       +(m?"<span class='cstyle' title='У титру свій стиль'>🎨 "+esc(m.name||"свій")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
-          return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Тримати цей блок на екрані, поки йде наступний (ще клік — два наступні, ще — вимкнути). Для дат, назв воркаутів'>📌"+(h>1?h:"")+"</button>";})())
+          return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Тримати цей блок на екрані, поки йде наступний (ще клік — два наступні, ще — вимкнути). Для дат, назв воркаутів'>"+(h?"📌 +"+h:"📌 hold")+"</button>";})())
         +"<button type='button' class='cbtn' data-lseed='"+k+"' title='Інша розкладка цього блоку'>🎲</button>"
         +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&LYR_OVR.some(q=>r[q]!=null);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Як було спочатку: автоматична розкладка без ручних ролей і зсувів'>↺</button>":""):"")
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Злити цей титр з наступним в один'>⊕ злити ↓</button>":"")
@@ -5945,7 +5959,7 @@ function capBreak(card,kind){
   ws[i].brk=on?kind:null; _capsCaret=+spans[j+1].dataset.wi;
   if(kind==="soft"&&on&&ws[i+1])unmergeAt(+ws[i+1].start);
   commitWords(ws);
-  setStatus(kind==="nl"?(on?"↵ Новий рядок після «"+ws[i].word+"». Enter там само ще раз — прибрати.":"↵ Розрив рядка прибрано."):(on?"✂ Новий титр з «"+(ws[i+1]||{}).word+"». Shift+Enter там само — злити назад.":"Титри злито."),"ok");
+  setStatus(kind==="nl"?(on?"↵ Новий рядок після «"+ws[i].word+"». Shift+Enter там само ще раз — прибрати.":"↵ Розрив рядка прибрано."):(on?"✂ Новий титр з «"+(ws[i+1]||{}).word+"». Enter там само — злити назад.":"Титри злито."),"ok");
 }
 function capMerge(k){
   const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
@@ -5964,11 +5978,11 @@ function capMerge(k){
       const arr=curPhraseStyles(); [mine,theirs].forEach(m=>{const i=m?arr.indexOf(m):-1; if(i>=0)arr.splice(i,1);});
       mergeRec(c,n,mine,theirs,diff,name,Math.max(lines,maxL)); _effCache={k:"",t:0,v:null};}
     commitWords(ws);
-    setStatus("⊕ Злито"+(end?" через кінець речення":" через паузу "+pause.toFixed(1)+" с")+". Розділити знову — Shift+Enter між ними.","ok");
+    setStatus("⊕ Злито"+(end?" через кінець речення":" через паузу "+pause.toFixed(1)+" с")+". Розділити знову — Enter між ними.","ok");
     return;}
   // a scene cut between them: «together anyway» means across the cut
   {const cl=((variants[activeVar]&&variants[activeVar].cuts)||[]).map(Number);
-   if(nx&&cl.some(c=>+w.start<c&&c<=+nx.start)){w.brk="join"; commitWords(ws); setStatus("⊕ Злито через склейку — титр лишається на екрані через кат. Розділити — Shift+Enter між ними.","ok"); return;}}
+   if(nx&&cl.some(c=>+w.start<c&&c<=+nx.start)){w.brk="join"; commitWords(ws); setStatus("⊕ Злито через склейку — титр лишається на екрані через кат. Розділити — Enter між ними.","ok"); return;}}
   // the next caption only exists because this one hit the style's line limit → give THESE two
   // captions room for all their lines (their own style: more lines), so they become one
   const mine=capRec(k), theirs=capRec(k+1), diff={...((theirs&&theirs.diff)||{}),...((mine&&mine.diff)||{})}, name=(mine&&mine.name)||null;
@@ -6075,13 +6089,17 @@ function capBreakBefore(i,kind){
   const on=ws[i-1].brk!==kind; ws[i-1].brk=on?kind:null;
   if(kind==="soft"&&on)unmergeAt(+ws[i].start);
   _capWR=[i,i]; _wSel=i; commitWords(ws);
-  setStatus(kind==="nl"?(on?"↵ Новий рядок з «"+ws[i].word+"». Ще раз Enter — прибрати.":"↵ Розрив рядка прибрано."):(on?"✂ Новий титр з «"+ws[i].word+"». Ще раз Shift+Enter — назад.":"Титри злито назад."),"ok");}
+  setStatus(kind==="nl"?(on?"↵ Новий рядок з «"+ws[i].word+"». Ще раз Shift+Enter — прибрати.":"↵ Розрив рядка прибрано."):(on?"✂ Новий титр з «"+ws[i].word+"». Ще раз Enter — назад.":"Титри злито назад."),"ok");}
 // the same keys work when the card lost focus after a change (the list re-renders) — as long as a word is selected
-document.addEventListener("keydown",e=>{ if(typeof txtView==="undefined"||txtView!=="caps"||!_capWR)return;
+// …but only while you work in the Captions list: a click on the timeline / the picture gives ← → back
+// to the player (one frame), Enter to nothing — the selected word no longer "steals" the keys
+var _capKb=false;
+document.addEventListener("pointerdown",e=>{const t=e.target; _capKb=!!(t&&t.closest&&t.closest("#transcriptCaps,#sentTool,.senttool"));},true);
+document.addEventListener("keydown",e=>{ if(typeof txtView==="undefined"||txtView!=="caps"||!_capWR||!_capKb)return;
   const tg=e.target, tag=(tg&&tg.tagName)||""; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
   if(tg&&tg.closest&&tg.closest("#transcriptCaps .ctext"))return;   // the card's own handler has it
   if(e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==="Enter"){e.preventDefault(); capBreakBefore(_capWR[0],e.shiftKey?"soft":"nl");}
+  if(e.key==="Enter"){e.preventDefault(); capBreakBefore(_capWR[0],e.shiftKey?"nl":"soft");}
   else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey);}
   else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]);}
   else if(e.key==="F2"){e.preventDefault(); const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+_capWR[0]+"']"); if(sp){_capWR=null; sentToolHide(); capEditWord(sp);}}
@@ -6138,7 +6156,7 @@ function capMergeLines(a,lines){
   const arr=curPhraseStyles(); [mine,theirs].forEach(m=>{const i=m?arr.indexOf(m):-1; if(i>=0)arr.splice(i,1);});
   const m=mergeRec(c,n,mine,theirs,diff,name,lines);
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
-  setStatus("⊕ Злито: один титр на "+lines+" рядки. Розділити — Shift+Enter між ними або ↺ у правому кліку.","ok");
+  setStatus("⊕ Злито: один титр на "+lines+" рядки. Розділити — Enter між ними або ↺ у правому кліку.","ok");
 }
 function capContext(e,kForce){
   const card=e.target.closest&&e.target.closest(".ccard"); const k=kForce!=null?kForce:(card?+card.dataset.c:-1), c=_caps[k]; if(!c)return;
@@ -6193,7 +6211,7 @@ function capContext(e,kForce){
   });
   box.addEventListener("keydown",e=>{
     const card=e.target.closest&&e.target.closest(".ctext"); if(!card||e.target.classList.contains("cedit"))return;
-    if(e.key==="Enter"){e.preventDefault(); if(_capWR)capBreakBefore(_capWR[0],e.shiftKey?"soft":"nl"); else capBreak(card,e.shiftKey?"soft":"nl"); return;}
+    if(e.key==="Enter"){e.preventDefault(); if(_capWR)capBreakBefore(_capWR[0],e.shiftKey?"nl":"soft"); else capBreak(card,e.shiftKey?"nl":"soft"); return;}
     if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&_capWR&&!e.metaKey&&!e.altKey){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey); return;}
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
@@ -6205,18 +6223,18 @@ function capContext(e,kForce){
     if((e.metaKey||e.ctrlKey)&&e.code==="KeyZ"){e.preventDefault(); if(e.shiftKey)txtRedo(); else txtUndo(); return;}
     if((e.metaKey||e.ctrlKey)&&/^[ac]$/i.test(e.key))return;   // copy / select all stay
     e.preventDefault();
-    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Слово: подвійний клік (або F2) — змінити, клік + Delete — видалити. Enter — новий рядок, Shift+Enter — новий титр.","");}
+    if(!window._capsTypeTold){window._capsTypeTold=1;setStatus("Слово: подвійний клік (або F2) — змінити, клік + Delete — видалити. Shift+Enter — новий рядок, Enter — новий титр.","");}
   });
   box.addEventListener("dblclick",e=>{const sp=e.target.closest&&e.target.closest(".ctext [data-wi]"); if(!sp||+sp.dataset.wi<0)return; e.preventDefault(); _capWR=null; sentToolHide(); capEditWord(sp);});
   ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Вибране слово + Enter</b> — новий рядок з нього, <b>Shift+Enter</b> — новий титр, <b>← →</b> — сусіднє слово · <b>наведи між словами</b> — розріз мишкою · <b>Клік по слову</b> — панель: 🎭 персонаж · ✦ акцент 1 / 2 · ✎ · ⊘ Clear (<b>Shift+клік</b> — кілька слів) · <b>Delete / Backspace</b> — видалити слово · <b>подвійний клік</b> — змінити слово · <b>кружечок зліва</b> — персонаж усього титру · <b>Enter</b> — новий рядок · <b>Shift+Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним · <b>правий клік</b> — ✎ стиль титру, пресет, ↺ · <b>[ / ]</b> — початок / кінець слова.";
+const CAPS_HELP_SHORT="<b>Вибране слово + Enter</b> — новий титр з нього, <b>Shift+Enter</b> — новий рядок, <b>← →</b> — сусіднє слово · <b>наведи між словами</b> — розріз мишкою · <b>Клік по слову</b> — панель: 🎭 персонаж · ✦ акцент 1 / 2 · ✎ · ⊘ Clear (<b>Shift+клік</b> — кілька слів) · <b>Delete / Backspace</b> — видалити слово · <b>подвійний клік</b> — змінити слово · <b>кружечок зліва</b> — персонаж усього титру · <b>Shift+Enter</b> — новий рядок · <b>Enter</b> — новий титр · <b>⊕ злити ↓</b> — з наступним · <b>правий клік</b> — ✎ стиль титру, пресет, ↺ · <b>[ / ]</b> — початок / кінець слова.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — титри як на екрані</b><ul>"
       +"<li><b>Одна картка = один титр</b>, рівно як у кадрі: його рядки, час і стиль.</li>"
-      +"<li><b>Enter</b> — новий рядок у цьому титрі.</li>"
-      +"<li><b>Shift+Enter</b> — розрізати на два титри в цьому місці.</li>"
+      +"<li><b>Shift+Enter</b> — новий рядок у цьому титрі.</li>"
+      +"<li><b>Enter</b> — розрізати на два титри в цьому місці.</li>"
       +"<li><b>⊕</b> — злити з наступним (якщо влазить у ліміт рядків стилю).</li>"
       +"<li><b>Правий клік</b>: ✦ виділити слова · ✎ стиль цього титру · 🎨 з пресету · ↺ як у всіх.</li>"
       +"<li><b>Клік по слову</b> — плейхед туди; <b>[ / ]</b> — початок / кінець слова на кадр плейхеда.</li>"
@@ -7116,7 +7134,10 @@ function drawCapLane(){
   const caps=capsList(), pct=t=>Math.max(0,Math.min(100,t/dur*100)); _caps=caps;
   const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   B.innerHTML=caps.map((c,k)=>{const txt=c.lines.map(l=>l.map(w=>w.text).join(" ")).join(" ");
-    return "<div class='cblk"+(k===_capSel?" sel":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s'><i class='l'></i>"+esc(txt)+"<i class='r'></i></div>";}).join("");
+    const kin=typeof lyricsOn==="function"&&lyricsOn(), fw=kin&&c.words[0]&&c.words[0].i>=0?(realWords||[])[c.words[0].i]:null, hn=+(fw&&fw.lhold)||0;
+    // 📌 a held block: its tail runs on over the next block(s) — drag the tail to hold it longer / shorter
+    const tail=hn?("<div class='chold' data-hk='"+k+"' style='left:"+pct(c.b)+"%;width:"+Math.max(0.2,pct(caps[Math.min(k+hn,caps.length-1)].b)-pct(c.b))+"%' title='📌 Лишається на екрані ще "+hn+" блок(и). Тягни край — довше / коротше, до нуля — відпустити'><i class='hr'></i></div>"):"";
+    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · 📌 — тримати на екрані, поки йдуть наступні":"")+"'><i class='l'></i>"+(kin&&k<caps.length-1?"<b class='cpin' data-pk='"+k+"'>📌</b>":"")+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
   capLaneOnAir();
 }
 function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; const t=video.currentTime||0;
@@ -7127,7 +7148,17 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
       setStatus(capLaneShown()?"Aa Доріжка титрів показана.":"Aa Доріжка титрів схована (повернути — та сама кнопка).","");};
     const tAt=e=>{const r=B.getBoundingClientRect(), dur=video.duration||0; return Math.max(0,Math.min(dur,(e.clientX-r.left)/r.width*dur));};
     const pxT=px=>{const r=B.getBoundingClientRect(); return px/r.width*(video.duration||1);};
-    B.addEventListener("pointerdown",e=>{const el=e.target.closest(".cblk"); if(!el)return; e.preventDefault(); e.stopPropagation();
+    B.addEventListener("pointerdown",e=>{
+      const pin=e.target.closest(".cpin"); if(pin){e.preventDefault(); e.stopPropagation(); const k=+pin.dataset.pk, c=_caps[k], fw=c&&(realWords||[])[c.words[0].i];
+        if(typeof lyrHold==="function"){ if(fw&&fw.lhold)lyrHoldSet(k,0); else lyrHoldSet(k,1);} return;}
+      const ht=e.target.closest(".chold"); if(ht){e.preventDefault(); e.stopPropagation(); const k=+ht.dataset.hk, c0=_caps[k]; if(!c0)return;
+        const mv=ev=>{const t=tAt(ev); let n=0; for(let j=k+1;j<_caps.length&&j<=k+4;j++){if(_caps[j].a+(_caps[j].b-_caps[j].a)*0.4<t)n=j-k;}
+          const end=n?_caps[Math.min(k+n,_caps.length-1)].b:c0.b, r=B.getBoundingClientRect(), dur=video.duration||1;
+          ht.style.width=Math.max(0.2,(end-c0.b)/dur*100)+"%"; ht.dataset.n=n; ht.style.opacity=n?"1":".35";};
+        const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);
+          if(ht.dataset.n!=null)lyrHoldSet(k,+ht.dataset.n);};
+        document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
+      const el=e.target.closest(".cblk"); if(!el)return; e.preventDefault(); e.stopPropagation();
       const k=+el.dataset.ck, c=_caps[k]; if(!c)return; const ws=realWords||[], idx=c.words.map(w=>w.i).filter(i=>i>=0); if(!idx.length)return;
       const mode=e.target.classList.contains("l")?"start":(e.target.classList.contains("r")?"end":"move");
       const first=ws[idx[0]], last=ws[idx[idx.length-1]];
