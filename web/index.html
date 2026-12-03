@@ -501,6 +501,11 @@
   .qpanel.insp .ipane>details.grp>summary{transition:opacity .2s ease}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary{opacity:.38}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary:hover{opacity:1}
+  .langbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:-2px 0 8px}
+  .langbar .lchip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer}
+  .langbar .lchip.on{background:var(--accent);border-color:var(--accent);color:var(--accentInk,#fff)}
+  .langbar .lchip.add{color:var(--muted)} .langbar .lchip.add:hover{color:var(--txt);border-color:var(--accent)}
+  .langbar .lhint{font-size:11.5px;color:var(--muted);padding:3px 2px}
   .betaTag{font-size:9px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:5px;background:var(--accent);color:var(--accentInk,#fff);vertical-align:1px;margin-left:3px}
   .ccard .cbtn.on{color:var(--accent);border-color:var(--accent)}
   .ccard .cbtn{font-size:11px;padding:1px 7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
@@ -2518,7 +2523,8 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
     backdrop:{mode:s.lyrBack||"off"},
-    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{})};}
+    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
+    ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
@@ -2564,6 +2570,133 @@ async function detectFaces(){ const o=cutHolder(); if(!o||_fdBusy||!videoLoaded)
   _fdBusy=false;}
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="lyrAvoidInfo"&&!_fdBusy){const o=cutHolder(); if(o){o.faces=null; detectFaces();}}});   // click the result = detect again
 setInterval(()=>{const a=$("lyrAvoid"); if(!a||!a.checked||_fdBusy)return; try{const o=cutHolder(); if(o&&videoLoaded&&(!o.faces||o.faces.clip!==(o.clip||"")))detectFaces();}catch(_){}},1000);
+// ---------- 🌐 Translate captions (BETA): the EN audio stays, each caption / Kinetic block gets its
+// translation on the EN block's own timing. Languages live on the clip: o.capLangs = {en:{words}, es:{words}…}
+const CT_LANGS=[["es","ES","🇪🇸"],["fr","FR","🇫🇷"],["de","DE","🇩🇪"],["it","IT","🇮🇹"],["pt","PT","🇧🇷"]];
+const CT_FLAG={en:"🇬🇧",es:"🇪🇸",fr:"🇫🇷",de:"🇩🇪",it:"🇮🇹",pt:"🇧🇷"};
+const _ctPick=new Set(["es","fr","de","it","pt"]); let _ctBlock=false, _ctPack=true;
+// the language bar lives in the Text panel, under Text / Captions / Sentences
+function capTransRender(){ let bar=$("langBar"); const row=document.querySelector("#grpTranscribe .tvrow");
+  if(!bar&&row){bar=document.createElement("div"); bar.id="langBar"; bar.className="langbar"; row.insertAdjacentElement("afterend",bar);}
+  if(!bar)return; const o=cutHolder(), L=(o&&o.capLangs)||null, cur=(o&&o.capCur)||"en";
+  const has=!!(realWords&&realWords.length);
+  bar.style.display=has?"":"none";
+  const html=(L?["en",...CT_LANGS.map(x=>x[0])].filter(k=>L[k]).map(k=>"<button type='button' class='lchip"+(k===cur?" on":"")+"' data-ctshow='"+k+"' title='"+(k==="en"?"Оригінал":"Переклад")+" · клік — показати й правити · правий клік — меню мови'>"+CT_FLAG[k]+" "+k.toUpperCase()+"</button>").join(""):"<span class='lhint'>🇬🇧 EN</span>")
+    +"<button type='button' class='lchip add' id='ctOpen' title='Перекласти титри (аудіо лишається англійським)'>🌐 "+(L?"Translate…":"Translate")+"</button>"
+    +(L?"<button type='button' class='lchip add' id='ctFromEn' title='З EN на всі мови: позиції й розкладка блоків, 📌, ієрархія (A⁺), акценти, персонажі. Стиль, Safe і Avoid faces — спільні для всіх мов і так'>⧉ From EN → all</button>":"")
+    +"<span class='betaTag' style='margin-left:2px'>BETA</span>";
+  if(bar._html!==html){bar._html=html; bar.innerHTML=html;}}
+function capTransMenu(btn){ const pack=editPack.length>1;
+  const items=[];
+  CT_LANGS.forEach(([k,l,f])=>items.push({check:_ctPick.has(k),label:f+" "+l,on:v=>{v?_ctPick.add(k):_ctPick.delete(k);}}));
+  items.push("-",{check:_ctBlock,label:"Whole block at once (else: by rhythm)",on:v=>{_ctBlock=v;}});
+  if(pack)items.push({check:_ctPack,label:"Same song in the whole pack ("+editPack.length+" clips)",on:v=>{_ctPack=v;}});
+  items.push("-",{label:"🌐 Translate",title:"Один переклад з цього кліпу; у кожному кліпі — його власні EN таймінги",on:()=>capTransGo()});
+  toolPop(btn,items);}
+function capLangsOf(o){o=o||cutHolder(); return o&&o.capLangs?o:null;}
+function capTransSwitch(lang){const o=cutHolder(); if(!o||!o.capLangs||!o.capLangs[lang])return; const cur=o.capCur||"en";
+  if(cur===lang){capTransRender();return;}
+  o.capLangs[cur]={words:JSON.parse(JSON.stringify(realWords||[]))};   // your edits in this language stay with it
+  o.capCur=lang; commitWords(JSON.parse(JSON.stringify(o.capLangs[lang].words)));
+  if(typeof saveActiveHook==="function")try{saveActiveHook();}catch(_){} capTransRender();
+  setStatus("🌐 Титри: "+CT_FLAG[lang]+" "+lang.toUpperCase()+(lang==="en"?" (оригінал)":" — правиться як завжди; Export → «All languages» збере всі мови."),"ok");}
+// translated lines → words on a set of EN spans (each span = one caption / Kinetic block in THIS clip)
+function capTransBuild(spans,arr,lines,mode,kin){const out=[];
+  spans.forEach((b,bi)=>{ if(!b||!b.length)return; const t0=+b[0].start, t1=Math.max(t0+0.2,+b[b.length-1].end), raw=String(arr[bi]||"").trim()||lines[bi];
+    const toks=raw.split(/\s+/).filter(Boolean).map(t=>({text:t.replace(/\*/g,""),key:/\*/.test(t)})).filter(t=>t.text);
+    const tot=toks.reduce((a,t)=>a+Math.max(1,t.text.length),0)||1; let acc=0;
+    toks.forEach((t,k)=>{let s0,e; if(mode==="block"){s0=t0+k*0.02; e=t1;} else {s0=t0+(t1-t0)*acc/tot; acc+=Math.max(1,t.text.length); e=t0+(t1-t0)*acc/tot;}
+      const w={word:t.text,start:+s0.toFixed(3),end:+Math.max(s0+0.05,e).toFixed(3)};
+      w.tb=bi; if(t.key)w.tkey=1; if(kin&&t.key)w.lrole="hero";
+      if(k===0)["lpos","lseed","lhold","paint","paintBy"].forEach(f=>{if(b[0][f]!=null)w[f]=b[0][f];});
+      if(b[0].paint&&w.paint==null){w.paint=b[0].paint; w.paintBy=b[0].paintBy;}
+      if(k===toks.length-1){w.brk="soft"; const lw=b[b.length-1]; if(lw.cend!=null)w.cend=lw.cend; if(lw.brk==="join")w.brk="join";}
+      out.push(w);});});
+  return out;}
+// the same song in another clip: its EN words matched to this clip's EN words (by text) → its own spans
+function capSpansIn(srcBlocks,tgt){const src=srcBlocks.flat(), A=src.map(w=>_capNorm(w.word||w.text)), B=tgt.map(w=>_capNorm(w.word||w.text)), n=A.length, m=B.length;
+  const dp=Array.from({length:n+1},()=>new Int32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=(A[i]&&A[i]===B[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const map=new Map(); let i=0,j=0; while(i<n&&j<m){if(A[i]&&A[i]===B[j]){map.set(i,j);i++;j++;} else if(dp[i+1][j]>=dp[i][j+1])i++; else j++;}
+  let k=0, hit=0; const spans=srcBlocks.map(b=>{const js=[]; b.forEach(()=>{if(map.has(k))js.push(map.get(k)); k++;}); if(!js.length)return null; hit++;
+    const a=Math.min(...js), z=Math.max(...js); return tgt.slice(a,z+1);});
+  return {spans, ratio:map.size/Math.max(1,Math.min(n,m))};}
+async function capTransGo(only){const o=cutHolder(); if(!o||!(realWords&&realWords.length)){setStatus("🌐 Спершу транскрипт / титри.","err");return;}
+  const langs=only?[only]:[..._ctPick]; if(!langs.length){setStatus("🌐 Обери хоч одну мову.","");return;}
+  if(o.capCur&&o.capCur!=="en"){capTransSwitch("en"); if(typeof fetchLayout==="function")await fetchLayout();}   // always from the English — and ITS caption layout
+  let caps=capsList(); if(!caps.length&&typeof fetchLayout==="function"){await fetchLayout(); caps=capsList();}
+  if(!caps.length){setStatus("🌐 Титри ще не готові — спробуй за секунду.","err");return;}
+  const src=realWords.map(w=>({...w}));
+  const blocks=caps.map(c=>c.words.map(w=>w.i).filter(i=>i>=0&&src[i]).map(i=>src[i])).filter(b=>b.length);
+  // the EN key words (A⁺ / an accent) go marked with *…* — the translation keeps the emphasis on them
+  const lines=blocks.map(b=>b.map(w=>{const t=w.word||w.text||""; return (w.lrole==="hero"||w.accent)?"*"+t+"*":t;}).join(" "));
+  const mode=_ctBlock?"block":"rhythm", kin=lyricsOn(), pack=_ctPack&&editPack.length>1;
+  {const msg="🌐 Перекладаю "+lines.length+" титрів → "+langs.map(x=>x.toUpperCase()).join(", ")+(pack?" · на весь пак":"")+"…"; busyStart(msg); setStatus(msg,"",true);}
+  try{const r=await fetch(API+"/api/text/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lines,langs})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"translate failed");
+    const targets=pack?editPack.filter(h=>!h.part):[o]; let done=0, skip=[];
+    targets.forEach(h=>{ const en=(h===o)?src:(((h.capLangs&&h.capLangs.en&&h.capCur&&h.capCur!=="en")?h.capLangs.en.words:h.words)||[]);
+      if(!en.length){skip.push(editPack.indexOf(h)+1);return;}
+      const sp=(h===o)?{spans:blocks,ratio:1}:capSpansIn(blocks,en); if(sp.ratio<0.5){skip.push(editPack.indexOf(h)+1);return;}
+      h.capLangs=h.capLangs||{}; h.capLangs.en={words:JSON.parse(JSON.stringify(en))};
+      h.capSpans=sp.spans.map(b=>b?[en.indexOf(b[0]),en.indexOf(b[b.length-1])]:null);   // which EN words each block is (for ⧉ From EN)
+      Object.entries(d.langs||{}).forEach(([lang,arr])=>{h.capLangs[lang]={words:capTransBuild(sp.spans,arr,lines,mode,kin)}; capFromEnOne(h,lang);});
+      if(h!==o&&h.capCur&&h.capCur!=="en"){h.words=JSON.parse(JSON.stringify(h.capLangs[h.capCur]?h.capLangs[h.capCur].words:en));}
+      done++;});
+    o.capCur="en"; busyDone("Переклад готовий"); capTransRender();
+    setStatus("🌐 Готово: "+Object.keys(d.langs||{}).map(x=>CT_FLAG[x]+" "+x.toUpperCase()).join("  ")+(pack?" · "+done+" кліп(ів)"+(skip.length?" (пропущено "+skip.join(", ")+": інший текст / без транскрипту)":""):"")+". Прапорці над титрами — перемикай мову.","ok");
+  }catch(e){busyStop(); setStatus("🌐 Переклад: "+e.message,"err");}}
+// ⧉ From EN: block by block, what was set on the English goes onto a language — the block's place
+// (lpos / 🎲 seed / 📌), its character colour, and its accent on the translation's key words
+function capFromEnOne(h,lang){const L=h.capLangs, en=L&&L.en&&L.en.words, tw=L&&L[lang]&&L[lang].words; if(!en||!tw||!tw.length)return 0;
+  // the language's blocks = its words split at the block ends (brk soft / join); the EN words of a block =
+  // the ones sung in the same time span — works for any translation, old or new (no stored mapping needed)
+  const blocks=[]; let cur=[]; tw.forEach(w=>{cur.push(w); if(w.brk==="soft"||w.brk==="join"){blocks.push(cur); cur=[];}}); if(cur.length)blocks.push(cur);
+  let n=0;
+  blocks.forEach(tb=>{const t0=+tb[0].start-0.06, t1=+tb[tb.length-1].end+0.06;
+    const eb=en.filter(w=>+w.start>=t0&&+w.start<t1); if(!eb.length)return;
+    ["lpos","lseed","lhold"].forEach(f=>{ if(eb[0][f]!=null)tb[0][f]=JSON.parse(JSON.stringify(eb[0][f])); else delete tb[0][f];});
+    // ✦ accents and A⁺: on the translation's key words (*marked* by the translator); a block without
+    // marks gets them on the word at the same place in the line (the EN word's relative position)
+    const pick=(enW)=>{const keys=tb.filter(w=>w.tkey); if(keys.length)return keys;
+      const out=[]; enW.forEach(w=>{const rel=eb.length>1?eb.indexOf(w)/(eb.length-1):0; const k=Math.round(rel*(tb.length-1)); if(tb[k]&&!out.includes(tb[k]))out.push(tb[k]);}); return out;};
+    tb.forEach(w=>{delete w.accent;});
+    const accW=eb.filter(w=>w.accent);
+    if(accW.length){const acc=accW[0].accent; pick(accW).forEach(w=>{w.accent=acc;});}
+    const heroW=eb.filter(w=>w.lrole);
+    if(heroW.length&&lyricsOn()){tb.forEach(w=>{if(!w.tkey)delete w.lrole;}); const hs=pick(heroW.filter(w=>w.lrole==="hero")); hs.forEach(w=>{w.lrole="hero";});}
+    const pt=(eb.find(w=>w.paint)||{}); tb.forEach(w=>{ if(pt.paint){w.paint=pt.paint; w.paintBy=pt.paintBy;} else {delete w.paint; delete w.paintBy;} });
+    n++;});
+  return n;}
+function capFromEn(){const o=cutHolder(); if(!o||!o.capLangs)return; const cur=o.capCur||"en";
+  if(cur!=="en")o.capLangs[cur]={words:JSON.parse(JSON.stringify(realWords||[]))};
+  else o.capLangs.en={words:JSON.parse(JSON.stringify(realWords||[]))};
+  const targets=(editPack.length>1?editPack.filter(h=>h.capLangs):[o]); let n=0;
+  targets.forEach(h=>Object.keys(h.capLangs).filter(k=>k!=="en").forEach(k=>{n+=capFromEnOne(h,k)?1:0;}));
+  if(cur!=="en")commitWords(JSON.parse(JSON.stringify(o.capLangs[cur].words)));
+  setStatus("⧉ З EN на "+n+" мовн(і) версі(ї): позиції блоків, 📌, акценти, персонажі. Стиль, Safe і Avoid faces у мов і так спільні.","ok");}
+function capLangMenu(ev,lang){const o=cutHolder(); if(!o||!o.capLangs)return;
+  ctxMenu(ev,[{head:CT_FLAG[lang]+" "+lang.toUpperCase()},
+    ...(lang!=="en"?[{label:"↻ Translate again — "+lang.toUpperCase()+" only",title:"Новий переклад лише цієї мови (інші не чіпаються)",on:()=>capTransGo(lang)},
+      {label:"⧉ From EN → "+lang.toUpperCase(),on:()=>{capFromEnOne(o,lang); if((o.capCur||"en")===lang)commitWords(JSON.parse(JSON.stringify(o.capLangs[lang].words))); setStatus("⧉ З EN → "+lang.toUpperCase()+".","ok");}},
+      {label:"✕ Remove "+lang.toUpperCase(),on:()=>{ if((o.capCur||"en")===lang)capTransSwitch("en"); delete o.capLangs[lang]; capTransRender(); setStatus("✕ "+lang.toUpperCase()+" прибрано.","ok");}}]:[])]);}
+// ⬇ every language of this clip (or of every clip) in one go
+async function exportAllLangs(allClips){
+  const list=allClips&&editPack.length>1?editPack.map((h,i)=>i).filter(i=>!editPack[i].part):[activeHook];
+  let n=0; const back=activeHook;
+  for(const i of list){ if(i>=0&&i!==activeHook){selectHook(i); await new Promise(r=>setTimeout(r,500));}
+    const o=cutHolder(); if(!o||!o.capLangs){continue;}
+    const langs=["en",...CT_LANGS.map(x=>x[0])].filter(k=>o.capLangs[k]);
+    const cur=o.capCur||"en"; o.capLangs[cur]={words:JSON.parse(JSON.stringify(realWords||[]))};
+    for(const lang of langs){await doExport({words:o.capLangs[lang].words,lang}); n++;}}
+  if(back>=0&&back!==activeHook)selectHook(back);
+  setStatus(n?"⬇ Готово: "+n+" відео (усі мови"+(allClips?" × усі кліпи":"")+").":"Немає перекладів — спершу 🌐 Translate над титрами.",n?"ok":"err");}
+function capTransWire(){ capTransRender();
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ctshow]"); if(b){e.preventDefault(); capTransSwitch(b.dataset.ctshow); return;}
+    const op=e.target.closest&&e.target.closest("#ctOpen"); if(op){e.preventDefault(); capTransMenu(op); return;}
+    const fe=e.target.closest&&e.target.closest("#ctFromEn"); if(fe){e.preventDefault(); capFromEn();}});
+  document.addEventListener("contextmenu",e=>{const b=e.target.closest&&e.target.closest("[data-ctshow]"); if(b){capLangMenu(e,b.dataset.ctshow);}});
+  setInterval(capTransRender,1200);}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
@@ -3356,7 +3489,9 @@ function SUB_NEEDS_ENGINE(){try{return !!document.getElementById("grpTranscribe"
 const dz=$("dropzone");
 dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");});
 ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
-dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
+dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;
+  if(/\.zip$/i.test(fs[0].name)){e.preventDefault(); projImport(fs[0]); return;}   // 📦 a project package
+  if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
 $("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){video.play();$("playBtn").textContent="❚❚";}else{video.pause();$("playBtn").textContent="▶";}};
 const FPS=30;   // render fps — the fallback grid when the source fps isn't known yet
 // The TRUE fps of the clip being edited. A 24 fps source on a 30 fps grid is off by up to a
@@ -4123,7 +4258,8 @@ function renderSafeZones(){
     `<div style="position:absolute;top:${T}%;bottom:${B}%;left:${L}%;right:${R}%;border:1.5px dashed rgba(255,255,255,.65);border-radius:3px"></div>`+
     `<div style="position:absolute;top:calc(${T}% + 4px);left:calc(${L}% + 6px);font:700 9.5px/1 system-ui,sans-serif;letter-spacing:1.5px;color:rgba(255,255,255,.7)">SAFE</div>`;
 }
-$("safeToggle").onclick=()=>{safeOn=!safeOn;$("safeToggle").classList.toggle("on",safeOn);renderSafeZones();};
+$("safeToggle").onclick=()=>{safeOn=!safeOn;$("safeToggle").classList.toggle("on",safeOn);renderSafeZones();
+  if(typeof lyricsOn==="function"&&lyricsOn()){lyrChanged(); setStatus(safeOn?"⧉ Safe: Kinetic-блоки вміщаються в безпечну зону (зменшуються, якщо треба) — і в прев'ю, і в рендері.":"⧉ Safe вимкнено — блоки знову за своїм розміром.","ok");}};
 video.addEventListener("play",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeking",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeked",scheduleExact);
@@ -4993,7 +5129,8 @@ function renderRevoiceBox(){
   box.querySelectorAll("input[data-rvsig]").forEach(i=>{_rvSay[i.dataset.rvsig]=i.value;});
   if(txtView==="sents"){box.style.display="none";box.innerHTML="";if(typeof renderSentsView==="function")renderSentsView();return;}   // Sentences has the 🎙 in every row
   const v=variants[activeVar];
-  const live=(currentMode==="edit"&&fileId&&v&&v.clip&&videoLoaded);
+  const _ho=(typeof cutHolder==="function")?cutHolder():null;
+  const live=(currentMode==="edit"&&fileId&&v&&v.clip&&videoLoaded)&&!(_ho&&_ho.capCur&&_ho.capCur!=="en");   // 🌐 a translation is captions only — nothing to re-voice
   const sel=live?selectionSpan():null;
   // edits inside the selected phrase are re-voiced BY the phrase — don't offer them twice;
   // ✕ on a row = "leave this one's audio as it is" (only the caption changes)
@@ -6017,7 +6154,9 @@ function capsList(){
   for(const e of L){const fw=[].concat(...(e.lines||[])); if(!fw.length)continue; const key=(+fw[0].start).toFixed(3);
     if(!last||last.key!==key){last={key,a:+fw[0].start,b:+e.end,lines:e.lines.map(l=>l.map(w=>({text:w.text,start:+w.start,accent:w.accent||false,i:idx.has((+w.start).toFixed(2))?idx.get((+w.start).toFixed(2)):-1})))};caps.push(last);}
     else last.b=Math.max(last.b,+e.end);}
-  caps.forEach((c,k)=>{c.next=caps[k+1]?caps[k+1].a:c.b+0.05; c.words=[].concat(...c.lines).filter(w=>w.i>=0);});
+  caps.forEach((c,k)=>{c.next=caps[k+1]?caps[k+1].a:c.b+0.05; c.words=[].concat(...c.lines).filter(w=>w.i>=0);
+    // ⚡ a Kinetic block comes as ONE line from the server: break the card where you put ↵
+    if(c.lines.length===1&&c.words.some(w=>ws[w.i]&&ws[w.i].brk==="nl")){const ls=[[]]; c.lines[0].forEach(w=>{ls[ls.length-1].push(w); if(w.i>=0&&ws[w.i]&&ws[w.i].brk==="nl")ls.push([]);}); c.lines=ls.filter(l=>l.length);}});
   return caps;
 }
 function capText(k){const c=_caps[k]; return c?c.lines.map(l=>l.map(w=>w.text).join(" ")).join(" / "):"";}
@@ -6794,11 +6933,12 @@ async function openProjModal(){
     +"<span id='projX' style='margin-left:auto;cursor:pointer;color:var(--muted);font-size:16px'>✕</span></div>"
     +(projHasWork()?"<div style='display:flex;gap:6px;margin-bottom:12px'><input id='projName' value=\""+String(_projName||projDefaultName()).replace(/"/g,"&quot;")+"\" style='flex:1' placeholder='Project name'>"
       +"<button class='primary' id='projSaveBtn'>💾 Save</button></div>":"")
-    +"<div class='hint' style='margin:0 0 8px'>Проекти зберігаються самі кожні 20 с. Тут — останні, найновіші зверху.</div>"
+    +"<div class='hint' style='margin:0 0 8px;display:flex;gap:8px;align-items:center'><span style='flex:1'>Проекти зберігаються самі кожні 20 с. Тут — останні, найновіші зверху.</span><button type='button' class='tmini' id='projImpBtn' title='Відкрити пакет .assembler.zip (від колеги або свій бекап)'>📦 Import package…</button><input type='file' id='projImpFile' accept='.zip' style='display:none'></div>"
     +"<div id='projList' style='max-height:50vh;overflow:auto;font-size:12px'>…</div></div>";
   document.body.appendChild(m);
   m.onclick=e=>{if(e.target===m)closeProjModal();};
   $("projX").onclick=closeProjModal;
+  if($("projImpBtn")){$("projImpBtn").onclick=()=>$("projImpFile").click(); $("projImpFile").onchange=e=>{const f=e.target.files[0]; if(f){closeProjModal(); projImport(f);}};}
   if($("projSaveBtn"))$("projSaveBtn").onclick=async()=>{_projName=$("projName").value.trim()||projDefaultName();await projSave(true);openProjModal();};
   try{const d=await (await fetch(API+"/api/projects")).json(); const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
     const rows=(d.projects||[]).map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)'>"
@@ -6807,8 +6947,17 @@ async function openProjModal(){
       +"<button class='tmini' data-popen='"+esc(p.file_id)+"'>Open</button>"
       +"<button class='tmini ticon' data-pdel='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Delete'>🗑</button></div>").join("");
     $("projList").innerHTML=rows||"<div style='color:var(--muted)'>Ще немає збережених проектів.</div>";
+    try{const t=await (await fetch(API+"/api/projects?trash=1")).json(); const del=(t.projects||[]);   // 🗑 deleted, still restorable
+      if(del.length){const box=document.createElement("div"); box.style.cssText="margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)";
+        box.innerHTML="<div style='font-size:11px;color:var(--muted);margin-bottom:4px'>🗑 Видалені — ще можна повернути (зникають через 14 днів після видалення)</div>"
+          +del.map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:5px 4px;opacity:.85'><span style='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(p.name||p.file_id)+"</span>"
+            +"<span style='color:var(--muted);font-size:11px'>"+(p.deleted_at?new Date(p.deleted_at*1000).toLocaleDateString():"")+"</span><button type='button' class='tmini' data-prest='"+esc(p.file_id)+"'>↩ Restore</button></div>").join("");
+        $("projList").appendChild(box);
+        box.querySelectorAll("[data-prest]").forEach(b=>b.onclick=async()=>{try{const r=await fetch(API+"/api/project/restore",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.prest})});
+          const dd=await r.json(); if(!r.ok)throw new Error(dd.detail||"restore failed"); setStatus("↩ Проект повернуто — він знову в списку.","ok"); openProjModal();}catch(e){setStatus("Restore: "+e.message,"err");}});}}catch(_){}
     $("projList").querySelectorAll("[data-popen]").forEach(b=>b.onclick=()=>projOpen(b.dataset.popen));
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>projDelete(b.dataset.pdel,b.dataset.pname));
+    $("projList").querySelectorAll("[data-pdel]").forEach(b=>{const k=document.createElement("button"); k.type="button"; k.className=b.className||"tmini"; k.textContent="📦"; k.title="Завантажити пакет проекту (.zip)"; k.onclick=()=>projPackage(b.dataset.pdel); b.parentElement.insertBefore(k,b);});
   }catch(e){$("projList").textContent="Не вдалося прочитати список: "+e.message;}
 }
 if($("projBtn"))$("projBtn").onclick=openProjModal;
@@ -7378,10 +7527,24 @@ function exportMenu(ev){
     {label:"🎬 Video",title:"Відео з титрами, тайтлами і звуком доріжок",on:()=>doExport()},
     {label:"🔊 Audio only",title:"Звук, як у відео: голос + музика + SFX (зона тріму). FFmpeg, без кредитів",on:()=>audioAsIs(o&&o.clip,trimZoneNow(),"audio")},
     {label:"🎚 Stems — voice · music · SFX",title:"Окремі WAV на всю довжину кліпу для AE",disabled:!(o&&o.mix),on:()=>laneStems()},
-    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()}]);
+    {label:"📝 SRT",title:"Титри файлом .srt",disabled:!hasWords,on:()=>downloadSrt()},
+    ...(()=>{const ho=cutHolder(), L=ho&&ho.capLangs; if(!L)return []; const n=Object.keys(L).length;
+      return ["-",{label:"🌐 All languages · this clip ("+n+")",title:"Кожна мова цього кліпу — окреме відео (_EN_ → _ES_…)",on:()=>exportAllLangs(false)},
+        ...(editPack.length>1?[{label:"🌐 All languages × all clips",title:"Усі кліпи паку × усі їхні мови",on:()=>exportAllLangs(true)}]:[])];})(),
+    "-",{label:"📦 Project package (.zip)",title:"Увесь проект одним файлом: чисті кліпи, музика / SFX, відео з титрами й project.assembler.json — кинь його в Assembler, і проект повернеться",on:()=>projPackage()}]);
 }
 document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-reveal]"); if(!r)return; e.preventDefault();
   fetch(API+"/api/reveal?file_id="+encodeURIComponent(fileId)+"&name="+encodeURIComponent(r.dataset.reveal)).then(x=>x.json()).then(d=>{if(d&&d.path)setStatus("📂 "+d.path,"ok");}).catch(()=>{});});
+// 📦 the whole project as one flat .zip (and back: drop it on Assembler / Projects → Import)
+async function projPackage(fid){ fid=fid||fileId; if(!fid){setStatus("Немає проекту.","");return;}
+  if(fid===fileId){try{await projSave(true);}catch(_){}}
+  setStatus("📦 Збираю пакет проекту…","",true);
+  const a=document.createElement("a"); a.href=API+"/api/project_package?file_id="+encodeURIComponent(fid); a.download=""; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>setStatus("📦 Пакет завантажується (.assembler.zip): чисті кліпи, звук, відео з титрами й проект. Повернути — кинь .zip у Assembler.","ok"),1200);}
+async function projImport(file){ if(!file)return; busyStart("📦 Відкриваю пакет «"+file.name+"»…");
+  try{const fd=new FormData(); fd.append("file",file); const r=await fetch(API+"/api/project_import",{method:"POST",body:fd}); const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||"import failed"); busyDone("Пакет відкрито"); await projOpen(d.file_id);}
+  catch(e){busyStop(); setStatus("📦 Імпорт: "+e.message,"err");}}
 // ---------- right-click on the lanes ----------
 function tlContext(ev){ if(SUB)return;
   const body=ev.target.closest&&ev.target.closest(".lbody[data-lane], #trimBar"); if(!body)return;
@@ -7764,7 +7927,7 @@ async function sendToCompose(target){
 }
 
 // Export the ONE current video with its captions (+ per-phrase styles) baked in, and download it.
-async function doExport(){
+async function doExport(opt){ opt=opt||{};
   if(!videoFile && !fileId){setStatus("Load a video first.","err");return;}
   const v=variants[activeVar]||(variants[activeVar]={clip:null,words:null,style:readControls(),trim:null});
   if(!v.clip && videoFile){   // raw clip not uploaded yet → push it to the session first
@@ -7775,7 +7938,7 @@ async function doExport(){
   }
   const baseEng=toEngineStyle(readControls());
   const regions=buildStyleRegions(baseEng,(typeof effOverrides==="function")?effOverrides(v):(v.phraseStyles||[]))||[{start:0,end:null,style:baseEng}];
-  const words=capsOffNow()?[]:((v.words&&v.words.length)?v.words:null);   // [] = no captions at all (OFF); same single source as the preview/layout (incl. Words-tab edits + breaks) → render matches
+  const words=capsOffNow()?[]:(opt.words||((v.words&&v.words.length)?v.words:null));   // [] = no captions at all (OFF); same single source as the preview/layout (incl. Words-tab edits + breaks) → render matches
   const eb=$("exportBtn"); if(eb)eb.disabled=true;
   setStatus("Exporting "+ratio+" … (ffmpeg)","",true);busyStart("Експортую відео…");
   try{const r=await fetch(API+"/api/render",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -7785,11 +7948,14 @@ async function doExport(){
     // MarTech flow: the _nSub clip comes INTO Assembler for captioning; the subtitled version
     // must be delivered as <name>.mp4 — i.e. the same name with the _nSub suffix removed.
     const srcName=((videoFile&&videoFile.name)||v.clip||"creative.mp4").replace(/\.[^.]+$/,"");
-    const outBase=srcName.replace(/_nSub$/i,"");
+    let outBase=srcName.replace(/_nSub$/i,"");
+    {const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur); if(cl&&cl!=="en"){const U=cl.toUpperCase(); outBase=/_EN_/i.test(outBase)?outBase.replace(/_EN_/i,"_"+U+"_"):(outBase+"_"+U);}}   // 🌐 a translated caption version
     (d.outputs||[]).forEach((o,i)=>{const a=document.createElement("a");a.href=API+o.url;a.download=outBase+(i?("_"+i):"")+".mp4";document.body.appendChild(a);a.click();a.remove();});
     (d.outputs||[]).forEach(o=>exportedNames.add(o.name));   // remember these so the board doesn't re-add them as duplicate hooks
-    // Chrome blocks AUTOMATIC downloads after a few in a row — the file is rendered, only the save was stopped
+    // Chrome blocks AUTOMATIC downloads after a few in a row («this site tried to download multiple
+    // files») — the file is rendered, only the save was stopped. A click on a real link always works.
     const o0=(d.outputs||[])[0], fname=o0?o0.url.split("/").pop():"", nice=outBase+".mp4";
+    window._lastExport={url:o0?o0.url:"",name:nice,file:fname};
     setStatus("Exported: "+outBase+".mp4  (суфікс _nSub прибрано) 🎬"+(o0?"  · <a href='"+API+o0.url+"?save_as="+encodeURIComponent(nice)+"' download='"+nice.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>⬇ не зберіглось? Зберегти</a> · <a href='#' data-reveal='"+fname.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>📂 у Finder</a>":""),"ok");busyDone("Готово");
   }catch(e){setStatus("Export error: "+e.message,"err");busyStop();}
   if(eb)eb.disabled=false;
@@ -8959,7 +9125,7 @@ function buildStudioLayout(){
 // Text (captions on/off, transcribe, smart captions) · Style (presets + every caption-style group,
 // folded) · Titles (titles, stickers) · Sound (hook music). The left sidebar is gone in Edit — the
 // video and the timeline get its width. Elements are MOVED (ids, handlers, state stay).
-const INS_TABS=[["style","Style"],["titles","Titles"],["sound","Sound"]];   // Text lives in the LEFT panel (2.0)
+const INS_TABS=[["style","Style"],["titles","Extras"],["sound","Sound"]];   // Extras = Titles + the less-used tools (🌐 translate…)   // Text lives in the LEFT panel (2.0)
 function buildInspector(){
   const qp=$("quickPanel"); if(!qp||$("insTabs"))return;
   const mk=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
@@ -8987,7 +9153,8 @@ function buildInspector(){
   panes.style.appendChild(pre);
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
-  {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}   // rarely used → out of the Text panel (panes are not in the page yet: no $())
+  {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}
+  setTimeout(capTransWire,0);   // rarely used → out of the Text panel (panes are not in the page yet: no $())
   if(sec)[...sec.querySelectorAll(":scope > details.grp")].forEach(d=>{
     const t=(d.querySelector("summary")||{}).textContent||"";
     if(d.id==="grpHookMusic"||d.id==="grpIsolate")panes.sound.appendChild(d);
