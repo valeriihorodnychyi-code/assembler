@@ -7520,6 +7520,8 @@ function exportMenu(ev){
         ...(editPack.length>1?[{label:"🌐 All languages × all clips",title:"Усі кліпи паку × усі їхні мови",on:()=>exportAllLangs(true)}]:[])];})(),
     "-",{label:"📦 Project package (.zip)",title:"Увесь проект одним файлом: чисті кліпи, музика / SFX, відео з титрами й project.assembler.json — кинь його в Assembler, і проект повернеться",on:()=>projPackage()}]);
 }
+document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-reveal]"); if(!r)return; e.preventDefault();
+  fetch(API+"/api/reveal?file_id="+encodeURIComponent(fileId)+"&name="+encodeURIComponent(r.dataset.reveal)).then(x=>x.json()).then(d=>{if(d&&d.path)setStatus("📂 "+d.path,"ok");}).catch(()=>{});});
 // 📦 the whole project as one flat .zip (and back: drop it on Assembler / Projects → Import)
 async function projPackage(fid){ fid=fid||fileId; if(!fid){setStatus("Немає проекту.","");return;}
   if(fid===fileId){try{await projSave(true);}catch(_){}}
@@ -7937,7 +7939,11 @@ async function doExport(opt){ opt=opt||{};
     {const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur); if(cl&&cl!=="en"){const U=cl.toUpperCase(); outBase=/_EN_/i.test(outBase)?outBase.replace(/_EN_/i,"_"+U+"_"):(outBase+"_"+U);}}   // 🌐 a translated caption version
     (d.outputs||[]).forEach((o,i)=>{const a=document.createElement("a");a.href=API+o.url;a.download=outBase+(i?("_"+i):"")+".mp4";document.body.appendChild(a);a.click();a.remove();});
     (d.outputs||[]).forEach(o=>exportedNames.add(o.name));   // remember these so the board doesn't re-add them as duplicate hooks
-    setStatus("Exported: "+outBase+".mp4  (суфікс _nSub прибрано) 🎬","ok");busyDone("Готово");
+    // Chrome blocks AUTOMATIC downloads after a few in a row («this site tried to download multiple
+    // files») — the file is rendered, only the save was stopped. A click on a real link always works.
+    const o0=(d.outputs||[])[0], fname=o0?o0.url.split("/").pop():"", nice=outBase+".mp4";
+    window._lastExport={url:o0?o0.url:"",name:nice,file:fname};
+    setStatus("Exported: "+outBase+".mp4  (суфікс _nSub прибрано) 🎬"+(o0?"  · <a href='"+API+o0.url+"?save_as="+encodeURIComponent(nice)+"' download='"+nice.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>⬇ не зберіглось? Зберегти</a> · <a href='#' data-reveal='"+fname.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>📂 у Finder</a>":""),"ok");busyDone("Готово");
   }catch(e){setStatus("Export error: "+e.message,"err");busyStop();}
   if(eb)eb.disabled=false;
 }

@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-03** — Fix: when Chrome blocks the automatic download after a few exports, the status / log now has «⬇ Зберегти» (a real link — always works) and «📂 у Finder» (2.1.24)
 - **2026-12-03** — 🌐 Translate: the 🌐 button reacts at once (the bar no longer re-renders under the mouse) and the job shows in the log; a broken LLM answer is asked again / line by line — never a JSON fragment in a caption (the IT mess); translation always from the EN layout; EN key words (A⁺ / accents) marked for the translator; right-click a flag → ↻ translate this language only / ⧉ From EN / ✕ remove; ⧉ From EN → all (block place, 📌, accents, characters); Kinetic cards show your ↵ line breaks; no re-voice offers on a translated version (2.1.23)
 - **2026-12-03** — 🌐 Translate moved into the Text panel: flag chips over the captions (🇬🇧 🇪🇸 🇫🇷 🇩🇪 🇮🇹 🇧🇷) to switch / edit a language, 🌐 → languages, «whole block at once», «same song in the whole pack» (one translation, each clip on its own EN timing); Export → 🌐 All languages · this clip / × all clips; fix: Translate right after switching clips no longer says «no captions» (2.1.22)
 - **2026-12-02** — 📦 Project package: one flat .assembler.zip (project.assembler.json + the clean clips, music / SFX / re-voiced pieces + the exported videos with captions; no PNGs, no folders) — Export → 📦, or 📦 per project in Projects; drop the .zip on Assembler or Projects → Import package to get the project back (2.1.21)
