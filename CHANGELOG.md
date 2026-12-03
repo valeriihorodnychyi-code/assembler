@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-03** — Text panel: Text / Captions / Sentences is a big first row (the chosen one in the accent colour), the tools a quiet row under it, languages under that; «Captions in the render» moved into the header, the Transcription title hides after the transcript, both side panels start higher; 📦 package = project + clean clips + sound only (no rendered videos — re-render in one click); each caption language renders to its own file (they overwrote each other) (2.1.26)
 - **2026-12-03** — Fix: ⧉ From EN now carries the accents (and A⁺) — onto the translation's key words, or the word at the same place in the line; works for translations made before 2.1.23 too (blocks matched by time) (2.1.25)
 - **2026-12-03** — Fix: when Chrome blocks the automatic download after a few exports, the status / log now has «⬇ Зберегти» (a real link — always works) and «📂 у Finder» (2.1.24)
 - **2026-12-03** — 🌐 Translate: the 🌐 button reacts at once (the bar no longer re-renders under the mouse) and the job shows in the log; a broken LLM answer is asked again / line by line — never a JSON fragment in a caption (the IT mess); translation always from the EN layout; EN key words (A⁺ / accents) marked for the translator; right-click a flag → ↻ translate this language only / ⧉ From EN / ✕ remove; ⧉ From EN → all (block place, 📌, accents, characters); Kinetic cards show your ↵ line breaks; no re-voice offers on a translated version (2.1.23)

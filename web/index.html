@@ -501,7 +501,23 @@
   .qpanel.insp .ipane>details.grp>summary{transition:opacity .2s ease}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary{opacity:.38}
   .qpanel.insp .ipane:has(>details.grp[open])>details.grp:not([open])>summary:hover{opacity:1}
-  .langbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:-2px 0 8px}
+  /* ===== Text panel, after a transcript: the view switch is the first, big, obvious row; the tools a
+     quiet row under it; the languages under that; the «Captions in the render» switch sits in the header ===== */
+  .insleft #grpTranscribe .tvrow{flex-wrap:wrap!important;justify-content:flex-start!important;padding-right:0!important;gap:6px!important;margin:2px 0 8px!important}
+  .insleft #grpTranscribe .tvrow #txtViewSeg{order:-1;flex:1 1 100%;width:100%;box-sizing:border-box;margin:0 0 4px;border-radius:10px;padding:3px;gap:3px;background:var(--panel2)}
+  .insleft #grpTranscribe .tvrow #txtViewSeg button{flex:1 1 0;font-size:13px;font-weight:600;padding:8px 6px;border-radius:7px}
+  .insleft #grpTranscribe .tvrow #txtViewSeg button.active{background:var(--accent)!important;color:var(--accentInk,#fff)!important;box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 35%,transparent)}
+  .insleft #grpTranscribe .tvrow>button{font-size:11.5px!important;padding:4px 8px!important;min-height:0}
+  .insleft #grpTranscribe .tvrow>#restoreTimingsBtn{margin-right:0!important}
+  .insleft #grpTranscribe .tvrow>#lyrQuick{margin-left:auto}
+  body.hastx .insleft #grpTranscribe>summary{display:none!important}
+  body.hastx .insleft #grpTranscribe>.body{padding-top:10px}
+  .ilhead #capsRow{margin:0 0 0 auto!important;padding:3px 4px 3px 10px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:transparent!important;gap:6px!important;font-size:11px!important}
+  .ilhead #capsRow .cname{font-size:11.5px!important;font-weight:600!important} .ilhead #capsRow .cnote{display:none}
+  .ilhead #capsRow .switch{transform:scale(.8);transform-origin:right center}
+  .ilhead #capsRow.off{border-color:#7a3036!important;background:#2a1719!important}
+  .insleft,.qpanel.insp{margin-top:12px!important}
+  .langbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
   .langbar .lchip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer}
   .langbar .lchip.on{background:var(--accent);border-color:var(--accent);color:var(--accentInk,#fff)}
   .langbar .lchip.add{color:var(--muted)} .langbar .lchip.add:hover{color:var(--txt);border-color:var(--accent)}
@@ -2582,9 +2598,9 @@ function capTransRender(){ let bar=$("langBar"); const row=document.querySelecto
   const has=!!(realWords&&realWords.length);
   bar.style.display=has?"":"none";
   const html=(L?["en",...CT_LANGS.map(x=>x[0])].filter(k=>L[k]).map(k=>"<button type='button' class='lchip"+(k===cur?" on":"")+"' data-ctshow='"+k+"' title='"+(k==="en"?"Оригінал":"Переклад")+" · клік — показати й правити · правий клік — меню мови'>"+CT_FLAG[k]+" "+k.toUpperCase()+"</button>").join(""):"<span class='lhint'>🇬🇧 EN</span>")
-    +"<button type='button' class='lchip add' id='ctOpen' title='Перекласти титри (аудіо лишається англійським)'>🌐 "+(L?"Translate…":"Translate")+"</button>"
+    +"<button type='button' class='lchip add' id='ctOpen' title='Перекласти титри (аудіо лишається англійським) · BETA'>🌐 Translate <sup class='betaTag' style='font-size:7px;padding:0 3px'>β</sup></button>"
     +(L?"<button type='button' class='lchip add' id='ctFromEn' title='З EN на всі мови: позиції й розкладка блоків, 📌, ієрархія (A⁺), акценти, персонажі. Стиль, Safe і Avoid faces — спільні для всіх мов і так'>⧉ From EN → all</button>":"")
-    +"<span class='betaTag' style='margin-left:2px'>BETA</span>";
+    ;
   if(bar._html!==html){bar._html=html; bar.innerHTML=html;}}
 function capTransMenu(btn){ const pack=editPack.length>1;
   const items=[];
@@ -7531,7 +7547,7 @@ function exportMenu(ev){
     ...(()=>{const ho=cutHolder(), L=ho&&ho.capLangs; if(!L)return []; const n=Object.keys(L).length;
       return ["-",{label:"🌐 All languages · this clip ("+n+")",title:"Кожна мова цього кліпу — окреме відео (_EN_ → _ES_…)",on:()=>exportAllLangs(false)},
         ...(editPack.length>1?[{label:"🌐 All languages × all clips",title:"Усі кліпи паку × усі їхні мови",on:()=>exportAllLangs(true)}]:[])];})(),
-    "-",{label:"📦 Project package (.zip)",title:"Увесь проект одним файлом: чисті кліпи, музика / SFX, відео з титрами й project.assembler.json — кинь його в Assembler, і проект повернеться",on:()=>projPackage()}]);
+    "-",{label:"📦 Project package (.zip)",title:"Увесь проект одним файлом: project.assembler.json (усі мови, титри, стилі, кати) + чисті кліпи й звук. Кинь його в Assembler — і рендер одним кліком",on:()=>projPackage()}]);
 }
 document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-reveal]"); if(!r)return; e.preventDefault();
   fetch(API+"/api/reveal?file_id="+encodeURIComponent(fileId)+"&name="+encodeURIComponent(r.dataset.reveal)).then(x=>x.json()).then(d=>{if(d&&d.path)setStatus("📂 "+d.path,"ok");}).catch(()=>{});});
@@ -7540,7 +7556,7 @@ async function projPackage(fid){ fid=fid||fileId; if(!fid){setStatus("Немає
   if(fid===fileId){try{await projSave(true);}catch(_){}}
   setStatus("📦 Збираю пакет проекту…","",true);
   const a=document.createElement("a"); a.href=API+"/api/project_package?file_id="+encodeURIComponent(fid); a.download=""; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>setStatus("📦 Пакет завантажується (.assembler.zip): чисті кліпи, звук, відео з титрами й проект. Повернути — кинь .zip у Assembler.","ok"),1200);}
+  setTimeout(()=>setStatus("📦 Пакет завантажується (.assembler.zip): проект з усіма мовами + чисті кліпи (_nSub) і звук. Відео з титрами не кладемо — кинь .zip в Assembler і Export → 🌐 All languages × all clips відрендерить їх знову.","ok"),1200);}
 async function projImport(file){ if(!file)return; busyStart("📦 Відкриваю пакет «"+file.name+"»…");
   try{const fd=new FormData(); fd.append("file",file); const r=await fetch(API+"/api/project_import",{method:"POST",body:fd}); const d=await r.json();
     if(!r.ok)throw new Error(d.detail||"import failed"); busyDone("Пакет відкрито"); await projOpen(d.file_id);}
@@ -7943,7 +7959,8 @@ async function doExport(opt){ opt=opt||{};
   setStatus("Exporting "+ratio+" … (ffmpeg)","",true);busyStart("Експортую відео…");
   try{const r=await fetch(API+"/api/render",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,clip:v.clip||"source.mp4",regions,words,formats:[ratio],
-        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang())})});
+        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang()),
+        suffix:(()=>{const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur)||""; return cl&&cl!=="en"?cl:"";})()})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
     // MarTech flow: the _nSub clip comes INTO Assembler for captioning; the subtitled version
     // must be delivered as <name>.mp4 — i.e. the same name with the _nSub suffix removed.
@@ -9167,6 +9184,7 @@ function buildInspector(){
   const L=mk("div","insleft"); L.id="insLeft";
   L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='hintq' title='Показати / сховати підказки'>?</button><button type='button' class='ilcol' id='ilCol' title='Згорнути / розгорнути панель тексту'>‹</button></div>";
   const lb=mk("div","ilbody"); panes.text.style.display=""; lb.appendChild(panes.text); L.appendChild(lb);
+  {const cr=panes.text.querySelector("#capsRow"), hd=L.querySelector(".ilhead"); if(cr&&hd){const sub=hd.querySelector(".ilsub"); hd.insertBefore(cr,sub?sub.nextSibling:hd.firstChild.nextSibling);}}   // «Captions in the render» → the header
   {const gc=$("groupCol"), pcx=$("previewCol"); if(gc&&pcx){gc.classList.add("pstrip"); pcx.insertBefore(gc,pcx.firstChild); if(typeof renderHookStrip==="function")renderHookStrip();}}   // Projects: a strip over the video, only when there is more than one clip
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Розгорнути панель тексту"; L.appendChild(rail);
   const pc=$("previewCol"); if(pc&&pc.parentElement)pc.parentElement.insertBefore(L,pc);

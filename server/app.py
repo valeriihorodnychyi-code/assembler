@@ -1783,7 +1783,7 @@ def _pkg_files(sdir, state):
 
 
 @app.get("/api/project_package")
-def project_package(file_id: str, with_outputs: int = 1):
+def project_package(file_id: str, with_outputs: int = 0):
     import json as _json, zipfile, re as _re
     sdir = _session_dir(file_id)
     pj = os.path.join(sdir, "project.json")
@@ -2615,6 +2615,7 @@ class RenderReq(BaseModel):
     trim: Optional[list] = None     # [start, end] seconds — same trim the Compose board applies
     cuts: Optional[List[float]] = None  # scene cuts → captions clipped at cuts
     headline: Optional[dict] = None     # static TEXT overlay {text,size,color,y,in,out,...} — localizable per language
+    suffix: str = ""                    # 🌐 a caption language («es») → its own output file, never over the EN one
 
 
 @app.post("/api/render")
@@ -2627,6 +2628,9 @@ def api_render(req: RenderReq):
     out_dir = os.path.join(sdir, "output")
     stem = os.path.splitext(clip)[0]
     out_prefix = "caption" if stem == "source" else stem  # e.g. dub_es -> 9x16_dub_es.mp4
+    _sfx = re.sub(r"[^A-Za-z0-9_-]+", "", req.suffix or "")[:12]
+    if _sfx:
+        out_prefix = f"{out_prefix}_{_sfx}"   # each language its own file (they used to overwrite each other)
 
     # locate body clips (optional): per-format body_<fmt>.mp4 then body.mp4
     bodies, default_body = {}, None
