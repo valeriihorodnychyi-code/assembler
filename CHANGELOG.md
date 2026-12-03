@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-03** — Hotfix: when Chrome blocks the automatic download after a few exports, the status / log has «⬇ Зберегти» and «📂 у Finder» (2.1.18.1)
 - **2026-12-02** — Fix: doubled words (the same word at the same time) are drawn once — they laid a Kinetic block out twice on top of itself; an old exact frame never stays over a new Kinetic look (2.1.18)
 - **2026-12-02** — ⚡ Kinetic · Avoid faces BETA: faces found in the browser (MediaPipe, on this Mac, every 0.5 s, close-up bands for small faces), a block that would sit on a face moves above / below it; dashed boxes on the paused preview; blocks placed by hand stay (2.1.17)
 - **2026-12-02** — Fix: «Transcribe pack» no longer loses the open clip's transcript (the autosave read its still-empty text box); body auto-detect OFF by default; the exact preview never sticks on an old / failed frame; Outline switches on when you move its width / colour; a note in Kinetic when the caption under the playhead has its own style (2.1.16)

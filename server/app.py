@@ -423,7 +423,7 @@ PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/upload_clip", "/api/detect_cuts",
-           "/api/voices", "/api/clip_info", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
+           "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
 
 
 @app.middleware("http")
@@ -3259,12 +3259,26 @@ def api_batch_assemble(req: BatchReq):
 
 
 @app.get("/download/{fid}/{name}")
-def download(fid: str, name: str):
+def download(fid: str, name: str, save_as: str = ""):
     sdir = _session_dir(fid)
     path = os.path.join(sdir, "output", os.path.basename(name))
     if not os.path.exists(path):
         raise HTTPException(404, "File not found")
-    return FileResponse(path, media_type="video/mp4", filename=name)
+    nice = os.path.basename(save_as) if save_as else name     # the delivery name (_nSub removed)
+    return FileResponse(path, media_type="video/mp4", filename=nice)
+
+
+@app.get("/api/reveal")
+def api_reveal(file_id: str, name: str):
+    """📂 Show an exported file in Finder (macOS) — when the browser blocked the download."""
+    import subprocess as _sp, sys as _sys
+    sdir = _session_dir(file_id)
+    path = os.path.join(sdir, "output", os.path.basename(name))
+    if not os.path.exists(path):
+        raise HTTPException(404, "File not found")
+    if _sys.platform == "darwin":
+        _sp.Popen(["open", "-R", path])
+    return {"ok": True, "path": path}
 
 
 @app.get("/clip/{fid}/{name}")
