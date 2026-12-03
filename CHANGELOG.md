@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-03** — 🌐 Translate moved into the Text panel: flag chips over the captions (🇬🇧 🇪🇸 🇫🇷 🇩🇪 🇮🇹 🇧🇷) to switch / edit a language, 🌐 → languages, «whole block at once», «same song in the whole pack» (one translation, each clip on its own EN timing); Export → 🌐 All languages · this clip / × all clips; fix: Translate right after switching clips no longer says «no captions» (2.1.22)
 - **2026-12-02** — 📦 Project package: one flat .assembler.zip (project.assembler.json + the clean clips, music / SFX / re-voiced pieces + the exported videos with captions; no PNGs, no folders) — Export → 📦, or 📦 per project in Projects; drop the .zip on Assembler or Projects → Import package to get the project back (2.1.21)
 - **2026-12-02** — 📁 Projects: deleted projects listed under 🗑 with ↩ Restore (14 days from the deletion — the clock now starts at deletion, not the last save) (2.1.20)
 - **2026-12-02** — 🌐 Translate captions BETA (Extras tab, ex-Titles): the EN audio stays, each caption / Kinetic block gets ES / FR / DE / IT / PT on its EN timing (WaveSpeed LLM, *key words* → A⁺), switch languages in Show, export names _EN_ → _ES_; ⧉ Safe on = Kinetic blocks fit inside the safe zone (shrink + move), preview and render (2.1.19)
