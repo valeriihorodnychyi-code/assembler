@@ -877,7 +877,18 @@
   #saveSticker.tight{padding:6px 10px!important}
   #openSticker{flex-wrap:wrap} #openSticker small{color:#8f93a0;max-width:170px} #openSticker i{font-size:12px!important;flex-basis:100%;color:#8f93a0;text-decoration:none!important;opacity:1!important}
   #openSticker i:hover{color:#fff}
-  #cutsSticker b,#addCutSticker b{font-weight:500!important}   /* once shown it floats to a new spot (zoom, panels) */
+  #cutsSticker b,#addCutSticker b{font-weight:500!important}
+  /* colour + a slight tilt back (the playful note), but flat and in the system font */
+  #saveSticker{background:#22c55e!important;border-color:#22c55e!important;color:#06210f!important;transform:rotate(-2.5deg)!important}
+  #saveSticker .dot{background:#06210f!important;opacity:.55}
+  #saveSticker.dirty{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accentInk,#fff)!important}
+  #cutsSticker{background:#fbbf24!important;border-color:#fbbf24!important;color:#2a1a00!important;transform:rotate(1.5deg)!important}
+  #addCutSticker{background:#fde68a!important;border-color:#fde68a!important;color:#2a1a00!important;transform:rotate(-1.5deg)!important}
+  #openSticker{background:#93c5fd!important;border-color:#93c5fd!important;color:#0b1a33!important;transform:rotate(2deg)!important}
+  #openSticker small,#openSticker i{color:#1e3a5f!important}
+  #saveSticker:hover,#cutsSticker:hover,#addCutSticker:hover,#openSticker:hover{transform:rotate(0deg) translateY(-1px) scale(1.03)!important;color:inherit}
+  #saveSticker:hover{color:#06210f!important} #saveSticker.dirty:hover{color:var(--accentInk,#fff)!important}
+  #cutsSticker:hover,#addCutSticker:hover{color:#2a1a00!important} #openSticker:hover{color:#0b1a33!important}   /* once shown it floats to a new spot (zoom, panels) */
   #openSticker{background:#93c5fd;color:#0b1a33;transform:rotate(3deg);max-width:220px}
   #openSticker:hover{transform:rotate(1deg) scale(1.05)}
   #openSticker small{font-size:16px;line-height:1.05;opacity:.85;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
