@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-03** — Save is a status chip: «● Saved 14:20» (green) when everything is saved, «💾 Save changes» (accent) after an edit; ⌘S saves; Open / Detect cuts / ＋ cut in the same flat style, system font, no tilt (2.1.27)
 - **2026-12-03** — Text panel: Text / Captions / Sentences is a big first row (the chosen one in the accent colour), the tools a quiet row under it, languages under that; «Captions in the render» moved into the header, the Transcription title hides after the transcript, both side panels start higher; 📦 package = project + clean clips + sound only (no rendered videos — re-render in one click); each caption language renders to its own file (they overwrote each other) (2.1.26)
 - **2026-12-03** — Fix: ⧉ From EN now carries the accents (and A⁺) — onto the translation's key words, or the word at the same place in the line; works for translations made before 2.1.23 too (blocks matched by time) (2.1.25)
 - **2026-12-03** — Fix: when Chrome blocks the automatic download after a few exports, the status / log now has «⬇ Зберегти» (a real link — always works) and «📂 у Finder» (2.1.24)

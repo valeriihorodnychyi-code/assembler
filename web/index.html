@@ -864,7 +864,20 @@
   #saveSticker b,#openSticker b{font-size:34px;line-height:1;font-weight:700}
   /* stickers never fly in: they are placed first, then fade in */
   .stk-off{opacity:0!important;pointer-events:none!important}
-  .stk-live{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .35s ease!important}   /* once shown it floats to a new spot (zoom, panels) */
+  .stk-live{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .35s ease!important}
+  /* ===== stickers → status chips (system font, flat, no tilt) ===== */
+  #saveSticker,#openSticker,#cutsSticker,#addCutSticker{font-family:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif)!important;transform:none!important;
+    flex-direction:row!important;align-items:center!important;gap:8px!important;padding:8px 13px!important;border-radius:10px!important;font-size:13px!important;line-height:1.2!important;
+    font-weight:500!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;border:1px solid #2c2f3a!important;background:#1d1f26!important;color:#c9ccd5!important;max-width:240px}
+  #saveSticker:hover,#openSticker:hover,#cutsSticker:hover,#addCutSticker:hover{transform:translateY(-1px)!important;border-color:#454a58!important;color:#fff!important}
+  #saveSticker b,#openSticker b,#saveSticker small,#openSticker small{font-size:13px!important;font-weight:500!important;line-height:1.2!important;opacity:1!important}
+  #saveSticker .dot{width:8px;height:8px;border-radius:50%;background:#3ccf6e;flex:0 0 8px}
+  #saveSticker.dirty{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accentInk,#fff)!important}
+  #saveSticker.dirty .dot{display:none} #saveSticker.busy{opacity:.75}
+  #saveSticker.tight{padding:6px 10px!important}
+  #openSticker{flex-wrap:wrap} #openSticker small{color:#8f93a0;max-width:170px} #openSticker i{font-size:12px!important;flex-basis:100%;color:#8f93a0;text-decoration:none!important;opacity:1!important}
+  #openSticker i:hover{color:#fff}
+  #cutsSticker b,#addCutSticker b{font-weight:500!important}   /* once shown it floats to a new spot (zoom, panels) */
   #openSticker{background:#93c5fd;color:#0b1a33;transform:rotate(3deg);max-width:220px}
   #openSticker:hover{transform:rotate(1deg) scale(1.05)}
   #openSticker small{font-size:16px;line-height:1.05;opacity:.85;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4487,11 +4500,16 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
   else if(!on&&el.style.display!=="none"){el.style.display="none"; el.classList.remove("stk-off","stk-live"); el._stkWait=false;}
   else if(on){try{place&&place();}catch(_){}}}
 (function saveSticker(){
-  const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<b>Save</b><small>project</small>";
+  const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<span class='dot'></span><b>Save project</b>";
   b.title="Зберегти проект зараз (автозбереження й так кожні 20 с) · Projects — відкрити"; document.body.appendChild(b);
   b.onclick=async()=>{ if(typeof projHasWork==="function"&&!projHasWork()){setStatus("Немає що зберігати — спершу завантаж відео.","");return;}
-    b.classList.add("busy"); await projSave(true); b.classList.remove("busy"); b.classList.add("done"); b.querySelector("small").textContent="saved ✓";
-    setTimeout(()=>{b.classList.remove("done"); b.querySelector("small").textContent="project";},1800);};
+    b.classList.add("busy"); await projSave(true); b.classList.remove("busy"); saveChip();};
+  // ● Saved 14:20 (green) when nothing is pending · 💾 Save changes (accent) after an edit
+  const saveChip=()=>{const t=window._projSavedAt, dirty=!!window._projDirty||!t;
+    b.classList.toggle("dirty",dirty);
+    b.innerHTML=dirty?"<span class='dot'></span><b>"+(t?"💾 Save changes":"💾 Save project")+"</b>":"<span class='dot'></span><b>Saved "+new Date(t).toTimeString().slice(0,5)+"</b>";
+    b.title=dirty?"Є незбережені зміни — зберегти зараз (автозбереження кожні 20 с) · Cmd+S":"Усе збережено · клік — зберегти ще раз";};
+  window._saveChip=saveChip; setInterval(saveChip,1500);
   // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
   const place=(el)=>{el=(el&&el.style)?el:b; const L=$("insLeft")||document.querySelector(".insleft"); if(!L||el.style.display==="none")return; const b0=b; {const b=el;
     // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
@@ -4985,7 +5003,9 @@ function renderWordsView(){
 })();
 // ---------- caption timing tools: ↺ back to the recogniser's timings, and word edge = playhead ----------
 // write the current word list back to every place that holds it, then refresh the preview
-function commitWords(ws){
+// what counts as «unsaved»: a word edit, any control change in the panels — cleared by a save
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target; if(t&&t.closest&&t.closest(".insleft,.qpanel,#trimRow,#laneEdit"))window._projDirty=true;},true));
+function commitWords(ws){ window._projDirty=true;
   {const seen=new Set(), out=[]; (ws||[]).forEach(w=>{const k=String(w.word||w.text||"").trim().toLowerCase()+"@"+(+w.start).toFixed(2); if(seen.has(k))return; seen.add(k); out.push(w);});
     if(out.length!==(ws||[]).length){ws=out; setTimeout(()=>setStatus("🧹 Прибрав подвоєні слова (той самий текст на тому самому часі).",""),0);}}
   realWords=ws;
@@ -6893,18 +6913,19 @@ function projHasWork(){return !!fileId&&(editPack.length>0||!!(variants[activeVa
 async function projSave(manual){
   if(_projBusy)return; if(!projHasWork()){if(manual)setStatus("Немає що зберігати — спершу завантаж відео.","");return;}
   const st=projState(), key=JSON.stringify(st);
-  if(!manual&&key===_projSavedKey)return;            // nothing changed since the last save
+  if(!manual&&key===_projSavedKey){window._projDirty=false; if(window._saveChip)window._saveChip(); return;}   // nothing changed since the last save
   _projBusy=true;
   try{const r=await fetch(API+"/api/project/save",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,name:_projName||projDefaultName(),state:st})});
     if(!r.ok)throw new Error((await r.json()).detail||"save failed");
-    _projSavedKey=key; if(!_projName)_projName=projDefaultName();
+    _projSavedKey=key; if(!_projName)_projName=projDefaultName(); window._projSavedAt=Date.now(); window._projDirty=false; if(window._saveChip)window._saveChip();
     const el=$("projBtn"); if(el)el.title="Projects · збережено "+new Date().toLocaleTimeString().slice(0,5);
     if(manual)setStatus("📁 Проект «"+_projName+"» збережено.","ok");
   }catch(e){if(manual)setStatus("Save project: "+e.message,"err");}
   _projBusy=false;
 }
 _projTimer=setInterval(()=>projSave(false),20000);   // autosave every 20 s when something changed
+document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyS"){e.preventDefault(); if(projHasWork())projSave(true);}},true);   // ⌘S
 window.addEventListener("beforeunload",()=>{try{if(projHasWork()){const st=projState();if(JSON.stringify(st)!==_projSavedKey)
   navigator.sendBeacon(API+"/api/project/save",new Blob([JSON.stringify({file_id:fileId,name:_projName||projDefaultName(),state:st})],{type:"application/json"}));}}catch(_){}});
 async function projOpen(fid){
@@ -6934,6 +6955,7 @@ async function projOpen(fid){
   if(typeof hmRenderList==="function")hmRenderList();
   if(st.currentMode&&st.currentMode!=="edit")setMode(st.currentMode);
   closeProjModal(); setStatus("📁 Відкрито «"+(_projName||fid)+"». (History ↩ починається заново.)","ok");
+  window._projSavedAt=(d.saved_at?d.saved_at*1000:Date.now()); setTimeout(()=>{window._projDirty=false; if(window._saveChip)window._saveChip();},800);
 }
 async function projDelete(fid,name){
   if(!confirm("Delete project «"+name+"»? Його файли підуть у кошик Ассемблера і зникнуть через 14 днів."))return;
