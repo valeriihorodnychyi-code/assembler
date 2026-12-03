@@ -2648,11 +2648,24 @@ async function capTransGo(only){const o=cutHolder(); if(!o||!(realWords&&realWor
   }catch(e){busyStop(); setStatus("🌐 Переклад: "+e.message,"err");}}
 // ⧉ From EN: block by block, what was set on the English goes onto a language — the block's place
 // (lpos / 🎲 seed / 📌), its character colour, and its accent on the translation's key words
-function capFromEnOne(h,lang){const L=h.capLangs, en=L&&L.en&&L.en.words, tw=L&&L[lang]&&L[lang].words, sp=h.capSpans; if(!en||!tw||!sp)return 0;
-  let n=0; sp.forEach((ab,bi)=>{ if(!ab||ab[0]<0)return; const eb=en.slice(ab[0],ab[1]+1), tb=tw.filter(w=>w.tb===bi); if(!eb.length||!tb.length)return;
+function capFromEnOne(h,lang){const L=h.capLangs, en=L&&L.en&&L.en.words, tw=L&&L[lang]&&L[lang].words; if(!en||!tw||!tw.length)return 0;
+  // the language's blocks = its words split at the block ends (brk soft / join); the EN words of a block =
+  // the ones sung in the same time span — works for any translation, old or new (no stored mapping needed)
+  const blocks=[]; let cur=[]; tw.forEach(w=>{cur.push(w); if(w.brk==="soft"||w.brk==="join"){blocks.push(cur); cur=[];}}); if(cur.length)blocks.push(cur);
+  let n=0;
+  blocks.forEach(tb=>{const t0=+tb[0].start-0.06, t1=+tb[tb.length-1].end+0.06;
+    const eb=en.filter(w=>+w.start>=t0&&+w.start<t1); if(!eb.length)return;
     ["lpos","lseed","lhold"].forEach(f=>{ if(eb[0][f]!=null)tb[0][f]=JSON.parse(JSON.stringify(eb[0][f])); else delete tb[0][f];});
-    const acc=(eb.find(w=>w.accent)||{}).accent; tb.forEach(w=>{ if(acc&&w.tkey)w.accent=acc; else if(!acc)delete w.accent;});
-    const pt=(eb.find(w=>w.paint)||{}); tb.forEach(w=>{ if(pt.paint){w.paint=pt.paint; w.paintBy=pt.paintBy;} });
+    // ✦ accents and A⁺: on the translation's key words (*marked* by the translator); a block without
+    // marks gets them on the word at the same place in the line (the EN word's relative position)
+    const pick=(enW)=>{const keys=tb.filter(w=>w.tkey); if(keys.length)return keys;
+      const out=[]; enW.forEach(w=>{const rel=eb.length>1?eb.indexOf(w)/(eb.length-1):0; const k=Math.round(rel*(tb.length-1)); if(tb[k]&&!out.includes(tb[k]))out.push(tb[k]);}); return out;};
+    tb.forEach(w=>{delete w.accent;});
+    const accW=eb.filter(w=>w.accent);
+    if(accW.length){const acc=accW[0].accent; pick(accW).forEach(w=>{w.accent=acc;});}
+    const heroW=eb.filter(w=>w.lrole);
+    if(heroW.length&&lyricsOn()){tb.forEach(w=>{if(!w.tkey)delete w.lrole;}); const hs=pick(heroW.filter(w=>w.lrole==="hero")); hs.forEach(w=>{w.lrole="hero";});}
+    const pt=(eb.find(w=>w.paint)||{}); tb.forEach(w=>{ if(pt.paint){w.paint=pt.paint; w.paintBy=pt.paintBy;} else {delete w.paint; delete w.paintBy;} });
     n++;});
   return n;}
 function capFromEn(){const o=cutHolder(); if(!o||!o.capLangs)return; const cur=o.capCur||"en";
