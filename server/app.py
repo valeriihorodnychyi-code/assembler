@@ -3566,7 +3566,7 @@ def api_batch_assemble(req: BatchReq):
             _ot = dict(getattr(compose, "OP_TIMES", {}))
             _stats["ops"] = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in _ot.items()}
             _stats["other_seconds"] = round(max(0.0, _wall - sum(
-                float(_ot.get(k, 0) or 0) for k in ("captions_bake", "normalize", "join_copy", "join_reencode"))), 2)
+                float(_ot.get(k, 0) or 0) for k in ("captions_bake", "normalize", "join_copy", "join_reencode", "packshot_fade"))), 2)
         except Exception:
             pass
         _log_timing("batch", _wall,

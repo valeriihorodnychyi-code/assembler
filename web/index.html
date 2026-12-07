@@ -9764,7 +9764,8 @@ function opBreakdownHTML(){
     {t:"Normalize",v:o.normalize,c:"#7c5cff",n:"preparing clips · cache "+(o.cache_hits||0)+"×"},
     {t:"Join · copy",v:o.join_copy,c:"#22c55e",n:(s.fast_joins||0)+" without re-encoding"},
     {t:"Join · re-encode",v:o.join_reencode,c:"#ef4444",n:(s.reencoded_joins||0)+" with re-encoding"},
-    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, packshot, utility"},
+    {t:"Packshot fade",v:o.packshot_fade,c:"#a78bfa",n:"only the last seconds re-encoded"},
+    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, probing, utility"},
   ].filter(x=>(+x.v||0)>0.05);
   const card=x=>{const pct=Math.round((+x.v/Math.max(s.wall_seconds,0.1))*100);
     return "<div style='flex:1 1 150px;min-width:140px;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:4px solid "+x.c+"' title='"+x.n+"'>"

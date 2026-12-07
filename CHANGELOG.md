@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-07** — ⚡ Packshot fade no longer re-encodes the whole creative: only the seconds from the last keyframe before the fade + the packshot are encoded, the body before it is stream-copied (frame-exact, same picture; falls back to the full encode if anything doesn’t line up). A creative with a 3–4 min body + packshot went from ~50 s to a few seconds. «Packshot fade» has its own card in ⏱ Last run (2.1.39)
 - **2026-12-07** — Stickers (Open last, Save, Detect cuts, ＋ cut) leave with a short fade the moment you switch to Assemble — before, they hung on for up to 1.5 s and then blinked out (2.1.38)
 - **2026-12-07** — 🗂 Library cards show how a body joins: ⚡ instant (already in our specs or encoded once before — stream copy, ~1 s), ⚡ partly (some languages), «1st render encodes» (encoded once, then instant); refreshed after every render and on a format change (2.1.37)
 - **2026-12-07** — Assemble: 💾 Save project and 📦 Save as package right on the board. The package now also carries the bodies / packshots the board uses (only the hooks’ languages + EN) and merged hooks; opening it on another Assembler adds the missing ones to that Library (nothing is overwritten) and restores the board incl. the packshot. Big packages stream to disk on import (2.1.36)

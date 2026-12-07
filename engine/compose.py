@@ -499,13 +499,13 @@ CONCAT_STATS = {"copy": 0, "reencode": 0, "why": ""}
 # Per-operation seconds for the last run, so the board can show WHERE the time went
 # (bake pixels vs prepare clips vs join) instead of one opaque total.
 OP_TIMES = {"captions_bake": 0.0, "normalize": 0.0, "join_copy": 0.0, "join_reencode": 0.0,
-            "cache_hits": 0, "joined_seconds": 0.0}
+            "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0}
 
 
 def reset_concat_stats():
     CONCAT_STATS.update({"copy": 0, "reencode": 0, "why": ""})
     OP_TIMES.update({"captions_bake": 0.0, "normalize": 0.0, "join_copy": 0.0,
-                     "join_reencode": 0.0, "cache_hits": 0, "joined_seconds": 0.0})
+                     "join_reencode": 0.0, "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0})
 
 
 def _cache_dir():
@@ -1217,6 +1217,88 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
     return output_path
 
 
+def _last_keyframe_before(path, t, look=30.0):
+    """Time of the last video keyframe at or before `t` (None if not found)."""
+    try:
+        # packet flags (K = keyframe) — no decoding, and the field exists in every ffprobe version
+        out = subprocess.run([ff.FFPROBE, "-v", "error", "-select_streams", "v:0",
+                              "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0",
+                              "-read_intervals", f"{max(0.0, t - look):.3f}%{t + 0.5:.3f}", path],
+                             capture_output=True, text=True, timeout=60).stdout
+        ks = []
+        for x in out.splitlines():
+            parts = [y.strip() for y in x.split(",")]
+            if len(parts) >= 2 and "K" in parts[1]:
+                try:
+                    ks.append(float(parts[0]))
+                except ValueError:
+                    pass
+        ks = [k for k in ks if k <= t + 1e-3]
+        return max(ks) if ks else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates):
+    """2.1.39 FAST packshot fade: only the TAIL is re-encoded. The body before the last keyframe
+    ahead of the fade is stream-copied, the few seconds from that keyframe + the packshot are
+    encoded in our exact specs, then both are joined by stream copy. Before, the whole creative
+    (often 3–4 min of body) was re-encoded just to fade a 3 s packshot in — ~50 s per creative."""
+    import time as _tt
+    _p0 = _tt.time()
+    TW, TH = ff.DIMS[fmt]
+    Tb = ff.get_video_duration(base_path)
+    Tp = ff.get_video_duration(pack_path)
+    f = max(0.05, min(float(fade), Tp - 0.05, Tb - 0.05))
+    t0 = max(0.0, Tb - f)
+    total = t0 + Tp
+    k = _last_keyframe_before(base_path, t0 - 0.05)
+    if k is None or k < 1.0 or not _is_concat_ready(base_path, fmt):
+        raise RuntimeError("no usable keyframe / base not in specs")
+    wd = tempfile.mkdtemp(prefix="cs_pkf_")
+    try:
+        head = os.path.join(wd, "head.mp4")
+        ff.run([ff.FFMPEG, "-i", base_path, "-t", f"{k:.3f}", "-frames:v", str(int(round(k * ff.FPS_OUT))),
+                "-map", "0:v:0", "-map", "0:a:0", "-c", "copy", "-avoid_negative_ts", "make_zero", head, "-y"])
+        hf = int(round(k * ff.FPS_OUT))               # head = exactly hf frames (k is a keyframe)
+        if abs(ff.video_stream_duration(head) - hf / ff.FPS_OUT) > 0.08:
+            raise RuntimeError(f"head {ff.video_stream_duration(head):.3f}s != keyframe {k:.3f}s")
+        hd = hf / ff.FPS_OUT
+        tail = os.path.join(wd, "tail.mp4")
+        tb2, t02 = Tb - hd, t0 - hd
+        ext = max(0.0, (t02 + Tp) - tb2)
+        norm = (f"scale={TW}:{TH}:force_original_aspect_ratio=increase,crop={TW}:{TH},setsar=1,fps=30")
+        N = ff.frames_out(total) - hf                  # the whole creative stays frame-exact
+        vf = (f"[0:v]setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={ext + 0.2:.3f}[base];"
+              f"[1:v]{norm},format=yuva420p,fade=t=in:st=0:d={f:.3f}:alpha=1,setpts=PTS-STARTPTS+{t02:.3f}/TB[pk];"
+              f"[base][pk]overlay=0:0:eof_action=pass[vov];[vov]trim=end_frame={N},setpts=PTS-STARTPTS[outv]")
+        ms = int(round(t02 * 1000))
+        inputs = ["-ss", f"{hd:.3f}", "-i", base_path, "-i", pack_path]
+        if ff.has_audio_stream(pack_path):
+            pa = f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay={ms}|{ms}[pa]"
+        else:
+            inputs += ["-f", "lavfi", "-t", f"{Tp}", "-i", "anullsrc=r=44100:cl=stereo"]
+            pa = f"[2:a]adelay={ms}|{ms}[pa]"
+        af = (f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,apad[ba];{pa};"
+              f"[ba][pa]amix=inputs=2:duration=longest:normalize=0,atrim=0:{N / ff.FPS_OUT:.6f}[outa]")
+        ff.run([ff.FFMPEG, *inputs, "-filter_complex", vf + ";" + af, "-map", "[outv]", "-map", "[outa]",
+                "-frames:v", str(N)] + ff.encoder_quality_args((bitrates or {}).get("final_export", "8M"))
+               + ["-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", tail, "-y"])
+        if not _is_concat_ready(tail, fmt):
+            raise RuntimeError("tail not in specs")
+        lst = os.path.join(wd, "list.txt")
+        with open(lst, "w", encoding="utf-8") as fh:
+            fh.write(f"file '{head}'\nfile '{tail}'\n")
+        ff.run([ff.FFMPEG, "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", output_path, "-y"])
+        got = ff.get_video_duration(output_path)
+        if abs(got - total) > 0.15:
+            raise RuntimeError(f"length {got:.2f}s != expected {total:.2f}s")
+        OP_TIMES["packshot_fade"] = OP_TIMES.get("packshot_fade", 0.0) + (_tt.time() - _p0)
+        return output_path
+    finally:
+        shutil.rmtree(wd, ignore_errors=True)
+
+
 def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitrates=None):
     """Overlay a packshot onto the tail of `base`, ramping the packshot's opacity
     0 -> 100% over `fade` seconds (a slight overlap onto the body), then playing the
@@ -1226,6 +1308,12 @@ def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitra
     audio fades in delayed to match the visual; both are mixed over the overlap.
     """
     bitrates = bitrates or {"final_export": "8M"}
+    try:
+        return _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates)
+    except Exception as e:  # noqa: BLE001 — the full re-encode below always works
+        CONCAT_STATS["why"] = (CONCAT_STATS.get("why") or "") + f" · packshot fade: full re-encode ({e})"
+    import time as _tt
+    _p0 = _tt.time()
     TW, TH = ff.DIMS[fmt]
     Tb = ff.get_video_duration(base_path)
     Tp = ff.get_video_duration(pack_path)
@@ -1256,6 +1344,7 @@ def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitra
     cmd += ff.encoder_quality_args(bitrates["final_export"])
     cmd += ["-c:a", "aac", "-b:a", "192k", output_path, "-y"]
     ff.run(cmd)
+    OP_TIMES["packshot_fade"] = OP_TIMES.get("packshot_fade", 0.0) + (_tt.time() - _p0)
     return output_path
 
 
