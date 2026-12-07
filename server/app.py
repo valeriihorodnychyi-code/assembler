@@ -29,6 +29,11 @@ from pydantic import BaseModel
 
 # allow "python -m server.app" and direct execution
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Optional offline Whisper (2.1.30): installed on demand from ⚙ Settings into ~/.assembler/pylib,
+# because team builds no longer bundle it. APPENDED so the bundled libraries always win.
+PYLIB = os.path.join(os.path.expanduser("~"), ".assembler", "pylib")
+if os.path.isdir(PYLIB) and PYLIB not in sys.path:
+    sys.path.append(PYLIB)
 from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -489,6 +494,90 @@ def list_fonts():
             if f.lower().endswith((".ttf", ".otf", ".ttc")) and not f.startswith("."):
                 out.append(os.path.relpath(os.path.join(base, f), d))
     return sorted(out, key=str.lower)
+
+
+# ----- ⚙ Settings → Whisper (offline) — optional install --------------------------------------
+_WHISPER_JOB = {"state": "idle", "log": [], "error": ""}
+
+
+def _whisper_log(msg):
+    print(f"[whisper-install] {msg}", flush=True)
+    _WHISPER_JOB["log"] = (_WHISPER_JOB["log"] + [msg])[-12:]
+
+
+def _whisper_install_cmd():
+    """pip command that puts faster-whisper where THIS interpreter will find it.
+    Dev run (a real venv): plain pip into it. Frozen .app (no pip inside): the Mac's own python3
+    downloads wheels built for the BUNDLED Python version / this CPU into ~/.assembler/pylib."""
+    import platform
+    if not getattr(sys, "frozen", False):
+        return [sys.executable, "-m", "pip", "install", "--upgrade", "faster-whisper"]
+    py = next((c for c in (shutil.which("python3"), "/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3")
+               if c and os.path.exists(c)), None)
+    if not py:
+        raise RuntimeError("на цьому Mac немає python3 — постав Command Line Tools (у Terminal: xcode-select --install) і спробуй ще раз")
+    arch = "arm64" if platform.machine() == "arm64" else "x86_64"
+    plats = []
+    for v in ("11_0", "12_0", "13_0", "14_0", "15_0"):
+        plats += ["--platform", f"macosx_{v}_{arch}", "--platform", f"macosx_{v}_universal2"]
+    if arch == "x86_64":
+        plats += ["--platform", "macosx_10_9_x86_64", "--platform", "macosx_10_15_x86_64"]
+    ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+    return [py, "-m", "pip", "install", "--upgrade", "--target", PYLIB, "--only-binary=:all:",
+            "--implementation", "cp", "--python-version", ver] + plats + ["faster-whisper"]
+
+
+def _whisper_install_run(model):
+    import subprocess as _sp
+    import importlib
+    try:
+        _WHISPER_JOB.update(state="installing", error="", log=[])
+        if not transcribe.whisper_available():
+            os.makedirs(PYLIB, exist_ok=True)
+            cmd = _whisper_install_cmd()
+            _whisper_log("pip: " + " ".join(cmd[:4]) + " … faster-whisper")
+            p = _sp.Popen(cmd, stdout=_sp.PIPE, stderr=_sp.STDOUT, text=True)
+            for line in p.stdout:
+                line = line.strip()
+                if line.startswith(("Collecting", "Downloading", "Successfully", "ERROR")):
+                    _whisper_log(line[:160])
+            if p.wait() != 0:
+                raise RuntimeError("pip не зміг поставити faster-whisper (деталі в лозі сервера)")
+            if PYLIB not in sys.path:
+                sys.path.append(PYLIB)
+            importlib.invalidate_caches()
+        if not transcribe.whisper_available():
+            raise RuntimeError("пакет поставився, але не імпортується — перезапусти Assembler")
+        _WHISPER_JOB["state"] = "model"
+        _whisper_log(f"завантажую модель «{model}» (один раз)…")
+        from faster_whisper import WhisperModel
+        WhisperModel(model, device="cpu", compute_type="int8")
+        _whisper_log("готово ✓")
+        _WHISPER_JOB["state"] = "done"
+    except Exception as e:  # noqa: BLE001
+        _WHISPER_JOB.update(state="error", error=str(e))
+        _whisper_log("✕ " + str(e))
+
+
+@app.get("/api/whisper/status")
+def whisper_status():
+    return {"available": transcribe.whisper_available(), "state": _WHISPER_JOB["state"],
+            "log": _WHISPER_JOB["log"], "error": _WHISPER_JOB["error"], "frozen": bool(getattr(sys, "frozen", False))}
+
+
+class WhisperInstallReq(BaseModel):
+    model: str = "small"
+
+
+@app.post("/api/whisper/install")
+def whisper_install(req: WhisperInstallReq):
+    import threading
+    if _WHISPER_JOB["state"] in ("installing", "model"):
+        return whisper_status()
+    model = req.model if req.model in ("small", "medium", "large-v3") else "small"
+    threading.Thread(target=_whisper_install_run, args=(model,), daemon=True).start()
+    _WHISPER_JOB["state"] = "installing"
+    return whisper_status()
 
 
 @app.get("/api/info")

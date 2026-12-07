@@ -658,7 +658,15 @@
   body.sub .logo .wm{color:#f4fffb}
   body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
-  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
+  .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
+  .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
+  .bmerge button:disabled{opacity:.6;cursor:progress}
+  .bmerge label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);white-space:nowrap;cursor:pointer}
+  .bmerge label input{width:auto;height:auto;margin:0}
+  .bmerge-res{margin-top:6px;font-size:11px;color:var(--muted)}
+  .bmerge-res a{display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;padding:4px 10px;border-radius:6px;text-decoration:none;margin-right:6px}
+  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
   body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
@@ -1710,6 +1718,13 @@
     <div id="libRoots" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div>
     <div class="hint" id="libStatus" style="margin-top:6px"></div>
     <div class="hint" id="keysStatus" style="margin-top:9px"></div>
+    <div id="whWrap"><div class="mlbl">Whisper — offline transcription <span style="font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="hint">Не потрібен, поки працює Scribe. Про запас — якщо ElevenLabs недоступний або нема інтернету. Ставиться один раз на цей Mac: ~300 МБ бібліотек + модель (small ≈ 0.5 ГБ, medium ≈ 1.5 ГБ). Після — у Text → Transcription з'явиться вибір Scribe / Whisper.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:7px">
+      <select id="whModel" style="flex:0 0 96px;font-size:12px"><option value="small">small</option><option value="medium">medium</option></select>
+      <button id="whInstall" type="button" style="font-size:12px;padding:6px 12px">⬇ Install Whisper</button>
+      <span id="whStatus" style="font-size:12px;color:var(--muted)"></span></div>
+    <div id="whLog" style="margin-top:6px;font-size:11px;color:var(--muted);font-family:monospace;white-space:pre-wrap;max-height:90px;overflow:auto"></div></div>
     <details class="mdiag"><summary>Діагностика — швидкість цього Mac, час роботи, кеш</summary>
     <div class="mlbl" style="margin-top:12px">Render speed test</div>
     <div class="hint">Renders the loaded clip a few times and reports how fast this Mac is. Numbers also land in <b>~/.assembler/timings.csv</b>. The machine is busy while it runs.</div>
@@ -1881,7 +1896,32 @@ async function loadDriveRoots(){ if(SUB)return;
     if(!(d.roots||[]).length)box.innerHTML="<span class='hint'>Синхронізованих папок не знайдено — вставь шлях руками.</span>";
   }catch(e){}
 }
-$("settingsBtn").onclick=()=>{$("settingsModal").classList.add("show");loadSettings();refreshCacheInfo();refreshStats();};
+$("settingsBtn").onclick=()=>{$("settingsModal").classList.add("show");loadSettings();refreshCacheInfo();refreshStats();whRefresh();};
+// ⚙ Whisper (offline) — optional on-demand install (2.1.30): team builds ship without it
+let _whPoll=null;
+function whShowEngine(on){
+  if(SUB)return; window._noWhisper=!on;
+  const er=$("engineSeg")&&$("engineSeg").closest(".row"); if(er)er.style.display=on?"":"none";
+  if(!on&&$("engine").value==="whisper"){$("engine").value="scribe";$("engineSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v==="scribe"));}
+  if(typeof updateEditButtons==="function")try{updateEditButtons();}catch(_){}
+}
+async function whRefresh(){
+  try{const r=await fetch(API+"/api/whisper/status",{cache:"no-store"}); if(!r.ok)return; const d=await r.json();
+    const busy=d.state==="installing"||d.state==="model", b=$("whInstall");
+    $("whStatus").textContent=busy?(d.state==="model"?"⏳ модель…":"⏳ ставлю…"):d.state==="error"?("✕ "+d.error):d.available?"✓ installed":"not installed";
+    $("whStatus").style.color=d.state==="error"?"var(--bad,#ff6b6b)":d.available&&!busy?"var(--ok)":"var(--muted)";
+    if(b){b.disabled=busy; b.textContent=d.available?"⬇ Download model":"⬇ Install Whisper";}
+    $("whLog").textContent=(d.log||[]).join("\n");
+    whShowEngine(!!d.available&&!busy||(!!d.available&&d.state==="model"));
+    clearTimeout(_whPoll); if(busy)_whPoll=setTimeout(whRefresh,1500);
+    else if(d.state==="done"&&!window._whToasted){window._whToasted=true;setStatus("Whisper готовий — вибір рушія в Text → Transcription.","ok");}
+  }catch(_){}
+}
+$("whInstall").onclick=async()=>{
+  $("whInstall").disabled=true; $("whStatus").textContent="⏳ ставлю…"; window._whToasted=false;
+  try{await fetch(API+"/api/whisper/install",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:$("whModel").value})});}catch(_){}
+  whRefresh();
+};
 // Accumulated time board (Settings): per-operation totals for today / 7 days / all time,
 // plus how often the assembly cache spared a re-encode.
 let _statsData=null, _statsRange="today";
@@ -8311,7 +8351,7 @@ function renderHookTiles(){
     t.appendChild(mk("▼",()=>{if(i<hooks.length-1){[hooks[i+1],hooks[i]]=[hooks[i],hooks[i+1]];renderHookTiles();}}));
     t.appendChild(mk("✕",()=>{hooks.splice(i,1);renderHookTiles();}));
     box.appendChild(t);});
-  const mb=$("mergeBar");if(mb)mb.style.display=hooks.length>=2?"":"none";   // merge needs ≥2 hooks
+  // 🔗 Merge lives on the board under the hook tiles now (renderBatchStage); the left bar only keeps the hidden state
   if($("asmClipCount"))$("asmClipCount").textContent=hooks.length?String(hooks.length):"";
   renderBatchStage();
 }
@@ -8333,7 +8373,7 @@ async function mergeHooks(){
     return seg;});
   const name="Merged_hook"+(++mergeSeq>1?("_"+mergeSeq):"");
   const recipe={name,format:ratio,segments:segs};
-  const btn=$("mergeHooksBtn");if(btn)btn.disabled=true;
+  const btn=$("boardMergeBtn")||$("mergeHooksBtn");if(btn){btn.disabled=true;btn.textContent="🔗 Merging…";}
   setStatus("Merging "+hooks.length+" hooks…","",true);busyStart("Склеюю "+hooks.length+" хуків…");
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,recipes:[recipe]})});
@@ -8342,6 +8382,7 @@ async function mergeHooks(){
     if(err)throw new Error(err);
     const out=d.results&&d.results[0];if(!out)throw new Error("no output");
     // add the merged clip to the board as a reusable component…
+    window._mergeLink="<a href='"+API+out.url+"' download>⬇ Download merged</a> <span>"+segs.length+" hooks · "+(bake?"with captions":"raw")+"</span>";
     hooks.push({name:"🔗 "+name,clip:out.file,lang:hooks[0].lang||"",src:"added"});
     renderHookTiles();
     // …and give a download button for it right away
@@ -8349,7 +8390,7 @@ async function mergeHooks(){
     if(box)box.innerHTML="<a href='"+API+out.url+"' download style='display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;font-size:12px;padding:6px 12px;border-radius:7px;text-decoration:none'>⬇ Download merged hook</a> <span style='font-size:11px;color:var(--muted)'>also added to the board ↑</span>";
     setStatus("Merged "+segs.length+" hooks into one clip.","ok");chime("render");busyDone("Склеєно в один хук");
   }catch(e){setStatus("Merge failed: "+e.message,"err");busyStop();}
-  if(btn)btn.disabled=false;
+  if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="🔗 Merge "+hooks.length+" hooks → one clip";}
 }
 $("batchFiles").onchange=async e=>{
   const files=[...e.target.files];if(!files.length)return;
@@ -9499,7 +9540,12 @@ function renderBatchStage(){
   // hook tile with a × to remove it right on the board
   const hookTile=(h,i)=>"<div title='"+(h.src==="edit"?"з Edit":"додано вручну")+"' style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+srcColor(h.src)+";font-size:12px'><span style='background:"+langColor(h.lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(h.lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+h.name+"</span>"+(h._lsFrom?("<span data-lsundo='"+i+"' title='Повернути оригінал (до LipSync)' style='cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px'>↩</span>"):"")+(shown.length>1?("<span data-up='"+i+"' title='Вище' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i?"":"opacity:.25;pointer-events:none")+"'>▲</span><span data-dn='"+i+"' title='Нижче' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i<shown.length-1?"":"opacity:.25;pointer-events:none")+"'>▼</span>"):"")+"<span data-tobody='"+i+"' title='Use as a Body part → (lets you build hook + hook + hook)' style='cursor:pointer;color:var(--accent2);padding:0 3px;font-size:15px;font-weight:700'>▸</span><span data-rm='"+i+"' title='remove' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:13px'>✕</span></div>";
   const hookLegend="<div style='font-size:10px;margin-top:3px'><span style='color:var(--ok)'>●</span> from Edit&nbsp;&nbsp;<span style='color:var(--accent2)'>●</span> added</div>";
-  const hookCol=col("Hooks ("+shown.length+")"+hookLegend,shown.map((h,i)=>hookTile(h,i)).join("")+addTile("hook"),null,1.5);
+  // 🔗 Merge sits right under the hook tiles (2.1.30): all hooks in board order → one long hook clip
+  const mergeCapsOn=$("mergeCaps")?$("mergeCaps").checked:true;
+  const mergeRow=shown.length>=2?("<div class='bmerge'><button type='button' id='boardMergeBtn' title='Склеїти всі хуки на дошці по порядку (▲▼) в один кліп — він ляже сюди ж як новий хук'>🔗 Merge "+shown.length+" hooks → one clip</button>"
+    +"<label title='Запекти титри хуків у склеєний кліп. Вимкни — склеїться сире відео.'><input type='checkbox' id='boardMergeCaps'"+(mergeCapsOn?" checked":"")+"> captions</label></div>"
+    +(window._mergeLink?("<div class='bmerge-res'>"+window._mergeLink+"</div>"):"")):"";
+  const hookCol=col("Hooks ("+shown.length+")"+hookLegend,shown.map((h,i)=>hookTile(h,i)).join("")+addTile("hook")+mergeRow,null,1.5);
   const packName=$("packAsset").value;
   // TIME goes RIGHT: body parts lay out in a row (Body 1 ▸ Body 2 ▸ …), so the board reads as a
   // timeline. The vertical axis stays what it always was — the list of creatives/variants.
@@ -9591,6 +9637,8 @@ function renderBatchStage(){
     }catch(e){setStatus("Доставка не вдалась: "+e.message+" — перевір, чи синхронізується папка Finished Work у Google Drive (або вкажи її в ⚙ налаштуваннях).","err");busyStop();}
   };
   el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hooks.splice(+x.dataset.rm,1);renderHookTiles();});
+  if($("boardMergeBtn"))$("boardMergeBtn").onclick=ev=>{ev.stopPropagation();mergeHooks();};
+  if($("boardMergeCaps"))$("boardMergeCaps").onchange=ev=>{if($("mergeCaps"))$("mergeCaps").checked=ev.target.checked;};
   el.querySelectorAll("[data-up]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.up;if(i>0){[hooks[i-1],hooks[i]]=[hooks[i],hooks[i-1]];renderHookTiles();}});
   el.querySelectorAll("[data-dn]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.dn;if(i<hooks.length-1){[hooks[i+1],hooks[i]]=[hooks[i],hooks[i+1]];renderHookTiles();}});
   // ↩ undo LipSync: put the original clip back on this tile (the file was never deleted)
