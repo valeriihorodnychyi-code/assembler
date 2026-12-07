@@ -6,13 +6,13 @@ is inside the bundle.
 
 How it's split:
 - **Runtime (heavy, shipped once in the .app):** a bundled Python, all libraries,
-  `ffmpeg`/`ffprobe`, and the Whisper engine.
+  `ffmpeg`/`ffprobe`. (No Whisper since 2.1.29 — transcription is ElevenLabs Scribe.)
 - **Code (light, auto-updates):** `engine/ server/ web/ …`. On launch the app
   pulls the latest code from GitHub into `~/.assembler/code` — gated by a
   healthcheck, with automatic rollback. So you ship features without rebuilding
   the .app for everyone.
-- **Whisper models** are NOT bundled (keeps the download light). On first launch
-  the app quietly downloads `small` + `medium` in the background.
+- **Whisper** is not shipped any more (2.1.29). Dev machines can still
+  `pip install -r requirements-whisper.txt`; the UI shows the engine switch only then.
 
 ---
 
@@ -62,13 +62,11 @@ Put `Assembler.zip` on your shared Drive/Dropbox link.
 2. **First launch only:** right-click **Assembler.app → Open → Open anyway**.
    (Because it's unsigned. After this once, it opens normally.)
    - Alternative: `xattr -dr com.apple.quarantine /Applications/Assembler.app`
-3. The app starts the local server, opens the browser, and in the background
-   downloads Whisper `small` + `medium` once (needs internet that first time).
+3. The app starts the local server and opens the browser.
 4. Done. No Python / ffmpeg / brew involved.
 
 What it works without internet: rendering, captions, assembly. What needs
-internet: localization (ElevenLabs/HeyGen), code auto-update, first model
-download.
+internet: transcription (Scribe), translation, localization, code auto-update.
 
 ---
 

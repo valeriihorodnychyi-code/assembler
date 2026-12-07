@@ -17,7 +17,7 @@ PROVIDERS = {"elevenlabs": dub, "heygen": heygen, "synclab": synclab}
 
 
 def dub_and_transcribe(video_path, target_langs, dest_dir, source_lang="en",
-                       api_key=None, transcribe_engine="whisper", model_size="small",
+                       api_key=None, transcribe_engine="scribe", model_size="small",
                        work_dir=None, progress=None, provider="elevenlabs", provider_key=None,
                        name_prefix=""):
     """Stage 1 of localization: produce a clean (no-caption) dubbed clip + its
@@ -53,7 +53,7 @@ def dub_and_transcribe(video_path, target_langs, dest_dir, source_lang="en",
 
 def localize_clip(video_path, target_langs, style, formats, output_dir,
                   work_dir=None, source_lang="en", api_key=None,
-                  transcribe_engine="whisper", model_size="small",
+                  transcribe_engine="scribe", model_size="small",
                   glossaries=None, smart_trim=False, progress=None):
     """Localize one clip into several languages.
 

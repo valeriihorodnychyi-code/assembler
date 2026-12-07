@@ -12,7 +12,7 @@ engine/
   compose.py      рендер і збірка: титри → хук → боді → пекшот, трім, виріз посередині, кеш боді
   styles.py       схема стилю титрів, пресети
   textrules.py    правила тексту (числа, одиниці, «не розривати»)
-  transcribe.py   Whisper (локально) + ElevenLabs Scribe
+  transcribe.py   ElevenLabs Scribe (+ Whisper, лише якщо встановлено)
   ffmpeg_utils.py ffprobe, кодек під платформу, детект катів
   library.py      бібліотека боді / пекшотів / музики
   dub.py, heygen.py, synclab.py, localize.py   локалізація: дубляж і ліпсинк

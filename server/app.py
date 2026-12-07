@@ -495,7 +495,7 @@ def list_fonts():
 def info():
     return {
         "encoder": ffmpeg_utils.video_encoder(),
-        "engines": ["whisper", "scribe"],
+        "engines": ["scribe"] + (["whisper"] if transcribe.whisper_available() else []),
         "scribe_key_present": bool(os.environ.get("ELEVENLABS_API_KEY")),
         "heygen_key_present": bool(os.environ.get("HEYGEN_API_KEY")),
         "formats": list(ffmpeg_utils.DIMS.keys()),
@@ -2237,7 +2237,7 @@ def post_caption_rules(body: dict):
 @app.post("/api/transcribe")
 async def api_transcribe(
     file: UploadFile = File(...),
-    engine: str = Form("whisper"),
+    engine: str = Form("scribe"),
     model_size: str = Form("small"),
     language: str = Form(""),
 ):
@@ -2357,7 +2357,7 @@ def api_text_clean(req: TextCleanReq):
 class TranscribeClipReq(BaseModel):
     file_id: str
     clip: str = "source.mp4"
-    engine: str = "whisper"
+    engine: str = "scribe"
     model_size: str = "small"
     language: str = ""
     script: str = ""     # voice-over text from the Jira task, when the clip came from Jira
@@ -2957,7 +2957,7 @@ class DubReq(BaseModel):
     file_id: str
     target_langs: List[str]
     source_lang: str = "en"
-    transcribe_engine: str = "whisper"
+    transcribe_engine: str = "scribe"
     model_size: str = "small"
     provider: str = "elevenlabs"  # elevenlabs (voice dub) | heygen (lip-sync)
     clip: str = "source.mp4"      # which session clip to localize (a pack hook, e.g. 1_hook.mp4)
@@ -3082,6 +3082,10 @@ def _dictate(wav):
                     return {"text": en, "language": src["language"], "original": src["text"], "via": "scribe+llm"}
             except Exception as e:  # noqa: BLE001
                 print(f"[dictate] LLM failed, falling back to Whisper translate: {e}", flush=True)
+    if not transcribe.whisper_available():
+        if src and src["text"]:   # no offline fallback any more → give the heard text as is
+            return {"text": src["text"], "language": src["language"], "original": src["text"], "via": "scribe"}
+        raise HTTPException(400, "Диктовка потребує ключа ElevenLabs (Scribe) — додай його в ⚙ Settings.")
     r = transcribe.dictate_english(wav)
     r["via"] = "whisper"
     if src and src["text"]:
@@ -3091,7 +3095,7 @@ def _dictate(wav):
 
 @app.post("/api/dictate")
 async def dictate(file: UploadFile = File(...)):
-    """🎙 A recorded voice note (any language) → English prompt text, locally with Whisper."""
+    """🎙 A recorded voice note (any language) → English prompt text (Scribe + LLM; Whisper only if installed)."""
     import time as _t
     d = tempfile.mkdtemp(prefix="dictate_")
     raw = os.path.join(d, "in" + (os.path.splitext(file.filename or "")[1] or ".webm"))

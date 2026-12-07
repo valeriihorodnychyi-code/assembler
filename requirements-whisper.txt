@@ -1,0 +1,2 @@
+# Optional: offline transcription engine. Not shipped in team builds since 2.1.29.
+faster-whisper>=1.0.0

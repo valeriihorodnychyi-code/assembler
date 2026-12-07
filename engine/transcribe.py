@@ -1,8 +1,9 @@
 """Pluggable transcription -> normalized word timecodes.
 
 Two backends:
-  - "whisper": faster-whisper, local, free, offline (default). Slower on CPU.
-  - "scribe" : ElevenLabs Scribe, cloud, very fast + accurate. Needs API key + net.
+  - "scribe" : ElevenLabs Scribe, cloud, very fast + accurate. Needs API key + net. Default.
+  - "whisper": faster-whisper, local, offline. OPTIONAL since 2.1.29 — team builds no longer
+               ship it; it is used only when the package happens to be installed.
 
 Both return the same shape:
     {"language": "en", "words": [{"word": "hello", "start": 0.12, "end": 0.34}, ...]}
@@ -35,6 +36,15 @@ def lang2(code):
     if len(c) == 2:
         return c
     return _ISO3.get(c)
+
+
+def whisper_available() -> bool:
+    """True only when faster-whisper is importable (dev machines / old .app runtimes)."""
+    import importlib.util
+    try:
+        return importlib.util.find_spec("faster_whisper") is not None
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # Cache loaded whisper models by size so repeated calls are fast.
@@ -163,7 +173,9 @@ def transcribe_scribe(video_path: str, api_key: str = None, language: str = None
     return {"language": lang2(payload.get("language_code")) or lang2(language) or "en", "words": words}
 
 
-def transcribe(video_path: str, engine: str = "whisper", **kwargs) -> dict:
+def transcribe(video_path: str, engine: str = "scribe", **kwargs) -> dict:
+    if engine != "scribe" and not whisper_available():
+        engine = "scribe"   # Whisper isn't shipped any more → an old saved setting falls back to Scribe
     if engine == "scribe":
         return transcribe_scribe(video_path,
                                  api_key=kwargs.get("api_key"),

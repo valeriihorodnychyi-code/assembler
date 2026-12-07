@@ -39,11 +39,11 @@ hiddenimports = [
     "anyio", "sniffio", "h11", "click",
     "multipart", "requests",
     "PIL", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont",
-    "faster_whisper", "ctranslate2", "tokenizers", "huggingface_hub",
+    # faster_whisper / ctranslate2 / tokenizers / huggingface_hub removed in 2.1.29: Scribe only
 ]
 
 binaries = []
-for pkg in ("faster_whisper", "ctranslate2", "tokenizers", "huggingface_hub", "uvicorn"):
+for pkg in ("uvicorn",):
     try:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hiddenimports += h
@@ -60,7 +60,8 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
-    excludes=["tkinter", "matplotlib", "numpy.tests"],
+    excludes=["tkinter", "matplotlib", "numpy.tests",
+              "faster_whisper", "ctranslate2", "tokenizers", "huggingface_hub", "onnxruntime", "av"],
     cipher=block_cipher,
     noarchive=False,
 )

@@ -1,7 +1,7 @@
 """Self-update for the thin .app bundle.
 
 Design (the "thin bundle"):
-  * The .app ships the heavy RUNTIME (Python + ffmpeg + libraries + Whisper) once.
+  * The .app ships the heavy RUNTIME (Python + ffmpeg + libraries) once.
   * The CODE (engine/, server/, web/, ...) lives in CODE_HOME and is swapped here.
 
 On launch the launcher calls `ensure_code()`:

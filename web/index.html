@@ -658,6 +658,7 @@
   body.sub .logo .wm{color:#f4fffb}
   body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
+  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
   body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
@@ -1605,12 +1606,12 @@
 
     <section class="sec" data-sec="compose">
     <details class="grp" open>
-      <summary>① Hooks <span class="chev">›</span></summary>
+      <summary>Clips <span class="sfn" id="asmClipCount"></span> <span class="chev">›</span></summary>
       <div class="body">
-        <div class="hint">Hooks you make or localize show up here automatically. You can also import ready files (e.g. HeyGen). Tile colour = language, from <b>name_LANG.mp4</b>.</div>
-        <div class="row"><label>Import files</label><input type="file" id="batchFiles" accept="video/*" multiple style="flex:1.3;font-size:11px"></div>
-        <button id="pullLocBtn" style="width:100%;margin-top:4px">↻ Refresh from this session</button>
-        <div id="hookTiles" style="margin-top:10px"></div>
+        <div class="hint">Хуки з Edit з'являються на дошці самі. Готові файли теж можна додати — мова береться з назви <b>name_LANG.mp4</b>. Порядок і видалення — прямо на дошці.</div>
+        <div class="row"><label>Add files</label><input type="file" id="batchFiles" accept="video/*" multiple style="flex:1.3;font-size:11px"></div>
+        <button id="pullLocBtn" style="display:none">↻</button>
+        <div id="hookTiles" style="display:none"></div>
         <div id="mergeBar" style="display:none;margin-top:10px;border-top:0.5px solid var(--line);padding-top:10px">
           <div class="row" style="margin:0 0 6px"><label title="Якщо у хуків є титри — запекти їх у злитий кліп. Вимкни, щоб склеїти сире відео.">Bake captions</label>
             <label class="switch"><input type="checkbox" id="mergeCaps" checked><span class="slider"></span></label></div>
@@ -1626,46 +1627,44 @@
     <input type="checkbox" id="packFade" checked style="display:none">
     <span id="recipeHint" style="display:none"></span>
 
-    <div class="footnote" style="padding:10px 16px">Pick <b>body</b> &amp; <b>packshot</b> by clicking their tiles on the board. The one orange <b>Render</b> button is in the center.</div>
     <button class="go" id="batchAssembleBtn" style="display:none"></button>
     <div id="batchResults" style="display:none"></div>
 
     <details class="grp" open>
-      <summary><span>Audio</span> <span class="chev">›</span></summary>
+      <summary><span>Music</span> <span class="sfn" id="asmMusicCount"></span> <span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label>Saved</label><select id="musicLib" style="flex:1.3;font-size:11px"><option value="">— pick a saved track —</option></select></div>
-        <div class="row"><label>Upload</label><input type="file" id="musicFile" accept="audio/*" style="flex:1.3;font-size:11px"></div>
-        <button id="musicSaveLib" style="width:100%;margin-top:4px;font-size:11px" disabled>＋ Save this track to library</button>
+        <div class="hint">Трек ляже під усі креативи на дошці. До 2 треків: з якого сегмента стартує, гучність, приглушення під голос.</div>
+        <div class="row"><label>Saved</label><select id="musicLib" style="flex:1.3;font-size:11px"><option value="">— pick a track —</option></select></div>
+        <div class="row"><label>Add file</label><input type="file" id="musicFile" accept="audio/*" style="flex:1.3;font-size:11px"></div>
+        <button id="musicSaveLib" style="width:100%;margin-top:4px;font-size:11px" disabled title="Зберегти трек, щоб він був у списку Saved і в наступних проєктах">＋ Save to library</button>
         <div id="trackList" style="margin-top:8px"></div>
-        <div class="hint" style="margin:6px 0">Розташування (старт-сегмент, трім in/out) — на дошці <b>Assemble</b> → <b>🎵 Audio timeline</b>. До 2 треків.</div>
-        <button id="musicPreview" style="width:100%;margin-top:4px">▶ Preview (voice + track 1)</button>
-        <button id="musicClear" style="width:100%;margin-top:4px">Remove all music</button>
+        <div style="display:flex;gap:6px;margin-top:6px"><button id="musicPreview" style="flex:1" title="Прослухати голос першого хука + трек 1">▶ Preview</button>
+        <button id="musicClear" class="ghost" style="flex:0 0 auto" title="Прибрати всі треки з цієї збірки">Clear</button></div>
       </div>
     </details>
 
     <details class="grp">
-      <summary>Library · bodies &amp; packshots <span class="chev">›</span></summary>
+      <summary>Library <span class="sfn">bodies · packshots</span> <span class="chev">›</span></summary>
       <div class="body">
-        <div class="hint">Bodies &amp; packshots, localized once and reused. Name them <b>name_LANG.mp4</b> for auto-matching.</div>
-        <div style="font-weight:600;font-size:12px;margin:12px 0 4px">Add the clip you just rendered</div>
+        <div class="hint">Боді й пекшоти, що повторно використовуються. Назва <b>name_LANG.mp4</b> — тоді мова підбирається сама. Обирати їх — кліком по тайлу Body / Packshot на дошці.</div>
+        <div style="font-weight:600;font-size:12px;margin:12px 0 4px">Last render → library</div>
         <div class="row"><label>Name</label><input type="text" id="libName" placeholder="e.g. serum_body" style="flex:1.3"></div>
         <div class="row"><label>Save as</label><select id="libAddKind"><option value="body">Body</option><option value="packshot">Packshot</option></select></div>
-        <button id="addRenderBtn" style="width:100%;margin-top:4px" disabled>＋ Add last render → library</button>
+        <button id="addRenderBtn" style="width:100%;margin-top:4px" disabled>＋ Add to library</button>
         <div style="border-top:1px solid var(--line);margin:14px 0 0"></div>
-        <div style="font-weight:600;font-size:12px;margin:12px 0 4px">…or add a file from disk</div>
+        <div style="font-weight:600;font-size:12px;margin:12px 0 4px">File from disk → library</div>
         <div class="row"><label>File</label><input type="file" id="libFile" accept="video/*" style="flex:1.3;font-size:11px"></div>
         <div class="row"><label>Name</label><input type="text" id="libUpName" placeholder="serum_body" style="flex:1.3"></div>
         <div class="row"><label>Save as</label><select id="libUpKind"><option value="body">Body</option><option value="packshot">Packshot</option></select></div>
         <div class="row"><label>Format</label><select id="libUpFmt"><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="16:9">16:9</option></select></div>
         <div class="row"><label>Language</label><input type="text" id="libUpLang" placeholder="es / de / en…" style="flex:1.3"></div>
-        <button id="uploadLibBtn" style="width:100%;margin-top:4px">⤴ Upload file → library</button>
-        <div style="font-weight:600;font-size:12px;margin:16px 0 4px">In your library <button id="refreshLibBtn" style="font-size:11px;padding:3px 8px;float:right">↻ refresh</button></div>
+        <button id="uploadLibBtn" style="width:100%;margin-top:4px">⤴ Upload to library</button>
+        <div style="font-weight:600;font-size:12px;margin:16px 0 4px">In library <button id="refreshLibBtn" style="font-size:11px;padding:3px 8px;float:right">↻ refresh</button></div>
         <div id="libList" style="font-size:12px"></div>
       </div>
     </details>
     </section>
 
-    <div class="footnote" style="grid-column:1/-1">Local app · design here, render with your ffmpeg engine. The exported JSON matches your <b>styles/*.json</b> schema.</div>
 
     </div>
   </div>
@@ -3520,7 +3519,7 @@ function updateEditButtons(){
     const row=document.querySelector("#grpTranscribe .tvrow");
     if(row){ let eg=$("engToggle"); if(!eg){eg=document.createElement("button"); eg.type="button"; eg.id="engToggle"; eg.className="ghost"; eg.textContent="⚙"; eg.title="Рушій транскрипту (Scribe / Whisper) — показати / сховати";
         eg.style.cssText="font-size:12px;padding:5px 8px;margin-right:4px"; eg.onclick=()=>{$("grpTranscribe").classList.toggle("showeng"); updateEditButtons();};}
-      eg.style.display=(has&&!showPtb)?"":"none"; if(eg.parentElement!==row)row.insertBefore(eg,row.firstChild);
+      eg.style.display=(has&&!showPtb&&!window._noWhisper&&!SUB)?"":"none"; if(eg.parentElement!==row)row.insertBefore(eg,row.firstChild);
       if(done&&tb.parentElement!==row){tb._home=tb._home||{p:tb.parentElement,n:tb.nextSibling}; row.insertBefore(tb,row.firstChild); tb.textContent="↻"; tb.title="Transcribe ще раз · ⚙ — рушій (Scribe / Whisper)";}
       else if(done){tb.textContent="↻";}
       else if(!done&&tb._home&&tb.parentElement===row){tb._home.p.insertBefore(tb,tb._home.n); tb.title="";}}}
@@ -7755,7 +7754,7 @@ function renderVoices(){
   const opts=cur=>"<option value=''>— base style —</option>"+presetNames().map(n=>"<option value='"+esc(n)+"'"+(n===cur?" selected":"")+">"+((savedStyles&&savedStyles[n]&&!(officialNames&&officialNames.has(n)))?"★ ":"")+esc(n)+"</option>").join("");
   if(!V||!V.list||!V.list.length){
     card.innerHTML="<div class='vhead'><span class='ic'>◉</span><b>Voices</b><span class='vhint'>a style per voice</span><button type='button' class='tmini' id='vDetect'>🔍 Detect voices</button><span class='vchev'>›</span></div>"
-      +"<div class='vhint'>Транскрайб через <b>Scribe</b> знаходить голоси сам, без зайвих кредитів. Після Whisper — 🔍 Detect voices (один запит у Scribe на кліп). Тоді кожному голосу — свій стиль, і видно в Sentences, хто що каже.</div>"
+      +"<div class='vhint'>Транскрайб через <b>Scribe</b> знаходить голоси сам, без зайвих кредитів. Якщо голосів не видно — 🔍 Detect voices (один запит у Scribe на кліп). Тоді кожному голосу — свій стиль, і видно в Sentences, хто що каже.</div>"
       +bodyRow(o,V,opts,esc);
   }else{
     const sv=sentenceVoices(realWords||[],V), cnt=id=>sv.filter(s=>s.voice===id).length;
@@ -7876,7 +7875,7 @@ $("transcribeBtn").onclick=async()=>{
   // transcribes ONLY the active clip/hook — one specific video, others untouched
   const curClip=(variants.en&&variants.en.clip)||null;
   if(!videoFile && !(fileId&&curClip)){setStatus("Завантаж відео.","err");return;}
-  setStatus("Transcribing… (first Whisper run loads the model)","",true);busyStart("Транскрибую…");$("transcribeBtn").disabled=true;
+  setStatus($("engine").value==="whisper"?"Transcribing… (first Whisper run loads the model)":"Transcribing…","",true);busyStart("Транскрибую…");$("transcribeBtn").disabled=true;
   try{
     let d;
     if(videoFile&&!(fileId&&curClip)&&variants.en&&variants.en.trim){await ensureSessionClip();}
@@ -8313,6 +8312,7 @@ function renderHookTiles(){
     t.appendChild(mk("✕",()=>{hooks.splice(i,1);renderHookTiles();}));
     box.appendChild(t);});
   const mb=$("mergeBar");if(mb)mb.style.display=hooks.length>=2?"":"none";   // merge needs ≥2 hooks
+  if($("asmClipCount"))$("asmClipCount").textContent=hooks.length?String(hooks.length):"";
   renderBatchStage();
 }
 let mergeSeq=0;
@@ -8394,7 +8394,8 @@ async function addTrack(name,lib){
 function startOptions(sel){return timelineSegs().map((s,i)=>"<option value='"+i+"' "+(i===sel?"selected":"")+">"+s+"</option>").join("");}
 function renderTrackList(){
   const box=$("trackList");if(!box)return;
-  if(!musicTracks.length){box.innerHTML="<span class='hint'>Немає треків. Завантаж або обери збережений.</span>";return;}
+  if($("asmMusicCount"))$("asmMusicCount").textContent=musicTracks.length?String(musicTracks.length):"";
+  if(!musicTracks.length){box.innerHTML="";return;}
   box.innerHTML=musicTracks.map((t,i)=>
     "<div style='background:var(--panel2);border:0.5px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0'>"
     +"<div style='display:flex;gap:6px;align-items:center'><span style='background:var(--accent);color:#160d08;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px'>T"+(i+1)+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px'>"+t.name.split('__').pop()+"</span><span data-trm='"+i+"' style='cursor:pointer;color:var(--accent)'>✕</span></div>"
@@ -8415,7 +8416,7 @@ $("musicFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   }catch(err){setStatus("Music upload failed: "+err.message,"err");}};
 function populateMusicLib(){const sel=$("musicLib");if(!sel)return;const cur=sel.value;
   const tr=libItems.filter(it=>(it.type||"")==="music");
-  sel.innerHTML="<option value=''>— pick a saved track —</option>"+tr.map(t=>"<option value='"+t.id+"'>"+t.name+"</option>").join("");sel.value=cur;}
+  sel.innerHTML="<option value=''>— pick a track —</option>"+tr.map(t=>"<option value='"+t.id+"'>"+t.name+"</option>").join("");sel.value=cur;}
 $("musicLib").onchange=async()=>{const id=$("musicLib").value;if(!id)return;lastMusicFile=null;$("musicSaveLib").disabled=true;await addTrack(id,true);$("musicLib").value="";setStatus("Трек додано з бібліотеки.","ok");};
 $("musicSaveLib").onclick=async()=>{
   if(!lastMusicFile){setStatus("Upload a track first.","err");return;}
@@ -8426,7 +8427,7 @@ $("musicSaveLib").onclick=async()=>{
   }catch(e){setStatus("Save failed: "+e.message,"err");}
 };
 $("musicClear").onclick=()=>{musicTracks=[];lastMusicFile=null;$("musicFile").value="";$("musicLib").value="";$("musicSaveLib").disabled=true;stopMix();musicAudio=null;renderTrackList();renderBatchStage();};
-function musicLabel(){return videoLoaded?"▶ Preview (voice + track 1)":"▶ Hear track 1";}
+function musicLabel(){return videoLoaded?"▶ Preview":"▶ Hear track 1";}
 function stopMix(){if(musicAudio)musicAudio.pause();
   if(mixSync){video.removeEventListener("timeupdate",mixSync);video.onended=null;mixSync=null;}
   if(videoLoaded&&!video.paused){video.pause();$("playBtn").textContent="▶";}
@@ -8571,7 +8572,8 @@ $("batchAssembleBtn").onclick=async()=>{
 // Three modes: edit (single-clip studio), loc (localizations only), asm (the board).
 let currentMode="edit";
 function setMode(m){
-  if(m!=="edit"&&m!=="loc"&&m!=="asm")m="edit";
+  if(m==="loc")m="asm";   // 2.1.29: the LOC tab is gone (dubbing → MarTech); old calls land on Assemble
+  if(m!=="edit"&&m!=="asm")m="edit";
   currentMode=m;
   const asm=(m==="asm"), loc=(m==="loc"), edit=(m==="edit");
   // Left sidebar sections: compose only in asm; the rest only in edit; loc UI is self-contained.
@@ -8830,11 +8832,11 @@ function downloadLocs(){
 // 🎙 LipSync — no translation, no new voice: re-sync the mouth of the ORIGINAL clip to its own
 // audio. For generations that look great but whose lips are off. The result goes on the board
 // as a normal clip, so you can caption it, localize it, or assemble it like anything else.
-async function lipsyncPack(){
+async function lipsyncPack(only,btnId){
   if(!fileId){setStatus("Немає сесії — спершу зроби хуки в EDIT.","err");return;}
-  const srcs=(typeof locSources==="function"?locSources():[]).filter(s=>!locExcluded.has(s.clip));
+  const srcs=only||(typeof locSources==="function"?locSources():[]).filter(s=>!locExcluded.has(s.clip));
   if(!srcs.length){setStatus("Немає кліпів (усі виключені ✕ або дошка порожня).","err");return;}
-  const b=$("lipsyncBtn");if(b)b.disabled=true;
+  const b=$(btnId||"lipsyncBtn");if(b)b.disabled=true;
   busyStart("LipSync: "+srcs.length+" кліп(ів)…");
   let ok=0;const failed=[];
   for(const s of srcs){
@@ -8863,10 +8865,10 @@ async function lipsyncPack(){
       ok++;
     }catch(e){failed.push((s.name||s.clip)+": "+e.message);}
   }
-  renderHookTiles();renderLocStage();
-  if(b)$("lipsyncBtn")&&($("lipsyncBtn").disabled=false);
+  renderHookTiles();if(currentMode==="loc")renderLocStage();
+  if(b)b.disabled=false;
   if(ok){if(typeof chime==="function")chime("localize");busyDone(ok+" кліп(ів) з виправленим ліпсинком");
-    setStatus(ok+" кліп(ів) 🎙 замінили оригінали на дошці — Edit, LOC і Assemble вже працюють з ними. "
+    setStatus(ok+" кліп(ів) 🎙 замінили оригінали — Edit і Assemble вже працюють з ними. "
       +"Оригінали лишились у сесії, на тайлі є ↩ щоб повернути."
       +(failed.length?(" ⚠ не вдалось: "+failed[0]):""),failed.length?"err":"ok");}
   else{busyStop();setStatus("LipSync не вдався — "+(failed[0]||"перевір ключ Sync Lab у ⚙ Settings."),"err");}
@@ -9210,6 +9212,17 @@ function buildInspector(){
     if(d.id==="grpHookMusic"||d.id==="grpIsolate")panes.sound.appendChild(d);
     else if(/Titles|Overlays/i.test(t))panes.titles.appendChild(d);
     else panes.style.appendChild(d);});
+  {const g=mk("details","grp"); g.id="grpLipsync";
+    g.innerHTML="<summary>LipSync <sup class='betaTag'>BETA</sup> <span class='chev'>›</span></summary><div class='body'>"
+      +"<div class='hint'>Губи не попадають у голос? Sync Lab перемальовує тільки рот під <b>ту саму</b> доріжку: довжина, голос, титри й трім лишаються. Кілька хвилин, платно (≈ $0.08 / с). Оригінал лишається — ↩ на тайлі в Assemble.</div>"
+      +"<button type='button' id='lipsyncClipBtn' style='width:100%;margin-top:6px'>👄 LipSync this clip</button></div>";
+    panes.titles.appendChild(g);
+    setTimeout(()=>{const b=$("lipsyncClipBtn"); if(b)b.onclick=async()=>{
+      if(!videoLoaded){setStatus("Спершу відкрий кліп.","err");return;}
+      try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+      const v=variants[activeVar]||variants.en||{}; if(!fileId||!v.clip){setStatus("Кліп ще не в сесії — спробуй за секунду.","err");return;}
+      const ref=(typeof hooks!=="undefined"&&hooks.find(h=>h.clip===v.clip))||null;
+      lipsyncPack([{clip:v.clip,name:(ref&&ref.name)||v.name||v.clip}],"lipsyncClipBtn");};},0);}
   panes.sound.appendChild(mk("div","hint","Музика й звуки лягають на доріжки таймлайну під відео: правий клік по доріжці — меню, ＋ Own audio — свій трек."));
   qp.innerHTML=""; qp.appendChild(bar); const body=mk("div","ibody"); INS_TABS.forEach(([k])=>body.appendChild(panes[k])); qp.appendChild(body);
   if(ez)ez.style.display="none";
@@ -9289,8 +9302,7 @@ const TUT={
     {sel:"#presetRail",  ua:"3. Обери пресет або підлаштуй стиль титрів", en:"3. Pick a preset or tweak the caption style"},
     {sel:"#capIn", side:"left", ua:"4. За потреби обріж показ титрів: in / out (сек)", en:"4. Optionally cut captions: in / out (sec)"},
     {sel:"#groupCol", fallback:"#presetRail", ua:"5. Пак? Перемикай хуки/проєкти тут", en:"5. A pack? Switch hooks/projects here"},
-    {sel:"#mLoc",        ua:"6. Потрібні інші мови? Перемкнись на LOC", en:"6. Need other languages? Switch to LOC"},
-    {sel:"#mAsm",        ua:"7. Готово — у Assemble на збірку", en:"7. Ready — go to Assemble"}
+    {sel:"#mAsm",        ua:"6. Готово — у Assemble на збірку", en:"6. Ready — go to Assemble"}
   ],
   loc:[
     {sel:"#locLangs",   ua:"1. Обери мови локалізації (ES · FR · DE · IT · PT)", en:"1. Pick target languages (ES · FR · DE · IT · PT)"},
@@ -9479,14 +9491,14 @@ function renderBatchStage(){
   const arrow="<div style='display:flex;align-items:center;color:var(--muted);font-size:22px;padding:0 4px'>→</div>";
   const tile=(name,lang,suffix)=>"<div style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+langColor(lang)+";font-size:12px'><span style='background:"+langColor(lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+name+"</span>"+(suffix||"")+"</div>";
   if(!hooks.length){
-    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make one in <b>Text</b>/<b>Localize</b>, or <b>Import files</b> in the panel →<br>then pick a body and hit <b>Build</b>.</div></div>";
+    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make one in <b>Edit clip</b>, or <b>Add files</b> in <b>Clips</b> on the left,<br>then pick a body and hit <b>Render</b>.</div></div>";
     return;
   }
   const shown=hooks;
   const hasFinals=shown.some(h=>batchFinals[clipKey(h)]);
   // hook tile with a × to remove it right on the board
-  const hookTile=(h,i)=>"<div title='"+(h.src==="edit"?"з Edit":"додано вручну")+"' style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+srcColor(h.src)+";font-size:12px'><span style='background:"+langColor(h.lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(h.lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+h.name+"</span>"+(h._lsFrom?("<span data-lsundo='"+i+"' title='Повернути оригінал (до LipSync)' style='cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px'>↩</span>"):"")+"<span data-tobody='"+i+"' title='Use as a Body part → (lets you build hook + hook + hook)' style='cursor:pointer;color:var(--accent2);padding:0 3px;font-size:15px;font-weight:700'>▸</span><span data-rm='"+i+"' title='remove' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:13px'>✕</span></div>";
-  const hookLegend="<div style='font-size:10px;margin-top:3px'><span style='color:var(--ok)'>●</span> Edit&nbsp;&nbsp;<span style='color:var(--accent2)'>●</span> додані</div>";
+  const hookTile=(h,i)=>"<div title='"+(h.src==="edit"?"з Edit":"додано вручну")+"' style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+srcColor(h.src)+";font-size:12px'><span style='background:"+langColor(h.lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(h.lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+h.name+"</span>"+(h._lsFrom?("<span data-lsundo='"+i+"' title='Повернути оригінал (до LipSync)' style='cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px'>↩</span>"):"")+(shown.length>1?("<span data-up='"+i+"' title='Вище' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i?"":"opacity:.25;pointer-events:none")+"'>▲</span><span data-dn='"+i+"' title='Нижче' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i<shown.length-1?"":"opacity:.25;pointer-events:none")+"'>▼</span>"):"")+"<span data-tobody='"+i+"' title='Use as a Body part → (lets you build hook + hook + hook)' style='cursor:pointer;color:var(--accent2);padding:0 3px;font-size:15px;font-weight:700'>▸</span><span data-rm='"+i+"' title='remove' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:13px'>✕</span></div>";
+  const hookLegend="<div style='font-size:10px;margin-top:3px'><span style='color:var(--ok)'>●</span> from Edit&nbsp;&nbsp;<span style='color:var(--accent2)'>●</span> added</div>";
   const hookCol=col("Hooks ("+shown.length+")"+hookLegend,shown.map((h,i)=>hookTile(h,i)).join("")+addTile("hook"),null,1.5);
   const packName=$("packAsset").value;
   // TIME goes RIGHT: body parts lay out in a row (Body 1 ▸ Body 2 ▸ …), so the board reads as a
@@ -9579,6 +9591,8 @@ function renderBatchStage(){
     }catch(e){setStatus("Доставка не вдалась: "+e.message+" — перевір, чи синхронізується папка Finished Work у Google Drive (або вкажи її в ⚙ налаштуваннях).","err");busyStop();}
   };
   el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hooks.splice(+x.dataset.rm,1);renderHookTiles();});
+  el.querySelectorAll("[data-up]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.up;if(i>0){[hooks[i-1],hooks[i]]=[hooks[i],hooks[i-1]];renderHookTiles();}});
+  el.querySelectorAll("[data-dn]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.dn;if(i<hooks.length-1){[hooks[i+1],hooks[i]]=[hooks[i],hooks[i+1]];renderHookTiles();}});
   // ↩ undo LipSync: put the original clip back on this tile (the file was never deleted)
   el.querySelectorAll("[data-lsundo]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();
     const h=hooks[+x.dataset.lsundo];if(!h||!h._lsFrom)return;
@@ -9707,6 +9721,9 @@ async function init(){
     $("encBadge").innerHTML=(d.version?'v<b>'+d.version+'</b>  ·  ':'')+d.encoder;
     $("encBadge").title="encoder: "+d.encoder+(d.version?"  ·  version "+d.version:"");
     if(d.allowed===false){$("lockScreen").classList.add("show");if(d.machine_id)$("lockMid").textContent=d.machine_id;}
+    if(!(d.engines||[]).includes("whisper")){   // 2.1.29: team builds ship without Whisper → Scribe only, no engine row
+      $("engine").value="scribe"; $("engineSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v==="scribe"));
+      const er=$("engineSeg").closest(".row"); if(er)er.style.display="none"; if($("modelRow"))$("modelRow").style.display="none"; window._noWhisper=true;}
     if(!d.scribe_key_present){const b=$("engineSeg")&&$("engineSeg").querySelector('button[data-v=scribe]');if(b){b.disabled=true;b.title="No ElevenLabs API key";b.style.opacity=".4";}}
     if(!d.heygen_key_present){const o=$("locProvider").querySelector('option[value=heygen]');if(o)o.textContent+=" — no API key";}
     await populateFonts(d.fonts);

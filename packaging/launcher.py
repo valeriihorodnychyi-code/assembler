@@ -8,7 +8,7 @@ This is the ONLY Python that PyInstaller freezes. Everything it does on launch:
   4. Seed / auto-update the swappable CODE into ~/.assembler/code (healthcheck-gated).
   5. Point the library at a persistent folder OUTSIDE the code dir (survives updates).
   6. Start the local server (which opens the browser) from the live code.
-  7. In the background, make sure Whisper 'small' + 'medium' are downloaded once.
+  (Whisper is no longer shipped since 2.1.29 — transcription is ElevenLabs Scribe.)
 
 A colleague's Mac needs NO Python, NO ffmpeg, NO brew — all of it is in the .app.
 """
@@ -293,8 +293,8 @@ def main():
     code_home = updater.ensure_code(BASELINE_CODE)
     log(f"code home: {code_home}")
 
-    # Background: download models without blocking the UI.
-    threading.Thread(target=prefetch_whisper, daemon=True).start()
+    # Whisper prefetch removed in 2.1.29 (team builds are Scribe-only; prefetch_whisper is a no-op
+    # unless faster_whisper is present, kept only for dev builds that still bundle it).
 
     try:
         run_server(code_home)

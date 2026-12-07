@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-07** — Whisper no longer ships in team builds (Scribe only; the engine switch shows only where faster-whisper is installed, old settings fall back to Scribe); the LOC tab is gone (dubbing is MarTech's, caption translation lives in Text) — 👄 LipSync moved to Edit → Extras as BETA; Assemble left panel = Clips · Music · Library: one hook list (▲▼ / ✕ on the board), no Refresh button, no developer footnotes, English labels (2.1.29)
 - **2026-12-03** — Stickers get their colours and a slight tilt back (Save green / accent when unsaved, Detect cuts amber, ＋ cut light amber, Open blue) — still flat, system font (2.1.28)
 - **2026-12-03** — Save is a status chip: «● Saved 14:20» (green) when everything is saved, «💾 Save changes» (accent) after an edit; ⌘S saves; Open / Detect cuts / ＋ cut in the same flat style, system font, no tilt (2.1.27)
 - **2026-12-03** — Text panel: Text / Captions / Sentences is a big first row (the chosen one in the accent colour), the tools a quiet row under it, languages under that; «Captions in the render» moved into the header, the Transcription title hides after the transcript, both side panels start higher; 📦 package = project + clean clips + sound only (no rendered videos — re-render in one click); each caption language renders to its own file (they overwrote each other) (2.1.26)
