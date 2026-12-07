@@ -71,3 +71,7 @@
 - **Скрім/затемнення під титрами** для світлого фону.
 - **Ресайзи 1:1 та 16:9** (зараз тільки 9:16, решта «coming soon»).
 - Туторіал: ще трохи допиляти дизайн (не горить).
+
+## Backlog (2026-12-07)
+
+- Music for the whole creative / for a Body in Assemble — a music lane under the ⏱ planned running time strip (drag, trim, volume, duck), like the Edit timeline. Removed from the Assemble side panel in 2.1.31.
