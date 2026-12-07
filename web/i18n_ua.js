@@ -1,6 +1,7 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Open last":"Відкрити останній",
 "Add more videos to this pack — the open clip stays, the new ones join it":"Додати ще відео в цей пак — відкритий кліп лишається, нові стають поруч",
 "Transcription engine — click to switch Scribe / Whisper (for the next ↻)":"Рушій транскрипту — клік перемикає Scribe / Whisper (для наступного ↻)",
 "Tips language: EN / UA (UA translates tooltips, hints and the tutorial; buttons stay English)":"Мова підказок: EN / UA (UA перекладає підказки й туторіал; кнопки лишаються англійською)",

@@ -4632,11 +4632,11 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
 // no trip to Projects at the top of a big screen. Gone as soon as a project / video is open.
 (function openSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="openSticker"; b.style.display="none";
-  b.innerHTML="<span class='om'>📂 <b>Open</b><small></small></span><i data-all>All projects</i>"; document.body.appendChild(b);
+  b.innerHTML="<span class='om'>📂 <b>Open last</b></span><i data-all>All projects</i>"; document.body.appendChild(b);
   let last=null, t0=Date.now(), asked=false;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const load=async()=>{asked=true; try{const d=await (await fetch(API+"/api/projects")).json(); last=(d.projects||[])[0]||null;}catch(_){last=null;}
-    if(last){b.querySelector("small").innerHTML=esc(last.name||"project"); b.title="Open last project: "+(last.name||"")+(last.saved_at?" · "+new Date(last.saved_at*1000).toLocaleString().slice(0,17):"");}};
+    if(last){b.querySelector(".om").title="Open «"+(last.name||"project")+"»"; b.title="Open last project: "+(last.name||"")+(last.saved_at?" · "+new Date(last.saved_at*1000).toLocaleString().slice(0,17):"");}};
   b.onclick=async e=>{ if(e.target.closest("[data-all]")){openProjModal(); return;}
     if(!last)return; stkShow(b,false); setStatus("📂 Opening «"+(last.name||last.file_id)+"»…",""); try{await projOpen(last.file_id);}catch(err){setStatus("Open project: "+err.message,"err");}};
   const vis=()=>{let on=false; try{on=currentMode==="edit"&&!projHasWork()&&!videoLoaded&&!!last&&Date.now()-t0>1000;}catch(_){}

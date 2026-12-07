@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-07** — 📂 «Open last» sticker: no long project name on it (the name is in the tooltip) (2.1.33)
 - **2026-12-07** — 🌐 English everywhere by default: every status, log line, hint, tooltip, menu and server error is English (≈1,400 strings). The EN / UA chip (top right) switches the TIPS only — tooltips, hint texts and the tutorial in Ukrainian; buttons, labels and the log stay English. Pairs live in web/i18n_ua.js (2.1.32)
 - **2026-12-07** — ＋ next to Load video adds videos to the pack (the open clip stays, with its words / style / trim); ⚡ Kinetic · this caption (right-click a caption card or a block on the Captions lane; the opposite on a Kinetic clip); 📌 hold only via right-click / P (no pin on the block); one Cut tool: deleting the first / last piece is a trim, a middle piece is a cut, «Trim start / end here» + «Reset trim» in the menu; Assemble: ⏱ planned running time per creative (hook · body · packshot to scale), left panel = Library (Clips and Music gone — the board is the list, music lives on the Edit timeline); pack progress goes to the log (no floating card); the engine chip «Scribe ⇄» instead of ⚙; 📂 Open sticker redesigned (2.1.31)
 - **2026-12-07** — 🔗 Merge right under the hook tiles on the Assemble board (all hooks in ▲▼ order → one clip, «captions» on/off, ⬇ link stays); ⚙ Settings → Whisper (optional): one-click install of the offline engine + model on this Mac (into ~/.assembler/pylib), then the Scribe / Whisper switch appears (2.1.30)
