@@ -658,6 +658,21 @@
   body.sub .logo .wm{color:#f4fffb}
   body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
+  .libtabs{display:flex;gap:4px;align-items:center;margin:2px 0 10px}
+  .libtabs button{padding:6px 10px;font-size:12px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .libtabs button.on{background:var(--panel2);color:var(--txt);border-color:var(--accent2)}
+  .libtabs button i{font-style:normal;opacity:.7;margin-left:3px} .libtabs input{flex:1;min-width:0;padding:6px 8px;font-size:12px}
+  #libList{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 290px);overflow:auto;padding-right:2px}
+  .libcard{position:relative;display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;background:var(--panel2);border:1px solid transparent;cursor:pointer;transition:border-color .15s,transform .1s}
+  .libcard:hover{border-color:var(--accent2)} .libcard:active{transform:scale(.99)} .libcard.used{border-color:var(--ok)}
+  .libcard img,.libcard .noth{flex:0 0 46px;width:46px;height:82px;object-fit:cover;border-radius:6px;background:#0e1119;display:flex;align-items:center;justify-content:center}
+  .libcard .lci{flex:1;min-width:0} .libcard .lci b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .libcard .lcm{font-size:11px;color:var(--muted);margin:2px 0 6px}
+  .libcard .lcl{display:flex;flex-wrap:wrap;gap:3px} .libcard .lcl span{font-size:9.5px;font-weight:800;color:#0d0e12;padding:2px 5px;border-radius:4px}
+  .libcard .lcl span.q{background:#5F5E5A;color:#fff}
+  .libcard em{position:absolute;top:6px;right:8px;font-style:normal;color:var(--ok);font-weight:800}
+  .libempty{font-size:12px;color:var(--muted);padding:12px;border:1px dashed var(--line);border-radius:10px;text-align:center;line-height:1.5}
+  details.libadd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px} details.libadd summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent2);list-style:none}
   .chrono{max-width:980px;margin:18px auto 0;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
   .chrono-h{font-size:12px;font-weight:600;margin-bottom:8px} .chrono-h span{font-weight:400;color:var(--muted);margin-left:6px}
   .chrono-r{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:11px}
@@ -1668,8 +1683,12 @@
     <details class="grp" open id="asmLibGrp">
       <summary>Library <span class="sfn">bodies · packshots</span> <span class="chev">›</span></summary>
       <div class="body">
-        <div class="hint">Reusable bodies and packshots. Name <b>name_LANG.mp4</b> — then the language is matched automatically. Choose them by clicking the Body / Packshot tile on the board.</div>
-        <div style="font-weight:600;font-size:12px;margin:12px 0 4px">Last render → library</div>
+        <div class="libtabs" id="libTabs"><button type="button" data-lt="body" class="on">Bodies <i id="libNB"></i></button><button type="button" data-lt="packshot">Packshots <i id="libNP"></i></button>
+          <input type="search" id="libQ" placeholder="Search…"><button type="button" id="refreshLibBtn" class="ghost" title="Re-read the library folder">↻</button></div>
+        <div id="libList"></div>
+        <div class="hint" style="margin-top:8px">One card = one body in every language. Click a card to put it on the board — each hook takes the version in its own language (EN if there is none). Right-click a card for its files.</div>
+        <details class="libadd"><summary>＋ Add to library</summary>
+        <div style="font-weight:600;font-size:12px;margin:10px 0 4px">Last render → library</div>
         <div class="row"><label>Name</label><input type="text" id="libName" placeholder="e.g. serum_body" style="flex:1.3"></div>
         <div class="row"><label>Save as</label><select id="libAddKind"><option value="body">Body</option><option value="packshot">Packshot</option></select></div>
         <button id="addRenderBtn" style="width:100%;margin-top:4px" disabled>＋ Add to library</button>
@@ -1681,8 +1700,8 @@
         <div class="row"><label>Format</label><select id="libUpFmt"><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="16:9">16:9</option></select></div>
         <div class="row"><label>Language</label><input type="text" id="libUpLang" placeholder="es / de / en…" style="flex:1.3"></div>
         <button id="uploadLibBtn" style="width:100%;margin-top:4px">⤴ Upload to library</button>
-        <div style="font-weight:600;font-size:12px;margin:16px 0 4px">In library <button id="refreshLibBtn" style="font-size:11px;padding:3px 8px;float:right">↻ refresh</button></div>
-        <div id="libList" style="font-size:12px"></div>
+        <div class="hint">Name files <b>name_LANG.mp4</b> (Body_3_DE.mp4) — the language is matched automatically.</div>
+        </details>
       </div>
     </details>
     </section>
@@ -8337,20 +8356,42 @@ async function loadLibrary(){ if(SUB)return;
     if(!libDirOk)setStatus("Library folder unavailable ("+libDirPath+") — Google Drive not mounted or the folder was renamed. Library is temporarily empty.","err");}
   catch(e){/* backend offline */}
 }
+let libTab="body", libQ="";
+// 🗂 Library (2.1.34): one card per BODY (all its languages together) — thumbnail, length, language
+// chips; click = put it on the board (each hook takes its own language at render time).
 function renderLib(){
-  const list=$("libList");
-  if(!libDirOk){list.innerHTML="<div style='color:var(--accent);font-weight:600'>⚠ Library folder unavailable</div>"
-    +"<div style='color:var(--muted);font-size:11.5px;margin-top:4px'>"+(libDirPath||"—")+"<br>Check that Google Drive is running and the folder is visible in Finder. Assembler keeps working — just without the library.</div>";}
-  else if(!libItems.length){list.innerHTML="<div style='color:var(--muted)'>Library is empty.</div>";}
-  else{list.innerHTML="";libItems.forEach(it=>{const row=document.createElement("div");
-    row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin:3px 0;background:var(--panel2);border-radius:6px";
-    row.innerHTML="<span>"+(it.type==="packshot"?"🏷 ":"🎬 ")+it.name+" · <b>"+(it.lang||"?").toUpperCase()+"</b> · "+it.format
-      +(it.size_mb?(" · <span style='color:var(--muted)' title='File size. A body already in our specs goes into the cut WITHOUT re-encoding, so its size adds directly to the final video.'>"+it.size_mb+" MB</span>"):"")+"</span>";
-    const del=document.createElement("button");del.textContent="✕";del.style.cssText="padding:2px 8px;font-size:11px";
-    del.onclick=async()=>{await fetch(API+"/api/library/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:it.id})});loadLibrary();};
-    row.appendChild(del);list.appendChild(row);});}
+  const list=$("libList"); if(!list)return;
+  const nB=Object.keys(libAssets("body")).length, nP=Object.keys(libAssets("packshot")).length;
+  if($("libNB"))$("libNB").textContent=nB||""; if($("libNP"))$("libNP").textContent=nP||"";
+  document.querySelectorAll("#libTabs [data-lt]").forEach(b=>b.classList.toggle("on",b.dataset.lt===libTab));
+  if(!libDirOk){list.innerHTML="<div class='libempty'><b style='color:var(--accent)'>⚠ Library folder unavailable</b><br>"+(libDirPath||"—")+"<br>Check that Google Drive is running and the folder is visible in Finder. Assembler keeps working — just without the library.</div>"; populateCompose(); return;}
+  const groups=libAssets(libTab), q=libQ.trim().toLowerCase();
+  const bases=Object.keys(groups).filter(b=>!q||b.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if(!bases.length){list.innerHTML="<div class='libempty'>"+(q?"Nothing matches «"+q.replace(/</g,"&lt;")+"».":(libTab==="body"?"No bodies yet.":"No packshots yet.")+" ＋ Add to library below.")+"</div>"; populateCompose(); return;}
+  const used=new Set(libTab==="body"?bodyParts.filter(Boolean):[$("packAsset")?$("packAsset").value:""]);
+  const order=["en","es","fr","de","it","pt"], esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  list.innerHTML=bases.map(b=>{const its=groups[b], langs=[...new Set(its.map(i=>(i.lang||"").toLowerCase()).filter(Boolean))].sort((x,y)=>(order.indexOf(x)+99*(order.indexOf(x)<0))-(order.indexOf(y)+99*(order.indexOf(y)<0)));
+    const en=libItemFor(b,"en",libTab), th=libThumbURL(b,libTab), d=en?chronoDur("library",en.id):null, fm=[...new Set(its.map(i=>i.format).filter(Boolean))].join(" · ");
+    return "<div class='libcard"+(used.has(b)?" used":"")+"' data-lb='"+esc(b)+"' title='"+esc(b)+(used.has(b)?" · on the board":" · click to put it on the board")+"'>"
+      +(th?"<img loading='lazy' src='"+th+"'>":"<span class='noth'>🎬</span>")
+      +"<div class='lci'><b>"+esc(b)+"</b><div class='lcm'>"+(d!=null?d.toFixed(1)+" s · ":"")+esc(fm||"")+"</div>"
+      +"<div class='lcl'>"+(langs.length?langs.map(l=>"<span style='background:"+langColor(l)+"'>"+l.toUpperCase()+"</span>").join(""):"<span class='q'>?</span>")+"</div></div>"
+      +(used.has(b)?"<em>✓</em>":"")+"</div>";}).join("");
+  list.querySelectorAll(".libcard").forEach(c=>{const b=c.dataset.lb;
+    c.onclick=()=>{ if(libTab==="body"){ if(bodyParts.includes(b)){setStatus("«"+b+"» is already on the board.","");return;}
+        const i=bodyParts.findIndex(x=>!x); if(i>=0)bodyParts[i]=b; else bodyParts.push(b);}
+      else $("packAsset").value=b;
+      renderBatchStage(); renderLib(); setStatus((libTab==="body"?"Body":"Packshot")+" «"+b+"» on the board — every hook takes its own language.","ok");};
+    c.oncontextmenu=e=>{e.preventDefault(); const its=libAssets(libTab)[b]||[];
+      ctxMenu(e,[{head:b}].concat(its.map(it=>({label:"✕ Delete "+(it.lang||"?").toUpperCase()+" · "+it.format+(it.size_mb?" · "+it.size_mb+" MB":""),title:"Delete this file from the library folder",
+        on:async()=>{if(!confirm("Delete «"+it.name+"» ("+(it.lang||"?").toUpperCase()+") from the library?"))return; await fetch(API+"/api/library/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:it.id})}); loadLibrary();}}))));};});
   populateCompose();
 }
+function libMarkUsed(){const used=new Set(libTab==="body"?bodyParts.filter(Boolean):[$("packAsset")?$("packAsset").value:""]);
+  document.querySelectorAll("#libList .libcard").forEach(c=>{const on=used.has(c.dataset.lb); c.classList.toggle("used",on); let m=c.querySelector("em"); if(on&&!m){m=document.createElement("em");m.textContent="✓";c.appendChild(m);} else if(!on&&m)m.remove();});}
+(function libWire(){const go=()=>{const T=$("libTabs"); if(!T)return setTimeout(go,300);
+  T.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{libTab=b.dataset.lt; renderLib();});
+  const q=$("libQ"); if(q)q.oninput=()=>{libQ=q.value; renderLib();};}; go();})();
 function refreshAssembleHints(){const b=$("addRenderBtn");if(b)b.disabled=!lastOutputs.length;}
 $("refreshLibBtn").onclick=loadLibrary;
 $("addRenderBtn").onclick=async()=>{
@@ -9569,14 +9610,15 @@ async function chronoFetch(){const refs=[..._durAsk].filter(k=>window._durs[k]==
   try{const r=await fetch(API+"/api/durations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId||"",refs})});
     const d=await r.json(); refs.forEach(x=>{const v=(d.durations||{})[x.ref]; window._durs[x.type+":"+x.ref]=(v==null?null:+v);});
   }catch(_){refs.forEach(x=>{window._durs[x.type+":"+x.ref]=null;});}
-  if(typeof currentMode!=="undefined"&&currentMode==="asm")renderBatchStage();}
+  if(typeof currentMode!=="undefined"&&currentMode==="asm"){renderBatchStage(); renderLib();}}
 function chronoHTML(shown){
   if(!shown||!shown.length)return "";
   const parts=bodyParts.filter(Boolean), pack=$("packAsset")?$("packAsset").value:"";
   const segOf=h=>{const out=[]; let hd=chronoDur("session",h.clip); if(hd!=null&&h.trim&&h.trim.length===2&&+h.trim[1]>+h.trim[0])hd=Math.min(hd,+h.trim[1]-+h.trim[0]);
     out.push({k:"hook",d:hd});
-    parts.forEach((bp,i)=>out.push({k:"body",n:i+1,d:isSessionRef(bp)?chronoDur("session",sessionRefName(bp)):chronoDur("library",bp)}));
-    if(pack)out.push({k:"pack",d:chronoDur("library",pack)}); return out;};
+    const libD=(base,type)=>{const it=libItemFor(base,(h.lang||"en").toLowerCase(),type)||libItemFor(base,"en",type); return it?chronoDur("library",it.id):null;};
+    parts.forEach((bp,i)=>out.push({k:"body",n:i+1,d:isSessionRef(bp)?chronoDur("session",sessionRefName(bp)):libD(bp,"body")}));
+    if(pack)out.push({k:"pack",d:libD(pack,"packshot")}); return out;};
   const rows=shown.map(h=>({h,segs:segOf(h)})), tot=r=>r.segs.reduce((a,x)=>a+(x.d||0),0), maxT=Math.max(1,...rows.map(tot));
   const COL={hook:"var(--ok)",body:"var(--accent2)",pack:"#a78bfa"}, f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String((x%60).toFixed(1)).padStart(4,"0"));
   const esc=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
@@ -9659,7 +9701,8 @@ function renderBatchStage(){
   const arrow="<div style='display:flex;align-items:center;color:var(--muted);font-size:22px;padding:0 4px'>→</div>";
   const tile=(name,lang,suffix)=>"<div style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+langColor(lang)+";font-size:12px'><span style='background:"+langColor(lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+name+"</span>"+(suffix||"")+"</div>";
   if(!hooks.length){
-    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make one in <b>Edit clip</b>, or <b>Add files</b> in <b>Clips</b> on the left,<br>then pick a body and hit <b>Render</b>.</div></div>";
+    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make them in <b>Edit clip</b> — or add ready hook files here,<br>then pick a body from the Library and hit <b>Render</b>.<div style=\'margin-top:14px\'><button type=\'button\' class=\'primary\' id=\'emptyAddHook\'>＋ Add hook files</button></div></div></div>";
+    {const eb=$("emptyAddHook"); if(eb)eb.onclick=ev=>{ev.stopPropagation();$("batchFiles").click();};}
     return;
   }
   const shown=hooks;
@@ -9697,6 +9740,7 @@ function renderBatchStage(){
   const boardW=Math.min(1520,1000+Math.max(0,bodyParts.length-1)*175);   // more body parts → wider board, not taller
   let html="<div style='display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:"+boardW+"px;margin:0 auto'>"+cols.join("")+"</div>";
   html+=chronoHTML(shown);
+  setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--accent);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" music"+(musicTracks.length>1?" tracks":" track")+" · settings in panel <b>Audio</b> on the left</div>";
   const n=shown.length;
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:22px'><button id='boardBuild' class='primary' style='padding:15px 44px;font-size:17px;font-weight:700;letter-spacing:.3px'>🎬 Render "+n+" video"+(n>1?"s":"")+"</button>"
