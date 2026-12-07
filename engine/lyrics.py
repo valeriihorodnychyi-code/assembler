@@ -578,7 +578,7 @@ def _avoid_faces(blocks, lays, faces, safe=None):
         xs = [(REF_W / 2 + float(p["x"]), REF_W / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"])) for p in words]
         bx0, bx1 = min(a for a, _ in xs), max(b for _, b in xs)
         ex = _extent(words, lay["yc"])
-        fb = []
+        fb = []                                                   # (sample time, x0, y0, x1, y1) — every face seen, NOT one union
         for f in faces or []:
             try:
                 if t0 <= float(f.get("t", -1)) <= t1:
@@ -591,22 +591,46 @@ def _avoid_faces(blocks, lays, faces, safe=None):
                 continue
         if not fb or not ex:
             continue
-        fy0, fy1 = min(b[1] for b in fb), max(b[3] for b in fb)
-        if ex[1] < fy0 or ex[0] > fy1:
-            continue                                            # already clear
         h, gap = ex[1] - ex[0], 30
-        opts = []
         lo_y = float(safe.get("t", 0.05)) * REF_H if safe else REF_H * 0.05
         hi_y = REF_H - float(safe.get("b", 0.05)) * REF_H if safe else REF_H * 0.95
-        up = fy0 - gap - h                                      # top of the block when it sits above the face
-        if up >= lo_y:
-            opts.append(up - ex[0])
-        dn = fy1 + gap                                          # … or below it
-        if dn + h <= hi_y:
-            opts.append(dn - ex[0])
-        if not opts:
-            continue
-        shift = min(opts, key=abs)
+
+        def cost(top):
+            """How much of the faces this block would cover with its top at `top` — eyes and mouth
+            (upper 65 % of a face box) count double. 0 = clear of every face it shares time with."""
+            c = 0.0
+            for (_x0, y0, _x1, y1) in fb:
+                fh = max(1.0, y1 - y0)
+                for a, b, w in ((y0, y0 + 0.65 * fh, 2.0), (y0 + 0.65 * fh, y1, 1.0)):
+                    ov = min(top + h, b) - max(top, a)
+                    if ov > 0:
+                        c += ov * w
+            return c
+
+        c0 = cost(ex[0])
+        if c0 <= 0:
+            continue                                            # already clear
+        # 2.1.41: try every position inside the safe zone (not just «right above / right below the
+        # union of all faces», which for a close-up or a moving head never fit — so nothing moved).
+        # The cheapest wins; among equals, the smallest move. Close-ups: it ends up on the chin /
+        # neck or the very top rather than over the eyes.
+        best, best_c = None, c0
+        top = lo_y
+        while top + h <= hi_y + 0.5:
+            c = cost(top)
+            if c < best_c - 1e-6 or (best is not None and abs(c - best_c) < 1e-6 and abs(top - ex[0]) < abs(best - ex[0])):
+                best, best_c = top, c
+            top += 12
+        if best is None or best_c > c0 * 0.8:
+            continue                                            # nowhere meaningfully better — leave it
+        shift = best - ex[0]
+        if best_c <= 0:                                         # clear spot: keep a little air from the nearest face
+            above = [y0 for (_a, y0, _b, _y1) in fb if y0 >= best + h]
+            below = [y1 for (_a, _y0, _b, y1) in fb if y1 <= best]
+            if above and min(above) - (best + h) < gap and best - gap >= lo_y:
+                shift -= min(gap, best - lo_y)
+            elif below and best - max(below) < gap and best + h + gap <= hi_y:
+                shift += min(gap, hi_y - best - h)
         lay["yc"] = round(float(lay["yc"]) + shift / REF_H, 4)
         lay["avoided"] = True
 

@@ -205,6 +205,22 @@ def test_avoid_faces_moves_a_block_off_a_face():
     assert hand["yc"] == base["yc"], "a block placed by hand stays"
 
 
+def test_avoid_faces_close_up_moves_off_the_eyes():
+    """2.1.41: a close-up / moving head never fit «right above / below», so the block stayed on the
+    eyes. Now it goes to the spot that covers the least of the face (chin / neck), inside the safe zone."""
+    ws = W("I do home walking workouts in my living room")
+    cfg = lambda f: st.normalize({"lyrics": {"enabled": True, "zone": [0.45, 0.45], "faces": f,
+                                             "safe": {"l": 0.06, "t": 0.08, "r": 0.06, "b": 0.12}}})
+    base = L.build_lyric_events(ws, cfg([]))[-1]["lyric"]
+    close = [{"t": 0.5, "b": [[0.15, 0.15, 0.85, 0.70]]}, {"t": 1.0, "b": [[0.10, 0.22, 0.80, 0.78]]}]
+    lay = L.build_lyric_events(ws, cfg(close))[-1]["lyric"]
+    assert lay.get("avoided"), "the block moved"
+    b = L._extent(lay["words"], lay["yc"])
+    eyes_lo = 0.22 * 1920 + 0.65 * (0.78 - 0.22) * 1920      # bottom of the eyes / mouth band of the lower face box
+    assert b[0] > 0.15 * 1920 + 0.65 * (0.70 - 0.15) * 1920 - 1 or b[1] < 0.15 * 1920, "it no longer sits over the eyes"
+    assert b[1] <= 1920 * 0.88 + 1, "…and stays inside the safe zone"
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
