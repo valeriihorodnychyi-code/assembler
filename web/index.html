@@ -7242,7 +7242,7 @@ async function mixRun(o){
     }catch(e){if(_mixSeq.get(o)===seq){laneBusy(false);setStatus("🎚 Audio: "+e.message,"err");}return;}
     if(_mixSeq.get(o)!==seq)return;   // a newer change is already on its way
     laneBusy(false);
-  }
+  } else if(_mixSeq.get(o)===seq) laneBusy(false);   // 2.1.40: a newer «nothing to mix» run must clear the label an older run left on
   m.out=(clip===m.base)?null:clip;
   hmTargets(o).forEach(x=>{x.clip=clip;x.videoUrl=url;});
   if(typeof exportedNames!=="undefined")exportedNames.add(clip);
@@ -7254,7 +7254,9 @@ const mixBaseUrl=m=>m.baseUrl||(API+"/clip/"+fileId+"/"+m.base);
 function mixUnwrap(o){const m=o&&o.mix; if(m&&o.clip!==m.base){const T=hmTargets(o);T.forEach(x=>{x.clip=m.base;x.videoUrl=mixBaseUrl(m);});} return m;}
 function mixRebase(o){const m=o&&o.mix; if(!m)return; m.base=o.clip; m.baseUrl=o.videoUrl; mixRun(o);}
 function mixBaseClip(clip){const all=[mixHolder()].concat(editPack||[]).filter(Boolean);const o=all.find(x=>x.clip===clip&&x.mix);return o?o.mix.base:clip;}
-function laneBusy(on){const el=$("laneBusy");if(el){el.style.display=on?"block":"none";el.textContent="🎚 mixing audio…";}}
+function laneBusy(on){const el=$("laneBusy");if(!el)return; clearTimeout(window._laneBusyT);
+  el.style.display=on?"block":"none"; el.textContent="🎚 mixing audio…";
+  if(on)window._laneBusyT=setTimeout(()=>{el.style.display="none";},90000);}   // never stuck: a mix takes seconds
 
 // ---- drawing ----
 let _laneSel=null;   // {kind:"orig"|"music"|"sfx"|"add", i, at}
