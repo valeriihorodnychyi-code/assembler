@@ -437,10 +437,10 @@ async def sub_profile_gate(request, call_next):
         p = request.url.path
         if p.startswith("/api/") and not any(p == a or p.startswith(a + "/") for a in SUB_API):
             from fastapi.responses import JSONResponse
-            return JSONResponse({"detail": "Недоступно в Sub_ (тільки титри)."}, status_code=404)
+            return JSONResponse({"detail": "Not available in Sub_ (captions only)."}, status_code=404)
         if p.startswith(("/library", "/download_locs")):
             from fastapi.responses import JSONResponse
-            return JSONResponse({"detail": "Недоступно в Sub_."}, status_code=404)
+            return JSONResponse({"detail": "Not available in Sub_."}, status_code=404)
     return await call_next(request)
 
 
@@ -555,7 +555,7 @@ def _whisper_install_cmd():
     py = next((c for c in (shutil.which("python3"), "/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3")
                if c and os.path.exists(c)), None)
     if not py:
-        raise RuntimeError("на цьому Mac немає python3 — постав Command Line Tools (у Terminal: xcode-select --install) і спробуй ще раз")
+        raise RuntimeError("python3 isn’t installed on this Mac — install Command Line Tools (in Terminal: xcode-select --install) and try again")
     arch = "arm64" if platform.machine() == "arm64" else "x86_64"
     plats = []
     for v in ("11_0", "12_0", "13_0", "14_0", "15_0"):
@@ -582,17 +582,17 @@ def _whisper_install_run(model):
                 if line.startswith(("Collecting", "Downloading", "Successfully", "ERROR")):
                     _whisper_log(line[:160])
             if p.wait() != 0:
-                raise RuntimeError("pip не зміг поставити faster-whisper (деталі в лозі сервера)")
+                raise RuntimeError("pip couldn’t install faster-whisper (details in the server log)")
             if PYLIB not in sys.path:
                 sys.path.append(PYLIB)
             importlib.invalidate_caches()
         if not transcribe.whisper_available():
-            raise RuntimeError("пакет поставився, але не імпортується — перезапусти Assembler")
+            raise RuntimeError("package installed but can’t be imported — restart Assembler")
         _WHISPER_JOB["state"] = "model"
-        _whisper_log(f"завантажую модель «{model}» (один раз)…")
+        _whisper_log(f"downloading model «{model}» (one time only)…")
         from faster_whisper import WhisperModel
         WhisperModel(model, device="cpu", compute_type="int8")
-        _whisper_log("готово ✓")
+        _whisper_log("done ✓")
         _WHISPER_JOB["state"] = "done"
     except Exception as e:  # noqa: BLE001
         _WHISPER_JOB.update(state="error", error=str(e))
@@ -683,13 +683,13 @@ def save_library_dir(path):
     # library looked "✓ set" and was permanently empty. Refuse it with a usable hint instead.
     if _looks_like_url(path):
         raise HTTPException(400,
-                            "Це веб-посилання, а не папка на цьому Mac. Відкрий папку в Finder "
-                            "(Google Drive), правий клік → «Copy as Pathname» (⌥⌘C) і вставь ШЛЯХ, "
-                            "напр. /Users/…/Library/CloudStorage/GoogleDrive-…/My Drive/Assembler_Library")
+                            "This is a web link, not a folder on this Mac. Open the folder in Finder "
+                            "(Google Drive), right-click → «Copy as Pathname» (⌥⌘C) and paste the PATH, "
+                            "e.g. /Users/…/Library/CloudStorage/GoogleDrive-…/My Drive/Assembler_Library")
     if not os.path.isdir(path):
         parent = os.path.dirname(path.rstrip(os.sep))
         if not (parent and os.path.isdir(parent)):
-            raise HTTPException(400, f"Папки не існує і батьківської теки теж немає: {path}")
+            raise HTTPException(400, f"Folder doesn’t exist, and neither does its parent folder: {path}")
         os.makedirs(path, exist_ok=True)   # only one new level, inside a folder that really exists
     os.environ["CS_LIBRARY_DIR"] = path
     library.LIBRARY_DIR = path
@@ -820,7 +820,7 @@ def wavespeed_status():
     except wavespeed.WaveSpeedError as e:
         return {"ok": False, "error": str(e)}
     except Exception as e:  # noqa: BLE001  (network)
-        return {"ok": False, "error": f"WaveSpeed недоступний: {e}"}
+        return {"ok": False, "error": f"WaveSpeed unavailable: {e}"}
 
 
 _BOOT = str(int(__import__("time").time() * 1000))   # changes on every start → the page knows a restart finished
@@ -905,7 +905,7 @@ def delete_official_style(name: str):
     """Remove a SHIPPED default (repo styles/) — only in the maintainer's git clone (the .app has no
     repo to commit to). The maintainer then Commits + Pushes the removal."""
     if not os.path.isdir(os.path.join(ROOT, ".git")):
-        raise HTTPException(403, "Стандартні пресети видаляються тільки в репозиторії (run.command)")
+        raise HTTPException(403, "Standard presets can only be deleted in the repository (run.command)")
     d = st.OFFICIAL_STYLES_DIR
     ok = bool(d) and st.delete_style(name, styles_dir=d)
     return {"deleted": name if ok else None, "official": _official_names(), "styles": st.list_styles()}
@@ -959,7 +959,7 @@ def api_detect_body(req: DetectBodyReq):
         if os.path.exists(p):
             clips.append({"id": os.path.basename(c), "path": p})
     if len(clips) < 2:
-        return {"items": {}, "note": "для порівняння потрібні хоча б 2 кліпи"}
+        return {"items": {}, "note": "comparison needs at least 2 clips"}
     t0 = _t.time()
     res = bodydetect.detect(clips)
     _log_timing("detect_body", _t.time() - t0, f"{len(clips)} clips")
@@ -989,7 +989,7 @@ def api_jira_status(check: bool = False):
         except jira.JiraError as e:
             out.update(ok=False, error=str(e))
         except Exception as e:
-            out.update(ok=False, error=f"Jira недоступна: {type(e).__name__}")
+            out.update(ok=False, error=f"Jira unavailable: {type(e).__name__}")
     return out
 
 
@@ -1022,10 +1022,10 @@ def api_jira_import(req: JiraReq):
             if g:
                 todo.append(g)
             else:
-                res["errors"].append({"input": c["asset"], "error": "у ADAM немає ні _nSub, ні фіналу з такою назвою"})
+                res["errors"].append({"input": c["asset"], "error": "ADAM has neither _nSub nor a final with this name"})
     for r in res["items"]:
         if not r.get("video") and not r.get("candidates"):
-            res["errors"].append({"input": r["key"], "error": r["warn"] or "немає відео"})
+            res["errors"].append({"input": r["key"], "error": r["warn"] or "no video"})
     if req.localized:
         # localized versions: built from the naming rule, CHECKED on ADAM before downloading
         have = {r.get("asset") for r in todo}
@@ -1038,7 +1038,7 @@ def api_jira_import(req: JiraReq):
                 todo.append(f)
             else:
                 res["errors"].append({"input": f"{c['loc_of']} · {c['lang'].upper()}",
-                                      "error": f"у ADAM немає {c['asset']}(_nSub).mp4"})
+                                      "error": f"ADAM has no {c['asset']}(_nSub).mp4"})
 
     def pull(rec):
         try:
@@ -1083,11 +1083,11 @@ def api_revoice(req: RevoiceReq):
     name = os.path.basename(req.clip)
     src = os.path.join(sdir, name)
     if not os.path.exists(src):
-        raise HTTPException(404, f"Кліп «{name}» не знайдено в сесії")
+        raise HTTPException(404, f"Clip «{name}» not found in session")
     if not os.environ.get("ELEVENLABS_API_KEY"):
-        raise HTTPException(400, "Немає ключа ElevenLabs — додай його в ⚙ Settings.")
+        raise HTTPException(400, "No ElevenLabs key — add it in ⚙ Settings.")
     if not req.spans:
-        raise HTTPException(400, "Нема що переозвучувати")
+        raise HTTPException(400, "Nothing to re-voice")
     stem, ext = os.path.splitext(name)
     stem = _re.sub(r"_rv\d+$", "", stem)            # x_rv1 → x_rv2, never x_rv1_rv1
     k = 1
@@ -1170,10 +1170,10 @@ def api_cut(req: CutReq):
         if b - a >= 0.02:
             spans.append([a, b])
     if not spans:
-        raise HTTPException(400, "Нічого вирізати: відрізок порожній.")
+        raise HTTPException(400, "Nothing to cut: the segment is empty.")
     kept = dur - sum(b - a for a, b in compose._merge_spans(spans))
     if kept < 0.3:
-        raise HTTPException(400, "Так вирізається майже весь кліп — для цього є трім.")
+        raise HTTPException(400, "This cuts almost the whole clip — use trim for that.")
     p = compose._stream_params(src) or (None,) * 8
     fps = float(p[2] or 30.0)
     stem, ext = os.path.splitext(name)
@@ -1221,7 +1221,7 @@ def api_repeat(req: RepeatReq):
     N = ffmpeg_utils.frames_out(vdur)
     T = N / ffmpeg_utils.FPS_OUT
     if T * n > 600:
-        raise HTTPException(400, "Задовго: більше 10 хв після повтору.")
+        raise HTTPException(400, "Too long: over 10 min after retry.")
     stem, ext = os.path.splitext(name)
     stem = _re.sub(r"(_mix_[0-9a-f]{10})+$", "", stem)
     out = f"{stem}_x{n}{ext}"
@@ -1293,7 +1293,7 @@ def api_part(req: PartReq):
     a = round(max(0.0, min(float(req.a), float(req.b))) * fps) / fps
     b = round(min(dur, max(float(req.a), float(req.b))) * fps) / fps
     if b - a < 0.3:
-        raise HTTPException(400, "Частина закоротка: постав In і Out ширше.")
+        raise HTTPException(400, "Part is too short: set In and Out further apart.")
     stem, ext = os.path.splitext(name)
     stem = _re.sub(r"(_mix_[0-9a-f]{10}|_part\d+)+$", "", stem)
     k = 1
@@ -1361,19 +1361,19 @@ def _regen_run(job, sdir, src, req):
             J["state"] = r["status"] or "processing"
             if r["status"] == "completed":
                 if not r["outputs"]:
-                    raise ws.WaveSpeedError("Seedance завершив, але без відео.")
+                    raise ws.WaveSpeedError("Seedance finished, but returned no video.")
                 break
             if r["status"] in ("failed", "cancelled", "timeout", "deleted"):
                 raise ws.WaveSpeedError("Seedance: " + (r["error"] or r["status"]))
             if _t.time() - t0 > 40 * 60:
-                raise ws.WaveSpeedError("Seedance не встиг за 40 хв — результат буде в історії WaveSpeed (id " + pid + ").")
+                raise ws.WaveSpeedError("Seedance didn’t finish within 40 min — the result will appear in WaveSpeed history (id " + pid + ").")
         J["state"] = "downloading"
         stem, ext = os.path.splitext(os.path.basename(src))
         stem = _re.sub(r"(_mix_[0-9a-f]{10}|_sd\d+)+$", "", stem)
         raw = os.path.join(sdir, f"_seedance_{pid}.mp4")
         g = _rq.get(r["outputs"][0], timeout=600)
         if g.status_code != 200 or len(g.content) < 1000:
-            raise ws.WaveSpeedError(f"Не вдалося скачати результат (HTTP {g.status_code}).")
+            raise ws.WaveSpeedError(f"Couldn’t download the result (HTTP {g.status_code}).")
         with open(raw, "wb") as f:
             f.write(g.content)
         k = 1
@@ -1454,17 +1454,17 @@ def _regen_piece_run(job, sdir, src, req):
             J["state"] = r["status"] or "processing"
             if r["status"] == "completed":
                 if not r["outputs"]:
-                    raise ws.WaveSpeedError("Seedance завершив, але без відео.")
+                    raise ws.WaveSpeedError("Seedance finished, but returned no video.")
                 break
             if r["status"] in ("failed", "cancelled", "timeout", "deleted"):
                 raise ws.WaveSpeedError("Seedance: " + (r["error"] or r["status"]))
             if _t.time() - t0 > 30 * 60:
-                raise ws.WaveSpeedError("Seedance не встиг за 30 хв (id " + pid + ").")
+                raise ws.WaveSpeedError("Seedance didn’t finish within 30 min (id " + pid + ").")
         J["state"] = "downloading"
         out0 = r["outputs"][0]
         g = _rq.get(out0 if isinstance(out0, str) else out0.get("url", ""), timeout=600)
         if g.status_code != 200 or len(g.content) < 1000:
-            raise ws.WaveSpeedError(f"Не вдалося скачати результат (HTTP {g.status_code}).")
+            raise ws.WaveSpeedError(f"Couldn’t download the result (HTTP {g.status_code}).")
         raw = os.path.join(sdir, f"_piece_{job}_raw.mp4")
         with open(raw, "wb") as f:
             f.write(g.content)
@@ -1495,9 +1495,9 @@ def regen_piece_start(req: RegenPieceReq):
     if not os.path.exists(src):
         raise HTTPException(404, "Clip not found in the session")
     if not os.environ.get("WAVESPEED_API_KEY"):
-        raise HTTPException(400, "Немає ключа WaveSpeed — додай його в ⚙ Settings.")
+        raise HTTPException(400, "No WaveSpeed key — add it in ⚙ Settings.")
     if not (req.prompt or "").strip() and req.model != "lipsync":
-        raise HTTPException(400, "Опиши, що змінити в кадрі.")
+        raise HTTPException(400, "Describe what to change in the frame.")
     fps = float((compose._stream_params(src) or (None, None, 30.0))[2] or 30.0)
     dur = revoice.duration(src)
     a, b = _snap(max(0.0, req.a), fps), _snap(min(dur, req.b), fps)
@@ -1507,7 +1507,7 @@ def regen_piece_start(req: RegenPieceReq):
         req.keep_audio = True
     lim = ws.PIECE_MAX.get(req.model, 30.0)
     if b - a < (0.5 if req.model == "lipsync" else 1.0) or b - a > lim + 0.01:
-        raise HTTPException(400, f"Шматок має бути 1–{lim:.0f} с (зараз {b - a:.1f} с).")
+        raise HTTPException(400, f"Piece must be 1–{lim:.0f} s (currently {b - a:.1f} s).")
     if req.model == "2.5":
         res = req.resolution if req.resolution in ws.RATES else "720p"
     else:
@@ -1549,7 +1549,7 @@ def regen_splice(req: SpliceReq):
             if x.get("audio") and os.path.exists(af):
                 aud[len(ps) - 1] = af      # ✨ Seedance wrote this piece's SOUND too
     if not ps:
-        raise HTTPException(400, "Немає готових шматків для вклейки.")
+        raise HTTPException(400, "No ready pieces to insert.")
     inputs = ["-i", src]
     parts, chain, t = [], "", 0.0
     for k, (f, a, b) in enumerate(ps, start=1):
@@ -1605,14 +1605,14 @@ def regen_start(req: RegenReq):
     if not os.path.exists(src):
         raise HTTPException(404, "Clip not found in the session")
     if not os.environ.get("WAVESPEED_API_KEY"):
-        raise HTTPException(400, "Немає ключа WaveSpeed — додай його в ⚙ Settings.")
+        raise HTTPException(400, "No WaveSpeed key — add it in ⚙ Settings.")
     if req.resolution not in ws.RATES:
         raise HTTPException(400, "resolution: 480p / 720p / 1080p")
     dur = revoice.duration(src)
     if dur > 30.05:
-        raise HTTPException(400, f"Кліп {dur:.1f} с, а Seedance бере до 30 с — зроби з потрібного шматка ⧉ New part.")
+        raise HTTPException(400, f"Clip is {dur:.1f} s, but Seedance accepts up to 30 s — make a ⧉ New part from the piece you need.")
     if not (req.prompt or "").strip():
-        raise HTTPException(400, "Опиши, що змінити в кадрі.")
+        raise HTTPException(400, "Describe what to change in the frame.")
     cost, billed = ws.estimate(dur, req.resolution)
     job = uuid.uuid4().hex[:12]
     _REGEN[job] = {"state": "starting", "started": _t.time(), "cost": cost, "billed": billed, "clip": None, "error": ""}
@@ -1653,12 +1653,12 @@ def _foley_run(job, sdir, src, req):
             if r["status"] in ("failed", "cancelled", "timeout", "deleted"):
                 raise ws.WaveSpeedError("Foley: " + (r["error"] or r["status"]))
             if _t.time() - t0 > 15 * 60:
-                raise ws.WaveSpeedError("Foley не встиг за 15 хв.")
+                raise ws.WaveSpeedError("Foley didn’t finish within 15 min.")
         J["state"] = "downloading"
         out0 = r["outputs"][0]
         g = _rq.get(out0 if isinstance(out0, str) else out0.get("url", ""), timeout=300)
         if g.status_code != 200 or len(g.content) < 500:
-            raise ws.WaveSpeedError(f"Не вдалося скачати звук (HTTP {g.status_code}).")
+            raise ws.WaveSpeedError(f"Couldn’t download the sound (HTTP {g.status_code}).")
         raw = os.path.join(sdir, f"_foley_{job}_raw")
         with open(raw, "wb") as f:
             f.write(g.content)
@@ -1691,11 +1691,11 @@ def foley_start(req: FoleyReq):
     if not os.path.exists(src):
         raise HTTPException(404, "Clip not found in the session")
     if not os.environ.get("WAVESPEED_API_KEY"):
-        raise HTTPException(400, "Немає ключа WaveSpeed — додай його в ⚙ Settings.")
+        raise HTTPException(400, "No WaveSpeed key — add it in ⚙ Settings.")
     if not req.zone or len(req.zone) != 2 or float(req.zone[1]) - float(req.zone[0]) < 0.5:
-        raise HTTPException(400, "Познач шматок від 0.5 с — потягни по доріжці SFX.")
+        raise HTTPException(400, "Select a piece of at least 0.5 s — drag along the SFX track.")
     if float(req.zone[1]) - float(req.zone[0]) > 30.5:
-        raise HTTPException(400, "До 30 с за раз — познач коротший шматок.")
+        raise HTTPException(400, "Up to 30 s at a time — select a shorter piece.")
     job = uuid.uuid4().hex[:12]
     _REGEN[job] = {"state": "starting", "started": _t.time(), "kind": "foley", "error": ""}
     threading.Thread(target=_foley_run, args=(job, sdir, src, req), daemon=True).start()
@@ -1741,13 +1741,13 @@ def hookmusic_generate(req: HookMusicGenReq):
     if req.preset in ("drama", "action", "epic", "sadness", "suspense"):
         prompt = prompt.rstrip(". ") + "." + music11.NOT_PLAYFUL
     if not req.hooks:
-        raise HTTPException(400, "Немає хуків для музики")
+        raise HTTPException(400, "No hooks for music")
 
     def one(hk):
         name = os.path.basename(hk.get("clip") or "")
         src = os.path.join(sdir, name)
         if not os.path.exists(src):
-            return {"clip": name, "error": "кліп не знайдено в сесії"}
+            return {"clip": name, "error": "clip not found in session"}
         tr = hk.get("trim") or None
         dur = music11.duration(src)
         s, e = (float(tr[0]), float(tr[1])) if tr and len(tr) == 2 else (0.0, dur)
@@ -1766,7 +1766,7 @@ def hookmusic_generate(req: HookMusicGenReq):
                     if req.add_sfx:
                         mp3, fx = music11.video_to_music(seg, prompt, tags, _rq, sfx=True)
                         if fx is None:
-                            note = "SFX не прийшли окремою доріжкою — лише музика"
+                            note = "SFX didn’t come as a separate track — music only"
                     else:
                         mp3 = music11.video_to_music(seg, prompt, tags, _rq)
                 finally:
@@ -1779,7 +1779,7 @@ def hookmusic_generate(req: HookMusicGenReq):
         except music11.MusicError as ex:
             if req.from_video and "Video to Music" in str(ex):     # plan without it → still a track
                 mp3 = music11.compose(prompt, (e - s) + 0.5, _rq)
-                note = "Video to Music недоступний — згенеровано з промпту" + (" (без SFX)" if req.add_sfx else "")
+                note = "Video to Music unavailable — generated from the prompt" + (" (no SFX)" if req.add_sfx else "")
             else:
                 return {"clip": name, "error": str(ex)}
         with open(out, "wb") as f:
@@ -1917,7 +1917,7 @@ def project_package(file_id: str, with_outputs: int = 0):
     sdir = _session_dir(file_id)
     pj = os.path.join(sdir, "project.json")
     if not os.path.exists(pj):
-        raise HTTPException(404, "Спершу збережи проект (Save project)")
+        raise HTTPException(404, "Save the project first (Save project)")
     with open(pj, encoding="utf-8") as f:
         doc = _json.load(f)
     files = _pkg_files(sdir, doc.get("state") or {})
@@ -1948,9 +1948,9 @@ async def project_import(file: UploadFile = File(...)):
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise HTTPException(400, "Це не пакет Assembler (.zip)")
+        raise HTTPException(400, "This isn’t an Assembler package (.zip)")
     if "project.assembler.json" not in z.namelist():
-        raise HTTPException(400, "У пакеті немає project.assembler.json")
+        raise HTTPException(400, "No project.assembler.json in the package")
     doc = _json.loads(z.read("project.assembler.json").decode("utf-8"))
     fid = _u.uuid4().hex[:12]
     sdir = os.path.join(WORK_ROOT, fid)
@@ -1979,9 +1979,9 @@ def project_restore(req: ProjectDeleteReq):
     src = os.path.join(WORK_ROOT, TRASH_PREFIX + req.file_id)
     dst = os.path.join(WORK_ROOT, req.file_id)
     if not os.path.isdir(src):
-        raise HTTPException(404, "Цього проекту вже немає в кошику")
+        raise HTTPException(404, "This project is no longer in the trash")
     if os.path.exists(dst):
-        raise HTTPException(409, "Проект з таким id уже є")
+        raise HTTPException(409, "A project with this id already exists")
     os.replace(src, dst)
     return {"ok": True}
 
@@ -2182,7 +2182,7 @@ def audio_extract_music(req: ExtractMusicReq):
     if not os.path.exists(src):
         raise HTTPException(404, "Clip not found in the session")
     if not music11.has_audio(src):
-        raise HTTPException(400, "У цього кліпу немає звуку.")
+        raise HTTPException(400, "This clip has no audio.")
     stem, _ = os.path.splitext(name)
     z = req.zone if (req.zone and len(req.zone) == 2) else None
     tag = f"_{z[0]:.2f}_{z[1]:.2f}" if z else ""
@@ -2268,10 +2268,10 @@ async def setup_import(file: UploadFile = File(...)):
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise HTTPException(400, "Це не zip-файл налаштувань Assembler")
+        raise HTTPException(400, "This isn’t an Assembler settings zip file")
     names = z.namelist()
     if "manifest.json" not in names:
-        raise HTTPException(400, "У zip немає manifest.json — це не експорт налаштувань Assembler")
+        raise HTTPException(400, "No manifest.json in the zip — this isn’t an Assembler settings export")
     done = []
 
     def put(dst, blob):
@@ -2288,14 +2288,14 @@ async def setup_import(file: UploadFile = File(...)):
             try:
                 _json.loads(z.read(n))
             except Exception:
-                raise HTTPException(400, "config.json у zip пошкоджений")
-            put(_PCFG, z.read(n)); done.append("ключі й налаштування")
+                raise HTTPException(400, "config.json in the zip is corrupted")
+            put(_PCFG, z.read(n)); done.append("keys and settings")
         elif n == "caption_rules.json":
-            put(_rules_file(), z.read(n)); done.append("правила титрів")
+            put(_rules_file(), z.read(n)); done.append("caption rules")
         elif n.startswith("styles/") and n.endswith(".json") and "/" not in n[len("styles/"):]:
             put(os.path.join(_custom_styles_dir(), n[len("styles/"):]), z.read(n))
-            if "пресети стилів" not in done:
-                done.append("пресети стилів")
+            if "style presets" not in done:
+                done.append("style presets")
     return {"ok": True, "restored": done, "restart": "config.json" in names}
 
 
@@ -2463,7 +2463,7 @@ def api_text_translate(req: CapTransReq):
     import requests as _rq
     from engine import wavespeed, captrans
     if not os.environ.get("WAVESPEED_API_KEY"):
-        raise HTTPException(400, "Немає ключа WaveSpeed (LLM) — Settings → API keys.")
+        raise HTTPException(400, "No WaveSpeed key (LLM) — Settings → API keys.")
     lines = [str(x or "") for x in (req.lines or [])][:200]
     out = {}
     for lang in [str(l).lower() for l in (req.langs or [])][:10]:
@@ -3214,7 +3214,7 @@ def _dictate(wav):
     if not transcribe.whisper_available():
         if src and src["text"]:   # no offline fallback any more → give the heard text as is
             return {"text": src["text"], "language": src["language"], "original": src["text"], "via": "scribe"}
-        raise HTTPException(400, "Диктовка потребує ключа ElevenLabs (Scribe) — додай його в ⚙ Settings.")
+        raise HTTPException(400, "Dictation needs an ElevenLabs key (Scribe) — add it in ⚙ Settings.")
     r = transcribe.dictate_english(wav)
     r["via"] = "whisper"
     if src and src["text"]:
@@ -3237,7 +3237,7 @@ async def dictate(file: UploadFile = File(...)):
         r = _dictate(wav)
         _log_timing("dictate", _t.time() - t0, r.get("language", "") + " " + r.get("via", ""))
         if not r["text"]:
-            raise HTTPException(400, "Не почув слів — спробуй ще раз, ближче до мікрофона.")
+            raise HTTPException(400, "Didn’t catch any words — try again, closer to the microphone.")
         return r
     except HTTPException:
         raise

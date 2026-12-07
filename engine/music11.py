@@ -64,7 +64,7 @@ class MusicError(Exception):
 def _key(api_key=None):
     k = api_key or os.environ.get("ELEVENLABS_API_KEY")
     if not k:
-        raise MusicError("Немає ключа ElevenLabs — додай його в ⚙ Settings.")
+        raise MusicError("No ElevenLabs key — add it in ⚙ Settings.")
     return k
 
 
@@ -76,9 +76,9 @@ def _auth(r, what):
     msg = (d.get("message") if isinstance(d, dict) else str(d)) or ""
     status = d.get("status") if isinstance(d, dict) else ""
     if status == "missing_permissions" or "permission" in msg.lower() or r.status_code in (401, 403):
-        return (f"Ключ ElevenLabs без дозволу на {what}. elevenlabs.io → Developers → API Keys → цей ключ → "
-                f"увімкни «{what}» (Access). " + (f"Відповідь: {msg[:160]}" if msg else f"({r.status_code})"))
-    return f"ElevenLabs відмовив ({r.status_code}): {msg[:200] or (r.text or '')[:200]}"
+        return (f"ElevenLabs key lacks permission for {what}. elevenlabs.io → Developers → API Keys → this key → "
+                f"enable «{what}» (Access). " + (f"Response: {msg[:160]}" if msg else f"({r.status_code})"))
+    return f"ElevenLabs refused ({r.status_code}): {msg[:200] or (r.text or '')[:200]}"
 
 
 def compose(prompt, length_s, requests, api_key=None, model=None):
@@ -92,7 +92,7 @@ def compose(prompt, length_s, requests, api_key=None, model=None):
     if r.status_code != 200:
         raise MusicError(_auth(r, "Music Generation"))
     if not r.content or len(r.content) < 1000:
-        raise MusicError("ElevenLabs не повернув аудіо.")
+        raise MusicError("ElevenLabs returned no audio.")
     return r.content
 
 
@@ -126,11 +126,11 @@ def video_to_music(video_path, description, tags, requests, api_key=None, model=
                           data=data, files=[("videos", (os.path.basename(video_path), f, "video/mp4"))],
                           params={"output_format": "mp3_44100_128"}, timeout=600)
     if r.status_code == 403 and "permission" not in (r.text or "").lower():
-        raise MusicError("Video to Music недоступний на цьому тарифі ElevenLabs (403 Subscription required).")
+        raise MusicError("Video to Music isn’t available on this ElevenLabs plan (403 Subscription required).")
     if r.status_code != 200:
         raise MusicError(_auth(r, "Music Generation"))
     if not r.content or len(r.content) < 1000:
-        raise MusicError("ElevenLabs не повернув аудіо.")
+        raise MusicError("ElevenLabs returned no audio.")
     if not sfx:
         return r.content
     return split_tracks(r.content)
@@ -154,7 +154,7 @@ def split_tracks(content):
             elif music is None:
                 music = z.read(n)
     if music is None:
-        raise MusicError("ElevenLabs повернув архів без музичної доріжки.")
+        raise MusicError("ElevenLabs returned an archive without a music track.")
     return music, fx
 
 
@@ -171,7 +171,7 @@ def separate_music(audio_path, requests, api_key=None):
     if r.status_code != 200:
         raise MusicError(_auth(r, "Music Generation"))
     if not r.content.startswith(b"PK"):
-        raise MusicError("ElevenLabs повернув не архів зі стемами.")
+        raise MusicError("ElevenLabs returned something other than a stems archive.")
     inst = voc = None
     with zipfile.ZipFile(io.BytesIO(r.content)) as z:
         for n in z.namelist():
@@ -183,7 +183,7 @@ def separate_music(audio_path, requests, api_key=None):
             elif inst is None:
                 inst = z.read(n)
     if inst is None:
-        raise MusicError("У відповіді ElevenLabs немає інструментальної доріжки.")
+        raise MusicError("The ElevenLabs response has no instrumental track.")
     return inst, voc
 
 
@@ -253,7 +253,7 @@ def mix_layers(clip_path, out_path, base_volume=1.0, voice_path=None, music=None
     Video copied, length kept."""
     dur = duration(clip_path)
     if dur <= 0:
-        raise MusicError("Не вдалося прочитати довжину кліпу.")
+        raise MusicError("Couldn’t read the clip length.")
     sfx = [it for it in (sfx or []) if it.get("path") and os.path.exists(it["path"]) and 0 <= float(it.get("at", 0)) < dur]
     cmd = ["ffmpeg", "-y", "-i", clip_path]
     n_in = 1
@@ -359,7 +359,7 @@ def sound_effect(prompt, requests, duration=None, loop=False, influence=0.4, api
     """→ mp3 bytes of one sound effect."""
     body = {"text": (prompt or "").strip()[:450], "model_id": SFX_MODEL, "prompt_influence": float(influence)}
     if not body["text"]:
-        raise MusicError("Опиши звук, наприклад «door slam» або «whoosh».")
+        raise MusicError("Describe the sound, e.g. «door slam» or «whoosh».")
     if duration:
         body["duration_seconds"] = max(0.5, min(30.0, float(duration)))
     if loop:
@@ -369,7 +369,7 @@ def sound_effect(prompt, requests, duration=None, loop=False, influence=0.4, api
     if r.status_code != 200:
         raise MusicError(_auth(r, "Sound Effects"))
     if not r.content or len(r.content) < 500:
-        raise MusicError("ElevenLabs не повернув звук.")
+        raise MusicError("ElevenLabs returned no sound.")
     return r.content
 
 
@@ -377,5 +377,5 @@ def mix_sfx(clip_path, items, out_path):
     """Lay effects ON TOP of the clip's current audio (voice + music stay as they are)."""
     ok = [it for it in items if it.get("path") and os.path.exists(it["path"])]
     if not ok:
-        raise MusicError("Немає SFX, які можна покласти в межах кліпу.")
+        raise MusicError("No SFX that fit within the clip.")
     return mix_layers(clip_path, out_path, sfx=ok)

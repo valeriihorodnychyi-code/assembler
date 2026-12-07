@@ -48,7 +48,7 @@ class RevoiceError(Exception):
 def _key(api_key=None):
     k = api_key or os.environ.get("ELEVENLABS_API_KEY")
     if not k:
-        raise RevoiceError("Немає ключа ElevenLabs — додай його в ⚙ Settings.")
+        raise RevoiceError("No ElevenLabs key — add it in ⚙ Settings.")
     return k
 
 
@@ -96,13 +96,13 @@ def _auth_error(r, what):
     status = d.get("status") if isinstance(d, dict) else ""
     msg = (d.get("message") if isinstance(d, dict) else str(d)) or ""
     if status == "missing_permissions" or "permission" in msg.lower():
-        return (f"Ключ ElevenLabs робочий, але без дозволу на {what}. Відкрий elevenlabs.io → "
-                "Developers → API Keys → цей ключ → увімкни Voices: Write і Text to Speech "
-                "(або зроби ключ без обмежень). Відповідь ElevenLabs: " + msg[:160])
+        return (f"ElevenLabs key works, but lacks permission for {what}. Open elevenlabs.io → "
+                "Developers → API Keys → this key → enable Voices: Write and Text to Speech "
+                "(or create an unrestricted key). ElevenLabs response: " + msg[:160])
     if status in ("invalid_api_key", "") and r.status_code == 401:
-        return ("ElevenLabs не прийняв ключ (401" + (f", {status}" if status else "") + "). Перевір ключ у ⚙ Settings — "
-                "без пробілів, той самий, що в elevenlabs.io → Developers → API Keys." + (f" ({msg[:120]})" if msg else ""))
-    return f"ElevenLabs відмовив ({r.status_code}{', ' + status if status else ''}): {msg[:200]}"
+        return ("ElevenLabs rejected the key (401" + (f", {status}" if status else "") + "). Check the key in ⚙ Settings — "
+                "no spaces, the same one as in elevenlabs.io → Developers → API Keys." + (f" ({msg[:120]})" if msg else ""))
+    return f"ElevenLabs refused ({r.status_code}{', ' + status if status else ''}): {msg[:200]}"
 
 def clone_voice(sample_path, requests, api_key=None, name=None):
     """Instant voice clone from the clip's own audio → voice_id. Background-noise removal stays
@@ -116,12 +116,12 @@ def clone_voice(sample_path, requests, api_key=None, name=None):
                           files=[("files", (os.path.basename(sample_path), f, "audio/mpeg"))],
                           timeout=120)
     if r.status_code in (401, 403):
-        raise RevoiceError(_auth_error(r, "клонування голосу (Voices → Write)"))
+        raise RevoiceError(_auth_error(r, "voice cloning (Voices → Write)"))
     if r.status_code != 200:
-        raise RevoiceError(f"Клон голосу не вдався ({r.status_code}): {(r.text or '')[:200]}")
+        raise RevoiceError(f"Voice clone failed ({r.status_code}): {(r.text or '')[:200]}")
     vid = (r.json() or {}).get("voice_id")
     if not vid:
-        raise RevoiceError("ElevenLabs не повернув voice_id для клону.")
+        raise RevoiceError("ElevenLabs returned no voice_id for the clone.")
     return vid
 
 
@@ -147,12 +147,12 @@ def synth(voice_id, text, requests, previous_text="", next_text="", api_key=None
                       headers={"xi-api-key": _key(api_key), "Content-Type": "application/json"},
                       data=json.dumps(body), timeout=120)
     if r.status_code in (401, 403):
-        raise RevoiceError(_auth_error(r, "озвучки (Text to Speech)"))
+        raise RevoiceError(_auth_error(r, "voiceover (Text to Speech)"))
     if r.status_code != 200:
-        raise RevoiceError(f"Генерація не вдалась ({r.status_code}): {(r.text or '')[:200]}")
+        raise RevoiceError(f"Generation failed ({r.status_code}): {(r.text or '')[:200]}")
     d = r.json() or {}
     if not d.get("audio_base64"):
-        raise RevoiceError("ElevenLabs не повернув аудіо.")
+        raise RevoiceError("ElevenLabs returned no audio.")
     return base64.b64decode(d["audio_base64"]), (d.get("alignment") or d.get("normalized_alignment") or {})
 
 
@@ -264,7 +264,7 @@ def plan_patch(span, speech_len, clip_dur):
     a, b = float(span["a"]), float(span["b"])
     lo, hi = float(span.get("lo", 0.0)), float(span.get("hi", clip_dur))
     if not (0 <= lo <= a + 1e-6 and a <= b + 1e-6 and b <= hi + 1e-6 and hi <= clip_dur + 0.05):
-        raise RevoiceError(f"Некоректний відрізок {a:.2f}–{b:.2f} с.")
+        raise RevoiceError(f"Invalid segment {a:.2f}–{b:.2f} s.")
     if b > a:                       # replacing words: start where the old ones started
         place = max(lo, a - LEAD)
     else:                           # pure insertion into a pause: just after the previous word
@@ -274,8 +274,8 @@ def plan_patch(span, speech_len, clip_dur):
     if speech_len > slot:
         tempo = speech_len / slot
         if tempo > MAX_TEMPO:
-            raise RevoiceError(f"Нова фраза довша за місце в аудіо на {speech_len / MAX_TEMPO - slot:.2f} с — "
-                               f"скороти текст (місце {slot:.2f} с, фраза {speech_len:.2f} с).")
+            raise RevoiceError(f"New line is {speech_len / MAX_TEMPO - slot:.2f} s longer than its slot in the audio — "
+                               f"shorten the text (slot {slot:.2f} s, line {speech_len:.2f} s).")
     mute = (max(lo, a - MUTE_PAD), min(hi, b + MUTE_PAD)) if b > a else None
     return {"place": round(place, 3), "slot": round(slot, 3), "tempo": round(tempo, 4), "mute": mute}
 
@@ -315,9 +315,9 @@ def diarize(clip_path, requests, api_key=None, cache_path=None):
         except OSError:
             pass
     if r.status_code in (401, 403):
-        raise RevoiceError(_auth_error(r, "розпізнавання мовців (Speech to Text)"))
+        raise RevoiceError(_auth_error(r, "speaker recognition (Speech to Text)"))
     if r.status_code != 200:
-        raise RevoiceError(f"Розпізнавання мовців не вдалось ({r.status_code}): {(r.text or '')[:200]}")
+        raise RevoiceError(f"Speaker recognition failed ({r.status_code}): {(r.text or '')[:200]}")
     words = [{"start": float(w["start"]), "end": float(w["end"]), "speaker": w.get("speaker_id") or "speaker_0"}
              for w in ((r.json() or {}).get("words") or []) if w.get("type", "word") == "word" and "start" in w]
     if cache_path:
@@ -383,7 +383,7 @@ def voice_plan(clip_path, spans, requests, api_key=None, wd=None, cache_path=Non
     except RevoiceError as e:
         _run(["ffmpeg", "-y", "-i", clip_path, "-vn", "-ac", "1", "-ar", "44100", "-t", "180", "-b:a", "128k", whole])
         return [{"speaker": None, "sample": whole, "seconds": None, "idx": list(range(len(spans)))}], \
-            f"мовців не розпізнано ({e}) — клон з усього кліпу"
+            f"speakers not recognized ({e}) — cloning from the whole clip"
     speakers = sorted({w["speaker"] for w in dw})
     # A long creative is often a "Frankenstein" of several source videos: different people, and
     # the diarizer may still give two similar voices ONE label. So the clone is made from the
@@ -418,8 +418,8 @@ def voice_plan(clip_path, spans, requests, api_key=None, wd=None, cache_path=Non
             if not os.path.exists(whole):
                 _run(["ffmpeg", "-y", "-i", clip_path, "-vn", "-ac", "1", "-ar", "44100", "-t", "180", "-b:a", "128k", whole])
             out.append({"speaker": spk, "sample": whole, "seconds": None, "idx": idx})
-            notes.append(f"у {spk or 'мовця'} лише {secs:.1f} с мови — клон з усього кліпу")
-    note = (f"мовців у кліпі: {len(speakers)}" + (f", клонів: {len(out)} (голос з місця кожної фрази)" if len(out) > 1 else "")
+            notes.append(f"{spk or 'the speaker'} has only {secs:.1f} s of speech — cloning from the whole clip")
+    note = (f"speakers in clip: {len(speakers)}" + (f", clones: {len(out)} (voice taken from each line’s position)" if len(out) > 1 else "")
             + ("; " + "; ".join(notes) if notes else "")) if len(speakers) > 1 or notes or len(out) > 1 else ""
     return out, note
 
@@ -433,7 +433,7 @@ def revoice(clip_path, spans, out_path, requests=None, api_key=None, workdir=Non
     if requests is None:
         import requests  # noqa: F811 — lazy, injectable for tests
     if not spans:
-        raise RevoiceError("Нема що переозвучувати.")
+        raise RevoiceError("Nothing to re-voice.")
     clip_dur = duration(clip_path)
     wd = workdir or tempfile.mkdtemp(prefix="cs_rv_")
     # one clone PER SPEAKER, each from that speaker's own speech only
@@ -451,7 +451,7 @@ def revoice(clip_path, spans, out_path, requests=None, api_key=None, workdir=Non
             say = (sp.get("say") or sp.get("text") or "").strip()
             text = (sp.get("text") or say).strip()
             if not say:
-                raise RevoiceError("Порожній текст для переозвучки.")
+                raise RevoiceError("Empty text for re-voicing.")
             mp3, al = synth(voice_id, say, requests, sp.get("prev_text", ""), sp.get("next_text", ""), api_key)
             raw = os.path.join(wd, f"tts_{k}.mp3")
             with open(raw, "wb") as f:

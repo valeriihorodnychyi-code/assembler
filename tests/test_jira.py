@@ -147,7 +147,7 @@ def test_key_and_summary_of_same_task_collapse_without_extra_request():
 def test_old_creative_without_nsub_is_flagged_burned_in():
     r = J.normalize(make_issue("YCP-7649", "YG", 102821, 99257, nsub=False, langs=("EN", "ES")))
     assert r["burned_in"] and r["video"].endswith("1080x1920.mp4")
-    assert "вшиті титри" in r["warn"] and "Localizations" in r["warn"]
+    assert "burned-in captions" in r["warn"] and "Localizations" in r["warn"]
 
 
 def test_localized_names_follow_the_adam_rule():
@@ -186,7 +186,7 @@ def test_localized_candidates_are_checked_nsub_first_then_final():
                       "WF_112007_111994_WO_FR_tai_DAV_Vid_Loc_1080x1920.mp4"})
     es, fr, pr = (J.pick_localized(c, fake) for c in cands)
     assert es["has_nsub"] and not es["burned_in"] and es["video"].endswith("ES_tai_DAV_Vid_Loc_1080x1920_nSub.mp4")
-    assert fr["burned_in"] and "вшиті титри" in fr["warn"]
+    assert fr["burned_in"] and "burned-in captions" in fr["warn"]
     assert pr is None
     assert es["script"] == "", "the EN voice-over text must never 'fix' a localized transcript"
 
@@ -239,7 +239,7 @@ def test_a_bad_token_says_so_instead_of_not_found():
     try:
         J.resolve("WF_112007_111994_WO_EN_tai_DAV_Vid_New_1080x1920", requests=Dead([]))
     except J.JiraError as e:
-        assert "не приймає токен" in str(e)
+        assert "accept the token" in str(e)
     else:
         raise AssertionError("must fail loudly")
 

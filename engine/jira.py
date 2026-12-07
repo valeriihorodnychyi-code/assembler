@@ -200,9 +200,9 @@ def connect(site, email, token, requests):
         if g.status_code == 200:
             _CONN[ck] = (api, g.json() or {})
             return _CONN[ck]
-    raise JiraError("Jira не приймає токен (" + str(r.status_code) + "): він прострочений, відкликаний або від іншого email. "
-                    "Перевипусти на id.atlassian.com → Security → API tokens (для токена зі scopes потрібні "
-                    "read:jira-work і read:jira-user) і збережи в ⚙ Settings.")
+    raise JiraError("Jira doesn’t accept the token (" + str(r.status_code) + "): it’s expired, revoked or belongs to a different email. "
+                    "Reissue it at id.atlassian.com → Security → API tokens (a scoped token needs "
+                    "read:jira-work and read:jira-user) and save it in ⚙ Settings.")
 
 
 def _get_issue(key, site, email, token, fields, requests):
@@ -210,10 +210,10 @@ def _get_issue(key, site, email, token, fields, requests):
                      params={"fields": ",".join(fields)},
                      headers=_headers(email, token), timeout=20)
     if r.status_code == 401:
-        raise JiraError("Jira не прийняла токен (401) — перевір email і API token у ⚙ Settings")
+        raise JiraError("Jira rejected the token (401) — check your email and API token in ⚙ Settings")
     if r.status_code == 404:
         # Jira answers 404 both for "no such task" and "you can't see it" — say both
-        raise JiraError(f"{key}: таску не знайдено або немає доступу")
+        raise JiraError(f"{key}: task not found or no access")
     if r.status_code != 200:
         raise JiraError(f"{key}: Jira {r.status_code}")
     return r.json()
@@ -229,11 +229,11 @@ def _search(jql, site, email, token, fields, requests, limit=20):
         if r.status_code in (404, 410):
             continue
         if r.status_code == 401:
-            raise JiraError("Jira не прийняла токен (401) — перевір email і API token у ⚙ Settings")
+            raise JiraError("Jira rejected the token (401) — check your email and API token in ⚙ Settings")
         if r.status_code != 200:
-            raise JiraError(f"пошук у Jira: {r.status_code}")
+            raise JiraError(f"Jira search: {r.status_code}")
         return r.json().get("issues") or []
-    raise JiraError("пошук у Jira недоступний")
+    raise JiraError("Jira search unavailable")
 
 
 # ---------------------------------------------------------------- normalization
@@ -357,13 +357,13 @@ def normalize(issue, site=DEFAULT_SITE, fmap=None):
         "warn": "",
     }
     if rec["burned_in"]:
-        rec["warn"] = "немає чистого _nSub — у файлі вже вшиті титри, свої зверху не клади"
+        rec["warn"] = "no clean _nSub — the file already has burned-in captions, don’t add your own on top"
     elif not rec["video"]:
-        rec["warn"] = "у таски ще немає завантаженого відео"
+        rec["warn"] = "the task has no uploaded video yet"
     if len(langs) > 1:
         rec["warn"] = (rec["warn"] + "; " if rec["warn"] else "") + \
-            f"у таски {len(langs)} мов ({', '.join(langs[:6])}{'…' if len(langs) > 6 else ''}) — локалізації можна " \
-            f"підтягнути галочкою «+ Localizations»"
+            f"the task has {len(langs)} languages ({', '.join(langs[:6])}{'…' if len(langs) > 6 else ''}) — localizations can be " \
+            f"pulled in via the «+ Localizations» checkbox"
     return rec
 
 
@@ -457,7 +457,7 @@ def pick_localized(cand, requests=None):
             r = {k: v for k, v in cand.items() if k != "candidates"}
             r.update(video=url, has_nsub=nsub, burned_in=not nsub,
                      asset=re.sub(r"(?:_nSub)?\.mp4$", "", url.rsplit("/", 1)[-1]),
-                     warn="" if nsub else "немає чистого _nSub — у файлі вже вшиті титри, свої зверху не клади")
+                     warn="" if nsub else "no clean _nSub — the file already has burned-in captions, don’t add your own on top")
             return r
     return None
 
@@ -473,7 +473,7 @@ def resolve(text, requests=None):
         import requests  # noqa: F811 — lazy, and injectable for tests
     site, email, token = load_creds()
     if not (email and token):
-        raise JiraError("Jira не налаштована: додай email і API token у ⚙ Settings")
+        raise JiraError("Jira isn’t set up: add your email and API token in ⚙ Settings")
     api, _me = connect(site, email, token, requests)   # calls go to `api`, links keep `site`
     fm = fields_map()
     want = ["summary", "status"] + list(fm.values())
@@ -532,7 +532,7 @@ def resolve(text, requests=None):
                     if it.get("url"):                            # no task at all — take the link as is
                         out.append(_direct_record(it["url"], name))
                         continue
-                    raise JiraError(f"{name}: таски з такою назвою не знайдено")
+                    raise JiraError(f"{name}: no task found with this name")
                 issue = exact[0]
             rec = normalize(issue, site, fm)
             if rec["key"] in by_key:          # key + summary of the same task pasted together
@@ -555,7 +555,7 @@ def _direct_record(url, name):
             "summary": name, "video": url, "has_nsub": nsub, "burned_in": not nsub, "langs": [lang] if lang else [],
             "lang": lang.lower(), "script": "", "loc_of": None,
             "candidates": ([(url, True)] if nsub else [(re.sub(r"\.mp4$", "_nSub.mp4", url), True), (url, False)]),
-            "warn": "" if nsub else "файл без _nSub — у ньому, швидше за все, вже вшиті титри"}
+            "warn": "" if nsub else "file without _nSub — it most likely already has burned-in captions"}
 
 
 # ---------------------------------------------------------------- download
@@ -570,7 +570,7 @@ def check_url(url):
     from urllib.parse import urlparse
     u = urlparse(url or "")
     if u.scheme != "https" or u.hostname not in ALLOWED_HOSTS:
-        raise JiraError(f"відмовляюсь качати не з ADAM: {u.hostname or url}")
+        raise JiraError(f"refusing to download from outside ADAM: {u.hostname or url}")
 
 
 def download(url, dest_dir, requests=None, chunk=1 << 20):
@@ -587,7 +587,7 @@ def download(url, dest_dir, requests=None, chunk=1 << 20):
     with requests.get(url, stream=True, timeout=(10, 120)) as r:
         if r.status_code in (403, 404):
             # this bucket hides listing, so a missing key answers 403 — not 404
-            raise JiraError(f"файла немає в ADAM: {name}")
+            raise JiraError(f"file not in ADAM: {name}")
         if r.status_code != 200:
             raise JiraError(f"ADAM {r.status_code}: {name}")
         with open(tmp, "wb") as out:

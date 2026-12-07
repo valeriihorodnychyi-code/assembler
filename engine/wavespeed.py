@@ -12,7 +12,7 @@ class WaveSpeedError(Exception):
 def _key(api_key=None):
     k = (api_key or os.environ.get("WAVESPEED_API_KEY") or "").strip()
     if not k:
-        raise WaveSpeedError("Немає ключа WaveSpeed — додай його в ⚙ Settings.")
+        raise WaveSpeedError("No WaveSpeed key — add it in ⚙ Settings.")
     return k
 
 
@@ -23,7 +23,7 @@ def balance(requests, api_key=None):
     for path in ("/balance", "/account/balance"):
         r = requests.get(API + path, headers=h, timeout=20)
         if r.status_code in (401, 403):
-            raise WaveSpeedError("WaveSpeed не приймає ключ (401) — перевір, що скопійовано повністю.")
+            raise WaveSpeedError("WaveSpeed doesn’t accept the key (401) — make sure it was copied in full.")
         if r.status_code == 200:
             d = r.json() or {}
             v = (d.get("data") or {}).get("balance", d.get("balance"))
@@ -32,7 +32,7 @@ def balance(requests, api_key=None):
             except (TypeError, ValueError):
                 return None
         last = r.status_code
-    raise WaveSpeedError(f"WaveSpeed: не вдалося прочитати баланс (HTTP {last}).")
+    raise WaveSpeedError(f"WaveSpeed: couldn’t read the balance (HTTP {last}).")
 
 
 # ---------------------------------------------------------------- Seedance 2.5 video-edit
@@ -71,14 +71,14 @@ def submit_magi2(video_url, prompt, requests, duration, aspect_ratio="9:16", aud
     if refs:
         body["images"] = list(refs)[:10]
     if not body["prompt"]:
-        raise WaveSpeedError("Опиши, що змінити в кадрі.")
+        raise WaveSpeedError("Describe what to change in the frame.")
     r = requests.post(f"{API}/{MAGI2_MODEL}", headers={"Authorization": f"Bearer {_key(api_key)}",
                                                       "Content-Type": "application/json"}, json=body, timeout=60)
     if r.status_code != 200:
         raise WaveSpeedError(_err(r, "magi-2"))
     pid = _j(r).get("id")
     if not pid:
-        raise WaveSpeedError("WaveSpeed не повернув id задачі.")
+        raise WaveSpeedError("WaveSpeed returned no task id.")
     return pid
 
 
@@ -97,7 +97,7 @@ def submit_lipsync(video_url, audio_url, requests, api_key=None, model=None):
         raise WaveSpeedError(_err(r, "lipsync"))
     pid = _j(r).get("id")
     if not pid:
-        raise WaveSpeedError("WaveSpeed не повернув id задачі.")
+        raise WaveSpeedError("WaveSpeed returned no task id.")
     return pid
 
 
@@ -144,11 +144,11 @@ def _j(r):
 
 def _err(r, what):
     if r.status_code in (401, 403):
-        return "WaveSpeed не приймає ключ (401)."
+        return "WaveSpeed doesn’t accept the key (401)."
     if r.status_code == 402:
-        return "WaveSpeed: недостатньо коштів на балансі."
+        return "WaveSpeed: insufficient balance."
     if r.status_code == 429:
-        return "WaveSpeed: ліміт запитів — спробуй за хвилину."
+        return "WaveSpeed: rate limit reached — try again in a minute."
     try:
         msg = (r.json() or {}).get("message") or r.text[:200]
     except Exception:
@@ -188,14 +188,14 @@ def submit_edit(video_url, prompt, requests, resolution="720p", keep_audio=True,
     if refs:
         body["reference_images"] = list(refs)[:30]
     if not body["prompt"]:
-        raise WaveSpeedError("Опиши, що змінити в кадрі.")
+        raise WaveSpeedError("Describe what to change in the frame.")
     r = requests.post(f"{API}/{model or MODEL}", headers={"Authorization": f"Bearer {_key(api_key)}",
                                                           "Content-Type": "application/json"}, json=body, timeout=60)
     if r.status_code != 200:
         raise WaveSpeedError(_err(r, "submit"))
     pid = _j(r).get("id")
     if not pid:
-        raise WaveSpeedError("WaveSpeed не повернув id задачі.")
+        raise WaveSpeedError("WaveSpeed returned no task id.")
     return pid
 
 
@@ -232,7 +232,7 @@ def llm(prompt, requests, system=None, model=None, temperature=0.2, max_tokens=8
     t_end = _t.time() + timeout
     while (d.get("status") or "") not in ("completed", "failed", "cancelled", "timeout"):
         if _t.time() > t_end:
-            raise WaveSpeedError("WaveSpeed LLM: занадто довго — спробуй ще раз.")
+            raise WaveSpeedError("WaveSpeed LLM: timed out — try again.")
         sleep(0.7)
         d = result(d.get("id"), requests, api_key=api_key)
     if d.get("status") != "completed":
@@ -260,5 +260,5 @@ def submit_foley(video_url, prompt, requests, api_key=None, seed=-1, model=None)
         raise WaveSpeedError(_err(r, "foley"))
     pid = _j(r).get("id")
     if not pid:
-        raise WaveSpeedError("WaveSpeed не повернув id задачі.")
+        raise WaveSpeedError("WaveSpeed returned no task id.")
     return pid

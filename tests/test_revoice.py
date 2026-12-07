@@ -128,7 +128,7 @@ def test_plan_slightly_longer_is_sped_up_but_capped():
     try:
         RV.plan_patch(SPAN, 2.0, 4.0)
     except RV.RevoiceError as e:
-        assert "скороти текст" in str(e)
+        assert "shorten the text" in str(e)
     else:
         raise AssertionError("a far-too-long phrase must be refused")
 
@@ -288,7 +288,7 @@ def test_frankenstein_one_label_two_people_gets_a_local_clone_each():
     first, second = F.samples
     assert tone_power(first, 300, 1.0) > 20 * tone_power(first, 500, 1.0), "line 1 cloned from the wrong video"
     assert tone_power(second, 500, 1.0) > 20 * tone_power(second, 300, 1.0), "line 2 cloned from the wrong video"
-    assert "клонів: 2" in res["note"]
+    assert "clones: 2" in res["note"]
 
 
 def test_restricted_key_says_which_permission_is_missing():
