@@ -673,6 +673,9 @@
   .libcard em{position:absolute;top:6px;right:8px;font-style:normal;color:var(--ok);font-weight:800}
   .libempty{font-size:12px;color:var(--muted);padding:12px;border:1px dashed var(--line);border-radius:10px;text-align:center;line-height:1.5}
   details.libadd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px} details.libadd summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent2);list-style:none}
+  .asmproj{display:flex;gap:8px;justify-content:center;margin-top:16px}
+  .asmproj button{padding:8px 14px;font-size:12.5px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+  .asmproj button:hover{border-color:var(--accent2)}
   .chrono{max-width:980px;margin:18px auto 0;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
   .chrono-h{font-size:12px;font-weight:600;margin-bottom:8px} .chrono-h span{font-weight:400;color:var(--muted);margin-left:6px}
   .chrono-r{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:11px;border-radius:6px;padding:1px 4px}
@@ -7046,7 +7049,7 @@ function projState(){
   const v=variants[activeVar];
   return {pack,board,activeHook,packMode,ratio,currentMode,
     single:(!editPack.length&&v&&v.clip)?_projClean(Object.assign({},v,{words:realWords||v.words})):null,
-    titles:_projClean(titles),bodyParts:_projClean(bodyParts),creativeNames:_projClean(creativeNames),
+    titles:_projClean(titles),bodyParts:_projClean(bodyParts),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
     musicTracks:_projClean(musicTracks),
     hookMusic:_hm&&_hm.tracks?_projClean(_hm.tracks):null,
     style:readControls()};
@@ -7056,7 +7059,7 @@ function projDefaultName(){
   const c=(h&&h.clip)||(variants[activeVar]&&variants[activeVar].clip)||"Project";
   return String(c).replace(/^\d+_/,"").replace(/\.[^.]+$/,"").slice(0,60)+(editPack.length>1?" +"+(editPack.length-1):"");
 }
-function projHasWork(){return !!fileId&&(editPack.length>0||!!(variants[activeVar]&&variants[activeVar].clip));}
+function projHasWork(){return !!fileId&&(editPack.length>0||(typeof hooks!=="undefined"&&hooks.length>0)||!!(variants[activeVar]&&variants[activeVar].clip));}
 async function projSave(manual){
   if(_projBusy)return; if(!projHasWork()){if(manual)setStatus("Nothing to save — upload a video first.","");return;}
   const st=projState(), key=JSON.stringify(st);
@@ -7086,6 +7089,7 @@ async function projOpen(fid){
   editPack=(st.pack||[]).map(h=>Object.assign(h,{videoUrl:url(h.clip)}));
   hooks=(st.board||[]).map(b=>b&&b.ref!=null?editPack[b.ref]:Object.assign(b,{videoUrl:url(b.clip)})).filter(Boolean);
   bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[];
+  if(st.packAsset!=null&&$("packAsset")){const pa=$("packAsset"); if(![...pa.options].some(o=>o.value===st.packAsset)&&st.packAsset){const o=document.createElement("option");o.value=o.textContent=st.packAsset;pa.appendChild(o);} pa.value=st.packAsset;}
   if(st.hookMusic&&typeof _hm!=="undefined"){_hm.tracks=st.hookMusic;_hm.track=true;}
   packMode=st.packMode||"orig";
   _projSavedKey="";
@@ -7722,14 +7726,18 @@ function exportMenu(ev){
 document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-reveal]"); if(!r)return; e.preventDefault();
   fetch(API+"/api/reveal?file_id="+encodeURIComponent(fileId)+"&name="+encodeURIComponent(r.dataset.reveal)).then(x=>x.json()).then(d=>{if(d&&d.path)setStatus("📂 "+d.path,"ok");}).catch(()=>{});});
 // 📦 the whole project as one flat .zip (and back: drop it on Assembler / Projects → Import)
-async function projPackage(fid){ fid=fid||fileId; if(!fid){setStatus("No project.","");return;}
+async function projPackage(fid,withLib){ fid=fid||fileId; if(!fid){setStatus("No project.","");return;}
   if(fid===fileId){try{await projSave(true);}catch(_){}}
   setStatus("📦 Packing project…","",true);
-  const a=document.createElement("a"); a.href=API+"/api/project_package?file_id="+encodeURIComponent(fid); a.download=""; document.body.appendChild(a); a.click(); a.remove();
+  const langs=[...new Set(hooks.map(h=>(h.lang||"").toLowerCase()).filter(Boolean))].join(",");
+  const a=document.createElement("a"); a.href=API+"/api/project_package?file_id="+encodeURIComponent(fid)+(withLib?"&lib=1&langs="+encodeURIComponent(langs):""); a.download=""; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>setStatus("📦 Package is downloading (.assembler.zip): project with all languages + clean clips (_nSub) and audio. Captioned videos aren’t included — drop the .zip into Assembler and Export → 🌐 All languages × all clips will render them again.","ok"),1200);}
 async function projImport(file){ if(!file)return; busyStart("📦 Opening package «"+file.name+"»…");
   try{const fd=new FormData(); fd.append("file",file); const r=await fetch(API+"/api/project_import",{method:"POST",body:fd}); const d=await r.json();
-    if(!r.ok)throw new Error(d.detail||"import failed"); busyDone("Package opened"); await projOpen(d.file_id);}
+    if(!r.ok)throw new Error(d.detail||"import failed"); busyDone("Package opened");
+    if((d.library_added&&d.library_added.length)||(d.library_kept&&d.library_kept.length)){await loadLibrary();}
+    await projOpen(d.file_id);
+    if(d.library_added&&d.library_added.length)setTimeout(()=>setStatus("📦 Opened · "+d.library_added.length+" library file(s) added to your Library"+(d.library_kept&&d.library_kept.length?" ("+d.library_kept.length+" were already there)":"")+".","ok"),600);}
   catch(e){busyStop(); setStatus("📦 Import: "+e.message,"err");}}
 // ---------- right-click on the lanes ----------
 function tlContext(ev){ if(SUB)return;
@@ -9820,6 +9828,8 @@ function renderBatchStage(){
   setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--accent);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" music"+(musicTracks.length>1?" tracks":" track")+" · settings in panel <b>Audio</b> on the left</div>";
   const n=shown.length;
+  html+="<div class='asmproj'><button type='button' id='asmSave' title='Save this project (⌘S) — Projects → it is there, with the board'>💾 Save project</button>"
+    +"<button type='button' id='asmPkg' title='One .assembler.zip for another Assembler: the project, the clean hooks and the bodies / packshots on the board (in the hooks’ languages). Drop it on Assembler to open. No rendered videos — re-render in a couple of minutes.'>📦 Save as package</button></div>";
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:22px'><button id='boardBuild' class='primary' style='padding:15px 44px;font-size:17px;font-weight:700;letter-spacing:.3px'>🎬 Render "+n+" video"+(n>1?"s":"")+"</button>"
 
     // Re-run the SAME session after tweaking something upstream: clearing the results unlocks
@@ -9886,6 +9896,8 @@ function renderBatchStage(){
     }catch(e){setStatus("Delivery failed: "+e.message+" — check that the Finished Work folder syncs in Google Drive (or set it in ⚙ settings).","err");busyStop();}
   };
   el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hooks.splice(+x.dataset.rm,1);renderHookTiles();});
+  if($("asmSave"))$("asmSave").onclick=()=>projSave(true);
+  if($("asmPkg"))$("asmPkg").onclick=()=>projPackage(fileId,true);
   if($("boardMergeBtn"))$("boardMergeBtn").onclick=ev=>{ev.stopPropagation();mergeHooks();};
   if($("boardMergeCaps"))$("boardMergeCaps").onchange=ev=>{if($("mergeCaps"))$("mergeCaps").checked=ev.target.checked;};
   el.querySelectorAll(".htile").forEach(t=>{const i=+t.dataset.hi;

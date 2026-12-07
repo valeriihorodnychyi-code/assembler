@@ -1894,6 +1894,8 @@ PKG_SKIP_EXT = (".png", ".part", ".raw", ".in.mp3")
 
 def _pkg_files(sdir, state):
     names = set(os.listdir(sdir))
+    od = os.path.join(sdir, "output")
+    onames = set(os.listdir(od)) if os.path.isdir(od) else set()   # 🔗 a merged hook lives in output/
     found = set()
 
     def walk(v):
@@ -1905,14 +1907,17 @@ def _pkg_files(sdir, state):
                 walk(x)
         elif isinstance(v, str):
             b = os.path.basename(v)
-            if b in names and os.path.isfile(os.path.join(sdir, b)):
+            if (b in names and os.path.isfile(os.path.join(sdir, b))) or (b in onames and os.path.isfile(os.path.join(od, b))):
                 found.add(b)
     walk(state)
     return sorted(f for f in found if not f.lower().endswith(PKG_SKIP_EXT) and not f.startswith(("_diar_", "words_")))
 
 
 @app.get("/api/project_package")
-def project_package(file_id: str, with_outputs: int = 0):
+def project_package(file_id: str, with_outputs: int = 0, lib: int = 0, langs: str = ""):
+    """📦 One flat .assembler.zip: the project + its clean clips (+ renders if asked). lib=1 (2.1.36,
+    Assemble → 📦): also the LIBRARY bodies / packshots the board uses — only the languages in `langs`
+    (+ EN) — under library/…, so another Assembler gets the whole creative even without the shared Drive."""
     import json as _json, zipfile, re as _re
     sdir = _session_dir(file_id)
     pj = os.path.join(sdir, "project.json")
@@ -1931,10 +1936,35 @@ def project_package(file_id: str, with_outputs: int = 0):
         doc2 = dict(doc, package={"files": files, "outputs": outs, "from": file_id})
         z.writestr("project.assembler.json", _json.dumps(doc2, ensure_ascii=False))
         for f in files:
-            z.write(os.path.join(sdir, f), f)
+            src = os.path.join(sdir, f)
+            z.write(src if os.path.exists(src) else os.path.join(sdir, "output", f), f)
         for f in outs:
             if f not in files:
                 z.write(os.path.join(od, f), f)
+        if lib:
+            stt = doc.get("state") or {}
+            bases = {b for b in (stt.get("bodyParts") or []) if isinstance(b, str) and b and not b.startswith("session:")}
+            if stt.get("packAsset"):
+                bases.add(stt["packAsset"])
+            want = {x.strip().lower() for x in (langs or "").split(",") if x.strip()} | {"en"}
+            groups = {}
+            for it in library.list_items():
+                if it.get("type") not in ("body", "packshot"):
+                    continue
+                base = _re.sub(r"_([a-z]{2})$", "", it.get("name", ""), flags=_re.I)
+                if base in bases:
+                    groups.setdefault(base, []).append(it)
+            libs = []
+            for base, its in groups.items():
+                pick = [i for i in its if (i.get("lang") or "").lower() in want] or its[:1]   # unknown-language single files still go
+                for it in pick:
+                    src = os.path.join(library.LIBRARY_DIR, it["file"])
+                    if os.path.exists(src):
+                        arc = "library/" + ("packshots/" if it.get("type") == "packshot" else "bodies/") + os.path.basename(it["file"])
+                        if arc not in libs:
+                            z.write(src, arc)
+                            libs.append(arc)
+            z.writestr("library.json", _json.dumps({"files": libs}, ensure_ascii=False))
     from starlette.background import BackgroundTask
     return FileResponse(zp, filename=os.path.basename(zp), media_type="application/zip",
                         background=BackgroundTask(lambda: os.path.exists(zp) and os.remove(zp)))
@@ -1943,11 +1973,14 @@ def project_package(file_id: str, with_outputs: int = 0):
 @app.post("/api/project_import")
 async def project_import(file: UploadFile = File(...)):
     """📦 a package (.zip) → a new session with the same project — open it from Projects."""
-    import json as _json, zipfile, io, uuid as _u
-    data = await file.read()
+    import json as _json, zipfile, io, uuid as _u, tempfile as _tf
+    tmpz = _tf.NamedTemporaryFile(prefix="pkg_", suffix=".zip", delete=False)   # packages with bodies can be GBs: stream to disk
+    with tmpz:
+        shutil.copyfileobj(file.file, tmpz, 8 << 20)
     try:
-        z = zipfile.ZipFile(io.BytesIO(data))
+        z = zipfile.ZipFile(tmpz.name)
     except zipfile.BadZipFile:
+        os.remove(tmpz.name)
         raise HTTPException(400, "This isn’t an Assembler package (.zip)")
     if "project.assembler.json" not in z.namelist():
         raise HTTPException(400, "No project.assembler.json in the package")
@@ -1956,19 +1989,39 @@ async def project_import(file: UploadFile = File(...)):
     sdir = os.path.join(WORK_ROOT, fid)
     os.makedirs(os.path.join(sdir, "output"), exist_ok=True)
     outs = set((doc.get("package") or {}).get("outputs") or [])
+    lib_added, lib_kept = [], []
     for n in z.namelist():
+        # library/bodies/x.mp4 · library/packshots/x.mp4 → this Mac’s library, only when it isn’t there yet
+        if n.startswith("library/") and n.count("/") == 2 and n.split("/")[1] in ("bodies", "packshots"):
+            fn = os.path.basename(n)
+            if not fn or fn.startswith(".") or not fn.lower().endswith((".mp4", ".mov", ".m4v")):
+                continue
+            dst = os.path.join(library.LIBRARY_DIR, n.split("/")[1], fn)
+            if os.path.exists(dst):
+                lib_kept.append(fn)
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with z.open(n) as src, open(dst, "wb") as out:
+                shutil.copyfileobj(src, out, 8 << 20)
+            lib_added.append(fn)
+            continue
         b = os.path.basename(n)
-        if not b or b == "project.assembler.json" or b != n:      # flat only — nothing outside the folder
+        if not b or b in ("project.assembler.json", "library.json") or b != n:      # flat only — nothing outside the folder
             continue
         dst = os.path.join(sdir, "output", b) if b in outs and b not in set((doc.get("package") or {}).get("files") or []) else os.path.join(sdir, b)
-        with open(dst, "wb") as f:
-            f.write(z.read(n))
+        with z.open(n) as src, open(dst, "wb") as f:
+            shutil.copyfileobj(src, f, 8 << 20)
+    z.close()
+    try:
+        os.remove(tmpz.name)
+    except OSError:
+        pass
     doc.pop("package", None)
     import time as _t
     doc["saved_at"] = _t.time()
     with open(os.path.join(sdir, "project.json"), "w", encoding="utf-8") as f:
         _json.dump(doc, f, ensure_ascii=False)
-    return {"ok": True, "file_id": fid, "name": doc.get("name")}
+    return {"ok": True, "file_id": fid, "name": doc.get("name"), "library_added": lib_added, "library_kept": lib_kept}
 
 
 @app.post("/api/project/restore")
@@ -3553,6 +3606,8 @@ def clip(fid: str, name: str):
     """Serve a session clip (a caption-free dubbed video, or an uploaded music track)."""
     sdir = _session_dir(fid)
     path = os.path.join(sdir, os.path.basename(name))
+    if not os.path.exists(path):   # a 🔗 merged hook (and other board results) live in output/
+        path = os.path.join(sdir, "output", os.path.basename(name))
     if not os.path.exists(path):
         raise HTTPException(404, "Clip not found")
     import mimetypes

@@ -1,6 +1,8 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Save this project (⌘S) — Projects → it is there, with the board":"Зберегти проєкт (⌘S) — він буде в Projects, разом із дошкою",
+"One .assembler.zip for another Assembler: the project, the clean hooks and the bodies / packshots on the board (in the hooks’ languages). Drop it on Assembler to open. No rendered videos — re-render in a couple of minutes.":"Один .assembler.zip для іншого Assembler: проєкт, чисті хуки й боді / пекшоти з дошки (мовами хуків). Перетягни на Assembler, щоб відкрити. Без готових відео — перерендер за пару хвилин.",
 "Our captions — drawn at render from Edit":"Наші титри — малюються при рендері з Edit",
 "Captions are already burned into this file (merged with captions)":"Титри вже вшиті у файл (склеєно з титрами)",
 "The file already has captions burned in — don’t add ours on top":"У файлі вже вшиті титри — свої зверху не додавай",
