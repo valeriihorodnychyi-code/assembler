@@ -914,7 +914,7 @@
     transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
   #saveSticker b,#openSticker b{font-size:34px;line-height:1;font-weight:700}
   /* stickers never fly in: they are placed first, then fade in */
-  .stk-off{opacity:0!important;pointer-events:none!important}
+  .stk-off{opacity:0!important;pointer-events:none!important;transition:opacity .18s ease!important}
   .stk-live{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .35s ease!important}
   /* ===== stickers → status chips (system font, flat, no tilt) ===== */
   #saveSticker,#openSticker,#cutsSticker,#addCutSticker{font-family:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif)!important;transform:none!important;
@@ -4628,8 +4628,12 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
 })();
 // 💾 the big Save sticker in the empty space left of the panels: saves the project now
 // show / hide a sticker without it flying in from its last spot: place it while invisible, then fade in
+// a sticker leaves with a short fade (2.1.38) — before, it hung on for up to 1.5 s after a mode switch, then vanished
+function stkHide(el){ if(!el||el.style.display==="none"||el._stkHiding)return; el._stkWait=false; el._stkHiding=true;
+  el.classList.remove("stk-live"); el.classList.add("stk-off");
+  setTimeout(()=>{el._stkHiding=false; if(el.classList.contains("stk-off")){el.style.display="none"; el.classList.remove("stk-off");}},200);}
 function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none"&&!el.classList.contains("stk-off");
-  if(on&&!vis){ if(el._stkWait)return; el.classList.add("stk-off"); el.classList.remove("stk-live"); el.style.display="";
+  if(on&&!vis){ if(el._stkWait||el._stkHiding)return; el.classList.add("stk-off"); el.classList.remove("stk-live"); el.style.display="";
     // wait until its spot stops changing (panels / fonts still settling at start), THEN fade in — no hops
     let last="", n=0; const t0=Date.now(); el._stkWait=true;
     const tick=()=>{ if(el.style.display==="none"){el._stkWait=false; return;} try{place&&place();}catch(_){} const k=el.style.left+"|"+el.style.top;
@@ -4637,7 +4641,7 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
       if(n>=2||Date.now()-t0>1600){el._stkWait=false; el.classList.remove("stk-off"); setTimeout(()=>el.classList.add("stk-live"),450);}
       else setTimeout(tick,140);};
     tick();}
-  else if(!on&&el.style.display!=="none"){el.style.display="none"; el.classList.remove("stk-off","stk-live"); el._stkWait=false;}
+  else if(!on&&el.style.display!=="none"){stkHide(el);}
   else if(on){try{place&&place();}catch(_){}}}
 (function saveSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="saveSticker"; b.innerHTML="<span class='dot'></span><b>Save project</b>";
@@ -8827,6 +8831,7 @@ function setMode(m){
   $("mLoc").classList.toggle("active",loc);
   $("mAsm").classList.toggle("active",asm);
   if($("addVidBtn"))$("addVidBtn").style.display=(edit&&videoLoaded&&!SUB)?"inline-flex":"none";
+  if(!edit)["saveSticker","openSticker","cutsSticker","addCutSticker"].forEach(id=>stkHide($(id)));   // gone WITH the switch, not a second later
   $("actEdit").style.display=edit?"flex":"none";
   $("actAsm").style.display=asm?"flex":"none";
   $("panelContent").scrollTop=0;

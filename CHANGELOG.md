@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-07** — Stickers (Open last, Save, Detect cuts, ＋ cut) leave with a short fade the moment you switch to Assemble — before, they hung on for up to 1.5 s and then blinked out (2.1.38)
 - **2026-12-07** — 🗂 Library cards show how a body joins: ⚡ instant (already in our specs or encoded once before — stream copy, ~1 s), ⚡ partly (some languages), «1st render encodes» (encoded once, then instant); refreshed after every render and on a format change (2.1.37)
 - **2026-12-07** — Assemble: 💾 Save project and 📦 Save as package right on the board. The package now also carries the bodies / packshots the board uses (only the hooks’ languages + EN) and merged hooks; opening it on another Assembler adds the missing ones to that Library (nothing is overwritten) and restores the board incl. the packshot. Big packages stream to disk on import (2.1.36)
 - **2026-12-07** — Assemble hook tiles: a caption status on every hook (Aa captions · Aa baked · ⚠ burned-in · clean · ? check — click to mark), a frame from the middle of the clip (hover = big) to see burned-in text at a glance, ✎ Open in Edit for any hook (added / merged ones too; captions already in the file → ours off); select hooks (click the colour strip or Cmd-click) → «Merge N selected» (result lands right after them), ⋮⋮ drag to reorder (no more ▲▼); ⏱ running time highlights the selected hooks and shows the merged length before you merge (2.1.35)
