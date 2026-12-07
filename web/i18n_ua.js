@@ -1,6 +1,17 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Our captions — drawn at render from Edit":"Наші титри — малюються при рендері з Edit",
+"Captions are already burned into this file (merged with captions)":"Титри вже вшиті у файл (склеєно з титрами)",
+"The file already has captions burned in — don’t add ours on top":"У файлі вже вшиті титри — свої зверху не додавай",
+"No captions in the file — add ours in Edit":"У файлі немає титрів — додай свої в Edit",
+"Not known yet — look at the frame (hover it) and click to mark":"Поки невідомо — глянь на кадр (наведи) і клікни, щоб позначити",
+"Drag to reorder":"Тягни, щоб змінити порядок",
+"Select (for Merge)":"Виділити (для Merge)",
+"Open in Edit (captions, trim, cuts…)":"Відкрити в Edit (титри, трім, кати…)",
+"Join the selected hooks in board order into one clip":"Склеїти виділені хуки в порядку дошки в один кліп",
+"Join all hooks in board order into one clip — or Cmd-click / click the colour strip to pick some":"Склеїти всі хуки в порядку дошки — або Cmd-клік / клік по кольоровій смужці, щоб обрати деякі",
+"Clear the selection":"Зняти виділення",
 "One card = one body in every language. Click a card to put it on the board — each hook takes the version in its own language (EN if there is none). Right-click a card for its files.":"Одна картка = одне боді в усіх мовах. Клік по картці — воно на дошці; кожен хук візьме версію своєю мовою (EN, якщо такої немає). ПКМ по картці — її файли.",
 "Re-read the library folder":"Перечитати папку бібліотеки",
 "Name files":"Називай файли",

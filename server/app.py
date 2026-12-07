@@ -3587,6 +3587,33 @@ def library_thumb(item_id: str):
     return FileResponse(cache, media_type="image/jpeg")
 
 
+@app.get("/session_thumb/{file_id}/{name}")
+def session_thumb(file_id: str, name: str, at: float = 0.5):
+    """A frame from the MIDDLE of a session clip (2.1.35) — the Assemble board shows it so you can
+    see at a glance whether a dropped-in hook already has captions burned in. Cached per clip."""
+    sdir = _session_dir(file_id)
+    nm = os.path.basename(name)
+    p = next((c for c in (os.path.join(sdir, "output", nm), os.path.join(sdir, nm)) if os.path.exists(c)), None)
+    if not p:
+        raise HTTPException(404, "Clip not found in the session")
+    at = min(0.95, max(0.0, float(at)))
+    tdir = os.path.join(sdir, "thumbs")
+    os.makedirs(tdir, exist_ok=True)
+    cache = os.path.join(tdir, f"{nm}.{int(at * 100)}.jpg")
+    if (not os.path.exists(cache)) or os.path.getmtime(cache) < os.path.getmtime(p):
+        import subprocess
+        try:
+            dur = float(ffmpeg_utils.get_video_duration(p) or 0)
+        except Exception:  # noqa: BLE001
+            dur = 0
+        subprocess.run(["ffmpeg", "-y", "-ss", f"{max(0.0, dur * at):.2f}", "-i", p, "-frames:v", "1",
+                        "-vf", "scale=240:-2", cache],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    if not os.path.exists(cache):
+        raise HTTPException(500, "Could not make thumbnail")
+    return FileResponse(cache, media_type="image/jpeg")
+
+
 # Serve font files so the browser preview can use the EXACT same font as the render.
 if os.path.isdir(st.FONTS_DIR):
     app.mount("/fonts", StaticFiles(directory=st.FONTS_DIR), name="fonts")

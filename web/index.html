@@ -675,11 +675,27 @@
   details.libadd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px} details.libadd summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent2);list-style:none}
   .chrono{max-width:980px;margin:18px auto 0;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
   .chrono-h{font-size:12px;font-weight:600;margin-bottom:8px} .chrono-h span{font-weight:400;color:var(--muted);margin-left:6px}
-  .chrono-r{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:11px}
+  .chrono-r{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:11px;border-radius:6px;padding:1px 4px}
+  .chrono-r.csel{background:color-mix(in srgb,var(--accent2) 14%,transparent)} .chrono-r.csel .chrono-n{color:var(--txt)}
+  .chrono-r.cmerge{border:1px dashed var(--accent2);margin-top:9px} .chrono-r.cmerge .chrono-n{color:var(--accent2);font-weight:700}
   .chrono-n{flex:0 0 190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
   .chrono-bar{flex:1;display:flex;gap:2px;height:18px;min-width:0}
   .chrono-bar i{display:flex;align-items:center;justify-content:center;border-radius:4px;font-style:normal;font-size:10px;font-weight:700;color:#0d0e12;overflow:hidden;white-space:nowrap}
   .chrono-t{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums}
+  .htile{position:relative;display:flex;align-items:center;gap:7px;padding:6px 9px 6px 4px;border-radius:8px;background:var(--panel2);font-size:12px;border:1px solid transparent;user-select:none}
+  .htile+.htile{margin-top:6px} .htile:hover{border-color:#3a3f4c} .htile.hsel{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,var(--panel2))}
+  .htile.dropup{box-shadow:0 -2px 0 var(--accent2)} .htile.dropdn{box-shadow:0 2px 0 var(--accent2)}
+  .hgrip{cursor:grab;color:var(--muted);font-size:11px;letter-spacing:-2px;padding:0 3px;opacity:.55} .htile:hover .hgrip{opacity:1}
+  .hbar{align-self:stretch;flex:0 0 4px;border-radius:3px;cursor:pointer} .htile.hsel .hbar{box-shadow:0 0 0 2px var(--accent2)}
+  .hthumb{flex:0 0 24px;width:24px;height:42px;object-fit:cover;border-radius:4px;background:#0e1119;transition:transform .15s;transform-origin:left center;position:relative;z-index:1}
+  .hthumb:hover{transform:scale(4.2);z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  .hlang{color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px}
+  .hname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hcap{font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}
+  .hcap.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)} .hcap.warn{background:#3a2a0c;color:#fbbf24}
+  .hcap.muted{background:#262a33;color:var(--muted)} .hcap.q{background:transparent;border:1px dashed #5a5f6e;color:var(--muted)}
+  .hbtn{cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px} .hbtn:hover{color:#fff}
+  .bmsel{flex:0 0 auto!important;padding:9px 10px!important;border-style:solid!important;color:var(--muted)!important;border-color:var(--line)!important}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -8478,10 +8494,11 @@ let mergeSeq=0;
 // non-destructive assemble engine: one recipe, every hook a segment. Captions are
 // baked per-hook when "Bake captions" is on AND that hook actually has captions.
 async function mergeHooks(){
-  if(hooks.length<2){setStatus("Need at least 2 hooks to merge.","err");return;}
+  const SEL=hookSelList(), list=SEL.length>=2?SEL:hooks;   // 2.1.35: the selected hooks, else all of them
+  if(list.length<2){setStatus("Need at least 2 hooks to merge.","err");return;}
   if(!fileId){setStatus("No session.","err");return;}
   const bake=$("mergeCaps")?$("mergeCaps").checked:true;
-  const segs=hooks.map(h=>{const seg={type:"session",ref:h.clip||h.name};
+  const segs=list.map(h=>{const seg={type:"session",ref:h.clip||h.name};
     if(bake&&h.words&&h.style){seg.words=h.words;seg.style=h.style;if(h.regions)seg.regions=h.regions;
       if(h.cap_in!=null)seg.cap_in=h.cap_in;if(h.cap_out!=null)seg.cap_out=h.cap_out;
       if(h.cuts&&h.cuts.length)seg.cuts=h.cuts;}
@@ -8492,7 +8509,7 @@ async function mergeHooks(){
   const name="Merged_hook"+(++mergeSeq>1?("_"+mergeSeq):"");
   const recipe={name,format:ratio,segments:segs};
   const btn=$("boardMergeBtn")||$("mergeHooksBtn");if(btn){btn.disabled=true;btn.textContent="🔗 Merging…";}
-  setStatus("Merging "+hooks.length+" hooks…","",true);busyStart("Joining "+hooks.length+" hooks…");
+  setStatus("Merging "+list.length+" hooks…","",true);busyStart("Joining "+list.length+" hooks…");
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,recipes:[recipe]})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
@@ -8501,15 +8518,60 @@ async function mergeHooks(){
     const out=d.results&&d.results[0];if(!out)throw new Error("no output");
     // add the merged clip to the board as a reusable component…
     window._mergeLink="<a href='"+API+out.url+"' download>⬇ Download merged</a> <span>"+segs.length+" hooks · "+(bake?"with captions":"raw")+"</span>";
-    hooks.push({name:"🔗 "+name,clip:out.file,lang:hooks[0].lang||"",src:"added"});
-    renderHookTiles();
+    const baked=bake&&list.some(h=>(h.words&&h.words.length&&!h.capsOff)||hookCapState(h)==="burned"||hookCapState(h)==="baked");
+    const at=Math.max(...list.map(h=>hooks.indexOf(h)))+1;
+    hooks.splice(at,0,{name:"🔗 "+name,clip:out.file,lang:list[0].lang||"",src:"added",capMark:baked?"baked":"clean",mergedFrom:list.map(h=>h.name)});
+    window._hSel=new Set(); renderHookTiles();
     // …and give a download button for it right away
     const box=$("mergeResult");
     if(box)box.innerHTML="<a href='"+API+out.url+"' download style='display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;font-size:12px;padding:6px 12px;border-radius:7px;text-decoration:none'>⬇ Download merged hook</a> <span style='font-size:11px;color:var(--muted)'>also added to the board ↑</span>";
     setStatus("Merged "+segs.length+" hooks into one clip.","ok");chime("render");busyDone("Joined into one hook");
   }catch(e){setStatus("Merge failed: "+e.message,"err");busyStop();}
-  if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="🔗 Merge "+hooks.length+" hooks → one clip";}
+  if(btn&&btn.isConnected){btn.disabled=false;renderBatchStage();}
 }
+// ---------- 2.1.35 · hook tiles: caption status, a frame to look at, select, drag, open in Edit ----------
+window._hSel=window._hSel||new Set();
+function hookSelList(){return hooks.filter(h=>window._hSel.has(h.clip));}
+// What we KNOW about captions in a hook file: ours (Edit words, drawn at render) · baked (a merge
+// burned them in) · burned (ADAM says: no clean _nSub, or you marked it) · clean · unknown.
+function hookCapState(h){
+  if(h.capMark==="burned"||(h.jira&&h.jira.burned_in))return "burned";
+  if(h.capMark==="baked")return "baked";
+  if(h.words&&h.words.length&&!h.capsOff)return "ours";
+  if(h.capMark==="clean"||(h.jira&&!h.jira.burned_in))return "clean";
+  return "unknown";}
+const CAP_BADGE={ours:["Aa captions","ok","Our captions — drawn at render from Edit"],baked:["Aa baked","ok","Captions are already burned into this file (merged with captions)"],
+  burned:["⚠ burned-in","warn","The file already has captions burned in — don’t add ours on top"],clean:["clean","muted","No captions in the file — add ours in Edit"],
+  unknown:["? check","q","Not known yet — look at the frame (hover it) and click to mark"]};
+function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?at=0.5"):"";}
+async function packAdoptOpen(){   // a single open clip becomes pack item 1 (words, style, trim, cuts, titles kept)
+  if(editPack.length||!videoLoaded)return true;
+  try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+  const v=variants.en||variants[activeVar]; if(!v||!v.clip||!fileId){setStatus("The open clip isn’t in the session yet — try again in a second.","err");return false;}
+  sharedCtrl=readControls();
+  const hk=makePackHook(v.clip,v.videoUrl||enVideoUrl||video.src,v.language||"");
+  (typeof CUT_FIELDS!=="undefined"?CUT_FIELDS:[]).forEach(k=>{if(v[k]!=null)hk[k]=JSON.parse(JSON.stringify(v[k]));});
+  hk.words=(realWords||v.words)?JSON.parse(JSON.stringify(realWords||v.words)):null; hk.origWords=v.origWords||null; hk.capsOff=!!v.capsOff;
+  hk.ctrl=readControls(); hk.style=toEngineStyle(hk.ctrl); hk.titles=cloneTitles(); hk.titlesOn=titlesOn();
+  const ex=hooks.find(x=>x.clip===hk.clip); if(ex){Object.assign(ex,hk); editPack=[ex];} else {hooks.push(hk); editPack=[hk];}
+  activeHook=0; packMode="orig"; editingHook=null; return true;}
+async function openHookInEdit(i){const h=hooks[i]; if(!h)return;
+  if(!(await packAdoptOpen()))return;
+  if(!h.videoUrl&&fileId)h.videoUrl=API+"/clip/"+fileId+"/"+encodeURIComponent(h.clip);
+  if(!h.ctrl){h.ctrl=JSON.parse(JSON.stringify(sharedCtrl||readControls())); h.style=toEngineStyle(h.ctrl);}
+  if(h.words===undefined)h.words=null;
+  const st=hookCapState(h); if(h.capsOff===undefined&&(st==="burned"||st==="baked"))h.capsOff=true;   // captions already in the file → ours off
+  let k=editPack.indexOf(h); if(k<0){editPack.push(h); k=editPack.length-1;}
+  if(activeHook>=0&&activeHook<editPack.length&&editPack[activeHook]!==h)saveActiveHook();
+  setMode("edit"); $("dropzone").style.display="none"; video.hidden=false; canvas.hidden=false; videoLoaded=true;
+  activeHook=-1; selectHook(k); renderHookStrip(); updateEditButtons();
+  setStatus("✎ «"+h.name+"» is open in Edit"+(h.capsOff?" — our captions are OFF (the file already has them)":(h.words&&h.words.length?"":" — Transcribe it to add captions"))+".","ok");}
+function hookCapMenu(ev,i){const h=hooks[i]; if(!h)return;
+  ctxMenu(ev,[{head:h.name},
+    {label:"⚠ Has captions burned in",on:()=>{h.capMark="burned"; h.capsOff=true; renderHookTiles();}},
+    {label:"Clean — no captions",on:()=>{h.capMark="clean"; if(!(h.words&&h.words.length))h.capsOff=undefined; renderHookTiles();}},
+    h.capMark?{label:"↺ Don’t know",on:()=>{delete h.capMark; renderHookTiles();}}:null,
+    "-",{label:"✎ Open in Edit",on:()=>openHookInEdit(i)}]);}
 $("batchFiles").onchange=async e=>{
   const files=[...e.target.files];if(!files.length)return;
   setStatus("Uploading "+files.length+" hook(s)…","");
@@ -9619,12 +9681,15 @@ function chronoHTML(shown){
     const libD=(base,type)=>{const it=libItemFor(base,(h.lang||"en").toLowerCase(),type)||libItemFor(base,"en",type); return it?chronoDur("library",it.id):null;};
     parts.forEach((bp,i)=>out.push({k:"body",n:i+1,d:isSessionRef(bp)?chronoDur("session",sessionRefName(bp)):libD(bp,"body")}));
     if(pack)out.push({k:"pack",d:libD(pack,"packshot")}); return out;};
-  const rows=shown.map(h=>({h,segs:segOf(h)})), tot=r=>r.segs.reduce((a,x)=>a+(x.d||0),0), maxT=Math.max(1,...rows.map(tot));
+  const rows=shown.map(h=>({h,segs:segOf(h),sel:window._hSel&&window._hSel.has(h.clip)}));
+  {const S=shown.filter(h=>window._hSel&&window._hSel.has(h.clip)); if(S.length>=2){const segs=[]; S.forEach(h=>{const g=segOf(h); segs.push(g[0]);}); segOf(S[0]).slice(1).forEach(x=>segs.push(x));
+    rows.push({h:{name:"🔗 "+S.length+" selected, merged",clip:""},segs,merged:true});}}
+  const tot=r=>r.segs.reduce((a,x)=>a+(x.d||0),0), maxT=Math.max(1,...rows.map(tot));
   const COL={hook:"var(--ok)",body:"var(--accent2)",pack:"#a78bfa"}, f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String((x%60).toFixed(1)).padStart(4,"0"));
   const esc=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
   return "<div class='chrono'><div class='chrono-h'>⏱ Planned running time <span>hook · body · packshot, to scale</span></div>"
     +rows.map(r=>{const T=tot(r), miss=r.segs.some(x=>x.d==null);
-      return "<div class='chrono-r'><span class='chrono-n' title='"+esc(r.h.name)+"'>"+esc(String(r.h.name||"").replace(/\.mp4$/i,""))+"</span><div class='chrono-bar'>"
+      return "<div class='chrono-r"+(r.sel?" csel":"")+(r.merged?" cmerge":"")+"'><span class='chrono-n' title='"+esc(r.h.name)+"'>"+esc(String(r.h.name||"").replace(/\.mp4$/i,""))+"</span><div class='chrono-bar'>"
         +r.segs.map(x=>"<i style='flex:0 0 "+((x.d||maxT*0.04)/maxT*100).toFixed(2)+"%;background:"+COL[x.k]+(x.d==null?";opacity:.35":"")+"' title='"+(x.k==="hook"?"Hook":x.k==="pack"?"Packshot":"Body "+x.n)+" · "+f(x.d)+"'>"+(x.d!=null&&x.d/maxT>0.07?f(x.d):"")+"</i>").join("")
         +"</div><b class='chrono-t'>"+(miss?"≈ ":"")+f(T)+"</b></div>";}).join("")+"</div>";
 }
@@ -9708,11 +9773,23 @@ function renderBatchStage(){
   const shown=hooks;
   const hasFinals=shown.some(h=>batchFinals[clipKey(h)]);
   // hook tile with a × to remove it right on the board
-  const hookTile=(h,i)=>"<div title='"+(h.src==="edit"?"from Edit":"added manually")+"' style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+srcColor(h.src)+";font-size:12px'><span style='background:"+langColor(h.lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(h.lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+h.name+"</span>"+(h._lsFrom?("<span data-lsundo='"+i+"' title='Restore original (before LipSync)' style='cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px'>↩</span>"):"")+(shown.length>1?("<span data-up='"+i+"' title='Higher' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i?"":"opacity:.25;pointer-events:none")+"'>▲</span><span data-dn='"+i+"' title='Lower' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:11px;"+(i<shown.length-1?"":"opacity:.25;pointer-events:none")+"'>▼</span>"):"")+"<span data-tobody='"+i+"' title='Use as a Body part → (lets you build hook + hook + hook)' style='cursor:pointer;color:var(--accent2);padding:0 3px;font-size:15px;font-weight:700'>▸</span><span data-rm='"+i+"' title='remove' style='cursor:pointer;color:var(--muted);padding:0 2px;font-size:13px'>✕</span></div>";
+  const hookTile=(h,i)=>{const st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumb(h), sel=window._hSel.has(h.clip);
+    return "<div class='htile"+(sel?" hsel":"")+"' data-hi='"+i+"' title='"+(h.src==="edit"?"from Edit":"added")+(h.mergedFrom?" · merged: "+h.mergedFrom.join(" + ").replace(/'/g,"&#39;"):"")+" · Cmd-click / click the strip to select'>"
+      +"<span class='hgrip' draggable='true' data-grip='"+i+"' title='Drag to reorder'>⋮⋮</span>"
+      +"<span class='hbar' data-hsel='"+i+"' style='background:"+srcColor(h.src)+"' title='Select (for Merge)'></span>"
+      +(th?"<img class='hthumb' loading='lazy' src='"+th+"' alt=''>":"")
+      +"<span class='hlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
+      +"<span class='hname'>"+h.name+"</span>"
+      +"<span class='hcap "+bd[1]+"' data-hcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
+      +(h._lsFrom?("<span data-lsundo='"+i+"' title='Restore original (before LipSync)' class='hbtn'>↩</span>"):"")
+      +"<span data-hedit='"+i+"' title='Open in Edit (captions, trim, cuts…)' class='hbtn'>✎</span>"
+      +"<span data-tobody='"+i+"' title='Use as a Body part → (lets you build hook + hook + hook)' class='hbtn' style='color:var(--accent2);font-size:15px;font-weight:700'>▸</span>"
+      +"<span data-rm='"+i+"' title='remove' class='hbtn'>✕</span></div>";};
   const hookLegend="<div style='font-size:10px;margin-top:3px'><span style='color:var(--ok)'>●</span> from Edit&nbsp;&nbsp;<span style='color:var(--accent2)'>●</span> added</div>";
   // 🔗 Merge sits right under the hook tiles (2.1.30): all hooks in board order → one long hook clip
   const mergeCapsOn=$("mergeCaps")?$("mergeCaps").checked:true;
-  const mergeRow=shown.length>=2?("<div class='bmerge'><button type='button' id='boardMergeBtn' title='Join all hooks on the board in order (▲▼) into one clip — it’s added here as a new hook'>🔗 Merge "+shown.length+" hooks → one clip</button>"
+  const _nSel=hookSelList().length;
+  const mergeRow=shown.length>=2?("<div class='bmerge'><button type='button' id='boardMergeBtn' title='"+(_nSel>=2?"Join the selected hooks in board order into one clip":"Join all hooks in board order into one clip — or Cmd-click / click the colour strip to pick some")+" — the result is added as a new hook'>🔗 "+(_nSel>=2?"Merge "+_nSel+" selected":"Merge all "+shown.length)+" → one clip</button>"+(_nSel?"<button type='button' class='bmsel' id='boardSelClear' title='Clear the selection'>✕ "+_nSel+"</button>":"")
     +"<label title='Burn hook captions into the assembled clip. Turn off to assemble raw video.'><input type='checkbox' id='boardMergeCaps'"+(mergeCapsOn?" checked":"")+"> captions</label></div>"
     +(window._mergeLink?("<div class='bmerge-res'>"+window._mergeLink+"</div>"):"")):"";
   const hookCol=col("Hooks ("+shown.length+")"+hookLegend,shown.map((h,i)=>hookTile(h,i)).join("")+addTile("hook")+mergeRow,null,1.5);
@@ -9811,8 +9888,19 @@ function renderBatchStage(){
   el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hooks.splice(+x.dataset.rm,1);renderHookTiles();});
   if($("boardMergeBtn"))$("boardMergeBtn").onclick=ev=>{ev.stopPropagation();mergeHooks();};
   if($("boardMergeCaps"))$("boardMergeCaps").onchange=ev=>{if($("mergeCaps"))$("mergeCaps").checked=ev.target.checked;};
-  el.querySelectorAll("[data-up]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.up;if(i>0){[hooks[i-1],hooks[i]]=[hooks[i],hooks[i-1]];renderHookTiles();}});
-  el.querySelectorAll("[data-dn]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();const i=+x.dataset.dn;if(i<hooks.length-1){[hooks[i+1],hooks[i]]=[hooks[i],hooks[i+1]];renderHookTiles();}});
+  el.querySelectorAll(".htile").forEach(t=>{const i=+t.dataset.hi;
+    t.onclick=ev=>{if(ev.target.closest(".hbtn,.hcap,.hgrip"))return; if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.target.closest(".hbar")){const c=hooks[i]&&hooks[i].clip; if(!c)return;
+      if(window._hSel.has(c))window._hSel.delete(c); else window._hSel.add(c); renderBatchStage();}};
+    t.ondragover=ev=>{if(window._hDrag==null)return; ev.preventDefault(); const r=t.getBoundingClientRect(); t.classList.toggle("dropup",ev.clientY<r.top+r.height/2); t.classList.toggle("dropdn",ev.clientY>=r.top+r.height/2);};
+    t.ondragleave=()=>t.classList.remove("dropup","dropdn");
+    t.ondrop=ev=>{ev.preventDefault(); const from=window._hDrag; window._hDrag=null; t.classList.remove("dropup","dropdn"); if(from==null||from===i)return;
+      const r=t.getBoundingClientRect(); let to=ev.clientY<r.top+r.height/2?i:i+1; const [m]=hooks.splice(from,1); if(from<to)to--; hooks.splice(to,0,m); renderHookTiles();};});
+  el.querySelectorAll("[data-grip]").forEach(g=>{g.ondragstart=ev=>{window._hDrag=+g.dataset.grip; ev.dataTransfer.effectAllowed="move"; try{ev.dataTransfer.setData("text/plain","hook");}catch(_){} const t=g.closest(".htile"); if(t)ev.dataTransfer.setDragImage(t,20,20);};
+    g.ondragend=()=>{window._hDrag=null; el.querySelectorAll(".htile").forEach(t=>t.classList.remove("dropup","dropdn"));};});
+  el.querySelectorAll("[data-hedit]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();openHookInEdit(+x.dataset.hedit);});
+  el.querySelectorAll("[data-hcap]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hookCapMenu(ev,+x.dataset.hcap);});
+  if($("boardSelClear"))$("boardSelClear").onclick=ev=>{ev.stopPropagation();window._hSel=new Set();renderBatchStage();};
+
   // ↩ undo LipSync: put the original clip back on this tile (the file was never deleted)
   el.querySelectorAll("[data-lsundo]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();
     const h=hooks[+x.dataset.lsundo];if(!h||!h._lsFrom)return;
