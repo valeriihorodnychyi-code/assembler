@@ -668,6 +668,7 @@
   .libcard img,.libcard .noth{flex:0 0 46px;width:46px;height:82px;object-fit:cover;border-radius:6px;background:#0e1119;display:flex;align-items:center;justify-content:center}
   .libcard .lci{flex:1;min-width:0} .libcard .lci b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .libcard .lcm{font-size:11px;color:var(--muted);margin:2px 0 6px}
+  .libcard .ljf{color:var(--ok);font-weight:700} .libcard .ljp{color:#fbbf24;font-weight:700} .libcard .lj1{color:var(--muted)}
   .libcard .lcl{display:flex;flex-wrap:wrap;gap:3px} .libcard .lcl span{font-size:9.5px;font-weight:800;color:#0d0e12;padding:2px 5px;border-radius:4px}
   .libcard .lcl span.q{background:#5F5E5A;color:#fff}
   .libcard em{position:absolute;top:6px;right:8px;font-style:normal;color:var(--ok);font-weight:800}
@@ -7980,7 +7981,7 @@ function updateWordHighlight(){
 }
 
 // ---------- ratio ----------
-function setRatio(r){if(!DIMS[r])return;ratio=r;
+function setRatio(r){if(!DIMS[r])return;ratio=r; if(typeof libJoinFetch==="function")setTimeout(libJoinFetch,0);
   if($("editStage"))$("editStage").classList.toggle("wide",r==="16:9");   // wide layout only for 16:9
   $("ratioTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.r===r));
   const[W,H]=DIMS[r];if(canvas)canvas.style.aspectRatio=W+"/"+H;
@@ -8376,11 +8377,15 @@ function loadVariant(key){
 let libItems=[], libDirOk=true, libDirPath="";
 async function loadLibrary(){ if(SUB)return;
   try{const r=await fetch(API+"/api/library");const d=await r.json();libItems=d.items||[];libDirOk=(d.dir_ok!==false);libDirPath=d.dir||"";
-    renderLib();if(typeof populateMusicLib==="function")populateMusicLib();
+    renderLib();if(typeof populateMusicLib==="function")populateMusicLib(); libJoinFetch();
     if(!libDirOk)setStatus("Library folder unavailable ("+libDirPath+") — Google Drive not mounted or the folder was renamed. Library is temporarily empty.","err");}
   catch(e){/* backend offline */}
 }
-let libTab="body", libQ="";
+let libTab="body", libQ="", libJoin={};
+// ⚡ which bodies join instantly (2.1.37): ready = already in our specs · cached = encoded once before
+async function libJoinFetch(){try{const r=await fetch(API+"/api/library/join_state?fmt="+encodeURIComponent(ratio||"9:16")); if(!r.ok)return; const d=await r.json(); libJoin=d.state||{}; renderLib();}catch(_){}}
+function libGroupJoin(its){const v=its.map(i=>libJoin[i.id]).filter(Boolean); if(!v.length)return null;
+  if(v.every(x=>x==="ready"||x==="cached"))return "fast"; if(v.some(x=>x==="ready"||x==="cached"))return "part"; return "first";}
 // 🗂 Library (2.1.34): one card per BODY (all its languages together) — thumbnail, length, language
 // chips; click = put it on the board (each hook takes its own language at render time).
 function renderLib(){
@@ -8398,7 +8403,10 @@ function renderLib(){
     const en=libItemFor(b,"en",libTab), th=libThumbURL(b,libTab), d=en?chronoDur("library",en.id):null, fm=[...new Set(its.map(i=>i.format).filter(Boolean))].join(" · ");
     return "<div class='libcard"+(used.has(b)?" used":"")+"' data-lb='"+esc(b)+"' title='"+esc(b)+(used.has(b)?" · on the board":" · click to put it on the board")+"'>"
       +(th?"<img loading='lazy' src='"+th+"'>":"<span class='noth'>🎬</span>")
-      +"<div class='lci'><b>"+esc(b)+"</b><div class='lcm'>"+(d!=null?d.toFixed(1)+" s · ":"")+esc(fm||"")+"</div>"
+      +"<div class='lci'><b>"+esc(b)+"</b><div class='lcm'>"+(d!=null?d.toFixed(1)+" s · ":"")+esc(fm||"")
+        +(()=>{const j=libGroupJoin(its); return j==="fast"?" · <span class='ljf' title='Joins in about a second: already in our specs or encoded once before — no re-encode'>⚡ instant</span>"
+          :j==="part"?" · <span class='ljp' title='Some languages are instant, the others are encoded once on their first render'>⚡ partly</span>"
+          :j==="first"?" · <span class='lj1' title='The first render encodes it once (then it is cached and joins instantly)'>1st render encodes</span>":"";})()+"</div>"
       +"<div class='lcl'>"+(langs.length?langs.map(l=>"<span style='background:"+langColor(l)+"'>"+l.toUpperCase()+"</span>").join(""):"<span class='q'>?</span>")+"</div></div>"
       +(used.has(b)?"<em>✓</em>":"")+"</div>";}).join("");
   list.querySelectorAll(".libcard").forEach(c=>{const b=c.dataset.lb;
@@ -9741,7 +9749,7 @@ document.addEventListener("click",e=>{const p=$("pickPop");if(p&&!p.contains(e.t
 // Board time board: where the last run's time went, per operation. Survives board re-renders and
 // is replaced by each new run (the live timer during a run stays as it is).
 let lastRunStats=null;
-function renderOpBreakdown(s){lastRunStats=s;renderBatchStage();}
+function renderOpBreakdown(s){lastRunStats=s;renderBatchStage(); if(typeof libJoinFetch==="function")setTimeout(libJoinFetch,300);}   // bodies just got cached → ⚡
 function opBreakdownHTML(){
   const s=lastRunStats;if(!s||!s.ops)return "";
   const o=s.ops, fmt=v=>(v>=60?(Math.floor(v/60)+"m "+Math.round(v%60)+"s"):(Math.round(v*10)/10+"s"));

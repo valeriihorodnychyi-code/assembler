@@ -603,6 +603,25 @@ def _is_concat_ready(path, fmt):
             and p[5] == t[5] and str(p[6]) == t[6] and int(p[7] or 0) == t[7])
 
 
+def join_state(path, fmt, bitrates=None, ready=None):
+    """How a clip will join a creative (2.1.37, the Library shows it):
+    "ready"  — already in our exact specs → stream copy, no encode at all;
+    "cached" — normalized once before, the cached copy is joined by stream copy;
+    "first"  — the first render encodes it once (then it is cached)."""
+    try:
+        if ready is None:
+            ready = _is_concat_ready(path, fmt)
+        if ready:
+            return "ready"
+        bitrates = bitrates or {"final_export": "8M"}
+        stt = os.stat(path)
+        sig = f"{os.path.abspath(path)}|{stt.st_size}|{int(stt.st_mtime)}|{fmt}|{bitrates.get('final_export')}|{ff.video_encoder()}|v2-exact"
+        out = os.path.join(_cache_dir(), f"norm_{hashlib.sha1(sig.encode()).hexdigest()[:16]}.mp4")
+        return "cached" if (os.path.exists(out) and os.path.getsize(out) > 1000) else "first"
+    except Exception:  # noqa: BLE001
+        return "first"
+
+
 def normalize_clip(path, fmt, bitrates=None):
     """Encode a clip ONCE into the exact target params, cached by content signature.
 

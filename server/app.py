@@ -3625,6 +3625,28 @@ def library_audio(item_id: str):
     return FileResponse(p, media_type=mimetypes.guess_type(p)[0] or "audio/mpeg")
 
 
+_JOIN_CACHE = {}
+
+
+@app.get("/api/library/join_state")
+def library_join_state(fmt: str = "9:16"):
+    """⚡ per library body / packshot: ready (our specs) · cached (normalized before) · first."""
+    out = {}
+    for it in library.list_items():
+        if it.get("type") not in ("body", "packshot"):
+            continue
+        p = os.path.join(library.LIBRARY_DIR, it["file"])
+        try:
+            stt = os.stat(p)
+        except OSError:
+            continue
+        k = (p, stt.st_size, int(stt.st_mtime), fmt)
+        if k not in _JOIN_CACHE:                       # ffprobe once per file version
+            _JOIN_CACHE[k] = compose._is_concat_ready(p, fmt)
+        out[it["id"]] = compose.join_state(p, fmt, ready=_JOIN_CACHE[k])   # cached/first: one stat
+    return {"fmt": fmt, "state": out}
+
+
 @app.get("/library_thumb/{item_id:path}")
 def library_thumb(item_id: str):
     """A small JPEG poster frame for a library body/packshot (cached next to the file)."""

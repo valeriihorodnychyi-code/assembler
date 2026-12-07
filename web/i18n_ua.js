@@ -1,6 +1,9 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Joins in about a second: already in our specs or encoded once before — no re-encode":"Приєднується приблизно за секунду: уже в наших специфікаціях або закодоване раніше — без перекодування",
+"Some languages are instant, the others are encoded once on their first render":"Частина мов — миттєво, решта кодується один раз при першому рендері",
+"The first render encodes it once (then it is cached and joins instantly)":"Перший рендер закодує його один раз (далі воно в кеші й приєднується миттєво)",
 "Save this project (⌘S) — Projects → it is there, with the board":"Зберегти проєкт (⌘S) — він буде в Projects, разом із дошкою",
 "One .assembler.zip for another Assembler: the project, the clean hooks and the bodies / packshots on the board (in the hooks’ languages). Drop it on Assembler to open. No rendered videos — re-render in a couple of minutes.":"Один .assembler.zip для іншого Assembler: проєкт, чисті хуки й боді / пекшоти з дошки (мовами хуків). Перетягни на Assembler, щоб відкрити. Без готових відео — перерендер за пару хвилин.",
 "Our captions — drawn at render from Edit":"Наші титри — малюються при рендері з Edit",
