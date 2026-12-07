@@ -658,6 +658,13 @@
   body.sub .logo .wm{color:#f4fffb}
   body.sub .logo .subcaret{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:22px;line-height:1;color:var(--accent);animation:subcaret 1.05s steps(1) infinite}
   /* ===== Sub_ profile: captions only (body.sub is set by the server before any script) ===== */
+  .chrono{max-width:980px;margin:18px auto 0;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+  .chrono-h{font-size:12px;font-weight:600;margin-bottom:8px} .chrono-h span{font-weight:400;color:var(--muted);margin-left:6px}
+  .chrono-r{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:11px}
+  .chrono-n{flex:0 0 190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  .chrono-bar{flex:1;display:flex;gap:2px;height:18px;min-width:0}
+  .chrono-bar i{display:flex;align-items:center;justify-content:center;border-radius:4px;font-style:normal;font-size:10px;font-weight:700;color:#0d0e12;overflow:hidden;white-space:nowrap}
+  .chrono-t{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -893,11 +900,16 @@
   #saveSticker.dirty{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accentInk,#fff)!important}
   #cutsSticker{background:#fbbf24!important;border-color:#fbbf24!important;color:#2a1a00!important;transform:rotate(1.5deg)!important}
   #addCutSticker{background:#fde68a!important;border-color:#fde68a!important;color:#2a1a00!important;transform:rotate(-1.5deg)!important}
-  #openSticker{background:#93c5fd!important;border-color:#93c5fd!important;color:#0b1a33!important;transform:rotate(2deg)!important}
-  #openSticker small,#openSticker i{color:#1e3a5f!important}
+  /* 📂 Open (2.1.31): one line — solid blue «Open name» + a quiet «All projects» part split off by a hairline */
+  #openSticker{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important;transform:rotate(1.5deg)!important;flex-wrap:nowrap!important;
+    padding:0!important;gap:0!important;max-width:380px!important;overflow:hidden}
+  #openSticker .om{display:flex;align-items:center;gap:7px;padding:9px 12px;min-width:0}
+  #openSticker .om b{font-weight:700!important} #openSticker small{color:#fff!important;opacity:.92!important;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #openSticker i{flex-basis:auto!important;font-style:normal;font-size:12px!important;color:#dbe6ff!important;padding:9px 12px;border-left:1px solid rgba(255,255,255,.28);white-space:nowrap}
+  #openSticker i:hover{background:rgba(255,255,255,.12);color:#fff!important}
   #saveSticker:hover,#cutsSticker:hover,#addCutSticker:hover,#openSticker:hover{transform:rotate(0deg) translateY(-1px) scale(1.03)!important;color:inherit}
   #saveSticker:hover{color:#06210f!important} #saveSticker.dirty:hover{color:var(--accentInk,#fff)!important}
-  #cutsSticker:hover,#addCutSticker:hover{color:#2a1a00!important} #openSticker:hover{color:#0b1a33!important}   /* once shown it floats to a new spot (zoom, panels) */
+  #cutsSticker:hover,#addCutSticker:hover{color:#2a1a00!important} #openSticker:hover{color:#fff!important}   /* once shown it floats to a new spot (zoom, panels) */
   #openSticker{background:#93c5fd;color:#0b1a33;transform:rotate(3deg);max-width:220px}
   #openSticker:hover{transform:rotate(1deg) scale(1.05)}
   #openSticker small{font-size:16px;line-height:1.05;opacity:.85;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1044,6 +1056,7 @@
       </div>
     </div>
     <button class="primary" id="loadBtn" data-i18n="loadVideo" style="margin-left:4px">LOAD VIDEO</button>
+    <button id="addVidBtn" type="button" title="Add more videos to this pack — the open clip stays, the new ones join it" style="display:none;margin-left:-4px;padding:0 11px;font-size:17px;font-weight:700">＋</button>
     <button id="jiraBtn" title="Вставити таски з Джири (ключі, лінки або імена файлів) — відео підтягнуться з ADAM прямо в сесію" style="margin-left:4px;font-weight:700">⇩ JIRA</button>
     <button id="projBtn" title="Projects — зберегти / відкрити (автозбереження кожні 20 с)" style="margin-left:4px">📁 Projects</button>
     <div class="badge" id="encBadge">encoder: …</div>
@@ -1078,6 +1091,7 @@
     <button class="ghost" id="settingsBtn" title="Settings (keys, machine ID)" style="margin-left:6px">⚙</button>
     <button class="ghost" id="quitBtn" data-i18n="quit" title="Stop the app">Quit</button>
     <input type="file" id="videoInput" accept="video/*" multiple hidden>
+    <input type="file" id="addVideoInput" accept="video/*" multiple hidden>
     </div>
   </header>
 
@@ -1613,7 +1627,7 @@
     </section>
 
     <section class="sec" data-sec="compose">
-    <details class="grp" open>
+    <details class="grp" open id="asmClipsGrp" style="display:none">   <!-- 2.1.31: the board IS the clip list (＋ add hook = files) -->
       <summary>Clips <span class="sfn" id="asmClipCount"></span> <span class="chev">›</span></summary>
       <div class="body">
         <div class="hint">Хуки з Edit з'являються на дошці самі. Готові файли теж можна додати — мова береться з назви <b>name_LANG.mp4</b>. Порядок і видалення — прямо на дошці.</div>
@@ -1638,7 +1652,7 @@
     <button class="go" id="batchAssembleBtn" style="display:none"></button>
     <div id="batchResults" style="display:none"></div>
 
-    <details class="grp" open>
+    <details class="grp" open id="asmMusicGrp" style="display:none">   <!-- 2.1.31: music lives on the Edit timeline; a whole-creative track = backlog -->
       <summary><span>Music</span> <span class="sfn" id="asmMusicCount"></span> <span class="chev">›</span></summary>
       <div class="body">
         <div class="hint">Трек ляже під усі креативи на дошці. До 2 треків: з якого сегмента стартує, гучність, приглушення під голос.</div>
@@ -1651,7 +1665,7 @@
       </div>
     </details>
 
-    <details class="grp">
+    <details class="grp" open id="asmLibGrp">
       <summary>Library <span class="sfn">bodies · packshots</span> <span class="chev">›</span></summary>
       <div class="body">
         <div class="hint">Боді й пекшоти, що повторно використовуються. Назва <b>name_LANG.mp4</b> — тоді мова підбирається сама. Обирати їх — кліком по тайлу Body / Packshot на дошці.</div>
@@ -3143,6 +3157,8 @@ if($("capsAllBtn"))$("capsAllBtn").onclick=e=>{ if(e.altKey){captionsUndoAll();r
   if(!confirm("⧉ Перенести титри цього кліпу (стиль, розбивку, Kinetic-позиції, акценти) на інші "+(editPack.length-1)+" кліп(и) паку?\n\nЇхні поточні титри заміняться. Повернути: Alt+клік по ⧉ Captions→all."))return; captionsToAll();};
 $("saveHookBtn").onclick=saveEditingHook;
 $("saveLocPackBtn").onclick=saveLocPack;
+$("addVidBtn").onclick=()=>$("addVideoInput").click();
+$("addVideoInput").onchange=e=>{const fs=Array.from(e.target.files||[]); e.target.value=""; if(fs.length)addToPack(fs);};
 $("videoInput").onchange=e=>{const fs=e.target.files;if(!fs||!fs.length)return;
   if(fs.length>1){const arr=Array.from(fs);e.target.value="";batchOriginals(arr);}
   else{loadVideo(fs[0]);e.target.value="";}};
@@ -3150,7 +3166,9 @@ $("videoInput").onchange=e=>{const fs=e.target.files;if(!fs||!fs.length)return;
 // EDIT batch: drop N original hooks → upload each into ONE session → transcribe each →
 // put them on the Assemble board captioned with the CURRENT (shared) style. Single clip
 // stays the old single path; this kicks in only when 2+ files are chosen.
-function batchHint(html){let h=$("batchHint");if(!h){h=document.createElement("div");h.id="batchHint";h.className="batch-hint";h.style.cssText+=";position:fixed;right:24px;top:160px;max-width:300px;transform:rotate(-1deg);z-index:135";document.body.appendChild(h);}h.style.display="block";h.innerHTML=html;}
+// 2.1.31: pack progress goes to the LOG (the floating card covered the video / panels)
+function batchHint(html){const t=String(html||"").replace(/<br\s*\/?>/gi," · ").replace(/<[^>]+>/g,"").trim(); if(t&&t!==window._bhLast){window._bhLast=t; setStatus(t,"",true);} }
+function _batchHintOld(html){let h=$("batchHint");if(!h){h=document.createElement("div");h.id="batchHint";h.className="batch-hint";h.style.cssText+=";position:fixed;right:24px;top:160px;max-width:300px;transform:rotate(-1deg);z-index:135";document.body.appendChild(h);}h.style.display="block";h.innerHTML=html;}
 function batchHintHide(){const h=$("batchHint");if(h)h.style.display="none";}
 // Phase 1: just UPLOAD the pack (no transcribe). Names never affect anything — the
 // user then picks a model and hits "Transcribe pack" (Whisper auto-detects language).
@@ -3177,6 +3195,36 @@ async function batchOriginals(files){
   }
   batchHintHide();
   finishPack(ok,0);
+}
+// ＋ Add videos (2.1.31): grow the pack instead of starting over. A single open clip first becomes
+// pack item 1 (words, style, trim, cuts, titles kept), then the new files join after it.
+async function addToPack(files){
+  if(!files||!files.length)return;
+  if(!editPack.length&&videoLoaded){
+    try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+    const v=variants.en||variants[activeVar]; if(!v||!v.clip||!fileId){setStatus("The open clip isn't in the session yet — try again in a second.","err");return;}
+    sharedCtrl=readControls();
+    const hk=makePackHook(v.clip,v.videoUrl||enVideoUrl||video.src,v.language||"");
+    (typeof CUT_FIELDS!=="undefined"?CUT_FIELDS:[]).forEach(k=>{if(v[k]!=null)hk[k]=JSON.parse(JSON.stringify(v[k]));});
+    hk.words=(realWords||v.words||null)&&JSON.parse(JSON.stringify(realWords||v.words)); hk.origWords=v.origWords||null; hk.capsOff=!!v.capsOff;
+    hk.ctrl=readControls(); hk.style=toEngineStyle(hk.ctrl); hk.titles=cloneTitles(); hk.titlesOn=titlesOn();
+    const ex=hooks.find(h=>h.clip===hk.clip); if(ex){Object.assign(ex,hk); editPack=[ex];} else {hooks.push(hk); editPack=[hk];}
+    activeHook=0; packMode="orig"; editingHook=null;
+  } else saveActiveHook();
+  const keep=Math.max(0,activeHook); let ok=0;
+  busyStart("Adding "+files.length+" video(s)…");
+  for(let i=0;i<files.length;i++){const f=files[i], n=editPack.length+1;
+    const uniq=new File([f],n+"_"+(f.name||"hook.mp4").replace(/[^\w.\-]+/g,"_"),{type:f.type||"video/mp4"});
+    try{setStatus("＋ "+(i+1)+"/"+files.length+": uploading «"+f.name+"»…","",true);
+      const fd=new FormData(); fd.append("file",uniq); fd.append("file_id",fileId||"");
+      const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok)throw new Error(d.detail||"upload failed");
+      fileId=d.file_id; const hk=makePackHook(d.name,URL.createObjectURL(f),((typeof langFromName==="function"&&langFromName(f.name))||""));
+      if(!hooks.some(h=>h.clip===d.name))hooks.push(hk); editPack.push(hk); ok++;
+    }catch(e){setStatus("＋ «"+f.name+"»: "+e.message,"err");}}
+  if(ok){busyDone("+"+ok+" in the pack"); activeHook=-1; renderHookTiles(); selectHook(keep); updateEditButtons();
+    setTimeout(()=>{if(typeof autoAnalyze==="function")autoAnalyze();},300);
+    setStatus("＋ "+ok+" video(s) added — the pack has "+editPack.length+". New ones need Transcribe (▸ Transcribe pack does only those without words).","ok");}
+  else busyStop();
 }
 // ONE hook shape for every way a clip enters the pack (dropped files, Jira). Everything
 // downstream — transcribe, captions, titles, trim, the board — sees no difference.
@@ -3522,6 +3570,7 @@ function copyStyleToAll(){
 }
 function updateEditButtons(){
   if(typeof updateWordTools==="function")updateWordTools();
+  {const ab=$("addVidBtn"); if(ab)ab.style.display=(videoLoaded&&!SUB&&(typeof currentMode==="undefined"||currentMode==="edit"))?"inline-flex":"none";}
   const pack=editPack.length>0, editing=!!editingHook, locpack=pack&&packMode==="loc";
   const show=(id,on)=>{const e=$(id);if(e)e.style.display=on?"inline-block":"none";};
   show("renderBtn",!pack&&!editing);show("sLocBtn",!pack&&!editing);
@@ -3557,10 +3606,12 @@ function updateEditButtons(){
     // ↻ Transcribe goes small into the Text / Captions row (back to full size when there is no transcript)
     const done=has&&!showPtb&&!SUB_NEEDS_ENGINE(); document.body.classList.toggle("hastx",done);
     const row=document.querySelector("#grpTranscribe .tvrow");
-    if(row){ let eg=$("engToggle"); if(!eg){eg=document.createElement("button"); eg.type="button"; eg.id="engToggle"; eg.className="ghost"; eg.textContent="⚙"; eg.title="Рушій транскрипту (Scribe / Whisper) — показати / сховати";
-        eg.style.cssText="font-size:12px;padding:5px 8px;margin-right:4px"; eg.onclick=()=>{$("grpTranscribe").classList.toggle("showeng"); updateEditButtons();};}
+    if(row){ let eg=$("engToggle"); if(!eg){eg=document.createElement("button"); eg.type="button"; eg.id="engToggle"; eg.className="ghost";
+        eg.style.cssText="font-size:11px;padding:5px 8px;margin-right:4px"; eg.title="Transcription engine — click to switch Scribe / Whisper (for the next ↻)";
+        eg.onclick=()=>{const nx=$("engine").value==="whisper"?"scribe":"whisper"; const bt=$("engineSeg").querySelector("button[data-v="+nx+"]"); if(bt&&!bt.disabled)bt.click(); eg.textContent=($("engine").value==="whisper"?"Whisper":"Scribe")+" ⇄";};}
+      eg.textContent=($("engine").value==="whisper"?"Whisper":"Scribe")+" ⇄";
       eg.style.display=(has&&!showPtb&&!window._noWhisper&&!SUB)?"":"none"; if(eg.parentElement!==row)row.insertBefore(eg,row.firstChild);
-      if(done&&tb.parentElement!==row){tb._home=tb._home||{p:tb.parentElement,n:tb.nextSibling}; row.insertBefore(tb,row.firstChild); tb.textContent="↻"; tb.title="Transcribe ще раз · ⚙ — рушій (Scribe / Whisper)";}
+      if(done&&tb.parentElement!==row){tb._home=tb._home||{p:tb.parentElement,n:tb.nextSibling}; row.insertBefore(tb,row.firstChild); tb.textContent="↻"; tb.title="Transcribe again";}
       else if(done){tb.textContent="↻";}
       else if(!done&&tb._home&&tb.parentElement===row){tb._home.p.insertBefore(tb,tb._home.n); tb.title="";}}}
 }
@@ -4581,11 +4632,11 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
 // no trip to Projects at the top of a big screen. Gone as soon as a project / video is open.
 (function openSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="openSticker"; b.style.display="none";
-  b.innerHTML="<b>Open</b><small></small><i data-all>all projects</i>"; document.body.appendChild(b);
+  b.innerHTML="<span class='om'>📂 <b>Open</b><small></small></span><i data-all>All projects</i>"; document.body.appendChild(b);
   let last=null, t0=Date.now(), asked=false;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const load=async()=>{asked=true; try{const d=await (await fetch(API+"/api/projects")).json(); last=(d.projects||[])[0]||null;}catch(_){last=null;}
-    if(last){b.querySelector("small").innerHTML="«"+esc(last.name||"project")+"»"; b.title="Відкрити останній проект: "+(last.name||"")+(last.saved_at?" · "+new Date(last.saved_at*1000).toLocaleString().slice(0,17):"");}};
+    if(last){b.querySelector("small").innerHTML=esc(last.name||"project"); b.title="Відкрити останній проект: "+(last.name||"")+(last.saved_at?" · "+new Date(last.saved_at*1000).toLocaleString().slice(0,17):"");}};
   b.onclick=async e=>{ if(e.target.closest("[data-all]")){openProjModal(); return;}
     if(!last)return; stkShow(b,false); setStatus("📂 Відкриваю «"+(last.name||last.file_id)+"»…",""); try{await projOpen(last.file_id);}catch(err){setStatus("Open project: "+err.message,"err");}};
   const vis=()=>{let on=false; try{on=currentMode==="edit"&&!projHasWork()&&!videoLoaded&&!!last&&Date.now()-t0>1000;}catch(_){}
@@ -6247,6 +6298,13 @@ function capsList(){
 }
 function capText(k){const c=_caps[k]; return c?c.lines.map(l=>l.map(w=>w.text).join(" ")).join(" / "):"";}
 function capRec(k){const c=_caps[k]; return c?recFor(c.a,c.next,false):null;}
+// ⚡ one caption Kinetic (or plain, when the clip is Kinetic) — a per-caption style diff on the
+// same time regions every render uses (preview = render). Undo: ↺ «Style like the others».
+function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption");
+  const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
+  m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
+  _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); if(typeof saveLastStyle==="function")saveLastStyle();
+  setStatus(on?"⚡ Caption "+(k+1)+" is Kinetic now (look: Style → ⚡ Kinetic). Undo: right-click → ↺.":"Aa Caption "+(k+1)+" uses the plain style now.","ok");}
 function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Спершу ① Transcribe — тут з'являться титри рівно як на екрані.</div>";capsHelp();return;}
@@ -6524,6 +6582,10 @@ function capContext(e,kForce){
     {label:"🎭 Персонаж титру ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Персонаж титру "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ Без персонажа",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ Новий персонаж…",on:()=>{const nm=(prompt("Ім'я персонажа:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
     i0>=0?{label:"🎭 Персонаж слів ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ Без персонажа",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
     "-",
+    (()=>{const cur=(m?phraseCtrl(m):readControls()), on=!!cur.lyrOn;
+      return {label:on?"Aa Plain · this caption":"⚡ Kinetic · this caption",title:on?"Цей титр — звичайним стилем, решта як є":"Тільки цей титр — кінетичним (лук і налаштування з Style → ⚡ Kinetic), решта як є",on:()=>capKineticOne(k,!on)};})(),
+    (typeof lyricsOn==="function"&&lyricsOn()&&k<_caps.length-1)?(()=>{const fw=c.words[0]&&c.words[0].i>=0?ws[c.words[0].i]:null, h=+(fw&&fw.lhold)||0;
+      return {label:h?"📌 Release (stop holding)":"📌 Hold on screen while the next one plays",key:"P",on:()=>lyrHoldSet(k,h?0:1)};})():null,
     {label:"✎ Стиль цього титру… (розмір, позиція)",title:"Просунуто: праві вкладки Style редагують тільки цей титр",on:()=>sentEditStart(k,undefined,[c.a,c.next])},
     {label:"🎨 Стиль з пресету ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Титр "+(k+1)+" у стилі"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>sentEditStart(k,n,[c.a,c.next])})))),0)},
     m?{label:"↺ Стиль як у всіх",on:()=>{const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();}}:null,
@@ -7518,7 +7580,7 @@ function drawCapLane(){
     // ⇥ stretched past its words (a hand-set end, or held over a pause): that part is striped
     const lw=c.words.length?(realWords||[])[c.words[c.words.length-1].i]:null, wEnd=lw?+lw.end:c.b, xs=(c.b-wEnd>0.12&&c.b>c.a)?Math.min(100,(c.b-wEnd)/(c.b-c.a)*100):0;
     const xt=xs?"<i class='xt' style='width:"+xs.toFixed(1)+"%' title='Титр висить далі за свої слова на "+(c.b-wEnd).toFixed(2)+" с'></i>":"";
-    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · 📌 — тримати на екрані, поки йдуть наступні":"")+"'>"+xt+"<i class='l'></i>"+(kin&&k<caps.length-1?"<b class='cpin' data-pk='"+k+"'>📌</b>":"")+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
+    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · right-click / P — 📌 hold on screen":"")+"'>"+xt+"<i class='l'></i>"+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
   capLaneOnAir();
 }
 function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; const t=video.currentTime||0;
@@ -7529,6 +7591,7 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
       setStatus(capLaneShown()?"Aa Доріжка титрів показана.":"Aa Доріжка титрів схована (повернути — та сама кнопка).","");};
     const tAt=e=>{const r=B.getBoundingClientRect(), dur=video.duration||0; return Math.max(0,Math.min(dur,(e.clientX-r.left)/r.width*dur));};
     const pxT=px=>{const r=B.getBoundingClientRect(); return px/r.width*(video.duration||1);};
+    B.addEventListener("contextmenu",e=>{const bk=e.target.closest(".cblk"); if(!bk)return; const k=+bk.dataset.ck; _capSel=k; capLaneOnAir(); capContext(e,k);});
     B.addEventListener("pointerdown",e=>{ if(e.button!==0)return;
       const pin=e.target.closest(".cpin"); if(pin){e.preventDefault(); e.stopPropagation(); const k=+pin.dataset.pk, c=_caps[k], fw=c&&(realWords||[])[c.words[0].i];
         if(typeof lyrHold==="function"){ if(fw&&fw.lhold)lyrHoldSet(k,0); else lyrHoldSet(k,1);} return;}
@@ -7645,14 +7708,16 @@ function tlContext(ev){ if(SUB)return;
     if(pc&&np>1)hlPiece(pc);
     ctxMenu(ev,[{head:"Picture · "+tc(t)},
       {label:"✂ Split at playhead",key:"C",on:splitAtPlayhead},
-      np>1?{label:"✕ Delete this piece ("+tc(pc[0])+"–"+tc(pc[1])+")",title:"Вирізати шматок: відео + звук, титри зсуваються",on:()=>deletePiece(pc)}:null,
+      np>1?(pieceEdge(pc)?{label:(pieceEdge(pc)==="first"?"⇤ Trim off this piece (start)":"Trim off this piece (end) ⇥")+" · "+tc(pc[0])+"–"+tc(pc[1]),title:"Крайній шматок — це трім: миттєво, без перерендеру, ручкою можна повернути",on:()=>deletePiece(pc)}
+        :{label:"✕ Cut out this piece ("+tc(pc[0])+"–"+tc(pc[1])+")",title:"Вирізати шматок посередині: відео + звук, титри зсуваються",on:()=>deletePiece(pc)}):null,
       np>1?{label:"⧉ Make part from this piece",on:()=>partFromPiece(pc)}:null,
       np>1?{label:"⧉ Make parts from all "+np+" pieces",on:()=>partsFromAll()}:null,
       near!=null?{label:"↺ Remove this split",on:()=>{const o2=cutHolder();o2.splits=o2.splits.filter(x=>x!==near);drawSplits();}}:null,
       np>1?{label:"↺ Clear all splits",on:()=>{const o2=cutHolder();o2.splits=[];drawSplits();}}:null,
       "-",
-      {label:"⇤ Set In here",key:"I",on:()=>{video.currentTime=t;setTrimFromPlayhead("in");}},
-      {label:"Set Out here ⇥",key:"O",on:()=>{video.currentTime=t;setTrimFromPlayhead("out");}},
+      {label:"⇤ Trim start here",key:"I",title:"Все до цієї точки — геть (той самий трім, що й ручка зліва)",on:()=>{video.currentTime=t;setTrimFromPlayhead("in");}},
+      {label:"Trim end here ⇥",key:"O",title:"Все після цієї точки — геть",on:()=>{video.currentTime=t;setTrimFromPlayhead("out");}},
+      {label:"↺ Reset trim",on:()=>{$("trimIn").value="0";$("trimOut").value=String(video.duration||0);writeTrim();drawTrimBar();setStatus("Trim reset — the whole clip.","ok");}},
       "-",
       {label:(m&&m.orig.mute)?"🔊 Unmute clip audio":"🔇 Mute clip audio",on:()=>laneMute("orig")}],()=>hlPiece(null));
     return;}
@@ -7700,8 +7765,18 @@ document.addEventListener("keydown",e=>{if(!_selPiece)return; const tg=e.target,
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(e.key==="Escape"){_selPiece=null;hlPiece(null);return;}
   if((e.key==="Delete"||e.key==="Backspace")&&!(_laneSel&&_laneSel.kind==="sfx")){e.preventDefault();const p=_selPiece;_selPiece=null;deletePiece(p);}});
+// One Cut tool (2.1.31): C splits; deleting the FIRST or LAST piece is a trim (instant, nothing
+// re-rendered, drag the handle back to undo); a piece in the middle is a real cut (video + audio,
+// captions shift).
+function pieceEdge(pc){const ps=pieces(); if(!pc||ps.length<2)return null; const e=1/fps()/2;
+  if(Math.abs(pc[0]-ps[0][0])<e)return "first"; if(Math.abs(pc[1]-ps[ps.length-1][1])<e)return "last"; return null;}
 async function deletePiece(pc){ if(SUB)return;
   if(!pc)return; hlPiece(null);
+  const edge=pieceEdge(pc);
+  if(edge){const o2=cutHolder(), at=edge==="first"?pc[1]:pc[0];
+    setTrimEdge(edge==="first"?"in":"out",at,{noMagnet:true});
+    if(o2&&o2.splits)o2.splits=o2.splits.filter(x=>Math.abs(x-at)>1/fps()/2); drawSplits();
+    setStatus((edge==="first"?"⇤ Trimmed the start: the clip now begins at ":"Trimmed the end ⇥: the clip now ends at ")+tc(at)+" — drag the trim handle back to undo.","ok"); return;}
   await doCut([[pc[0],pc[1]]],false,{label:"✂ Delete piece "+tc(pc[1]-pc[0])+" @ "+tc(pc[0])});
   drawSplits();   // splits after the piece moved with the cut (cutApplyTimes)
 }
@@ -7714,7 +7789,9 @@ async function partsFromAll(){const ps=pieces(); for(const pc of ps){$("trimIn")
   document.addEventListener("keydown",e=>{const tg=e.target, tag=(tg&&tg.tagName)||"";
     if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
     if(currentMode!=="edit"||!videoLoaded||e.metaKey||e.ctrlKey||e.altKey)return;
-    if(e.code==="KeyC"){e.preventDefault();splitAtPlayhead();}});
+    if(e.code==="KeyC"){e.preventDefault();splitAtPlayhead();}
+    else if(e.code==="KeyP"&&typeof _capSel!=="undefined"&&_capSel>=0&&typeof lyricsOn==="function"&&lyricsOn()&&_caps[_capSel]&&_capSel<_caps.length-1){
+      e.preventDefault(); const c=_caps[_capSel], fw=c.words[0]&&c.words[0].i>=0?(realWords||[])[c.words[0].i]:null; lyrHoldSet(_capSel,(fw&&fw.lhold)?0:1);}});
   if($("addOwnBtn"))$("addOwnBtn").onclick=pickOwnMusic;
   if($("moreBtn"))$("moreBtn").onclick=moreMenu;
   if($("addMusicBtn"))$("addMusicBtn").onclick=()=>{openHookMusic();setStatus("♪ Вибери настрій і Generate — трек ляже на доріжку Music.","");};
@@ -8436,6 +8513,7 @@ function startOptions(sel){return timelineSegs().map((s,i)=>"<option value='"+i+
 function renderTrackList(){
   const box=$("trackList");if(!box)return;
   if($("asmMusicCount"))$("asmMusicCount").textContent=musicTracks.length?String(musicTracks.length):"";
+  if($("asmMusicGrp"))$("asmMusicGrp").style.display=musicTracks.length?"":"none";   // shown only for an older project that still has a creative-wide track
   if(!musicTracks.length){box.innerHTML="";return;}
   box.innerHTML=musicTracks.map((t,i)=>
     "<div style='background:var(--panel2);border:0.5px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0'>"
@@ -8629,6 +8707,7 @@ function setMode(m){
   $("mEdit").classList.toggle("active",edit);
   $("mLoc").classList.toggle("active",loc);
   $("mAsm").classList.toggle("active",asm);
+  if($("addVidBtn"))$("addVidBtn").style.display=(edit&&videoLoaded&&!SUB)?"inline-flex":"none";
   $("actEdit").style.display=edit?"flex":"none";
   $("actAsm").style.display=asm?"flex":"none";
   $("panelContent").scrollTop=0;
@@ -9459,6 +9538,35 @@ function updateBuildBtn(){
 // ---------- board pickers (choose body/packshot by clicking the tile) ----------
 function libThumbURL(base,type){const it=libItemFor(base,"en",type)||libItemFor(base,"",type);return it?(API+"/library_thumb/"+encodeURIComponent(it.id)):null;}
 function fmtBox(w){const d=DIMS[ratio]||[1080,1920];return "width:"+w+"px;aspect-ratio:"+d[0]+"/"+d[1]+";object-fit:cover;border-radius:7px;display:block;margin:0 auto;background:#0e1119";}
+// ⏱ Planned running time (2.1.31): each creative = its hook + the body parts + the packshot, laid out
+// to scale before anything is rendered. Durations come from /api/durations (ffprobe, cached); a
+// hook's own trim counts. Missing numbers show as «…» and the board redraws when they arrive.
+window._durs=window._durs||{}; let _durAsk=new Set();
+function chronoDur(type,ref){const k=type+":"+ref, d=window._durs[k];
+  if(d===undefined&&!_durAsk.has(k)&&ref){_durAsk.add(k); clearTimeout(window._durT); window._durT=setTimeout(chronoFetch,60);}
+  return d==null?null:d;}
+async function chronoFetch(){const refs=[..._durAsk].filter(k=>window._durs[k]===undefined).map(k=>{const i=k.indexOf(":");return {type:k.slice(0,i),ref:k.slice(i+1)};});
+  if(!refs.length)return;
+  try{const r=await fetch(API+"/api/durations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId||"",refs})});
+    const d=await r.json(); refs.forEach(x=>{const v=(d.durations||{})[x.ref]; window._durs[x.type+":"+x.ref]=(v==null?null:+v);});
+  }catch(_){refs.forEach(x=>{window._durs[x.type+":"+x.ref]=null;});}
+  if(typeof currentMode!=="undefined"&&currentMode==="asm")renderBatchStage();}
+function chronoHTML(shown){
+  if(!shown||!shown.length)return "";
+  const parts=bodyParts.filter(Boolean), pack=$("packAsset")?$("packAsset").value:"";
+  const segOf=h=>{const out=[]; let hd=chronoDur("session",h.clip); if(hd!=null&&h.trim&&h.trim.length===2&&+h.trim[1]>+h.trim[0])hd=Math.min(hd,+h.trim[1]-+h.trim[0]);
+    out.push({k:"hook",d:hd});
+    parts.forEach((bp,i)=>out.push({k:"body",n:i+1,d:isSessionRef(bp)?chronoDur("session",sessionRefName(bp)):chronoDur("library",bp)}));
+    if(pack)out.push({k:"pack",d:chronoDur("library",pack)}); return out;};
+  const rows=shown.map(h=>({h,segs:segOf(h)})), tot=r=>r.segs.reduce((a,x)=>a+(x.d||0),0), maxT=Math.max(1,...rows.map(tot));
+  const COL={hook:"var(--ok)",body:"var(--accent2)",pack:"#a78bfa"}, f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String((x%60).toFixed(1)).padStart(4,"0"));
+  const esc=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return "<div class='chrono'><div class='chrono-h'>⏱ Planned running time <span>hook · body · packshot, to scale</span></div>"
+    +rows.map(r=>{const T=tot(r), miss=r.segs.some(x=>x.d==null);
+      return "<div class='chrono-r'><span class='chrono-n' title='"+esc(r.h.name)+"'>"+esc(String(r.h.name||"").replace(/\.mp4$/i,""))+"</span><div class='chrono-bar'>"
+        +r.segs.map(x=>"<i style='flex:0 0 "+((x.d||maxT*0.04)/maxT*100).toFixed(2)+"%;background:"+COL[x.k]+(x.d==null?";opacity:.35":"")+"' title='"+(x.k==="hook"?"Hook":x.k==="pack"?"Packshot":"Body "+x.n)+" · "+f(x.d)+"'>"+(x.d!=null&&x.d/maxT>0.07?f(x.d):"")+"</i>").join("")
+        +"</div><b class='chrono-t'>"+(miss?"≈ ":"")+f(T)+"</b></div>";}).join("")+"</div>";
+}
 function addTile(kind,compact){
   if(compact)return "<div data-add='"+kind+"' title='Додати частину боді (час іде вправо)' style='cursor:pointer;height:100%;min-height:96px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px dashed var(--line);font-size:18px;color:var(--muted)'>＋</div>";
   return "<div data-add='"+kind+"' style='cursor:pointer;padding:11px;border-radius:10px;border:1px dashed var(--line);text-align:center;font-size:12px;color:var(--muted)'>＋ "+(kind==='hook'?'add hook':'add body part')+"</div>";}
@@ -9569,6 +9677,7 @@ function renderBatchStage(){
   }
   const boardW=Math.min(1520,1000+Math.max(0,bodyParts.length-1)*175);   // more body parts → wider board, not taller
   let html="<div style='display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:"+boardW+"px;margin:0 auto'>"+cols.join("")+"</div>";
+  html+=chronoHTML(shown);
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--accent);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" музичн"+(musicTracks.length>1?"і доріжки":"а доріжка")+" · налаштування в панелі <b>Audio</b> ліворуч</div>";
   const n=shown.length;
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:22px'><button id='boardBuild' class='primary' style='padding:15px 44px;font-size:17px;font-weight:700;letter-spacing:.3px'>🎬 Render "+n+" video"+(n>1?"s":"")+"</button>"

@@ -496,6 +496,46 @@ def list_fonts():
     return sorted(out, key=str.lower)
 
 
+# ----- Assemble board: planned running time (2.1.31) -----------------------------------------
+_DUR_CACHE = {}
+
+
+class DurReq(BaseModel):
+    file_id: str = ""
+    refs: List[dict] = []   # [{"type":"library|session","ref":"..."}]
+
+
+@app.post("/api/durations")
+def durations(req: DurReq):
+    """Seconds per board item (hook / body part / packshot) so the board can show the creative's
+    planned running time before anything is rendered. ffprobe once per file (cached by size+mtime)."""
+    sdir = _session_dir(req.file_id) if req.file_id else None
+    out = {}
+    for r in req.refs[:200]:
+        t, ref = r.get("type"), r.get("ref", "")
+        p = None
+        if t == "library":
+            p = library.item_path(ref)
+        elif sdir:
+            for base in (os.path.join(sdir, "output"), sdir):
+                c = os.path.join(base, os.path.basename(ref))
+                if os.path.exists(c):
+                    p = c
+                    break
+        if not p:
+            out[ref] = None
+            continue
+        try:
+            stt = os.stat(p)
+            key = (p, stt.st_size, int(stt.st_mtime))
+            if key not in _DUR_CACHE:
+                _DUR_CACHE[key] = round(float(ffmpeg_utils.get_video_duration(p) or 0), 3)
+            out[ref] = _DUR_CACHE[key]
+        except Exception:  # noqa: BLE001
+            out[ref] = None
+    return {"durations": out}
+
+
 # ----- ⚙ Settings → Whisper (offline) — optional install --------------------------------------
 _WHISPER_JOB = {"state": "idle", "log": [], "error": ""}
 
