@@ -1970,6 +1970,8 @@ function songLocInit(g){
     +"<div id='songRows' style='margin-top:8px'></div>"
     +"<div id='songCtl' style='display:none;margin-top:8px'>"
     +"<div class='row'><label>Language</label><select id='songLang'><option value='es'>ES · Spanish</option><option value='de'>DE · German</option><option value='fr'>FR · French</option><option value='it'>IT · Italian</option><option value='pt'>PT · Portuguese</option></select></div>"
+    +"<div class='row'><label title='Beat only: the original instrumental leads, the vocal is new and in the target language. New song: same sections, lengths and styles, nothing copied — the fixed seed keeps every language alike. Full original: closest, but the old vocal (English) leaks in.'>Mode</label><select id='songMode'><option value='beat'>Beat only → new vocal</option><option value='fresh'>New song, same structure</option><option value='mix'>Full original (closest)</option></select></div>"
+    +"<div class='row'><label title='The same seed for every language makes them sound alike (most useful with «New song»). 🎲 = another take.'>Seed</label><input type='number' id='songSeed' style='flex:1;min-width:0'><button type='button' id='songSeedNew' class='ghost' style='flex:0 0 auto;padding:4px 8px'>🎲</button></div>"
     +"<div class='row'><label title='How closely the new vocal follows the original slice (melody, timbre, arrangement)'>Follow original</label><select id='songStrength'><option value='high'>high</option><option value='xhigh'>very high</option><option value='medium'>medium</option></select></div>"
     +"<div class='row'><label title='Sections without lyrics are copied from the original unchanged'>Keep instrumental</label><label class='switch'><input type='checkbox' id='songKeep' checked><span class='slider'></span></label></div>"
     +"<button type='button' id='songTranslate' style='width:100%;margin-top:6px'>② Translate lyrics (draft)</button>"
@@ -1991,6 +1993,8 @@ function songLocInit(g){
   const curClip=()=>{const h=(typeof openHookRef==="function")?openHookRef():null, v=variants[activeVar]||variants.en; const c=(h&&h.clip)||(v&&v.clip)||"";
     return (typeof mixBaseClip==="function")?mixBaseClip(c):c;};
   $("songLang").onchange=render; $("songKeep").onchange=render;
+  $("songSeedNew").onclick=()=>{$("songSeed").value=String(Math.floor(Math.random()*900000)+100000);};
+  $("songMode").onchange=()=>{const m=$("songMode").value; $("songStrength").closest(".row").style.display=m==="fresh"?"none":""; $("songKeep").closest(".row").style.display=m==="fresh"?"none":""; render();};
   $("songAnalyze").onclick=async()=>{
     try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
     if(!fileId){setStatus("Open a clip first.","err");return;}
@@ -1998,6 +2002,7 @@ function songLocInit(g){
     busyStart("🎵 ElevenLabs reads the song (sections, lyrics)…"); $("songAnalyze").disabled=true;
     try{const r=await fetch(API+"/api/song/analyze",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"analyze failed"));
       _song={key:d.key,rows:d.rows,duration:d.duration,cached:d.cached,texts:{}}; render(); busyDone("Song analyzed");
+      if(!$("songSeed").value)$("songSeed").value=String(Math.floor(Math.random()*900000)+100000);
       setStatus("🎵 "+d.rows.length+" sections ("+d.rows.filter(x=>x.lyrics).length+" with lyrics). Now ② Translate or type the lines yourself.","ok");}
     catch(e){busyStop(); setStatus("🎵 Analyze: "+e.message,"err");}
     $("songAnalyze").disabled=false;};
@@ -2011,11 +2016,13 @@ function songLocInit(g){
   $("songGen").onclick=async()=>{ if(!_song)return; const L=$("songLang").value, T=(_song.texts||{})[L];
     const need=_song.rows.map((r,i)=>r.lyrics&&!(T&&T[i]&&T[i].length)).some(Boolean);
     if(need&&!confirm("Some sung sections have no "+L.toUpperCase()+" lines — they’ll be sung with the ORIGINAL words. Generate anyway?"))return;
-    busyStart("🎵 ElevenLabs sings it in "+L.toUpperCase()+" (≈ 1–3 min)…"); $("songGen").disabled=true;
-    try{const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:_song.key,lang:L,texts:T||[],strength:$("songStrength").value,keep_instrumental:$("songKeep").checked,clip:curClip()})});
-      const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"generate failed")); busyDone("Song ready · "+d.seconds+" s");
+    busyStart("🎵 ElevenLabs sings it in "+L.toUpperCase()+($("songMode").value==="beat"&&!_song.inst?" (first time: separating the beat)":"")+" (≈ 1–3 min)…"); $("songGen").disabled=true;
+    try{const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:_song.key,lang:L,texts:T||[],strength:$("songStrength").value,keep_instrumental:$("songKeep").checked,clip:curClip(),
+        mode:$("songMode").value,seed:$("songSeed").value?+$("songSeed").value:null})});
+      const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"generate failed")); busyDone("Song ready · "+d.seconds+" s"); if(d.mode==="beat")_song.inst=true;
       const o=$("songOut"); const id="sg"+Date.now();
-      o.insertAdjacentHTML("afterbegin","<div class='songres'><b>"+L.toUpperCase()+" · "+$("songStrength").value+"</b> <span style='color:var(--muted)'>"+d.seconds+" s</span>"
+      const ML={beat:"beat only",fresh:"new song",mix:"full original"};
+      o.insertAdjacentHTML("afterbegin","<div class='songres'><b>"+L.toUpperCase()+" · "+(ML[d.mode]||d.mode)+(d.mode!=="fresh"?" · "+$("songStrength").value:"")+" · seed "+($("songSeed").value||"–")+"</b> <span style='color:var(--muted)'>"+d.seconds+" s</span>"
         +"<audio controls preload='none' src='"+API+d.audio_url+"' style='width:100%;margin-top:4px'></audio>"
         +"<div style='display:flex;gap:6px;margin-top:4px'><a class='btnlink' href='"+API+d.audio_url+"' download>⬇ mp3</a>"
         +(d.clip?"<button type='button' id='"+id+"'>＋ Add as clip ("+L.toUpperCase()+")</button>":"")+"</div></div>");

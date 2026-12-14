@@ -28,12 +28,13 @@ LANG_NAMES = {"es": "Spanish", "de": "German", "fr": "French", "it": "Italian", 
               "en": "English", "pl": "Polish", "uk": "Ukrainian"}
 
 
-def upload(audio_path, requests, api_key=None):
-    """→ {"song_id", "plan", "words"} — the song stored for inpainting + its composition plan."""
+def upload(audio_path, requests, api_key=None, plan=True):
+    """→ {"song_id", "plan", "words"} — the song stored for inpainting (+ its composition plan)."""
+    data = {"extract_composition_plan": MODEL, "with_timestamps": "true"} if plan else {}
     with open(audio_path, "rb") as fh:
         r = requests.post(f"{API}/v1/music/upload", headers={"xi-api-key": _key(api_key)},
                           files={"file": (os.path.basename(audio_path), fh, "audio/mpeg")},
-                          data={"extract_composition_plan": MODEL, "with_timestamps": "true"}, timeout=600)
+                          data=data, timeout=600)
     if r.status_code != 200:
         raise MusicError(_auth(r, "Music Generation"))
     d = r.json() or {}
@@ -108,22 +109,46 @@ def translate(rows_, lang, llm):
     raise MusicError("The lyrics translation came back malformed three times — try again.")
 
 
-def build_plan(song_id, rows_, texts, strength="high", keep_instrumental=True):
-    """The localized composition plan: same sections, same lengths; lyric sections regenerated with
-    `texts[i]` and conditioned on the same slice of the original; instrumental ones copied as is."""
+def lang_styles(lang):
+    """Push the VOCAL into the target language — without this the model happily keeps singing the
+    reference's English (test 1: Verse 1 came back in broken English)."""
+    name = LANG_NAMES.get(lang, lang)
+    if not lang or lang == "en":
+        return [], []
+    return ([f"lyrics sung in {name}", f"native {name} vocal", f"clear {name} pronunciation"],
+            ["English lyrics", "English vocals"])
+
+
+MODES = ("beat", "fresh", "mix")
+
+
+def build_plan(song_id, rows_, texts, strength="high", keep_instrumental=True, lang="", mode="beat", cond_song_id=None):
+    """The localized composition plan: same sections, same lengths.
+    mode «beat»  — sung sections conditioned on the INSTRUMENTAL of the original (cond_song_id): the
+                   beat / arrangement / harmony follow, the vocal is new and in the target language;
+    mode «fresh» — no conditioning at all: a new song with the same sections, lengths and styles
+                   (fixed seed → every language sounds alike);
+    mode «mix»   — conditioned on the full original mix (closest, but the old vocal leaks in).
+    Instrumental sections (no lyrics) are copied from the original unless «fresh» or keep_instrumental=False."""
+    mode = mode if mode in MODES else "beat"
+    ls_pos, ls_neg = lang_styles(lang)
+    cond_id = song_id if mode == "mix" else (cond_song_id if mode == "beat" else None)
     chunks = []
     for r, lines in zip(rows_, texts):
         a, b = int(r["start_ms"]), int(r["start_ms"]) + int(r["dur_ms"])
-        if not r["lyrics"] and keep_instrumental:
+        if not r["lyrics"] and keep_instrumental and mode != "fresh":
             chunks.append({"song_id": song_id, "range": {"start_ms": a, "end_ms": b}})
             continue
         body = [x for x in (lines or r["lines"]) if str(x).strip()]
         text = ((r["header"] + "\n") if r["header"] else "") + "\n".join(body)
         styles = r["styles"] or ["same genre, instrumentation and vocal as the reference", "great production quality"]
+        pos = [x for x in styles if "english" not in str(x).lower()] + (ls_pos if r["lyrics"] else [])
         ch = {"text": text.strip() or (r["header"] or "[Section]"), "duration_ms": max(MIN_CHUNK_MS, b - a),
-              "positive_styles": styles, "negative_styles": r["neg"] or [], "context_adherence": "high",
-              "conditioning_ref": {"song_id": song_id, "range": {"start_ms": a, "end_ms": min(b, a + COND_MAX_MS)}},
-              "condition_strength": strength if strength in ("low", "medium", "high", "xhigh") else "high"}
+              "positive_styles": pos[:50], "negative_styles": ((r["neg"] or []) + (ls_neg if r["lyrics"] else []))[:50],
+              "context_adherence": "high"}
+        if cond_id:
+            ch["conditioning_ref"] = {"song_id": cond_id, "range": {"start_ms": a, "end_ms": min(b, a + COND_MAX_MS)}}
+            ch["condition_strength"] = strength if strength in ("low", "medium", "high", "xhigh") else "high"
         chunks.append(ch)
     return {"chunks": chunks}
 

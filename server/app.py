@@ -583,6 +583,8 @@ class SongGenerateReq(BaseModel):
     strength: str = "high"
     keep_instrumental: bool = True
     clip: str = ""
+    mode: str = "beat"          # beat · fresh · mix (see engine/songloc.build_plan)
+    seed: Optional[int] = None
 
 
 @app.post("/api/song/generate")
@@ -598,10 +600,28 @@ def song_generate(req: SongGenerateReq):
         st_ = _json.load(f)
     rows_ = st_["rows"]
     texts = (req.texts or []) + [[] for _ in range(len(rows_) - len(req.texts or []))]
-    plan = songloc.build_plan(st_["song_id"], rows_, texts[:len(rows_)], req.strength, req.keep_instrumental)
+    mode = req.mode if req.mode in songloc.MODES else "beat"
+    cond = None
+    if mode == "beat":                      # the original's INSTRUMENTAL, stored once per song
+        cond = st_.get("inst_song_id")
+        if not cond:
+            from engine import music11
+            try:
+                inst, _voc = music11.separate_music(os.path.join(sdir, st_["src"]), _rq)
+                ip = os.path.join(sdir, f"songinst_{req.key}.mp3")
+                with open(ip, "wb") as f:
+                    f.write(inst)
+                cond = songloc.upload(ip, _rq, plan=False)["song_id"]
+            except Exception as e:  # noqa: BLE001
+                raise HTTPException(400, f"Instrumental reference: {e}")
+            st_["inst_song_id"] = cond
+            with open(stp, "w", encoding="utf-8") as f:
+                _json.dump(st_, f, ensure_ascii=False)
+    plan = songloc.build_plan(st_["song_id"], rows_, texts[:len(rows_)], req.strength, req.keep_instrumental,
+                              lang=req.lang, mode=mode, cond_song_id=cond)
     t0 = _t.time()
     try:
-        audio = songloc.compose(plan, _rq)
+        audio = songloc.compose(plan, _rq, seed=req.seed)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(400, f"ElevenLabs compose: {e}")
     lang = re.sub(r"[^a-z]", "", (req.lang or "xx").lower())[:3] or "xx"
@@ -611,8 +631,8 @@ def song_generate(req: SongGenerateReq):
     mp3 = f"song_{req.key}_{lang}_{n}.mp3"
     with open(os.path.join(sdir, mp3), "wb") as f:
         f.write(audio)
-    _log_timing("song_localize", _t.time() - t0, f"lang={lang} strength={req.strength} chunks={len(plan['chunks'])}")
-    out = {"audio": mp3, "audio_url": f"/clip/{req.file_id}/{mp3}", "seconds": round(_t.time() - t0, 1)}
+    _log_timing("song_localize", _t.time() - t0, f"lang={lang} mode={mode} strength={req.strength} seed={req.seed} chunks={len(plan['chunks'])}")
+    out = {"audio": mp3, "audio_url": f"/clip/{req.file_id}/{mp3}", "seconds": round(_t.time() - t0, 1), "mode": mode}
     cp = os.path.join(sdir, os.path.basename(req.clip or ""))
     if req.clip and os.path.exists(cp):
         stem = os.path.splitext(os.path.basename(req.clip))[0]
