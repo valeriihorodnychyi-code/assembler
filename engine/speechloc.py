@@ -106,7 +106,10 @@ def slots(sents, clip_dur, mode):
     return out
 
 
-def place_lines(pieces, workdir, clip_dur=None, mode="dub"):
+MAX_EXTEND = 3.0        # 2.1.50: a last line that runs past the end FREEZES the last frame for up to this long
+
+
+def place_lines(pieces, workdir, clip_dur=None, mode="dub", extend=True):
     """pieces: [{path, t0 (wanted start), room, words}] → placed lines, NEVER overlapping and never
     cut (2.1.48 — test: a long Spanish / German line ran into the next one and sounded chopped):
       * a line may start up to 0.25 s EARLIER than its sentence if the previous one is done (dub),
@@ -123,7 +126,8 @@ def place_lines(pieces, workdir, clip_dur=None, mode="dub"):
         out, prev_end = [], 0.0
         for k, p in enumerate(pieces):
             start = max(p["t0"] - lead, prev_end + gap, 0.0)
-            nxt = pieces[k + 1]["t0"] if k + 1 < len(pieces) else (clip_dur or (start + durs[k] + 1))
+            nxt = pieces[k + 1]["t0"] if k + 1 < len(pieces) else (
+                (clip_dur + (MAX_EXTEND if extend else 0.0)) if clip_dur else (start + durs[k] + 1))   # the last line may run into the held frame
             room = max(0.4, nxt - start - gap)
             f = max(extra, 1.0)
             if durs[k] / f > room:
@@ -134,10 +138,18 @@ def place_lines(pieces, workdir, clip_dur=None, mode="dub"):
         return out, prev_end
 
     layout, last = plan(1.0)
+    ext = 0.0
     if end_lim and last > end_lim:
-        speech = sum(x[2] for x in layout) or 1.0
-        extra = min(1.45, 1.0 + (last - end_lim) / speech + 0.02)
-        layout, last = plan(extra)
+        over = last - end_lim
+        if extend and over <= MAX_EXTEND:
+            ext = round(over + 0.35, 3)           # the picture holds its last frame until the line is said (+ a breath)
+        else:
+            speech = sum(x[2] for x in layout) or 1.0
+            left = over - (MAX_EXTEND if extend else 0.0)
+            extra = min(1.45, 1.0 + left / speech + 0.02)
+            layout, last = plan(extra)
+            if extend and last > end_lim:
+                ext = round(min(MAX_EXTEND, last - end_lim) + 0.35, 3)
     out = []
     for k, (p, (start, f, d)) in enumerate(zip(pieces, layout)):
         path = p["path"]
@@ -147,11 +159,11 @@ def place_lines(pieces, workdir, clip_dur=None, mode="dub"):
             path = q
         words = [{"word": w["word"], "start": round(start + w["start"] / f, 3), "end": round(start + w["end"] / f, 3)}
                  for w in (p.get("words") or [])]
-        out.append(dict(p, path=path, t0=round(start, 3), dur=round(d, 3), tempo=round(f, 3), words=words))
+        out.append(dict(p, path=path, t0=round(start, 3), dur=round(d, 3), tempo=round(f, 3), words=words, extend=ext))
     return out
 
 
-def mix(video_path, inst_path, vocals_path, lines, out_path, mode, clip_dur):
+def mix(video_path, inst_path, vocals_path, lines, out_path, mode, clip_dur, extend=0.0):
     """Instrumental (full) + the new lines (+ for VO the original voice, ducked under the narrator)."""
     inputs = ["-i", video_path, "-i", inst_path]
     if mode == "vo":
@@ -177,8 +189,18 @@ def mix(video_path, inst_path, vocals_path, lines, out_path, mode, clip_dur):
         fc.append("[inst][vd2][tts1]amix=inputs=3:duration=first:normalize=0[aout]")
     else:
         fc.append("[inst][tts]amix=inputs=2:duration=first:normalize=0[aout]")
+    total = clip_dur + max(0.0, float(extend or 0))
+    if extend and extend > 0:
+        # hold the last frame while the last line finishes; the music tail fades out under it
+        from . import ffmpeg_utils as _ff
+        fc[-1] = fc[-1].replace("duration=first", "duration=longest")
+        fc.append(f"[aout]apad,atrim=0:{total:.3f},afade=t=out:st={max(0.0, clip_dur - 0.4):.3f}:d={extend + 0.4:.3f}[aout2]")
+        fc.append(f"[0:v]tpad=stop_mode=clone:stop_duration={extend:.3f}[vout]")
+        vmap, vcodec, amap = ["-map", "[vout]"], _ff.encoder_quality_args("10M"), "[aout2]"
+    else:
+        vmap, vcodec, amap = ["-map", "0:v:0"], ["-c:v", "copy"], "[aout]"
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs +
-           ["-filter_complex", ";".join(fc), "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", "-t", f"{clip_dur:.3f}", out_path])
+           ["-filter_complex", ";".join(fc)] + vmap + ["-map", amap] + vcodec +
+           ["-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", "-t", f"{total:.3f}", out_path])
     subprocess.run(cmd, check=True, capture_output=True)
     return out_path

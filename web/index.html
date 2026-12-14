@@ -2090,9 +2090,10 @@ function speechLocInit(g,mode){
     const src=srcHook(); const old=hooks.find(h=>h.speechOf===clip+"|"+mode&&h.lang===L);
     const hk=makePackHook(d.clip,API+d.url,L);
     if(src){ if(src.ctrl){hk.ctrl=JSON.parse(JSON.stringify(src.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(src.trim)hk.trim=JSON.parse(JSON.stringify(src.trim)); }
+    if(d.extended&&hk.trim&&+hk.trim[1]>=(+d.orig_duration-0.1))hk.trim[1]=+(+d.orig_duration+ +d.extended).toFixed(3);   // the held last frame stays in
     hk.words=d.words; hk.origWords=JSON.parse(JSON.stringify(d.words)); hk.speechOf=clip+"|"+mode; hk.name=d.clip;
     if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;} else {hooks.push(hk); editPack.push(hk);}
-    prog[L]={st:"done",msg:d.seconds+" s · "+d.voice+(d.sped_up?" · "+d.sped_up+" line(s) sped up":"")+" · in the pack",url:d.url,lines:d.lines}; draw();}
+    prog[L]={st:"done",msg:d.seconds+" s · "+d.voice+(d.sped_up?" · "+d.sped_up+" line(s) sped up":"")+(d.extended?" · last frame held +"+(+d.extended).toFixed(1)+" s":"")+" · in the pack",url:d.url,lines:d.lines}; draw();}
   async function run(list){
     try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
     const h=srcHook(); const words=(realWords&&realWords.length?realWords:(h&&h.words))||[]; const clip=curClip();

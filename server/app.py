@@ -764,7 +764,8 @@ def speech_localize(req: SpeechLocReq):
             n += 1
         out = f"{base}{tag}{'' if n == 1 else f'_v{n}'}.mp4"
         try:
-            SL.mix(cp, inst, voc, lines, os.path.join(sdir, out), mode, clip_dur)
+            SL.mix(cp, inst, voc, lines, os.path.join(sdir, out), mode, clip_dur,
+                   extend=(lines[0].get("extend") if lines else 0.0) or 0.0)
         except _sp.CalledProcessError as e:
             raise HTTPException(500, f"Mixing failed: {(e.stderr or b'').decode('utf-8', 'ignore')[-300:]}")
     finally:
@@ -773,7 +774,8 @@ def speech_localize(req: SpeechLocReq):
     _log_timing("speech_localize", _t.time() - t0, f"lang={L} mode={mode} lines={len(lines)} sped={sum(1 for x in lines if x['tempo'] > 1)}")
     return {"clip": out, "url": f"/clip/{req.file_id}/{out}", "words": words, "voice": who, "lang": req.lang.lower(),
             "lines": [{"src": s["text"], "text": t} for s, t in zip(sents, texts)],
-            "sped_up": sum(1 for x in lines if x["tempo"] > 1.0), "seconds": round(_t.time() - t0, 1)}
+            "sped_up": sum(1 for x in lines if x["tempo"] > 1.0), "seconds": round(_t.time() - t0, 1),
+            "extended": (lines[0].get("extend") if lines else 0.0) or 0.0, "orig_duration": round(clip_dur, 3)}
 
 
 class SpeechDoneReq(BaseModel):

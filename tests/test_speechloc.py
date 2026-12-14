@@ -46,6 +46,14 @@ def test_long_lines_never_overlap_or_run_past_the_clip(tmp_path):
     out = S.place_lines(pieces, str(tmp_path), clip_dur=6.0, mode="dub")
     for x, y in zip(out, out[1:]):
         assert x["t0"] + x["dur"] <= y["t0"] + 1e-3, "no overlap"
-    assert out[-1]["t0"] + out[-1]["dur"] <= 6.0, "nothing runs past the clip"
+    assert out[-1]["t0"] + out[-1]["dur"] <= 6.0 + out[-1]["extend"], "the clip is held long enough for the last line"
     assert out[0]["t0"] == 0.25, "the first line may start a little early"
     assert out[0]["words"][0]["end"] < 0.25 + 2.9, "caption words follow the sped-up line"
+
+
+def test_a_last_line_past_the_end_holds_the_last_frame(tmp_path):
+    import subprocess
+    p = str(tmp_path / "a.mp3")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=500:d=2.5", p], check=True)
+    out = S.place_lines([{"path": p, "t0": 4.5, "room": 1.0, "words": []}], str(tmp_path), clip_dur=5.0, mode="vo")
+    assert out[0]["tempo"] == 1.0 and out[0]["extend"] > 1.5, "not squeezed — the picture is held instead"
