@@ -723,7 +723,9 @@
   .songres{border:1px solid var(--accent2);border-radius:8px;padding:7px 8px;margin:6px 0;font-size:12px}
   .btnlink{display:inline-block;padding:5px 9px;border-radius:6px;border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:12px}
   #cutsSticker .csens{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 4px;border-radius:6px;background:rgba(0,0,0,.14);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
-  #cutsSticker .csens i{font-style:normal;padding:0 4px;cursor:pointer;border-radius:4px} #cutsSticker .csens i:hover{background:rgba(0,0,0,.18)}
+  #cutsSticker .csens i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin:-4px 0;cursor:pointer;border-radius:6px;font-size:14px}
+  #cutsSticker .csens i:hover{background:rgba(0,0,0,.2)}
+  #cutsSticker:has(.csens:hover){transform:rotate(1.5deg)!important}   /* the sticker doesn't move under the mouse while you aim at ‹ › */
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}

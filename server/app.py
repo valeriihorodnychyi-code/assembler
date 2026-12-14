@@ -754,7 +754,7 @@ def speech_localize(req: SpeechLocReq):
             with open(lp, "wb") as f:
                 f.write(audio)
             pieces.append({"path": lp, "t0": t_0, "room": room, "words": RV.alignment_words(al)})
-        lines = SL.place_lines(pieces, wd)
+        lines = SL.place_lines(pieces, wd, clip_dur, mode)
         stem = re.sub(r"_mix_[0-9a-f]{10}$", "", os.path.splitext(os.path.basename(req.clip))[0])
         L = re.sub(r"[^a-z]", "", req.lang.lower())[:3].upper() or "XX"
         base = re.sub(r"_EN_", f"_{L}_", stem, count=1, flags=re.I) if re.search(r"_EN_", stem, re.I) else f"{stem}_{L}"

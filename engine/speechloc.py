@@ -19,8 +19,9 @@ import subprocess
 SENT_END = re.compile(r"[.!?…]+[\"'»”)]*$")
 NARRATORS = {"female": "21m00Tcm4TlvDq8ikWAM",   # ElevenLabs premade «Rachel» — calm, neutral
              "male": "pNInz6obpgDQGcFmaJgB"}     # ElevenLabs premade «Adam»
-VO_LAG = 0.45           # the narrator starts this long after the original line
+VO_LAG = 0.35           # the narrator starts this long after the original line
 DUCK = 0.16             # original voice under the narrator (≈ −16 dB) — sidechain target
+ORIG_UNDER = 0.5        # 2.1.48: the original voice is quieter overall too (−6 dB) — it was too loud before the duck
 MAX_TEMPO = 1.3
 
 LANG_NAMES = {"es": "Spanish", "de": "German", "fr": "French", "it": "Italian", "pt": "Portuguese (Brazil)",
@@ -102,22 +103,48 @@ def slots(sents, clip_dur, mode):
     return out
 
 
-def place_lines(pieces, workdir):
-    """pieces: [{path, t0, room, words}] → same list with the line sped up to fit and its caption
-    words moved to clip time."""
+def place_lines(pieces, workdir, clip_dur=None, mode="dub"):
+    """pieces: [{path, t0 (wanted start), room, words}] → placed lines, NEVER overlapping and never
+    cut (2.1.48 — test: a long Spanish / German line ran into the next one and sounded chopped):
+      * a line may start up to 0.25 s EARLIER than its sentence if the previous one is done (dub),
+      * it is sped up (≤ 1.3×) to fit before the next one,
+      * if it still doesn't fit, the next lines move later (a cascade),
+      * if the cascade runs past the end of the clip, everything is sped up a bit more (≤ 1.45×).
+    Caption words follow each line to clip time."""
+    durs = [(_dur(p["path"]) or 0.01) for p in pieces]
+    lead = 0.25 if mode == "dub" else 0.1
+    gap = 0.06
+    end_lim = (clip_dur - 0.05) if clip_dur else None
+
+    def plan(extra):
+        out, prev_end = [], 0.0
+        for k, p in enumerate(pieces):
+            start = max(p["t0"] - lead, prev_end + gap, 0.0)
+            nxt = pieces[k + 1]["t0"] if k + 1 < len(pieces) else (clip_dur or (start + durs[k] + 1))
+            room = max(0.4, nxt - start - gap)
+            f = max(extra, 1.0)
+            if durs[k] / f > room:
+                f = min(max(MAX_TEMPO, extra), durs[k] / room)
+            d = durs[k] / f
+            out.append((start, f, d))
+            prev_end = start + d
+        return out, prev_end
+
+    layout, last = plan(1.0)
+    if end_lim and last > end_lim:
+        speech = sum(x[2] for x in layout) or 1.0
+        extra = min(1.45, 1.0 + (last - end_lim) / speech + 0.02)
+        layout, last = plan(extra)
     out = []
-    for k, p in enumerate(pieces):
-        d = _dur(p["path"]) or 0.01
-        f = 1.0
-        if d > p["room"] + 0.02:
-            f = min(MAX_TEMPO, d / p["room"])
+    for k, (p, (start, f, d)) in enumerate(zip(pieces, layout)):
+        path = p["path"]
+        if f > 1.001:
             q = os.path.join(workdir, f"line_{k}_x.mp3")
-            _tempo(p["path"], q, f)
-            p = dict(p, path=q)
-            d = d / f
-        words = [{"word": w["word"], "start": round(p["t0"] + w["start"] / f, 3), "end": round(p["t0"] + w["end"] / f, 3)}
+            _tempo(path, q, f)
+            path = q
+        words = [{"word": w["word"], "start": round(start + w["start"] / f, 3), "end": round(start + w["end"] / f, 3)}
                  for w in (p.get("words") or [])]
-        out.append(dict(p, dur=round(d, 3), tempo=round(f, 3), words=words))
+        out.append(dict(p, path=path, t0=round(start, 3), dur=round(d, 3), tempo=round(f, 3), words=words))
     return out
 
 
@@ -142,8 +169,8 @@ def mix(video_path, inst_path, vocals_path, lines, out_path, mode, clip_dur):
         fc.append("[tts]asplit=2[tts1][sc]")
         fc.append("[2:a]aformat=sample_rates=44100:channel_layouts=stereo[voc]")
         # the original voice ducks while the narrator speaks and returns in the pauses
-        fc.append(f"[voc][sc]sidechaincompress=threshold=0.012:ratio=20:attack=40:release=380:makeup=1:level_sc=1[vd]")
-        fc.append(f"[vd]volume=0.9[vd2]")
+        fc.append(f"[voc][sc]sidechaincompress=threshold=0.01:ratio=20:attack=15:release=420:makeup=1:level_sc=1[vd]")
+        fc.append(f"[vd]volume={ORIG_UNDER:.2f}[vd2]")
         fc.append("[inst][vd2][tts1]amix=inputs=3:duration=first:normalize=0[aout]")
     else:
         fc.append("[inst][tts]amix=inputs=2:duration=first:normalize=0[aout]")

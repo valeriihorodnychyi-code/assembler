@@ -32,3 +32,20 @@ def test_translate_keeps_the_line_count():
         calls.append(1)
         return '{"lines": ["Uno."]}' if len(calls) == 1 else '{"lines": ["Uno.", "Dos.", "Tres."]}'
     assert S.translate(s, "es", llm) == ["Uno.", "Dos.", "Tres."] and len(calls) == 2
+
+
+def test_long_lines_never_overlap_or_run_past_the_clip(tmp_path):
+    import subprocess
+    def mp3(name, d):
+        p = str(tmp_path / name)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=f=500:d={d}", p], check=True)
+        return p
+    pieces = [{"path": mp3("a.mp3", 3.0), "t0": 0.5, "room": 1.5, "words": [{"word": "a", "start": 0.0, "end": 2.9}]},
+              {"path": mp3("b.mp3", 2.0), "t0": 2.0, "room": 1.5, "words": []},
+              {"path": mp3("c.mp3", 2.0), "t0": 3.5, "room": 1.5, "words": []}]
+    out = S.place_lines(pieces, str(tmp_path), clip_dur=6.0, mode="dub")
+    for x, y in zip(out, out[1:]):
+        assert x["t0"] + x["dur"] <= y["t0"] + 1e-3, "no overlap"
+    assert out[-1]["t0"] + out[-1]["dur"] <= 6.0, "nothing runs past the clip"
+    assert out[0]["t0"] == 0.25, "the first line may start a little early"
+    assert out[0]["words"][0]["end"] < 0.25 + 2.9, "caption words follow the sped-up line"
