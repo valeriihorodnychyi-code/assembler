@@ -635,8 +635,10 @@ def song_generate(req: SongGenerateReq):
     out = {"audio": mp3, "audio_url": f"/clip/{req.file_id}/{mp3}", "seconds": round(_t.time() - t0, 1), "mode": mode}
     cp = os.path.join(sdir, os.path.basename(req.clip or ""))
     if req.clip and os.path.exists(cp):
-        stem = os.path.splitext(os.path.basename(req.clip))[0]
-        vid = f"{stem}_{lang.upper()}_song{n}.mp4"
+        stem = re.sub(r"_mix_[0-9a-f]{10}$", "", os.path.splitext(os.path.basename(req.clip))[0])
+        L = lang.upper()
+        vid = (re.sub(r"_EN_", f"_{L}_", stem, count=1, flags=re.I) if re.search(r"_EN_", stem, re.I) else f"{stem}_{L}") \
+            + (f"_v{n}" if n > 1 else "") + ".mp4"   # WF_…_WO_EN_… → WF_…_WO_ES_… (the same rule as Export)
         vd = ffmpeg_utils.get_video_duration(cp)
         _sp.run(["ffmpeg", "-y", "-i", cp, "-i", os.path.join(sdir, mp3), "-map", "0:v:0", "-map", "1:a:0",
                  "-c:v", "copy", "-af", "apad", "-t", f"{vd:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
