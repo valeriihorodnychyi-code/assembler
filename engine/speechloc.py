@@ -21,7 +21,10 @@ NARRATORS = {"female": "21m00Tcm4TlvDq8ikWAM",   # ElevenLabs premade «Rachel»
              "male": "pNInz6obpgDQGcFmaJgB"}     # ElevenLabs premade «Adam»
 VO_LAG = 0.35           # the narrator starts this long after the original line
 DUCK = 0.16             # original voice under the narrator (≈ −16 dB) — sidechain target
-ORIG_UNDER = 0.5        # 2.1.48: the original voice is quieter overall too (−6 dB) — it was too loud before the duck
+ORIG_UNDER = 0.22       # 2.1.49: the original voice sits LOW all the time (≈ −13 dB) and only dips a little more under
+                        # the narrator — a big duck «pumped» and was the thing that hurt the ear (Val)
+INST_LEVEL = "dynaudnorm=f=300:g=15:m=4:p=0.9"   # dub: evens out the holes stem separation leaves in the music
+                                                 # where the voice was (they dropped by 10–15 dB — «the sound falls under the voice»)
 MAX_TEMPO = 1.3
 
 LANG_NAMES = {"es": "Spanish", "de": "German", "fr": "French", "it": "Italian", "pt": "Portuguese (Brazil)",
@@ -164,13 +167,13 @@ def mix(video_path, inst_path, vocals_path, lines, out_path, mode, clip_dur):
         fc.append("".join(f"[l{k}]" for k in range(n)) + f"amix=inputs={n}:duration=longest:normalize=0,apad[tts]")
     else:
         fc.append("anullsrc=r=44100:cl=stereo[tts]")
-    fc.append("[1:a]aformat=sample_rates=44100:channel_layouts=stereo[inst]")
+    fc.append("[1:a]aformat=sample_rates=44100:channel_layouts=stereo" + ("," + INST_LEVEL if mode != "vo" else "") + "[inst]")
     if mode == "vo":
         fc.append("[tts]asplit=2[tts1][sc]")
         fc.append("[2:a]aformat=sample_rates=44100:channel_layouts=stereo[voc]")
         # the original voice ducks while the narrator speaks and returns in the pauses
-        fc.append(f"[voc][sc]sidechaincompress=threshold=0.01:ratio=20:attack=15:release=420:makeup=1:level_sc=1[vd]")
-        fc.append(f"[vd]volume={ORIG_UNDER:.2f}[vd2]")
+        fc.append(f"[voc]volume={ORIG_UNDER:.2f}[vlow]")
+        fc.append("[vlow][sc]sidechaincompress=threshold=0.03:ratio=2.5:attack=80:release=700:makeup=1:level_sc=1[vd2]")
         fc.append("[inst][vd2][tts1]amix=inputs=3:duration=first:normalize=0[aout]")
     else:
         fc.append("[inst][tts]amix=inputs=2:duration=first:normalize=0[aout]")
