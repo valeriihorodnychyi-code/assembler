@@ -700,6 +700,10 @@
   .hcap.muted{background:#262a33;color:var(--muted)} .hcap.q{background:transparent;border:1px dashed #5a5f6e;color:var(--muted)}
   .hbtn{cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px} .hbtn:hover{color:#fff}
   .bmsel{flex:0 0 auto!important;padding:9px 10px!important;border-style:solid!important;color:var(--muted)!important;border-color:var(--line)!important}
+  .loch{display:flex;align-items:baseline;gap:8px;margin:14px 4px 4px;font-size:13px} .loch span{font-size:11px;color:var(--muted)}
+  .songgo.dub{background:linear-gradient(120deg,#0ea5e9,#6366f1);box-shadow:0 6px 20px rgba(99,102,241,.25)}
+  .songgo.vo{background:linear-gradient(120deg,#f59e0b,#ef4444);box-shadow:0 6px 20px rgba(239,68,68,.22)}
+  .songp .spl{grid-column:1/-1;font-size:11px;color:var(--muted)} .songp .spl div{margin:4px 0} .songp .spl s{opacity:.6}
   .songlangs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
   .songlangs button{padding:5px 9px;font-size:12px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
   .songlangs button.on{background:var(--panel2);color:var(--txt);border-color:var(--accent2)}
@@ -728,7 +732,7 @@
   .bmerge label input{width:auto;height:auto;margin:0}
   .bmerge-res{margin-top:6px;font-size:11px;color:var(--muted)}
   .bmerge-res a{display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;padding:4px 10px;border-radius:6px;text-decoration:none;margin-right:6px}
-  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap, body.sub #grpSongLoc { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
+  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap, body.sub #grpSongLoc, body.sub #grpDubLoc, body.sub #grpVoLoc, body.sub .loch { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
   body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
@@ -2046,6 +2050,63 @@ function songLocInit(g){
     else busyStop();
     upN();}
   $("songGo").onclick=()=>runLangs(langsOn(),false);
+}
+// 🎙 Dub · 📢 Voice-over (2.1.47) — speech localization WITHOUT lips, ElevenLabs only. Two separate
+// tools on purpose (Val): DUB = the speaker's own voice says the translation (the emergency «we need
+// a localization now» path); VOICE-OVER = a different neutral narrator on top, the original voice
+// quietly underneath (the «lektor» genre). Each language → its own clip in the pack WITH captions
+// (taken from the voice timing — no transcribe needed).
+function speechLocInit(g,mode){
+  const VO=mode==="vo", P=VO?"vo":"dub";
+  g.innerHTML="<summary>"+(VO?"📢 Voice-over · narrator":"🎙 Dub · same voice")+" <sup class='betaTag'>TEST</sup> <span class='chev'>›</span></summary><div class='body'>"
+    +"<div class='hint'>"+(VO?"A different, neutral narrator says the translation; the original voice stays underneath, quiet — the classic voice-over genre. Honest, fast, no lips.":
+      "The speaker’s OWN voice (a temporary clone) says the translation; the original voice is removed, music and SFX stay. No lip-sync — for urgent localizations.")+" Needs the clip’s transcript (Text → Transcribe).</div>"
+    +"<div class='songlangs'>"+SONG_LANGS.map(([c,f])=>"<button type='button' class='on' data-l='"+c+"'>"+f+" "+c.toUpperCase()+"</button>").join("")+"</div>"
+    +(VO?"<div class='row'><label title='Empty = guessed from the original voice pitch'>Narrator</label><select id='"+P+"Gender'><option value=''>auto (same gender)</option><option value='female'>female</option><option value='male'>male</option></select></div>":"")
+    +"<button type='button' id='"+P+"Go' class='songgo "+(VO?"vo":"dub")+"'>"+(VO?"📢 Voice-over":"🎙 Dub")+" <span id='"+P+"GoN'>→ 5 languages</span></button>"
+    +"<div id='"+P+"Prog'></div>"
+    +"<div class='hint'>Translations are drafts: a native speaker checks them; promises and numbers go through Legal.</div></div>";
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const on=()=>[...g.querySelectorAll("[data-l].on")].map(b=>b.dataset.l);
+  const upN=()=>{const n=on().length; $(P+"GoN").textContent="→ "+n+" language"+(n===1?"":"s"); $(P+"Go").disabled=!n;};
+  g.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");upN();});
+  const prog={};
+  const draw=()=>{$(P+"Prog").innerHTML=Object.keys(prog).map(L=>{const x=prog[L], f=(SONG_LANGS.find(z=>z[0]===L)||[])[1]||"";
+      return "<div class='songp "+x.st+"'><b>"+f+" "+L.toUpperCase()+"</b><span>"+esc(x.msg||"")+"</span>"
+        +(x.st==="done"||x.st==="err"?"<button type='button' class='ghost' data-redo='"+L+"' title='Make this language again'>↻</button>":"<i></i>")
+        +(x.url?"<audio controls preload='none' src='"+API+x.url+"'></audio>":"")
+        +(x.lines?"<details class='spl'><summary>lines</summary>"+x.lines.map(l=>"<div><s>"+esc(l.src)+"</s><br>"+esc(l.text)+"</div>").join("")+"</details>":"")+"</div>";}).join("");
+    $(P+"Prog").querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>run([b.dataset.redo]));};
+  const srcHook=()=>((typeof openHookRef==="function")?openHookRef():null)||editPack[activeHook]||null;
+  const curClip=()=>{const h=srcHook(), v=variants[activeVar]||variants.en; const c=(h&&h.clip)||(v&&v.clip)||""; return (typeof mixBaseClip==="function")?mixBaseClip(c):c;};
+  async function one(L,words,clip){
+    prog[L]={st:"run",msg:"translating · voicing…"}; draw();
+    const r=await fetch(API+"/api/speech/localize",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({file_id:fileId,clip,words,lang:L,mode,gender:VO&&$(P+"Gender")?$(P+"Gender").value:""})});
+    const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"localize failed"));
+    if(!(await packAdoptOpen()))throw new Error("couldn’t add the clip to the pack");
+    const src=srcHook(); const old=hooks.find(h=>h.speechOf===clip+"|"+mode&&h.lang===L);
+    const hk=makePackHook(d.clip,API+d.url,L);
+    if(src){ if(src.ctrl){hk.ctrl=JSON.parse(JSON.stringify(src.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(src.trim)hk.trim=JSON.parse(JSON.stringify(src.trim)); }
+    hk.words=d.words; hk.origWords=JSON.parse(JSON.stringify(d.words)); hk.speechOf=clip+"|"+mode; hk.name=d.clip;
+    if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;} else {hooks.push(hk); editPack.push(hk);}
+    prog[L]={st:"done",msg:d.seconds+" s · "+d.voice+(d.sped_up?" · "+d.sped_up+" line(s) sped up":"")+" · in the pack",url:d.url,lines:d.lines}; draw();}
+  async function run(list){
+    try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+    const h=srcHook(); const words=(realWords&&realWords.length?realWords:(h&&h.words))||[]; const clip=curClip();
+    if(!fileId||!clip){setStatus("Open the clip first.","err");return;}
+    if(!words.length){setStatus((VO?"📢":"🎙")+" Transcribe the clip first (Text → Transcribe) — the translation is made from its words.","err");return;}
+    $(P+"Go").disabled=true; list.forEach(L=>{prog[L]={st:"wait",msg:"waiting…"};}); draw();
+    busyStart((VO?"📢 Voice-over":"🎙 Dub")+" → "+list.map(x=>x.toUpperCase()).join(" · ")+" (the first one also separates voice and music)…");
+    let ok=0; const q=list.slice(); const first=q.shift();
+    try{await one(first,words,clip); ok++;}catch(e){prog[first]={st:"err",msg:e.message}; draw();}   // first alone: stems / clone are made once
+    const worker=async()=>{while(q.length){const L=q.shift(); try{await one(L,words,clip); ok++;}catch(e){prog[L]={st:"err",msg:e.message}; draw();}}};
+    await Promise.all([worker(),worker()]);
+    if(!VO)fetch(API+"/api/speech/done",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,clip})}).catch(()=>{});   // the temporary voice clone goes
+    renderHookTiles(); if(typeof renderHookStrip==="function")renderHookStrip(); updateEditButtons();
+    if(ok){busyDone((VO?"📢 ":"🎙 ")+ok+" language(s) ready"); setStatus((VO?"📢 ":"🎙 ")+ok+" localized clip(s) in the pack, captions included — open one to check.","ok");} else busyStop();
+    upN();}
+  $(P+"Go").onclick=()=>run(on());
 }
 // ⚙ Whisper (offline) — optional on-demand install (2.1.30): team builds ship without it
 let _whPoll=null;
@@ -9591,7 +9652,10 @@ function buildInspector(){
       const v=variants[activeVar]||variants.en||{}; if(!fileId||!v.clip){setStatus("Clip isn’t in the session yet — try again in a second.","err");return;}
       const ref=(typeof hooks!=="undefined"&&hooks.find(h=>h.clip===v.clip))||null;
       lipsyncPack([{clip:v.clip,name:(ref&&ref.name)||v.name||v.clip}],"lipsyncClipBtn");};},0);}
+  panes.sound.appendChild(mk("div","loch","<b>🌍 Localize</b><span>three different tools — pick by the creative</span>"));
   {const g=mk("details","grp"); g.id="grpSongLoc"; panes.sound.appendChild(g); setTimeout(()=>songLocInit(g),0);}
+  {const g=mk("details","grp"); g.id="grpDubLoc"; panes.sound.appendChild(g); setTimeout(()=>speechLocInit(g,"dub"),0);}
+  {const g=mk("details","grp"); g.id="grpVoLoc"; panes.sound.appendChild(g); setTimeout(()=>speechLocInit(g,"vo"),0);}
   panes.sound.appendChild(mk("div","hint","Music and sounds go onto the timeline tracks under the video: right-click a track for the menu, ＋ Own audio — your own track."));
   qp.innerHTML=""; qp.appendChild(bar); const body=mk("div","ibody"); INS_TABS.forEach(([k])=>body.appendChild(panes[k])); qp.appendChild(body);
   if(ez)ez.style.display="none";

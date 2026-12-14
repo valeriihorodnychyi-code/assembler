@@ -648,6 +648,152 @@ def song_generate(req: SongGenerateReq):
     return out
 
 
+# ----- 🎙 Dub / 📢 Voice-over (2.1.47): speech localization without lips, ElevenLabs only ------
+import threading as _thr
+_SPEECH_LOCK = _thr.Lock()
+_SPEECH_KEYLOCKS = {}
+_SPEECH_CLONES = {}     # (file_id, key) → voice_id of the instant clone (DUB), deleted by /api/speech/done
+
+
+class SpeechLocReq(BaseModel):
+    file_id: str
+    clip: str
+    words: List[dict] = []
+    lang: str = "es"
+    mode: str = "dub"          # dub = same voice (clone) · vo = narrator on top, original voice ducked underneath
+    gender: str = ""           # vo: "female" / "male" — empty = guess from the voice pitch
+
+
+def _speech_key(cp):
+    import hashlib
+    stt = os.stat(cp)
+    return hashlib.sha1(f"{os.path.basename(cp)}|{stt.st_size}|{int(stt.st_mtime)}".encode()).hexdigest()[:12]
+
+
+def _speech_stems(sdir, cp, key, _rq):
+    """Instrumental + vocals of the clip — ElevenLabs stem separation, once per clip version."""
+    import subprocess as _sp
+    from engine import music11
+    inst, voc = os.path.join(sdir, f"speech_{key}_inst.mp3"), os.path.join(sdir, f"speech_{key}_voc.mp3")
+    if os.path.exists(inst) and os.path.exists(voc):
+        return inst, voc
+    src = os.path.join(sdir, f"speech_{key}_src.mp3")
+    if not os.path.exists(src):
+        _sp.run(["ffmpeg", "-v", "error", "-y", "-i", cp, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k", src],
+                check=True, timeout=300)
+    a, v = music11.separate_music(src, _rq)
+    with open(inst, "wb") as f:
+        f.write(a)
+    with open(voc, "wb") as f:
+        f.write(v or b"")
+    return inst, voc
+
+
+@app.post("/api/speech/localize")
+def speech_localize(req: SpeechLocReq):
+    """One language → a new clip: the translation spoken in the speaker's own voice (dub) or by a
+    narrator over the quiet original (vo), music / SFX untouched, captions from the TTS timing."""
+    import json as _json, requests as _rq, subprocess as _sp, tempfile as _tf, time as _t, shutil as _sh
+    from engine import speechloc as SL, revoice as RV, wavespeed as ws
+    sdir = _session_dir(req.file_id)
+    cp = os.path.join(sdir, os.path.basename(req.clip or ""))
+    if not req.clip or not os.path.exists(cp):
+        raise HTTPException(404, "Open the clip first.")
+    if not os.environ.get("ELEVENLABS_API_KEY"):
+        raise HTTPException(400, "No ElevenLabs key — add it in ⚙ Settings.")
+    if not os.environ.get("WAVESPEED_API_KEY"):
+        raise HTTPException(400, "No WaveSpeed key (LLM) — ⚙ Settings → API keys.")
+    mode = "vo" if req.mode == "vo" else "dub"
+    sents = SL.sentences(req.words)
+    if not sents:
+        raise HTTPException(400, "No words in this clip — Transcribe it first.")
+    t0 = _t.time()
+    key = _speech_key(cp)
+    with _SPEECH_LOCK:
+        kl = _SPEECH_KEYLOCKS.setdefault((req.file_id, key), _thr.Lock())
+    with kl:                                            # stems and the clone are made once, then shared by every language
+        try:
+            inst, voc = _speech_stems(sdir, cp, key, _rq)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(400, f"Separating voice and music: {e}")
+        voice, who = None, ""
+        if mode == "dub":
+            voice = _SPEECH_CLONES.get((req.file_id, key))
+            if not voice:
+                smp = os.path.join(sdir, f"speech_{key}_sample.mp3")
+                _sp.run(["ffmpeg", "-v", "error", "-y", "-i", voc, "-t", "110", "-c:a", "libmp3lame", "-b:a", "128k", smp], check=True)
+                try:
+                    voice = RV.clone_voice(smp, _rq)
+                except Exception as e:  # noqa: BLE001
+                    raise HTTPException(400, str(e))
+                _SPEECH_CLONES[(req.file_id, key)] = voice
+            who = "same voice (clone)"
+        else:
+            g = req.gender if req.gender in ("female", "male") else ""
+            if not g:
+                hz = RV.voice_pitch(voc, [(s["start"], s["end"]) for s in sents])
+                g = "male" if (hz and hz < 165) else "female"
+            voice, who = SL.NARRATORS[g], f"narrator ({g})"
+    try:
+        texts = SL.translate(sents, req.lang, lambda p, system=None: ws.llm(p, _rq, system=system, max_tokens=2500, timeout=90))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"Translation: {e}")
+    clip_dur = ffmpeg_utils.get_video_duration(cp)
+    wd = _tf.mkdtemp(prefix="speech_", dir=sdir)
+    try:
+        pieces = []
+        for k, ((t_0, room), txt) in enumerate(zip(SL.slots(sents, clip_dur, mode), texts)):
+            if not txt.strip():
+                continue
+            try:
+                audio, al = RV.synth(voice, txt, _rq, previous_text=" ".join(texts[max(0, k - 2):k]),
+                                     next_text=" ".join(texts[k + 1:k + 3]))
+            except Exception as e:  # noqa: BLE001
+                raise HTTPException(400, f"Voice line {k + 1}: {e}")
+            lp = os.path.join(wd, f"line_{k}.mp3")
+            with open(lp, "wb") as f:
+                f.write(audio)
+            pieces.append({"path": lp, "t0": t_0, "room": room, "words": RV.alignment_words(al)})
+        lines = SL.place_lines(pieces, wd)
+        stem = re.sub(r"_mix_[0-9a-f]{10}$", "", os.path.splitext(os.path.basename(req.clip))[0])
+        L = re.sub(r"[^a-z]", "", req.lang.lower())[:3].upper() or "XX"
+        base = re.sub(r"_EN_", f"_{L}_", stem, count=1, flags=re.I) if re.search(r"_EN_", stem, re.I) else f"{stem}_{L}"
+        tag = "_VO" if mode == "vo" else "_DUB"
+        n = 1
+        while os.path.exists(os.path.join(sdir, f"{base}{tag}{'' if n == 1 else f'_v{n}'}.mp4")):
+            n += 1
+        out = f"{base}{tag}{'' if n == 1 else f'_v{n}'}.mp4"
+        try:
+            SL.mix(cp, inst, voc, lines, os.path.join(sdir, out), mode, clip_dur)
+        except _sp.CalledProcessError as e:
+            raise HTTPException(500, f"Mixing failed: {(e.stderr or b'').decode('utf-8', 'ignore')[-300:]}")
+    finally:
+        _sh.rmtree(wd, ignore_errors=True)
+    words = [w for ln in lines for w in ln["words"]]
+    _log_timing("speech_localize", _t.time() - t0, f"lang={L} mode={mode} lines={len(lines)} sped={sum(1 for x in lines if x['tempo'] > 1)}")
+    return {"clip": out, "url": f"/clip/{req.file_id}/{out}", "words": words, "voice": who, "lang": req.lang.lower(),
+            "lines": [{"src": s["text"], "text": t} for s, t in zip(sents, texts)],
+            "sped_up": sum(1 for x in lines if x["tempo"] > 1.0), "seconds": round(_t.time() - t0, 1)}
+
+
+class SpeechDoneReq(BaseModel):
+    file_id: str
+    clip: str = ""
+
+
+@app.post("/api/speech/done")
+def speech_done(req: SpeechDoneReq):
+    """Delete the temporary voice clone(s) of this session (ElevenLabs keeps a limited number of voices)."""
+    import requests as _rq
+    from engine import revoice as RV
+    gone = 0
+    for k in [k for k in list(_SPEECH_CLONES) if k[0] == req.file_id]:
+        vid = _SPEECH_CLONES.pop(k, None)
+        if vid and RV.delete_voice(vid, _rq):
+            gone += 1
+    return {"deleted": gone}
+
+
 # ----- Assemble board: planned running time (2.1.31) -----------------------------------------
 _DUR_CACHE = {}
 
