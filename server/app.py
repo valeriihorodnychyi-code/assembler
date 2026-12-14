@@ -496,6 +496,136 @@ def list_fonts():
     return sorted(out, key=str.lower)
 
 
+# ----- 🎵 Song localization TEST (2.1.42): same song, other words — ElevenLabs Music v2.5 ---------
+def _song_state_path(sdir, key):
+    return os.path.join(sdir, f"songloc_{key}.json")
+
+
+@app.post("/api/song/analyze")
+async def song_analyze(file_id: str = Form(...), clip: str = Form(""), file: UploadFile = File(None)):
+    """Upload the ORIGINAL song once to ElevenLabs (stored for inpainting) and get its sections
+    (lyrics, lengths, styles). Source: an uploaded audio file (the clean Suno mp3 is best) or the
+    audio of `clip`. Cached by the source file, so a second analyze of the same song is free."""
+    import hashlib, json as _json, requests as _rq, subprocess as _sp
+    from engine import songloc
+    sdir = _session_dir(file_id)
+    if file is not None and file.filename:
+        ext = os.path.splitext(file.filename)[1].lower() or ".mp3"
+        raw = await file.read()
+        key = hashlib.sha1(raw).hexdigest()[:12]
+        src = os.path.join(sdir, f"songsrc_{key}{ext}")
+        if not os.path.exists(src):
+            with open(src, "wb") as f:
+                f.write(raw)
+    else:
+        cp = os.path.join(sdir, os.path.basename(clip or ""))
+        if not clip or not os.path.exists(cp):
+            raise HTTPException(400, "Open a clip with the song — or choose the song file.")
+        stt = os.stat(cp)
+        key = hashlib.sha1(f"{os.path.basename(cp)}|{stt.st_size}|{int(stt.st_mtime)}".encode()).hexdigest()[:12]
+        src = os.path.join(sdir, f"songsrc_{key}.mp3")
+        if not os.path.exists(src):
+            _sp.run(["ffmpeg", "-y", "-i", cp, "-vn", "-ac", "2", "-ar", "48000", "-c:a", "libmp3lame", "-b:a", "192k", src],
+                    capture_output=True, timeout=300)
+        if not os.path.exists(src):
+            raise HTTPException(400, "This clip has no audio.")
+    stp = _song_state_path(sdir, key)
+    if os.path.exists(stp):
+        with open(stp, encoding="utf-8") as f:
+            st_ = _json.load(f)
+        return {"key": key, "rows": st_["rows"], "duration": st_.get("duration"), "cached": True}
+    try:
+        up = songloc.upload(src, _rq)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"ElevenLabs upload: {e}")
+    rows_ = songloc.rows(up["plan"])
+    if not rows_:
+        raise HTTPException(400, "ElevenLabs returned no sections for this song.")
+    dur = round(sum(r["dur_ms"] for r in rows_) / 1000, 2)
+    with open(stp, "w", encoding="utf-8") as f:
+        _json.dump({"song_id": up["song_id"], "rows": rows_, "words": up["words"], "src": os.path.basename(src),
+                    "duration": dur}, f, ensure_ascii=False)
+    return {"key": key, "rows": rows_, "duration": dur, "cached": False}
+
+
+class SongTranslateReq(BaseModel):
+    file_id: str
+    key: str
+    lang: str = "es"
+
+
+@app.post("/api/song/translate")
+def song_translate(req: SongTranslateReq):
+    """Singable draft translation, section by section (same line count, ~same syllables) — a DRAFT:
+    a native speaker checks it, claims go to Legal."""
+    import json as _json, requests as _rq
+    from engine import songloc, wavespeed as ws
+    sdir = _session_dir(req.file_id)
+    stp = _song_state_path(sdir, os.path.basename(req.key))
+    if not os.path.exists(stp):
+        raise HTTPException(404, "Analyze the song first.")
+    if not os.environ.get("WAVESPEED_API_KEY"):
+        raise HTTPException(400, "No WaveSpeed key (LLM) — ⚙ Settings → API keys.")
+    with open(stp, encoding="utf-8") as f:
+        st_ = _json.load(f)
+    try:
+        texts = songloc.translate(st_["rows"], req.lang, lambda p, system=None: ws.llm(p, _rq, system=system, max_tokens=2500, timeout=90))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, str(e))
+    return {"lang": req.lang, "texts": texts}
+
+
+class SongGenerateReq(BaseModel):
+    file_id: str
+    key: str
+    lang: str = "es"
+    texts: List[List[str]] = []
+    strength: str = "high"
+    keep_instrumental: bool = True
+    clip: str = ""
+
+
+@app.post("/api/song/generate")
+def song_generate(req: SongGenerateReq):
+    """→ the localized song (mp3) + the clip with it as its sound (picture untouched, same length)."""
+    import json as _json, requests as _rq, subprocess as _sp, time as _t
+    from engine import songloc
+    sdir = _session_dir(req.file_id)
+    stp = _song_state_path(sdir, os.path.basename(req.key))
+    if not os.path.exists(stp):
+        raise HTTPException(404, "Analyze the song first.")
+    with open(stp, encoding="utf-8") as f:
+        st_ = _json.load(f)
+    rows_ = st_["rows"]
+    texts = (req.texts or []) + [[] for _ in range(len(rows_) - len(req.texts or []))]
+    plan = songloc.build_plan(st_["song_id"], rows_, texts[:len(rows_)], req.strength, req.keep_instrumental)
+    t0 = _t.time()
+    try:
+        audio = songloc.compose(plan, _rq)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"ElevenLabs compose: {e}")
+    lang = re.sub(r"[^a-z]", "", (req.lang or "xx").lower())[:3] or "xx"
+    n = 1
+    while os.path.exists(os.path.join(sdir, f"song_{req.key}_{lang}_{n}.mp3")):
+        n += 1
+    mp3 = f"song_{req.key}_{lang}_{n}.mp3"
+    with open(os.path.join(sdir, mp3), "wb") as f:
+        f.write(audio)
+    _log_timing("song_localize", _t.time() - t0, f"lang={lang} strength={req.strength} chunks={len(plan['chunks'])}")
+    out = {"audio": mp3, "audio_url": f"/clip/{req.file_id}/{mp3}", "seconds": round(_t.time() - t0, 1)}
+    cp = os.path.join(sdir, os.path.basename(req.clip or ""))
+    if req.clip and os.path.exists(cp):
+        stem = os.path.splitext(os.path.basename(req.clip))[0]
+        vid = f"{stem}_{lang.upper()}_song{n}.mp4"
+        vd = ffmpeg_utils.get_video_duration(cp)
+        _sp.run(["ffmpeg", "-y", "-i", cp, "-i", os.path.join(sdir, mp3), "-map", "0:v:0", "-map", "1:a:0",
+                 "-c:v", "copy", "-af", "apad", "-t", f"{vd:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
+                 "-ac", "2", os.path.join(sdir, vid)], capture_output=True, timeout=300)
+        if os.path.exists(os.path.join(sdir, vid)):
+            out.update(clip=vid, url=f"/clip/{req.file_id}/{vid}")
+    return out
+
+
 # ----- Assemble board: planned running time (2.1.31) -----------------------------------------
 _DUR_CACHE = {}
 

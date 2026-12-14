@@ -700,6 +700,12 @@
   .hcap.muted{background:#262a33;color:var(--muted)} .hcap.q{background:transparent;border:1px dashed #5a5f6e;color:var(--muted)}
   .hbtn{cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px} .hbtn:hover{color:#fff}
   .bmsel{flex:0 0 auto!important;padding:9px 10px!important;border-style:solid!important;color:var(--muted)!important;border-color:var(--line)!important}
+  .songrow{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:5px 0;background:var(--panel2)}
+  .songrow.inst{opacity:.7} .songrow .sh{display:flex;justify-content:space-between;font-size:11px} .songrow .sh span{color:var(--muted)}
+  .songrow .so{font-size:11px;color:var(--muted);margin:4px 0;line-height:1.45}
+  .songrow textarea{width:100%;font-size:12px;font-family:inherit;margin-top:2px}
+  .songres{border:1px solid var(--accent2);border-radius:8px;padding:7px 8px;margin:6px 0;font-size:12px}
+  .btnlink{display:inline-block;padding:5px 9px;border-radius:6px;border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:12px}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -708,7 +714,7 @@
   .bmerge label input{width:auto;height:auto;margin:0}
   .bmerge-res{margin-top:6px;font-size:11px;color:var(--muted)}
   .bmerge-res a{display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;padding:4px 10px;border-radius:6px;text-decoration:none;margin-right:6px}
-  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
+  #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap, body.sub #grpSongLoc { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
   body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
@@ -1950,6 +1956,77 @@ async function loadDriveRoots(){ if(SUB)return;
   }catch(e){}
 }
 $("settingsBtn").onclick=()=>{$("settingsModal").classList.add("show");loadSettings();refreshCacheInfo();refreshStats();whRefresh();};
+// 🎵 Song → other language · TEST (2.1.42) — ElevenLabs Music v2.5: the same song with new words.
+// Instrumental sections are copied untouched; sung sections are regenerated with the translated lines,
+// conditioned on the same slice of the original, with the same length → the motif stays, the song
+// stays exactly as long. Experimental: listen and compare.
+let _song=null;   // {key, rows, duration, texts:{lang:[[lines]]}}
+function songLocInit(g){
+  g.innerHTML="<summary>🎵 Song → other language <sup class='betaTag'>TEST</sup> <span class='chev'>›</span></summary><div class='body'>"
+    +"<div class='hint'>The same song, other words (ElevenLabs Music). The intro and instrumental breaks are copied as they are; verses and choruses are generated with the translation, the same length, leaning on the original — to keep the motif. Every Analyze and Generate = one song generation in ElevenLabs.</div>"
+    +"<div class='row'><label>Song</label><input type='file' id='songFile' accept='audio/*' style='flex:1.3;font-size:11px'></div>"
+    +"<div class='hint' style='margin-top:2px'>Empty = the open clip’s sound. A clean mp3 from Suno works better.</div>"
+    +"<button type='button' id='songAnalyze' style='width:100%;margin-top:6px'>① Analyze song</button>"
+    +"<div id='songRows' style='margin-top:8px'></div>"
+    +"<div id='songCtl' style='display:none;margin-top:8px'>"
+    +"<div class='row'><label>Language</label><select id='songLang'><option value='es'>ES · Spanish</option><option value='de'>DE · German</option><option value='fr'>FR · French</option><option value='it'>IT · Italian</option><option value='pt'>PT · Portuguese</option></select></div>"
+    +"<div class='row'><label title='How closely the new vocal follows the original slice (melody, timbre, arrangement)'>Follow original</label><select id='songStrength'><option value='high'>high</option><option value='xhigh'>very high</option><option value='medium'>medium</option></select></div>"
+    +"<div class='row'><label title='Sections without lyrics are copied from the original unchanged'>Keep instrumental</label><label class='switch'><input type='checkbox' id='songKeep' checked><span class='slider'></span></label></div>"
+    +"<button type='button' id='songTranslate' style='width:100%;margin-top:6px'>② Translate lyrics (draft)</button>"
+    +"<button type='button' id='songGen' class='primary' style='width:100%;margin-top:6px'>③ Generate song</button>"
+    +"<div class='hint'>The translation is a draft: a native speaker checks it; promises and numbers in the lyrics go through Legal.</div></div>"
+    +"<div id='songOut' style='margin-top:8px'></div></div>";
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const tc2=ms=>{const s2=ms/1000;return Math.floor(s2/60)+":"+String((s2%60).toFixed(1)).padStart(4,"0");};
+  const render=()=>{const box=$("songRows"); if(!_song){box.innerHTML="";$("songCtl").style.display="none";return;}
+    const L=$("songLang").value, T=(_song.texts||{})[L]||null;
+    box.innerHTML="<div style='font-size:11px;color:var(--muted);margin-bottom:4px'>"+_song.rows.length+" sections · "+_song.duration+" s"+(_song.cached?" · cached":"")+"</div>"
+      +_song.rows.map((r,i)=>"<div class='songrow"+(r.lyrics?"":" inst")+"'><div class='sh'><b>"+esc(r.header||"[Section "+(i+1)+"]")+"</b><span>"+tc2(r.start_ms)+" · "+(r.dur_ms/1000).toFixed(1)+" s</span></div>"
+        +(r.lyrics?("<div class='so'>"+r.lines.map(esc).join("<br>")+"</div>"
+          +"<textarea data-si='"+i+"' rows='"+Math.max(2,r.lines.length)+"' placeholder='"+L.toUpperCase()+" lines (one per line, same count)'>"+esc(T&&T[i]?T[i].join("\n"):"")+"</textarea>")
+          :"<div class='so'>♪ instrumental — "+($("songKeep").checked?"kept as is":"regenerated")+"</div>")+"</div>").join("");
+    $("songCtl").style.display="";
+    box.querySelectorAll("textarea[data-si]").forEach(ta=>ta.oninput=()=>{const L2=$("songLang").value; _song.texts=_song.texts||{}; const arr=_song.texts[L2]=_song.texts[L2]||_song.rows.map(()=>[]);
+      arr[+ta.dataset.si]=ta.value.split("\n").map(x=>x.trim()).filter(Boolean);});};
+  const curClip=()=>{const h=(typeof openHookRef==="function")?openHookRef():null, v=variants[activeVar]||variants.en; const c=(h&&h.clip)||(v&&v.clip)||"";
+    return (typeof mixBaseClip==="function")?mixBaseClip(c):c;};
+  $("songLang").onchange=render; $("songKeep").onchange=render;
+  $("songAnalyze").onclick=async()=>{
+    try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+    if(!fileId){setStatus("Open a clip first.","err");return;}
+    const fd=new FormData(); fd.append("file_id",fileId); fd.append("clip",curClip()); const f=$("songFile").files[0]; if(f)fd.append("file",f);
+    busyStart("🎵 ElevenLabs reads the song (sections, lyrics)…"); $("songAnalyze").disabled=true;
+    try{const r=await fetch(API+"/api/song/analyze",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"analyze failed"));
+      _song={key:d.key,rows:d.rows,duration:d.duration,cached:d.cached,texts:{}}; render(); busyDone("Song analyzed");
+      setStatus("🎵 "+d.rows.length+" sections ("+d.rows.filter(x=>x.lyrics).length+" with lyrics). Now ② Translate or type the lines yourself.","ok");}
+    catch(e){busyStop(); setStatus("🎵 Analyze: "+e.message,"err");}
+    $("songAnalyze").disabled=false;};
+  $("songTranslate").onclick=async()=>{ if(!_song)return; const L=$("songLang").value;
+    busyStart("🎵 Singable "+L.toUpperCase()+" draft…"); $("songTranslate").disabled=true;
+    try{const r=await fetch(API+"/api/song/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:_song.key,lang:L})});
+      const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"translate failed")); _song.texts[L]=d.texts; render(); busyDone("Draft ready");
+      setStatus("🎵 "+L.toUpperCase()+" draft in the boxes — fix what doesn’t sing, then ③ Generate.","ok");}
+    catch(e){busyStop(); setStatus("🎵 Translate: "+e.message,"err");}
+    $("songTranslate").disabled=false;};
+  $("songGen").onclick=async()=>{ if(!_song)return; const L=$("songLang").value, T=(_song.texts||{})[L];
+    const need=_song.rows.map((r,i)=>r.lyrics&&!(T&&T[i]&&T[i].length)).some(Boolean);
+    if(need&&!confirm("Some sung sections have no "+L.toUpperCase()+" lines — they’ll be sung with the ORIGINAL words. Generate anyway?"))return;
+    busyStart("🎵 ElevenLabs sings it in "+L.toUpperCase()+" (≈ 1–3 min)…"); $("songGen").disabled=true;
+    try{const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:_song.key,lang:L,texts:T||[],strength:$("songStrength").value,keep_instrumental:$("songKeep").checked,clip:curClip()})});
+      const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"generate failed")); busyDone("Song ready · "+d.seconds+" s");
+      const o=$("songOut"); const id="sg"+Date.now();
+      o.insertAdjacentHTML("afterbegin","<div class='songres'><b>"+L.toUpperCase()+" · "+$("songStrength").value+"</b> <span style='color:var(--muted)'>"+d.seconds+" s</span>"
+        +"<audio controls preload='none' src='"+API+d.audio_url+"' style='width:100%;margin-top:4px'></audio>"
+        +"<div style='display:flex;gap:6px;margin-top:4px'><a class='btnlink' href='"+API+d.audio_url+"' download>⬇ mp3</a>"
+        +(d.clip?"<button type='button' id='"+id+"'>＋ Add as clip ("+L.toUpperCase()+")</button>":"")+"</div></div>");
+      if(d.clip)$(id).onclick=async()=>{ if(!(await packAdoptOpen()))return; const src=editPack[activeHook]||editPack[0];
+        const hk=makePackHook(d.clip,API+d.url,L); if(src){hk.trim=src.trim?JSON.parse(JSON.stringify(src.trim)):null;}
+        if(!hooks.some(h=>h.clip===d.clip))hooks.push(hk); editPack.push(hk); renderHookTiles(); renderHookStrip&&renderHookStrip(); updateEditButtons();
+        setStatus("🎵 «"+d.clip+"» is in the pack — open it, Transcribe and switch on ⚡ Kinetic.","ok");};
+      setStatus("🎵 "+L.toUpperCase()+" song ready — compare it with the original; ＋ Add as clip puts it in the pack with the same picture.","ok");}
+    catch(e){busyStop(); setStatus("🎵 Generate: "+e.message,"err");}
+    $("songGen").disabled=false;};
+}
 // ⚙ Whisper (offline) — optional on-demand install (2.1.30): team builds ship without it
 let _whPoll=null;
 function whShowEngine(on){
@@ -9469,6 +9546,7 @@ function buildInspector(){
       const v=variants[activeVar]||variants.en||{}; if(!fileId||!v.clip){setStatus("Clip isn’t in the session yet — try again in a second.","err");return;}
       const ref=(typeof hooks!=="undefined"&&hooks.find(h=>h.clip===v.clip))||null;
       lipsyncPack([{clip:v.clip,name:(ref&&ref.name)||v.name||v.clip}],"lipsyncClipBtn");};},0);}
+  {const g=mk("details","grp"); g.id="grpSongLoc"; panes.sound.appendChild(g); setTimeout(()=>songLocInit(g),0);}
   panes.sound.appendChild(mk("div","hint","Music and sounds go onto the timeline tracks under the video: right-click a track for the menu, ＋ Own audio — your own track."));
   qp.innerHTML=""; qp.appendChild(bar); const body=mk("div","ibody"); INS_TABS.forEach(([k])=>body.appendChild(panes[k])); qp.appendChild(body);
   if(ez)ez.style.display="none";

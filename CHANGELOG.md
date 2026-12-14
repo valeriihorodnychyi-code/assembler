@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-14** — 🎵 Song → other language TEST (Sound tab): ElevenLabs Music v2.5 — ① Analyze (the song is stored, its sections / lyrics / lengths extracted) → ② a singable draft translation per section (same line count, ~same syllables; editable) → ③ Generate: intro and instrumental breaks copied untouched, sung sections regenerated with the new lines, conditioned on the same slice of the original (follow: high / very high), same length → ＋ Add as clip (same picture, new song) (2.1.42)
 - **2026-12-07** — ⚡ Avoid faces works on close-ups and moving heads: instead of «right above / right below all the faces» (which rarely fit, so nothing moved), every position inside the safe zone is tried and the block goes where it covers the least of the faces — eyes and mouth count double, so on a close-up it lands on the chin / neck or the very top (2.1.41)
 - **2026-12-07** — Fix: «🎚 mixing audio…» over the lanes could stay on forever (an older mix run was overtaken by a «nothing to mix» one, nobody cleared the label); it now clears, and hides by itself after 90 s at most (2.1.40)
 - **2026-12-07** — ⚡ Packshot fade no longer re-encodes the whole creative: only the seconds from the last keyframe before the fade + the packshot are encoded, the body before it is stream-copied (frame-exact, same picture; falls back to the full encode if anything doesn’t line up). A creative with a 3–4 min body + packshot went from ~50 s to a few seconds. «Packshot fade» has its own card in ⏱ Last run (2.1.39)

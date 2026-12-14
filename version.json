@@ -1,5 +1,5 @@
 {
-  "version": "2.1.41",
+  "version": "2.1.42",
   "channel": "v2",
   "notes": "2.1.29–2.1.41: English UI everywhere (EN/UA chip = tips only); LOC tab removed, LipSync in Extras (BETA); Whisper optional (⚙ Settings → install); ＋ add videos to a pack; ⚡ Kinetic for one caption (right-click); one Cut tool (first/last piece = trim); Assemble: Library cards per body with all languages and ⚡ instant badge, hook caption status + frame, Open in Edit, select & Merge selected, drag to reorder, ⏱ planned running time, 💾 Save / 📦 package with bodies; packshot fade re-encodes only the tail (much faster renders); Avoid faces works on close-ups; Open last sticker; stickers fade with mode switch."
 }

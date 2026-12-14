@@ -1,6 +1,9 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"The same song, other words (ElevenLabs Music). The intro and instrumental breaks are copied as they are; verses and choruses are generated with the translation, the same length, leaning on the original — to keep the motif. Every Analyze and Generate = one song generation in ElevenLabs.":"Та сама пісня, інші слова (ElevenLabs Music). Вступ і програші копіюються як є; куплети й приспіви генеруються з перекладом, тієї ж довжини, з опорою на оригінал — щоб зберегти мотив. Кожен Analyze і Generate = одна генерація пісні в ElevenLabs.",
+"Empty = the open clip’s sound. A clean mp3 from Suno works better.":"Порожньо = звук відкритого кліпу. Чистий mp3 із Suno кращий.",
+"The translation is a draft: a native speaker checks it; promises and numbers in the lyrics go through Legal.":"Переклад — чернетка: перевіряє носій, обіцянки й цифри в тексті — через Legal.",
 "Joins in about a second: already in our specs or encoded once before — no re-encode":"Приєднується приблизно за секунду: уже в наших специфікаціях або закодоване раніше — без перекодування",
 "Some languages are instant, the others are encoded once on their first render":"Частина мов — миттєво, решта кодується один раз при першому рендері",
 "The first render encodes it once (then it is cached and joins instantly)":"Перший рендер закодує його один раз (далі воно в кеші й приєднується миттєво)",
