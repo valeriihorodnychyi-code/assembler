@@ -1079,6 +1079,7 @@ class DetectCutsReq(BaseModel):
     file_id: str
     clip: str = "source.mp4"
     threshold: float = 0.3   # lower = more sensitive (catches cuts between similar shots)
+    soft: bool = True        # 2.1.46: also dissolves / fades / slide transitions (ffmpeg_utils.detect_transitions)
 
 
 @app.post("/api/detect_cuts")
@@ -1090,9 +1091,11 @@ def api_detect_cuts(req: DetectCutsReq):
         raise HTTPException(404, f"Clip '{os.path.basename(req.clip)}' not found in session")
     try:
         cuts = ffmpeg_utils.detect_scene_cuts(src, threshold=req.threshold)
+        soft = ffmpeg_utils.detect_transitions(src, threshold=req.threshold) if req.soft else []
     except Exception as e:
         raise HTTPException(500, f"Cut detection failed: {e}")
-    return {"cuts": cuts}
+    added = [t for t in soft if all(abs(t - c) > 0.6 for c in cuts)]   # a transition next to a hard cut is the same cut
+    return {"cuts": sorted(cuts + added), "soft": added}
 
 
 class DetectBodyReq(BaseModel):

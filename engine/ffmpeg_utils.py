@@ -122,6 +122,53 @@ def detect_scene_cuts(path: str, threshold: float = 0.3) -> list:
     return [c for c in cuts if c > 0.05]   # ignore a "cut" at the very first frame
 
 
+def detect_transitions(path: str, threshold: float = 0.3, fps: int = 10, span: float = 0.5) -> list:
+    """Soft scene changes — dissolves, fades, whips, zoom transitions — that the scene score above
+    misses because no SINGLE frame differs much from the previous one (2.1.46).
+
+    Small colour thumbnails at `fps`; for every moment t compare the picture `span` seconds BEFORE
+    with the picture `span` seconds AFTER (colour-histogram distance). A transition = a big change
+    across the window while each side on its own is steady (so a pan or a dancer moving inside one
+    shot doesn't count). The cut is put in the middle of the transition. Pure Python — no numpy."""
+    W, H, B = 32, 32, 4                      # thumbnail size, histogram bins per channel
+    cmd = [FFMPEG, "-v", "error", "-i", path, "-vf", f"fps={fps},scale={W}:{H}:flags=area",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    raw = proc.stdout or b""
+    fsz = W * H * 3
+    n = len(raw) // fsz
+    if n < 6:
+        return []
+    step = 256 // B
+    hists = []
+    for i in range(n):
+        h = [0] * (B * B * B)
+        fr = raw[i * fsz:(i + 1) * fsz]
+        for j in range(0, fsz, 3):
+            h[(fr[j] // step) * B * B + (fr[j + 1] // step) * B + fr[j + 2] // step] += 1
+        hists.append(h)
+    tot = float(W * H)
+
+    def dist(a, b):
+        return sum(abs(x - y) for x, y in zip(hists[a], hists[b])) / (2 * tot)   # 0 = same colours, 1 = nothing in common
+
+    k = max(2, int(round(span * fps)))
+    score = [0.0] * n
+    for i in range(k + 1, n - k - 1):
+        across = dist(i - k, i + k)
+        steady = max(dist(i - k - 1, i - k + 1), dist(i + k - 1, i + k + 1))   # each side on its own
+        score[i] = across - 2.0 * steady
+    thr = 0.22 + 0.6 * max(0.05, min(0.6, float(threshold)))   # sensitivity slider 0.1..0.6 → 0.28..0.58
+    out, last = [], -1e9
+    for i in range(1, n - 1):
+        if score[i] >= thr and score[i] >= score[i - 1] and score[i] >= score[i + 1]:
+            t = i / float(fps)
+            if t - last >= 2 * span:                   # one transition = one cut
+                out.append(round(t, 3))
+                last = t
+    return [t for t in out if t > 0.3]
+
+
 # Target dimensions per aspect ratio
 DIMS = {
     "9:16": (1080, 1920),

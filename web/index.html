@@ -718,6 +718,8 @@
   .songrow textarea{width:100%;font-size:12px;font-family:inherit;margin-top:2px}
   .songres{border:1px solid var(--accent2);border-radius:8px;padding:7px 8px;margin:6px 0;font-size:12px}
   .btnlink{display:inline-block;padding:5px 9px;border-radius:6px;border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:12px}
+  #cutsSticker .csens{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 4px;border-radius:6px;background:rgba(0,0,0,.14);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+  #cutsSticker .csens i{font-style:normal;padding:0 4px;cursor:pointer;border-radius:4px} #cutsSticker .csens i:hover{background:rgba(0,0,0,.18)}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -4787,8 +4789,17 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
 (function cutsSticker(){
   const b=document.createElement("button"); b.type="button"; b.id="cutsSticker"; b.innerHTML="🎬 <b>Detect cuts</b>";
   b.title="Find cuts (ffmpeg, free) — captions won’t cross a cut"; document.body.appendChild(b);
-  b.onclick=async()=>{b.classList.add("busy"); await detectCuts(); b.classList.remove("busy"); upd();};
-  const upd=()=>{const v=variants&&variants[activeVar], n=(v&&v.cuts&&v.cuts.length)||0; b.innerHTML=n?("🎬 <b>"+n+" cut"+(n===1?"":"s")+"</b> ↻"):"🎬 <b>Detect cuts</b>";};
+  b.onclick=async e=>{if(e&&e.target&&e.target.closest&&e.target.closest("[data-cs]"))return; b.classList.add("busy"); await detectCuts(); b.classList.remove("busy"); b._k=""; upd();};
+  // 2.1.46: the sensitivity right on the sticker (‹ 0.20 ›) — the same value as Extras → Smart captions
+  const sens=()=>{const e=$("cutSens"); return e?+e.value:0.3;};
+  const setSens=v=>{const e=$("cutSens"); if(!e)return; v=Math.max(+e.min||0.1,Math.min(+e.max||0.6,Math.round(v*20)/20)); e.value=String(v);
+    if($("cutSensV"))$("cutSensV").textContent=v.toFixed(2); try{localStorage.setItem("cs_cutSens",String(v));}catch(_){} upd();};
+  try{const sv=localStorage.getItem("cs_cutSens"); if(sv&&$("cutSens")){$("cutSens").value=sv; if($("cutSensV"))$("cutSensV").textContent=(+sv).toFixed(2);}}catch(_){}
+  const sensHTML=()=>"<span class='csens' title='Sensitivity — lower catches more (similar shots, soft transitions); higher = only clear cuts'><i data-cs='-'>‹</i>"+sens().toFixed(2)+"<i data-cs='+'>›</i></span>";
+  const upd=()=>{const v=variants&&variants[activeVar], n=(v&&v.cuts&&v.cuts.length)||0; const k=n+"|"+sens();
+    if(b._k===k)return; b._k=k; b.innerHTML=(n?("🎬 <b>"+n+" cut"+(n===1?"":"s")+"</b> ↻"):"🎬 <b>Detect cuts</b>")+sensHTML();};
+  b.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-cs]"); if(!t)return; e.stopImmediatePropagation(); e.preventDefault();
+    setSens(sens()+(t.dataset.cs==="+"?0.05:-0.05));},true);
   // ＋ cut: a scene cut by hand at the playhead (for a cut Detect missed); double-click a cut mark removes it
   const a=document.createElement("button"); a.type="button"; a.id="addCutSticker"; a.innerHTML="＋ <b>cut</b>";
   a.title="Add a cut at the playhead (frame-accurate). To remove — double-click the yellow line"; document.body.appendChild(a);

@@ -1,6 +1,7 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Sensitivity — lower catches more (similar shots, soft transitions); higher = only clear cuts":"Чутливість — менше значення ловить більше (схожі кадри, м’які переходи); більше — тільки чіткі склейки",
 "The open clip’s song, sung again in other languages — same music and motif, same length (ElevenLabs Music). Every language becomes its own clip in the pack, ready for captions.":"Пісня відкритого кліпу, заспівана іншими мовами — та сама музика й мотив, та сама довжина (ElevenLabs Music). Кожна мова стає окремим кліпом у паку, готовим до титрів.",
 "Translations are drafts: a native speaker checks them; promises and numbers in the lyrics go through Legal.":"Переклади — чернетки: їх перевіряє носій, обіцянки й цифри в тексті — через Legal.",
 "Leave empty — the open clip’s sound is used":"Залиш порожнім — береться звук відкритого кліпу",
