@@ -7251,6 +7251,15 @@ async function projSave(manual){
 }
 _projTimer=setInterval(()=>projSave(false),20000);   // autosave every 20 s when something changed
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyS"){e.preventDefault(); if(projHasWork())projSave(true);}},true);   // ⌘S
+// 2.1.51 · close the tab → Assembler quits: ping while open, «bye» when the tab goes (the server
+// waits 8 s — a reload pings again — and never quits while a render / localization is running)
+(function tabLife(){
+  const tab=Math.random().toString(36).slice(2,10);
+  const ping=()=>{fetch(API+"/api/ping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tab})}).catch(()=>{});};
+  ping(); setInterval(ping,10000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)ping();});
+  window.addEventListener("pagehide",()=>{ if(window._restarting)return; try{navigator.sendBeacon(API+"/api/bye",new Blob([JSON.stringify({tab})],{type:"application/json"}));}catch(_){} });
+})();
 window.addEventListener("beforeunload",()=>{try{if(projHasWork()){const st=projState();if(JSON.stringify(st)!==_projSavedKey)
   navigator.sendBeacon(API+"/api/project/save",new Blob([JSON.stringify({file_id:fileId,name:_projName||projDefaultName(),state:st})],{type:"application/json"}));}}catch(_){}});
 async function projOpen(fid){
@@ -7863,7 +7872,7 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
     setInterval(()=>{capLaneSync();},700);};
   setTimeout(go,0);})();
 // ↻ Restart: save the project, restart the server in place, come back to the same tab when it's up
-async function appRestart(){
+async function appRestart(){window._restarting=true;
   try{if(typeof projHasWork==="function"&&projHasWork())await projSave(true);}catch(_){}
   let boot=null; try{boot=(await (await fetch(API+"/api/restart",{method:"POST"})).json()).boot;}catch(_){}
   setStatus("↻ Restarting… (don’t close the window)","",true);

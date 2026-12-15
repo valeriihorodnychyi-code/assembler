@@ -22,7 +22,7 @@ import shutil
 import tempfile
 from typing import Optional, List
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -428,7 +428,8 @@ PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
-           "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats")
+           "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
+           "/api/ping", "/api/bye")
 
 
 @app.middleware("http")
@@ -1126,12 +1127,95 @@ def wavespeed_status():
 _BOOT = str(int(__import__("time").time() * 1000))   # changes on every start → the page knows a restart finished
 
 
+# ----- close the tab → Assembler quits (2.1.51) ------------------------------------------------
+# Every open tab pings every 10 s and says «bye» (sendBeacon) when it closes. When the LAST tab is
+# gone — a bye and no ping for 8 s (a reload re-pings within ~1 s), or no ping at all for 3 min
+# (a sleeping laptop / a crashed browser; background tabs are throttled, so not shorter) — and no
+# request is still running (a render, a localization…), the server exits, so the .app quits too.
+# Opt out: CS_KEEP_RUNNING=1 (dev).
+import threading as _thr2
+_TABS = {}                 # tab id → last ping (monotonic)
+_TAB_STATE = {"seen": False, "bye_at": None, "restarting": False}
+_INFLIGHT = {"n": 0}
+_TAB_LOCK = _thr2.Lock()
+
+
+@app.middleware("http")
+async def _count_inflight(request, call_next):
+    p = request.url.path
+    track = p.startswith(("/api/", "/download", "/clip/")) and p not in ("/api/ping", "/api/bye")
+    if track:
+        with _TAB_LOCK:
+            _INFLIGHT["n"] += 1
+    try:
+        return await call_next(request)
+    finally:
+        if track:
+            with _TAB_LOCK:
+                _INFLIGHT["n"] -= 1
+
+
+class TabReq(BaseModel):
+    tab: str = ""
+
+
+@app.post("/api/ping")
+def tab_ping(req: TabReq):
+    import time as _t
+    with _TAB_LOCK:
+        _TABS[req.tab or "?"] = _t.monotonic()
+        _TAB_STATE["seen"] = True
+        _TAB_STATE["bye_at"] = None
+    return {"ok": True, "tabs": len(_TABS)}
+
+
+@app.post("/api/bye")
+async def tab_bye(request: Request):
+    import json as _json, time as _t
+    try:
+        tab = (_json.loads((await request.body()) or b"{}") or {}).get("tab") or "?"
+    except Exception:  # noqa: BLE001
+        tab = "?"
+    with _TAB_LOCK:
+        _TABS.pop(tab, None)
+        if not _TABS:
+            _TAB_STATE["bye_at"] = _t.monotonic()
+    return {"ok": True}
+
+
+def _tab_watchdog():
+    import time as _t
+    while True:
+        _t.sleep(2.0)
+        if os.environ.get("CS_KEEP_RUNNING") or _TAB_STATE["restarting"]:
+            continue
+        now = _t.monotonic()
+        with _TAB_LOCK:
+            for k in [k for k, v in _TABS.items() if now - v > 180]:
+                _TABS.pop(k, None)
+            alive, busy, bye = bool(_TABS), _INFLIGHT["n"] > 0, _TAB_STATE["bye_at"]
+            seen = _TAB_STATE["seen"]
+        if not seen or alive or busy:
+            continue
+        if bye is not None and now - bye < 8:
+            continue
+        print("[assembler] the last tab is closed — quitting", flush=True)
+        try:
+            from engine import library as _lib
+            _lib.flush_probe_cache()
+        except Exception:  # noqa: BLE001
+            pass
+        os._exit(0)
+
+
 @app.post("/api/restart")
 def restart():
     """↻ Restart in place (⋯ More): the same command starts again, so the .app picks up the
     update from main on its way up and a repo run reloads the code from disk. No new browser tab."""
     import threading
     import sys as _sys
+
+    _TAB_STATE["restarting"] = True     # the tab reloads; the watchdog must not quit meanwhile
 
     def _again():
         os.environ["CS_NO_BROWSER"] = "1"
@@ -4020,6 +4104,7 @@ def main():
     if not os.environ.pop("CS_NO_BROWSER", None):   # a ↻ Restart keeps the tab you are in
         threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Captions Studio -> http://{host}:{port}  (encoder: {ffmpeg_utils.video_encoder()})\n")
+    threading.Thread(target=_tab_watchdog, daemon=True).start()   # close the last tab → quit
     # log_config=None: don't let uvicorn run its dictConfig (fails in a frozen .app
     # with "Unable to configure formatter 'default'"). loop/http forced to pure-Python
     # implementations so the bundle needs no uvloop/httptools C extensions.
