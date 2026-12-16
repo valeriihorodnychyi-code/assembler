@@ -3701,6 +3701,60 @@ async def upload_clip(file: UploadFile = File(...), file_id: str = Form("")):
     return {"file_id": file_id, "name": name}
 
 
+# ----- ☰ Rows · Inbox folder (2.2.1): new videos in a folder you choose show up on the board ----
+_VID_EXT = (".mp4", ".mov", ".m4v")
+
+
+@app.get("/api/inbox")
+def inbox_list(dir: str = "", limit: int = 40):
+    """Video files in the inbox folder (newest first) — where generations land (Downloads, a Higgsfield
+    or WaveSpeed export folder…). Read-only listing; nothing is moved or deleted."""
+    d = os.path.expanduser(dir or "")
+    if not d or not os.path.isdir(d):
+        raise HTTPException(404, "Inbox folder not found")
+    items = []
+    with os.scandir(d) as it:
+        for e in it:
+            if e.is_file() and e.name.lower().endswith(_VID_EXT) and not e.name.startswith("."):
+                try:
+                    stt = e.stat()
+                except OSError:
+                    continue
+                items.append({"name": e.name, "path": e.path, "mtime": int(stt.st_mtime), "mb": round(stt.st_size / 1e6, 1)})
+    items.sort(key=lambda x: -x["mtime"])
+    return {"dir": d, "items": items[:max(1, min(200, limit))]}
+
+
+class InboxImportReq(BaseModel):
+    file_id: str = ""
+    path: str
+
+
+@app.post("/api/inbox/import")
+def inbox_import(req: InboxImportReq):
+    """Copy one inbox video into the session (the original stays where it is) → a new hook / row."""
+    p = os.path.expanduser(req.path or "")
+    if not p.lower().endswith(_VID_EXT) or not os.path.isfile(p):
+        raise HTTPException(404, "Video not found")
+    fid = req.file_id
+    if not _fid_ok(fid) or not os.path.isdir(os.path.join(WORK_ROOT, fid)):
+        fid = uuid.uuid4().hex[:12]
+    sdir = os.path.join(WORK_ROOT, fid)
+    os.makedirs(os.path.join(sdir, "output"), exist_ok=True)
+    name = os.path.basename(p)
+    dst = os.path.join(sdir, name)
+    if os.path.exists(dst) and os.path.getsize(dst) != os.path.getsize(p):
+        stem, ext = os.path.splitext(name)
+        k = 2
+        while os.path.exists(os.path.join(sdir, f"{stem}_{k}{ext}")):
+            k += 1
+        name = f"{stem}_{k}{ext}"
+        dst = os.path.join(sdir, name)
+    if not os.path.exists(dst):
+        shutil.copyfile(p, dst)
+    return {"file_id": fid, "name": name}
+
+
 @app.get("/api/download_locs/{file_id}")
 def download_locs(file_id: str):
     """Backup zip of every localized (caption-free) clip + its transcript in the session,
@@ -3913,7 +3967,18 @@ def api_batch_assemble(req: BatchReq):
             outp = os.path.join(out_dir, f"batch_{safe}.mp4")
             import time as _t
             _s0 = _t.time()
-            compose.assemble_recipe(segs, r.get("format", "9:16"), outp, music=music)
+            rmusic = music
+            if r.get("music") and r["music"].get("tracks"):   # 2.2.1 · ☰ Rows: this creative's own track(s)
+                tr = []
+                for t in r["music"]["tracks"]:
+                    mp = _resolve_track_name(t.get("name", ""))
+                    if mp:
+                        tr.append({"path": mp, "startSeg": int(t.get("startSeg", 0)),
+                                   **({"at": float(t["at"])} if t.get("at") is not None else {}),
+                                   "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
+                                   "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
+                rmusic = {"tracks": tr} if tr else music
+            compose.assemble_recipe(segs, r.get("format", "9:16"), outp, music=rmusic)
             try:
                 _od = ffmpeg_utils.get_video_duration(outp) or 0
                 _log_timing("assemble", _t.time() - _s0,

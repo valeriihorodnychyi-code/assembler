@@ -1300,5 +1300,11 @@ window.I18N_UA={
 "🙂 faces in": "🙂 обличчя в",
 "🚀 Delivered": "🚀 Доставлено",
 "🚫 Captions off for this clip — in both preview and render. Cuts, music, SFX and parts work without Transcribe.": "🚫 Титри вимкнено для цього кліпу — ні в прев'ю, ні в рендері. Кати, музика, SFX і частини працюють і без Transcribe.",
-"🧹 Removed duplicate words (same text at the same time).": "🧹 Прибрав подвоєні слова (той самий текст на тому самому часі)."
+"🧹 Removed duplicate words (same text at the same time).": "🧹 Прибрав подвоєні слова (той самий текст на тому самому часі).",
+"Captions on the hook — edit in Edit": "Титри на хуку — редагуй в Edit",
+"Drag to move · right-click for volume, ducking, all rows, remove": "Тягни, щоб зсунути · правий клік — гучність, приглушення, всім рядкам, прибрати",
+"Duplicate this row — the same hook for another body / packshot / music": "Дублювати рядок — той самий хук з іншим боді / пекшотом / музикою",
+"Headline (Titles) on the hook — edit in Edit → Extras": "Заголовок (Titles) на хуку — редагуй в Edit → Extras",
+"Music for this creative — drag the bar to set where it starts": "Музика для цього креативу — тягни смугу, щоб задати, звідки вона починається",
+"Watch a folder where your generations land — new videos show up here": "Стежити за папкою, куди падають твої генерації — нові відео з’являтимуться тут"
 };

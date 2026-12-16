@@ -747,6 +747,15 @@
   .rblk.none{color:var(--muted)} .rblk.addb{flex:0 0 30px;min-width:30px;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:14px}
   .rblk.over{border-color:var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
   .rblk:hover:not(.hook){filter:brightness(1.12)}
+  .rhint{display:flex;gap:3px;height:16px;margin-bottom:2px} .rhint>div{min-width:56px}
+  .rh1,.rh2{border-radius:4px;font-size:10px;line-height:16px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .rh1{background:color-mix(in srgb,#f59e0b 30%,var(--panel));color:var(--txt)} .rh2{background:color-mix(in srgb,#a855f7 28%,var(--panel));color:var(--txt)} .rh2.off{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+  .rmus{position:relative;height:20px;margin-top:4px;border-radius:5px;background:rgba(255,255,255,.03)}
+  .rmadd{position:absolute;left:0;top:0;height:20px;padding:0 9px;font-size:11px;border-radius:5px;border:1px dashed var(--line);background:transparent;color:var(--muted)}
+  .rmbar{position:absolute;top:0;height:20px;border-radius:5px;background:color-mix(in srgb,#eab308 40%,var(--panel));font-size:10.5px;line-height:20px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;color:var(--txt)}
+  .rmbar:active{cursor:grabbing}
+  .rinlist{display:flex;flex-wrap:wrap;gap:5px} .rinlist:empty{display:none}
+  .rintile{padding:5px 9px;font-size:11.5px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)} .rintile.new{border-color:var(--ok)} .rintile.all{border-color:var(--accent2);color:var(--accent2)}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -8982,7 +8991,15 @@ function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:(
 function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
 function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts.filter(Boolean)).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
 function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
-function rowReset(h){if(h)delete h.row;}
+function rowReset(h){if(h&&h.row){const m=h.row.music; delete h.row; if(m)h.row={music:m};}}   // ↺ shared keeps the row's own music
+function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.music:null;}
+async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
+  let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
+  h.row=h.row||{}; const old=h.row.music||{}; h.row.music={name,lib:!!lib,label:String(name).split("/").pop().replace(/\.[^.]+$/,""),at:old.at||0,in:0,dur,vol:old.vol!=null?old.vol:0.25,duck:old.duck!==false};}
+function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=JSON.parse(JSON.stringify(Object.assign({},h,{_rowBusy:undefined})));
+  c.videoUrl=h.videoUrl; const base=String(h.name||h.clip).replace(/\.mp4$/i,"").replace(/_v\d+$/,""); let k=2; while(hooks.some(x=>x.name===base+"_v"+k+".mp4"||x.name===base+"_v"+k))k++;
+  c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; hooks.splice(i+1,0,c); renderHookTiles();
+  setStatus("⧉ «"+c.name+"» — same hook, give it another body / packshot / music.","ok");}
 function buildRecipes(){
   const packBase=$("packAsset").value,fmt=ratio;   // project format (9:16 / 1:1 / 16:9)
   // one place that turns a board clip into a segment — used for the Hook column AND for a hook
@@ -9004,7 +9021,9 @@ function buildRecipes(){
         segs.push(src?segFromHook(src,nm):{type:"session",ref:nm});return;}
       const b=libItemFor(bp,h.lang,"body");if(b)segs.push({type:"library",ref:b.id});});  // each body part, in order, per-language
     {const packBase=rowPack(h); if(packBase){const p=libItemFor(packBase,h.lang,"packshot");if(p){const ps={type:"library",ref:p.id};if($("packFade")&&$("packFade").checked)ps.fade_in=0.5;segs.push(ps);}}}
-    return {name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};});
+    const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};
+    const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.dur?(+m.dur):1e6,volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false}]};
+    return rec;});
   return recipes;
 }
 $("batchAssembleBtn").onclick=()=>runBatch(null);
@@ -10027,7 +10046,9 @@ function renderRowsStage(el){
   const libD=(base,type,lang)=>{const it=libItemFor(base,(lang||"en").toLowerCase(),type)||libItemFor(base,"en",type); return it?chronoDur("library",it.id):null;};
   const shBody=bodyParts.filter(Boolean), shPack=$("packAsset")?$("packAsset").value:"";
   let html=asmViewToggle()
-    +"<div class='rowsbar'><div class='rinbox' id='rowInbox'><i class='ti'>⇣</i> Drop clips here — each one becomes a row <button type='button' id='rowAddFiles'>＋ Add hooks</button></div>"
+    +"<div class='rowsbar'><div class='rinbox' id='rowInbox'><i class='ti'>⇣</i> Drop clips here — each one becomes a row <button type='button' id='rowAddFiles'>＋ Add hooks</button>"
+      +"<button type='button' id='rowInboxDir' class='ghost' title='Watch a folder where your generations land — new videos show up here'>📂 "+(inboxDir?esc(inboxDir.split("/").slice(-2).join("/")):"Watch a folder…")+"</button></div>"
+      +"<div id='rowInboxList' class='rinlist'>"+inboxTilesHTML()+"</div>"
     +"<div class='rshared'><span>Shared</span>"
       +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
       +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
@@ -10045,16 +10066,26 @@ function renderRowsStage(el){
         +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
         +"<span class='rtot'>"+(miss?"≈ ":"")+f(tot)+"</span><span style='flex:1'></span>"
         +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='Back to the shared body / packshot'>↺ shared</button>":"")
+        +"<button type='button' class='ghost' data-rdup='"+i+"' title='Duplicate this row — the same hook for another body / packshot / music'>⧉</button>"
         +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
         +(fin?"<a class='rdone' href='"+API+fin.url+"' download='"+esc(fin.file)+"' title='Download "+esc(fin.file)+"'>✓ ⬇</a>":"")
         +"<button type='button' data-rr='"+i+"' title='Render this creative only (the others keep theirs)'>"+(h._rowBusy?"⏳ rendering…":(fin?"⟳ Re-render":"⟳ Render"))+"</button>"
         +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove this row'>✕</button></div>"
+      +(()=>{const hl=hookHeadline(h,h.lang), nw=(h.words&&h.words.length&&!h.capsOff)?h.words.length:0, kin=!!(h.ctrl&&h.ctrl.lyrOn);
+          const rest="flex:"+Math.max(0.6,tot-(hd||3)).toFixed(2)+" 1 0";
+          return (hl?"<div class='rhint'><div class='rh1' style='"+w(hd)+"' title='Headline (Titles) on the hook — edit in Edit → Extras'>T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90)+"</div><div style='"+rest+"'></div></div>":"")
+            +"<div class='rhint'><div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +"<div class='rblk hook' style='"+w(hd)+"'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+"</span></div>"
         +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(isSessionRef(b)?sessionRefName(b):b)+" · "+f(bds[k])+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
         +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a body part to this row'>＋</div>"
         +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Shared packshot — click or drop a card to change it for this row")+"'><span>"+(pack?esc(pack)+" · "+f(pd):"no packshot")+"</span>"+(pack&&!ownP?"<em>shared</em>":"")+"</div>"
-      +"</div></div>";}).join("");
+      +"</div>"
+      +(()=>{const m=rowMusic(h); const T=Math.max(1,tot||1);
+          if(!m)return "<div class='rmus'><button type='button' class='rmadd' data-rmus='"+i+"' title='Music for this creative — drag the bar to set where it starts'>♪ ＋ music</button></div>";
+          const len=Math.max(0.5,Math.min((m.dur||T)-(m.in||0),T-(m.at||0)));
+          return "<div class='rmus' data-rmlane='"+i+"' data-tot='"+T+"'><div class='rmbar' data-rmb='"+i+"' style='left:"+((m.at||0)/T*100).toFixed(2)+"%;width:"+(len/T*100).toFixed(2)+"%' title='Drag to move · right-click for volume, ducking, all rows, remove'>♪ "+esc(m.label||m.name)+" · from "+f(m.at||0)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+"</div></div>";})()
+      +"</div>";}).join("");
   const n=hooks.length;
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button></div>";
   html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
@@ -10072,10 +10103,36 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{hooks.splice(+b.dataset.rx,1); renderHookTiles();});
+  el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>rowDuplicate(+b.dataset.rdup));
+  // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
+  const musMenu=(ev,h,i)=>{const tr=libItems.filter(it=>(it.type||"")==="music"), above=i>0?rowMusic(hooks[i-1]):null;
+    ctxMenu(ev,[{head:"Music · "+(h.name||"row")}]
+      .concat(above?[{label:"⧉ Same as the row above («"+(above.label||above.name)+"»)",on:()=>{h.row=h.row||{}; h.row.music=JSON.parse(JSON.stringify(above)); renderBatchStage();}}]:[])
+      .concat(tr.length?["-"].concat(tr.map(t=>({label:"♪ "+t.name,on:async()=>{await rowSetMusic(h,t.id,true); renderBatchStage();}}))):[])
+      .concat(["-",{label:"⤴ Upload a track…",on:()=>{const inp=document.createElement("input"); inp.type="file"; inp.accept="audio/*";
+        inp.onchange=async()=>{const fl=inp.files[0]; if(!fl)return; const fd=new FormData(); fd.append("file",fl); fd.append("file_id",fileId||"");
+          try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}); const d=await r.json(); fileId=d.file_id; await rowSetMusic(h,d.name,false); renderBatchStage();}catch(e){setStatus("Music upload: "+e.message,"err");}};
+        inp.click();}}]));};
+  el.querySelectorAll("[data-rmus]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const i=+b.dataset.rmus; musMenu(ev,H(i),i);});
+  el.querySelectorAll("[data-rmb]").forEach(bar=>{const i=+bar.dataset.rmb, h=H(i), lane=bar.parentElement, T=+lane.dataset.tot||1;
+    bar.oncontextmenu=ev=>{ev.preventDefault(); const m=rowMusic(h);
+      ctxMenu(ev,[{head:"♪ "+(m.label||m.name)}].concat([0.15,0.25,0.35,0.5,0.7].map(v=>({label:(Math.abs((m.vol||0.25)-v)<0.01?"● ":"")+"Volume "+Math.round(v*100)+"%",on:()=>{m.vol=v; renderBatchStage();}})))
+        .concat(["-",{label:(m.duck!==false?"✓ ":"")+"Duck under the voice",on:()=>{m.duck=!(m.duck!==false); renderBatchStage();}},
+          {label:"⧉ Same music on all rows",on:()=>{hooks.forEach(x=>{if(x!==h){x.row=x.row||{}; x.row.music=JSON.parse(JSON.stringify(m));}}); renderBatchStage();}},
+          {label:"⇄ Another track…",on:()=>musMenu(ev,h,i)},{label:"✕ Remove music",on:()=>{delete h.row.music; if(!Object.keys(h.row).length)delete h.row; renderBatchStage();}}]));};
+    bar.onpointerdown=ev=>{if(ev.button!==0)return; ev.preventDefault(); const r=lane.getBoundingClientRect(), m=rowMusic(h), a0=+m.at||0, x0=ev.clientX;
+      const snaps=[0]; {let t=0; const hdv=chronoDur("session",h.clip); if(hdv){t=hdv; snaps.push(t);} }
+      const mv=e2=>{let a=a0+(e2.clientX-x0)/r.width*T; a=Math.max(0,Math.min(T-0.3,a)); for(const sn of snaps)if(Math.abs(a-sn)<0.25)a=sn;
+        m.at=+a.toFixed(2); bar.style.left=(a/T*100).toFixed(2)+"%"; bar.textContent="♪ "+(m.label||m.name)+" · from "+f(a);};
+      const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); renderBatchStage();};
+      document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);};});
   if($("boardBuild"))$("boardBuild").onclick=()=>runBatch(null);
   if($("asmSave"))$("asmSave").onclick=()=>projSave(true);
   if($("asmPkg"))$("asmPkg").onclick=()=>projPackage(fileId,true);
   if($("rowAddFiles"))$("rowAddFiles").onclick=()=>$("batchFiles").click();
+  if($("rowInboxDir"))$("rowInboxDir").onclick=()=>{const v=prompt("Folder to watch for new videos (full path, e.g. /Users/you/Downloads). Empty = stop watching.",inboxDir||""); if(v===null)return;
+    inboxDir=v.trim(); inboxSince=Date.now()/1000-3600; try{localStorage.setItem("cs_inboxDir",inboxDir);}catch(_){} inboxItems=[]; inboxPoll(true); renderBatchStage();};
+  inboxWire();
   // drop a Library card on a block · drop video files on the inbox
   el.querySelectorAll("[data-drop]").forEach(z=>{
     z.ondragover=ev=>{const t=ev.dataTransfer&&[...ev.dataTransfer.types].includes("text/x-lib"); if(!t)return; ev.preventDefault(); z.classList.add("over");};
@@ -10091,6 +10148,26 @@ function renderRowsStage(el){
     ib.ondrop=ev=>{ib.classList.remove("over"); if(!(ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files.length))return; ev.preventDefault(); addHookFiles([...ev.dataTransfer.files]);};}
   setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
 }
+// 📂 Inbox folder (2.2.1): videos landing in a folder you watch (where generations download) show up
+// as tiles over the rows; click one (or ＋ all) → it becomes a new row. Originals stay where they are.
+let inboxDir=(()=>{try{return localStorage.getItem("cs_inboxDir")||"";}catch(_){return "";}})(), inboxItems=[], inboxSince=Date.now()/1000-3600, _inboxTook=new Set(), _inboxT=null;
+function inboxTilesHTML(){const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  const it=inboxItems.filter(x=>!_inboxTook.has(x.path)).slice(0,10); if(!inboxDir||!it.length)return "";
+  return it.map(x=>"<button type='button' class='rintile"+(x.mtime>inboxSince?" new":"")+"' data-inb='"+esc(x.path)+"' title='"+esc(x.name)+" · "+x.mb+" MB — click to add as a row'>"+(x.mtime>inboxSince?"● ":"")+esc(x.name.length>28?x.name.slice(0,26)+"…":x.name)+"</button>").join("")
+    +(it.length>1?"<button type='button' class='rintile all' data-inball='1'>＋ all "+it.length+"</button>":"");}
+function inboxWire(){document.querySelectorAll("[data-inb]").forEach(b=>b.onclick=()=>inboxTake([b.dataset.inb]));
+  const a=document.querySelector("[data-inball]"); if(a)a.onclick=()=>inboxTake(inboxItems.filter(x=>!_inboxTook.has(x.path)).slice(0,10).map(x=>x.path));}
+async function inboxTake(paths){for(const p of paths){try{const r=await fetch(API+"/api/inbox/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId||"",path:p})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"import failed"); fileId=d.file_id; _inboxTook.add(p);
+    if(!hooks.some(h=>h.clip===d.name))hooks.push({name:d.name,clip:d.name,lang:langFromName(d.name),src:"added"});}catch(e){setStatus("Inbox: "+e.message,"err");}}
+  renderHookTiles(); setStatus("📂 "+paths.length+" clip(s) from the inbox are on the board.","ok");}
+async function inboxPoll(now){clearTimeout(_inboxT);
+  if(inboxDir&&currentMode==="asm"&&asmView==="rows"&&!document.hidden){
+    try{const r=await fetch(API+"/api/inbox?dir="+encodeURIComponent(inboxDir)); const d=await r.json();
+      if(r.ok){const sig=JSON.stringify((d.items||[]).map(x=>x.path+x.mtime)); if(sig!==window._inboxSig){window._inboxSig=sig; inboxItems=d.items||[]; const L=$("rowInboxList"); if(L){L.innerHTML=inboxTilesHTML(); inboxWire();}}}
+      else if(now)setStatus("📂 "+(d.detail||"Folder not found"),"err");}catch(_){}}
+  _inboxT=setTimeout(()=>inboxPoll(false),5000);}
+setTimeout(()=>inboxPoll(false),3000);
 let asmView=(()=>{try{return localStorage.getItem("cs_asmView")||"matrix";}catch(_){return "matrix";}})();
 function asmViewSet(v){asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
 function asmViewToggle(){return "<div class='asmview'><button type='button' data-av='matrix' class='"+(asmView==="matrix"?"on":"")+"' title='Many hooks × the same body and packshot'>▦ Matrix</button>"

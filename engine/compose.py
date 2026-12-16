@@ -1201,7 +1201,7 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
                 if not (t.get("path") and os.path.exists(t["path"])):
                     continue
                 ss = max(0, min(int(t.get("startSeg", 0)), len(starts) - 1))
-                tracks.append({"path": t["path"], "at": starts[ss],
+                tracks.append({"path": t["path"], "at": (float(t["at"]) if t.get("at") is not None else starts[ss]),   # «at» = seconds into the creative (☰ Rows)
                                "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
                                "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
             mix_tracks(assembled, tracks, output_path)
