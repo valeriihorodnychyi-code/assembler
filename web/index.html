@@ -726,6 +726,27 @@
   #cutsSticker .csens i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin:-4px 0;cursor:pointer;border-radius:6px;font-size:14px}
   #cutsSticker .csens i:hover{background:rgba(0,0,0,.2)}
   #cutsSticker:has(.csens:hover){transform:rotate(1.5deg)!important}   /* the sticker doesn't move under the mouse while you aim at ‹ › */
+  .asmview{display:flex;gap:4px;justify-content:center;margin:0 auto 14px} .asmview button{padding:6px 14px;font-size:12px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .asmview button.on{background:var(--panel2);color:var(--txt);border-color:var(--accent2)}
+  .rowsbar{max-width:1100px;margin:0 auto 12px;display:flex;flex-direction:column;gap:8px}
+  .rinbox{border:1.5px dashed var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .rinbox.over{border-color:var(--accent2);color:var(--txt);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+  .rshared{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)} .rshared b{color:var(--txt);font-weight:600;margin-left:8px}
+  .rchip{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)} .rchip.add{padding:4px 8px}
+  .rrow{max-width:1100px;margin:0 auto 8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .rrow.own{border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))} .rrow.busy{opacity:.75}
+  .rhead{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px} .rhead b{font-weight:600;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rhead button{padding:4px 10px;font-size:12px} .rlang{color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px}
+  .rtot{color:var(--muted);font-variant-numeric:tabular-nums} .rdone{color:var(--ok);font-weight:700;text-decoration:none;font-size:12px;padding:4px 6px}
+  .rlane{display:flex;gap:3px;height:46px}
+  .rblk{position:relative;min-width:56px;border-radius:7px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11px;overflow:hidden;cursor:pointer;white-space:nowrap;border:1.5px solid transparent}
+  .rblk span{overflow:hidden;text-overflow:ellipsis} .rblk em{position:absolute;top:2px;right:5px;font-style:normal;font-size:9px;opacity:.7}
+  .rblk.hook{background:color-mix(in srgb,var(--ok) 28%,var(--panel));cursor:default} .rblk.hook img{height:38px;width:22px;object-fit:cover;border-radius:3px}
+  .rblk.body{background:color-mix(in srgb,var(--accent2) 30%,var(--panel))} .rblk.pack{background:color-mix(in srgb,#a78bfa 30%,var(--panel))}
+  .rblk.sh{background:transparent;border:1.5px dashed color-mix(in srgb,var(--accent2) 55%,var(--line))} .rblk.pack.sh{border-color:color-mix(in srgb,#a78bfa 55%,var(--line))}
+  .rblk.none{color:var(--muted)} .rblk.addb{flex:0 0 30px;min-width:30px;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:14px}
+  .rblk.over{border-color:var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+  .rblk:hover:not(.hook){filter:brightness(1.12)}
   .bmerge{display:flex;align-items:center;gap:8px;margin-top:8px}
   .bmerge button{flex:1;padding:9px 12px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);border:1px dashed var(--accent2);color:var(--accent2);cursor:pointer}
   .bmerge button:hover{background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))}
@@ -7211,7 +7232,7 @@ if($("tbBody"))$("tbBody").onclick=()=>{const o=cutHolder();
 // State = plain data only. Blob URLs and history (↩ snapshots) are not saved: clips are re-served
 // from the session folder, and History starts fresh after opening a project.
 let _projName="", _projSavedKey="", _projTimer=null, _projBusy=false;
-const PROJ_SKIP=new Set(["videoUrl","peaks","_rvFrom","_rdTo","_cutsDone","pick","_wordsBeforeCopy"]);   // gen (✨ layer) is saved: base + pieces
+const PROJ_SKIP=new Set(["videoUrl","peaks","_rvFrom","_rdTo","_cutsDone","pick","_wordsBeforeCopy","_rowBusy"]);   // gen (✨ layer) is saved: base + pieces
 function _projClean(o){return JSON.parse(JSON.stringify(o,(k,v)=>{
   if(PROJ_SKIP.has(k))return undefined;
   if(v instanceof Set||v instanceof Map)return undefined;
@@ -8611,6 +8632,7 @@ function renderLib(){
       +"<div class='lcl'>"+(langs.length?langs.map(l=>"<span style='background:"+langColor(l)+"'>"+l.toUpperCase()+"</span>").join(""):"<span class='q'>?</span>")+"</div></div>"
       +(used.has(b)?"<em>✓</em>":"")+"</div>";}).join("");
   list.querySelectorAll(".libcard").forEach(c=>{const b=c.dataset.lb;
+    c.draggable=true; c.ondragstart=ev=>{try{ev.dataTransfer.setData("text/x-lib",JSON.stringify({type:libTab,base:b})); ev.dataTransfer.effectAllowed="copy";}catch(_){}};
     c.onclick=()=>{ if(libTab==="body"){ if(bodyParts.includes(b)){setStatus("«"+b+"» is already on the board.","");return;}
         const i=bodyParts.findIndex(x=>!x); if(i>=0)bodyParts[i]=b; else bodyParts.push(b);}
       else $("packAsset").value=b;
@@ -8789,14 +8811,15 @@ function hookCapMenu(ev,i){const h=hooks[i]; if(!h)return;
     {label:"Clean — no captions",on:()=>{h.capMark="clean"; if(!(h.words&&h.words.length))h.capsOff=undefined; renderHookTiles();}},
     h.capMark?{label:"↺ Don’t know",on:()=>{delete h.capMark; renderHookTiles();}}:null,
     "-",{label:"✎ Open in Edit",on:()=>openHookInEdit(i)}]);}
-$("batchFiles").onchange=async e=>{
-  const files=[...e.target.files];if(!files.length)return;
-  setStatus("Uploading "+files.length+" hook(s)…","");
+$("batchFiles").onchange=async e=>{const files=[...e.target.files]; e.target.value=""; await addHookFiles(files);};
+async function addHookFiles(files){   // ＋ add hook · the Rows inbox (drop clips) — each file = a new hook / row
+  files=(files||[]).filter(f=>/^video\//.test(f.type||"")||/\.(mp4|mov|m4v)$/i.test(f.name||"")); if(!files.length)return;
+  setStatus("Uploading "+files.length+" hook(s)…","",true);
   for(const f of files){const fd=new FormData();fd.append("file",f);fd.append("file_id",fileId||"");
     try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd});const d=await r.json();
       fileId=d.file_id;hooks.push({name:d.name,clip:d.name,lang:langFromName(d.name),src:"added"});}catch(err){setStatus("Upload failed: "+err.message,"err");}}
-  renderHookTiles();setStatus(hooks.length+" hook(s) on the board.","ok");e.target.value="";
-};
+  renderHookTiles();setStatus(hooks.length+" hook(s) on the board.","ok");
+}
 async function pullSessionHooks(silent){
   if(!fileId){if(!silent)setStatus("No session yet — transcribe/render or import files first.","err");return;}
   try{const r=await fetch(API+"/api/session_outputs/"+fileId);const d=await r.json();
@@ -8952,6 +8975,14 @@ $("bodyAsset").onchange=renderBatchStage;
 $("packAsset").onchange=renderBatchStage;
 // ONE recipe builder for Build — kept separate so anything that needs "the exact segment list that
 // will be rendered" (a length check, a preview of the board) reads it from here, not from a guess.
+// ☰ Rows (2.2.0): every creative may have its OWN body part(s) / packshot; without them it follows the
+// shared ones (the matrix: many hooks × one body). h.row = {body:[…]} / {pack:"…"} = this row's own.
+function rowBody(h){return (h&&h.row&&Array.isArray(h.row.body))?h.row.body:bodyParts;}
+function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:($("packAsset")?$("packAsset").value:"");}
+function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
+function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts.filter(Boolean)).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
+function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
+function rowReset(h){if(h)delete h.row;}
 function buildRecipes(){
   const packBase=$("packAsset").value,fmt=ratio;   // project format (9:16 / 1:1 / 16:9)
   // one place that turns a board clip into a segment — used for the Hook column AND for a hook
@@ -8964,28 +8995,31 @@ function buildRecipes(){
     if(h.trim)s.trim=h.trim;                                     // cut clip at assemble
     if(h.overlays&&h.overlays.length)s.overlays=h.overlays;       // PNG/.mov stickers baked on the clip
     return s;};
-  const recipes=hooks.map(h=>{
+  const recipes=(arguments[0]||hooks).map(h=>{
     const segs=[segFromHook(h)];
-    bodyParts.forEach(bp=>{if(!bp)return;
+    rowBody(h).forEach(bp=>{if(!bp)return;
       if(isSessionRef(bp)){                                       // a hook reused as a body part (hook + hook + hook)
         const nm=sessionRefName(bp);
         const src=hooks.find(x=>(x.clip||x.name)===nm);
         segs.push(src?segFromHook(src,nm):{type:"session",ref:nm});return;}
       const b=libItemFor(bp,h.lang,"body");if(b)segs.push({type:"library",ref:b.id});});  // each body part, in order, per-language
-    if(packBase){const p=libItemFor(packBase,h.lang,"packshot");if(p){const ps={type:"library",ref:p.id};if($("packFade")&&$("packFade").checked)ps.fade_in=0.5;segs.push(ps);}}
+    {const packBase=rowPack(h); if(packBase){const p=libItemFor(packBase,h.lang,"packshot");if(p){const ps={type:"library",ref:p.id};if($("packFade")&&$("packFade").checked)ps.fade_in=0.5;segs.push(ps);}}}
     return {name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};});
   return recipes;
 }
-$("batchAssembleBtn").onclick=async()=>{
+$("batchAssembleBtn").onclick=()=>runBatch(null);
+async function runBatch(only){
   if(!hooks.length){setStatus("Add hooks first.","err");return;}
   if(!fileId){setStatus("No session.","err");return;}
-  const recipes=buildRecipes();
+  const recipes=buildRecipes(only||undefined);
+  if(only)only.forEach(h=>{h._rowBusy=true;}); if(only)renderBatchStage();
   const music=musicTracks.length?{tracks:musicTracks.map(t=>({name:t.name,startSeg:t.startSeg,in:t.inSec,out:(t.dur&&t.outSec<t.dur-0.05)?t.outSec:1e6,volume:t.vol,duck:t.duck}))}:null;
   setStatus("Rendering "+recipes.length+" video(s)… keep this tab open.","",true);busyStart("Rendering "+recipes.length+" video(s)…");$("batchAssembleBtn").disabled=true;
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,recipes,music})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
-    batchFinals={};d.results.forEach(o=>batchFinals[o.name]=o);   // show on the board
+    if(!only)batchFinals={}; d.results.forEach(o=>batchFinals[o.name]=o);   // show on the board (one row keeps the others)
+    if(only)only.forEach(h=>{delete h._rowBusy;});
     renderBatchStage();
     // keep the speed numbers on screen (they're the capacity-planning standard, also in ~/.assembler/timings.csv)
     const _s=d.stats;
@@ -9003,9 +9037,9 @@ $("batchAssembleBtn").onclick=async()=>{
     const errs=d.errors&&Object.keys(d.errors).length?(" Errors: "+Object.entries(d.errors).map(([k,v])=>k+": "+v).join("; ")):"";
     setStatus("Built "+d.results.length+" video(s)"+(_s?(" in "+_s.wall_seconds+"s · "+_s.seconds_per_creative+"s each"):"")+"."+errs,errs?"err":"ok");
     if(d.results.length){chime("render");busyDone("Assembled "+d.results.length+" video(s)");}else busyStop();
-  }catch(e){setStatus("Build error: "+e.message,"err");busyStop();}
+  }catch(e){setStatus("Build error: "+e.message,"err");busyStop(); if(only){only.forEach(h=>{delete h._rowBusy;}); renderBatchStage();}}
   updateBuildBtn();
-};
+}
 
 // ---------- rail navigation (icon sidebar) ----------
 // Three modes: edit (single-clip studio), loc (localizations only), asm (the board).
@@ -9897,8 +9931,7 @@ async function chronoFetch(){const refs=[..._durAsk].filter(k=>window._durs[k]==
   if(typeof currentMode!=="undefined"&&currentMode==="asm"){renderBatchStage(); renderLib();}}
 function chronoHTML(shown){
   if(!shown||!shown.length)return "";
-  const parts=bodyParts.filter(Boolean), pack=$("packAsset")?$("packAsset").value:"";
-  const segOf=h=>{const out=[]; let hd=chronoDur("session",h.clip); if(hd!=null&&h.trim&&h.trim.length===2&&+h.trim[1]>+h.trim[0])hd=Math.min(hd,+h.trim[1]-+h.trim[0]);
+  const segOf=h=>{const out=[]; const parts=rowBody(h).filter(Boolean), pack=rowPack(h); let hd=chronoDur("session",h.clip); if(hd!=null&&h.trim&&h.trim.length===2&&+h.trim[1]>+h.trim[0])hd=Math.min(hd,+h.trim[1]-+h.trim[0]);
     out.push({k:"hook",d:hd});
     const libD=(base,type)=>{const it=libItemFor(base,(h.lang||"en").toLowerCase(),type)||libItemFor(base,"en",type); return it?chronoDur("library",it.id):null;};
     parts.forEach((bp,i)=>out.push({k:"body",n:i+1,d:isSessionRef(bp)?chronoDur("session",sessionRefName(bp)):libD(bp,"body")}));
@@ -9932,17 +9965,19 @@ function pickTile(kind,base,slot,removable){
   return "<div class='picktile' data-pick='"+kind+"' data-slot='"+(slot==null?'':slot)+"' title='click to choose' style='position:relative;cursor:pointer;padding:12px;border-radius:10px;background:var(--panel2);border:"+((kind==='body'&&base)?'2px solid var(--accent2)':'0.5px solid var(--line)')+";text-align:center;font-size:12px'>"+num+rm+inner+"</div>";
 }
 function closePicker(){const p=$("pickPop");if(p)p.remove();}
-function openPicker(kind,anchor,slot){
+function openPicker(kind,anchor,slot,row){
   closePicker();
   const bases=Object.keys(libAssets(kind));
-  const current=(kind==="body")?(bodyParts[slot]||""):$("packAsset").value;
+  const current=row?((kind==="body")?(rowBody(row)[slot]||""):rowPack(row)):((kind==="body")?(bodyParts[slot]||""):$("packAsset").value);
   const pop=document.createElement("div");pop.id="pickPop";
   const vert=(DIMS[ratio]||[1080,1920])[1]>=(DIMS[ratio]||[1080,1920])[0];const cw=vert?76:128;
   pop.style.cssText="position:fixed;z-index:200;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 14px 44px rgba(0,0,0,.55);display:grid;grid-template-columns:repeat(3,"+(cw+10)+"px);gap:8px;max-height:360px;overflow:auto";
   const cell=(base)=>{const th=base?libThumbURL(base,kind):null;const d=document.createElement("div");
     d.style.cssText="cursor:pointer;border-radius:8px;border:1.5px solid "+((current===base)?"var(--accent)":"transparent")+";padding:4px;text-align:center";
     d.innerHTML=(th?"<img src='"+th+"' style='"+fmtBox(cw)+"'>":"<div style='"+fmtBox(cw)+";display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px'>"+(base?"no preview":"none")+"</div>")+"<div style='font-size:11px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(base||"— none —")+"</div>";
-    d.onclick=()=>{if(kind==="body")bodyParts[slot]=base;else $("packAsset").value=base;closePicker();renderBatchStage();};return d;};
+    d.onclick=()=>{ if(row){ if(kind==="body")rowSetBody(row,slot,base); else rowSetPack(row,base); }
+      else if(kind==="body")bodyParts[slot]=base; else $("packAsset").value=base;
+      closePicker();renderBatchStage();};return d;};
   pop.appendChild(cell(""));
   bases.forEach(b=>pop.appendChild(cell(b)));
   document.body.appendChild(pop);
@@ -9982,9 +10017,88 @@ function opBreakdownHTML(){
     +(s.fallback_reason?("<div style='margin-top:7px;font-size:11px;color:var(--accent)'>fallback: "+s.fallback_reason+"</div>"):"")
     +"</div>";
 }
+// ☰ ROWS — the pack board (2.2.0): one row per creative, laid out to scale: hook → body part(s) →
+// packshot. A row follows the SHARED body / packshot (shown dashed) until you give it its own (solid):
+// click a block, or drop a Library card on it. Drop new clips on the inbox → new rows. Every row has
+// its own ⟳ Render (in the background, the others keep their results) — build the pack in parallel.
+function renderRowsStage(el){
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  const f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String((x%60).toFixed(1)).padStart(4,"0"));
+  const libD=(base,type,lang)=>{const it=libItemFor(base,(lang||"en").toLowerCase(),type)||libItemFor(base,"en",type); return it?chronoDur("library",it.id):null;};
+  const shBody=bodyParts.filter(Boolean), shPack=$("packAsset")?$("packAsset").value:"";
+  let html=asmViewToggle()
+    +"<div class='rowsbar'><div class='rinbox' id='rowInbox'><i class='ti'>⇣</i> Drop clips here — each one becomes a row <button type='button' id='rowAddFiles'>＋ Add hooks</button></div>"
+    +"<div class='rshared'><span>Shared</span>"
+      +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
+      +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
+      +"<b>Packshot</b><button type='button' class='rchip' data-shp='1'>"+(shPack?esc(shPack):"none")+"</button></div></div>";
+  html+=hooks.map((h,i)=>{
+    const own=rowOwn(h), parts=rowBody(h).filter(Boolean), pack=rowPack(h), ownB=!!(h.row&&Array.isArray(h.row.body)), ownP=!!(h.row&&typeof h.row.pack==="string");
+    let hd=chronoDur("session",h.clip); if(hd!=null&&h.trim&&+h.trim[1]>+h.trim[0])hd=Math.min(hd,+h.trim[1]-+h.trim[0]);
+    const bds=parts.map(b=>isSessionRef(b)?chronoDur("session",sessionRefName(b)):libD(b,"body",h.lang)), pd=pack?libD(pack,"packshot",h.lang):null;
+    const tot=(hd||0)+bds.reduce((a,x)=>a+(x||0),0)+(pd||0), miss=hd==null||bds.some(x=>x==null)||(pack&&pd==null);
+    const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
+    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumb(h);
+    return "<div class='rrow"+(own?" own":"")+(h._rowBusy?" busy":"")+"' data-ri='"+i+"'>"
+      +"<div class='rhead'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
+        +"<b title='"+esc(h.name)+"'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
+        +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
+        +"<span class='rtot'>"+(miss?"≈ ":"")+f(tot)+"</span><span style='flex:1'></span>"
+        +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='Back to the shared body / packshot'>↺ shared</button>":"")
+        +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
+        +(fin?"<a class='rdone' href='"+API+fin.url+"' download='"+esc(fin.file)+"' title='Download "+esc(fin.file)+"'>✓ ⬇</a>":"")
+        +"<button type='button' data-rr='"+i+"' title='Render this creative only (the others keep theirs)'>"+(h._rowBusy?"⏳ rendering…":(fin?"⟳ Re-render":"⟳ Render"))+"</button>"
+        +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove this row'>✕</button></div>"
+      +"<div class='rlane'>"
+        +"<div class='rblk hook' style='"+w(hd)+"'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+"</span></div>"
+        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(isSessionRef(b)?sessionRefName(b):b)+" · "+f(bds[k])+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
+        +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a body part to this row'>＋</div>"
+        +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Shared packshot — click or drop a card to change it for this row")+"'><span>"+(pack?esc(pack)+" · "+f(pd):"no packshot")+"</span>"+(pack&&!ownP?"<em>shared</em>":"")+"</div>"
+      +"</div></div>";}).join("");
+  const n=hooks.length;
+  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button></div>";
+  html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
+  html+=opBreakdownHTML();
+  el.innerHTML=html;
+  el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
+  const H=i=>hooks[+i];
+  el.querySelectorAll("[data-shb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const k=+b.dataset.shb; if(k>=bodyParts.length)bodyParts.push(""); openPicker("body",b,k);});
+  el.querySelectorAll("[data-shp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null);});
+  el.querySelectorAll("[data-rb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rb.split(":"); openPicker("body",b,+k,H(i));});
+  el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.radd); openPicker("body",b,rowBody(h).filter(Boolean).length,h);});
+  el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null,H(b.dataset.rp));});
+  el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{rowReset(H(b.dataset.rs)); renderBatchStage();});
+  el.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>openHookInEdit(+b.dataset.re));
+  el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
+  el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
+  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{hooks.splice(+b.dataset.rx,1); renderHookTiles();});
+  if($("boardBuild"))$("boardBuild").onclick=()=>runBatch(null);
+  if($("asmSave"))$("asmSave").onclick=()=>projSave(true);
+  if($("asmPkg"))$("asmPkg").onclick=()=>projPackage(fileId,true);
+  if($("rowAddFiles"))$("rowAddFiles").onclick=()=>$("batchFiles").click();
+  // drop a Library card on a block · drop video files on the inbox
+  el.querySelectorAll("[data-drop]").forEach(z=>{
+    z.ondragover=ev=>{const t=ev.dataTransfer&&[...ev.dataTransfer.types].includes("text/x-lib"); if(!t)return; ev.preventDefault(); z.classList.add("over");};
+    z.ondragleave=()=>z.classList.remove("over");
+    z.ondrop=ev=>{z.classList.remove("over"); let d=null; try{d=JSON.parse(ev.dataTransfer.getData("text/x-lib")||"null");}catch(_){} if(!d)return; ev.preventDefault();
+      const want=z.dataset.drop==="pack"?"packshot":"body"; if(d.type!==want){setStatus("That’s a "+d.type+" — drop it on a "+(d.type==="packshot"?"packshot":"body")+" block.","err");return;}
+      const row=z.closest(".rrow"), h=H(row.dataset.ri);
+      if(want==="packshot")rowSetPack(h,d.base); else if(z.dataset.radd!=null)rowSetBody(h,rowBody(h).filter(Boolean).length,d.base); else rowSetBody(h,+z.dataset.rb.split(":")[1],d.base);
+      renderBatchStage(); setStatus("«"+d.base+"» → "+(h.name||"row")+".","ok");};});
+  const ib=$("rowInbox");
+  if(ib){ib.ondragover=ev=>{if(ev.dataTransfer&&[...ev.dataTransfer.types].includes("Files")){ev.preventDefault(); ib.classList.add("over");}};
+    ib.ondragleave=()=>ib.classList.remove("over");
+    ib.ondrop=ev=>{ib.classList.remove("over"); if(!(ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files.length))return; ev.preventDefault(); addHookFiles([...ev.dataTransfer.files]);};}
+  setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
+}
+let asmView=(()=>{try{return localStorage.getItem("cs_asmView")||"matrix";}catch(_){return "matrix";}})();
+function asmViewSet(v){asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
+function asmViewToggle(){return "<div class='asmview'><button type='button' data-av='matrix' class='"+(asmView==="matrix"?"on":"")+"' title='Many hooks × the same body and packshot'>▦ Matrix</button>"
+  +"<button type='button' data-av='rows' class='"+(asmView==="rows"?"on":"")+"' title='One row per creative — its own body / packshot when it needs one; build and render the pack in parallel'>☰ Rows</button></div>";}
 function renderBatchStage(){
   const el=$("batchStage");if(!el)return;
   updateBuildBtn();
+  if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
   const col=(title,inner,id,grow)=>"<div "+(id?"id='"+id+"' ":"")+"style='flex:"+(grow||1)+";min-width:0'><div style='font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px'>"+title+"</div><div style='display:flex;flex-direction:column;gap:8px'>"+inner+"</div></div>";
   const arrow="<div style='display:flex;align-items:center;color:var(--muted);font-size:22px;padding:0 4px'>→</div>";
   const tile=(name,lang,suffix)=>"<div style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+langColor(lang)+";font-size:12px'><span style='background:"+langColor(lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+name+"</span>"+(suffix||"")+"</div>";
@@ -10038,7 +10152,7 @@ function renderBatchStage(){
     cols.push(arrow,col("✓ Final videos",fin,"finCol"));
   }
   const boardW=Math.min(1520,1000+Math.max(0,bodyParts.length-1)*175);   // more body parts → wider board, not taller
-  let html="<div style='display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:"+boardW+"px;margin:0 auto'>"+cols.join("")+"</div>";
+  let html=asmViewToggle()+"<div style='display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:"+boardW+"px;margin:0 auto'>"+cols.join("")+"</div>";
   html+=chronoHTML(shown);
   setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--accent);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" music"+(musicTracks.length>1?" tracks":" track")+" · settings in panel <b>Audio</b> on the left</div>";
@@ -10059,6 +10173,7 @@ function renderBatchStage(){
       +"<textarea id='nameBox' rows='"+Math.min(Math.max(finals.length,2),8)+"' style='width:100%;font-size:12px;font-family:monospace'>"+finals.map(f=>creativeName(f.file)).join("\n").replace(/</g,"&lt;")+"</textarea></div>";}
   html+=opBreakdownHTML();   // ⏱ time board — at the BOTTOM of the board, one card per operation
   el.innerHTML=html;
+  el.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   if($("nameBox")){const finals=shown.map(h=>batchFinals[clipKey(h)]).filter(Boolean);
     $("nameBox").oninput=()=>{const ls=$("nameBox").value.split("\n");finals.forEach((f,i)=>{const v=(ls[i]||"").trim();if(v)creativeNames[f.file]=v;else delete creativeNames[f.file];});};}
   function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}

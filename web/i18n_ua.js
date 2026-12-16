@@ -1,6 +1,17 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Many hooks × the same body and packshot":"Багато хуків × те саме боді й пекшот",
+"One row per creative — its own body / packshot when it needs one; build and render the pack in parallel":"Рядок на кожен креатив — своє боді / пекшот, коли треба; збирай і рендери пак паралельно",
+"Back to the shared body / packshot":"Повернути спільне боді / пекшот",
+"Render this creative only (the others keep theirs)":"Відрендерити тільки цей креатив (інші лишаються як є)",
+"Remove this row":"Прибрати цей рядок",
+"This row’s body — click to change, drop a Library card":"Боді цього рядка — клік, щоб змінити, або перетягни картку з Library",
+"Shared body — click or drop a card to give this row its own":"Спільне боді — клік або перетягни картку, щоб дати цьому рядку своє",
+"Add a body part to this row":"Додати частину боді в цей рядок",
+"This row’s packshot":"Пекшот цього рядка",
+"Shared packshot — click or drop a card to change it for this row":"Спільний пекшот — клік або перетягни картку, щоб змінити для цього рядка",
+"Add a shared body part":"Додати спільну частину боді",
 "A different, neutral narrator says the translation; the original voice stays underneath, quiet — the classic voice-over genre. Honest, fast, no lips.":"Інший, нейтральний диктор каже переклад; оригінальний голос лишається тихо під ним — класичний закадровий переклад. Чесно, швидко, без губ.",
 "The speaker’s OWN voice (a temporary clone) says the translation; the original voice is removed, music and SFX stay. No lip-sync — for urgent localizations.":"Переклад каже ВЛАСНИЙ голос спікера (тимчасовий клон); оригінальний голос прибирається, музика й SFX лишаються. Без ліпсинку — для термінових локалізацій.",
 " Needs the clip’s transcript (Text → Transcribe).":" Потрібен транскрипт кліпу (Text → Transcribe).",
