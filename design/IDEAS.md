@@ -75,3 +75,21 @@
 ## Backlog (2026-12-07)
 
 - Music for the whole creative / for a Body in Assemble — a music lane under the ⏱ planned running time strip (drag, trim, volume, duck), like the Edit timeline. Removed from the Assemble side panel in 2.1.31.
+
+## Ideas (2026-12-16)
+
+- **Pack board (parallel editing of 3–5 creatives).** Assemble grows into rows: one row = one creative
+  (hook → body part(s) → packshot, a music bar under it, captions / headline lanes above it shown as
+  hints). An Inbox on the left collects new clips as they arrive (drag from Finder or a watched folder
+  where generations land). «Same as the row above» by default; drag tiles into slots; per-row ▶ and
+  Render in the background (2 at a time) while you build the next rows; double-click a block → Edit.
+  The engine already builds each creative from a recipe — a row is just a recipe with its own parts.
+  The designer as the orchestrator of a whole generative pack, not one video at a time.
+- **Command palette + voice («just say it»).** ⌘K opens a search over Assembler's own actions
+  (localize, dub, voice-over, detect cuts, merge, render all…), typed or spoken (dictation is already
+  there). The matching panel opens and is PRE-FILLED (languages, selected clips) — the person checks
+  and presses the button. Simple phrases match locally (zero tokens); a free sentence («localize these
+  5 creatives into our 5 languages») goes through one tiny LLM call that only maps words → {action,
+  params} — not an agent doing the work. Paid actions never start without the person's click; the
+  palette always shows «what I understood». Every feature registers once {id, names EN/UA, open(),
+  params} — the same registry later becomes Assembler's API / MCP.
