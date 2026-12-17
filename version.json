@@ -1,5 +1,5 @@
 {
-  "version": "2.2.2",
+  "version": "2.2.3",
   "channel": "v2",
-  "notes": "2.2.0–2.2.2: Assemble ☰ Rows — the pack board: one row per creative, own body / packshot per row, render one row; music per row, headline / caption hints, ⧉ duplicate, 📂 inbox folder. NEW: ▶ Edit row — a panel springs up under the board with one playhead and a preview of the whole creative (hook → body → packshot); Premiere keys: Space, ←/→, ↑/↓ joins, C split, Q / W delete left / right of the playhead, Delete, drag edges, ⌘Z. ▦ Matrix unchanged."
+  "notes": "2.2.0–2.2.2: Assemble ☰ Rows — the pack board: one row per creative, own body / packshot per row, render one row; music per row, headline / caption hints, ⧉ duplicate, 📂 inbox folder. NEW: ▶ Edit row — the editor opens right under its row with one playhead and a preview of the whole creative (hook → body → packshot); Premiere keys: Space, ←/→, ↑/↓ joins, C split, Q / W delete left / right of the playhead, Delete, drag edges, ⌘Z. ▦ Matrix unchanged. 2.2.3: speed per piece (right-click: 0.5× – 2×, custom)."
 }

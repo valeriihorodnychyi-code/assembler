@@ -783,6 +783,27 @@ def trim_clip(clip_path, start, end, output_path):
     return output_path
 
 
+def speed_clip(clip_path, speed, output_path):
+    """Play a clip faster / slower (☰ Rows editor, 2.2.3): picture via setpts at the SAME frame rate
+    (so the joins stay frame-exact), sound via atempo (pitch kept; chained for <0.5× / >2×)."""
+    sp = max(0.1, min(10.0, float(speed)))
+    p = _stream_params(clip_path) or (None,) * 8
+    r = float(p[2] or 30.0)
+    cmd = ["ffmpeg", "-i", clip_path, "-filter:v", f"setpts=PTS/{sp:.6f},fps={r:g}"]
+    if p[5]:
+        at, x = [], sp
+        while x > 2.0:
+            at.append(2.0); x /= 2.0
+        while x < 0.5:
+            at.append(0.5); x /= 0.5
+        at.append(x)
+        cmd += ["-filter:a", ",".join(f"atempo={a:.6f}" for a in at)]
+    cmd += ff.encoder_quality_args("12M")
+    cmd += (["-c:a", "aac", "-b:a", "192k"] if p[5] else ["-an"]) + [output_path, "-y"]
+    ff.run(cmd)
+    return output_path
+
+
 def cut_spans(clip_path, spans, output_path, fps=None):
     """Remove one or more time ranges from the MIDDLE of a clip (video AND audio together).
 
@@ -1171,6 +1192,13 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
                 except OSError:
                     pass
             clips.append((path, seg.get("fade_in")))
+
+        for i, seg in enumerate(segments):   # ☰ Rows editor: a piece played faster / slower
+            sp = float(seg.get("speed") or 1.0)
+            if abs(sp - 1.0) > 1e-3 and i < len(clips):
+                spp = os.path.join(work_dir, f"speed_{i}.mp4")
+                speed_clip(clips[i][0], sp, spp)
+                clips[i] = (spp, clips[i][1])
 
         # Split into a hard-concat head + any trailing fade-in overlays (packshots).
         first_fade = next((k for k, (_, fd) in enumerate(clips) if fd), None)

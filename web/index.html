@@ -736,19 +736,20 @@
   .rrow{max-width:1100px;margin:0 auto 8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
   .rrow.own{border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))} .rrow.busy{opacity:.75}
   .rrow.act{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)} .rhead .ropen{padding:4px 10px}
-  #rowEd{flex:0 0 auto;width:100%;max-width:1160px;height:0;overflow:hidden;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.35);transition:height .6s cubic-bezier(.34,1.56,.64,1)}
-  #rowEd.open{height:372px} #rowEd.bump .rewrap{animation:rebump .55s cubic-bezier(.34,1.56,.64,1)}
-  @keyframes rebump{0%{transform:translateY(40px);opacity:.2}100%{transform:none;opacity:1}}
+  #rowEd{width:100%;max-width:1100px;margin:-4px auto 10px;height:0;overflow:hidden;border-radius:0 0 14px 14px;background:var(--panel);border:1px solid var(--accent);border-top:0;box-shadow:0 14px 30px rgba(0,0,0,.35);transition:height .62s cubic-bezier(.34,1.45,.64,1);box-sizing:border-box}
+  #rowEd.open{height:372px} #rowEd.bump .rewrap{animation:rebump .6s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes rebump{0%{transform:translateY(-24px) scaleY(.92);opacity:.15}100%{transform:none;opacity:1}}
+  .rrow.act{border-radius:12px 12px 0 0;margin-bottom:0}
   .rewrap{display:flex;gap:14px;padding:12px 14px;height:100%;box-sizing:border-box}
   .reprev{position:relative;height:100%;max-width:46%;flex:0 0 auto;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
   .revid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none} .revid.on{opacity:1}
   .remain{flex:1;min-width:0;display:flex;flex-direction:column}
   .rehead{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap} .rehead b{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rehead button{padding:5px 9px;font-size:12px} .retime{font-variant-numeric:tabular-nums;font-weight:600;margin-left:6px} .repiece{color:var(--muted);font-size:11px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .relane{position:relative;height:96px;margin-top:14px;user-select:none;cursor:text;touch-action:none}
+  .relane{position:relative;height:96px;margin-top:14px;user-select:none;cursor:default;touch-action:none}
   .reruler{position:absolute;left:0;right:0;top:0;height:16px;font-size:9px;color:var(--muted)} .retick{position:absolute;top:0;height:6px;border-left:1px solid var(--line)} .retick b{position:absolute;top:5px;left:2px;font-weight:400}
   .retrack{position:absolute;left:0;right:0;top:20px;height:66px}
-  .repc{position:absolute;top:0;height:66px;border-radius:7px;overflow:hidden;font-size:11px;padding:6px 8px 4px 8px;box-sizing:border-box;border:1.5px solid transparent;white-space:nowrap;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+  .repc{position:absolute;top:0;height:66px;border-radius:7px;overflow:hidden;font-size:11px;padding:6px 8px 4px 8px;box-sizing:border-box;border:1.5px solid transparent;white-space:nowrap;display:flex;flex-direction:column;justify-content:space-between;cursor:default} .resp{color:#fbbf24;font-weight:700}
   .repc img{position:absolute;right:0;top:0;height:100%;opacity:.35;pointer-events:none} .repc span,.repc small{position:relative;overflow:hidden;text-overflow:ellipsis} .repc small{opacity:.7;font-variant-numeric:tabular-nums}
   .repc.hook{background:color-mix(in srgb,var(--ok) 30%,var(--panel2))} .repc.body{background:color-mix(in srgb,var(--accent2) 32%,var(--panel2))} .repc.pack{background:color-mix(in srgb,#a78bfa 32%,var(--panel2))}
   .repc.sel{border-color:var(--txt);box-shadow:0 0 0 2px color-mix(in srgb,var(--txt) 25%,transparent)}
@@ -1220,7 +1221,7 @@
           <button type="button" class="ghost" id="reSplitB" title="Split the piece at the playhead (C)">✂ C</button><button type="button" class="ghost" id="reQ" title="Delete from the piece start to the playhead (Q)">⇤ Q</button><button type="button" class="ghost" id="reW" title="Delete from the playhead to the piece end (W)">W ⇥</button>
           <button type="button" class="ghost" id="reUndo" title="Undo (⌘Z · ⌘⇧Z redo)">↶</button><button type="button" class="ghost" id="reClose" title="Close (Esc)">✕</button></div>
         <div class="relane" id="reLane"></div>
-        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
+        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
       </div></div></div>
     <div id="locStage" style="display:none;width:100%;height:100%;overflow:auto;padding:24px"></div>
     <div id="editStage" class="editstage">
@@ -9050,17 +9051,18 @@ function buildRecipes(){
     // ▶ row editor (2.2.2): a piece may be trimmed / split in this row → one segment per kept range
     const cut=k=>(h.row&&h.row.cut&&Array.isArray(h.row.cut[k])&&h.row.cut[k].length)?h.row.cut[k]:null;
     const hc=reHookCut(h);
-    const segs=hc?hc.map(r=>Object.assign(segFromHook(h),{trim:[r[0],r[1]]})):[segFromHook(h)];
+    const sp=r=>(r&&r[2]>0&&Math.abs(r[2]-1)>1e-3)?{speed:+r[2]}:{};   // a piece played faster / slower
+    const segs=hc?hc.map(r=>Object.assign(segFromHook(h),{trim:[r[0],r[1]]},sp(r))):[segFromHook(h)];
     rowBody(h).filter(Boolean).forEach((bp,k)=>{const rs=cut("b"+k+":"+bp);
       if(isSessionRef(bp)){                                       // a hook reused as a body part (hook + hook + hook)
         const nm=sessionRefName(bp);
         const src=hooks.find(x=>(x.clip||x.name)===nm);
         const mk=()=>src?segFromHook(src,nm):{type:"session",ref:nm};
-        if(rs)rs.forEach(r=>segs.push(Object.assign(mk(),{trim:[r[0],r[1]]}))); else segs.push(mk()); return;}
+        if(rs)rs.forEach(r=>segs.push(Object.assign(mk(),{trim:[r[0],r[1]]},sp(r)))); else segs.push(mk()); return;}
       const b=libItemFor(bp,h.lang,"body");if(!b)return;          // each body part, in order, per-language
-      if(rs)rs.forEach(r=>segs.push({type:"library",ref:b.id,trim:[r[0],r[1]]})); else segs.push({type:"library",ref:b.id});});
+      if(rs)rs.forEach(r=>segs.push(Object.assign({type:"library",ref:b.id,trim:[r[0],r[1]]},sp(r)))); else segs.push({type:"library",ref:b.id});});
     {const packBase=rowPack(h); if(packBase){const p=libItemFor(packBase,h.lang,"packshot");if(p){const rs=cut("p:"+packBase)||[null];
-      rs.forEach((r,j)=>{const ps={type:"library",ref:p.id}; if(r)ps.trim=[r[0],r[1]]; if(!j&&$("packFade")&&$("packFade").checked)ps.fade_in=0.5; segs.push(ps);});}}}
+      rs.forEach((r,j)=>{const ps=Object.assign({type:"library",ref:p.id},sp(r)); if(r)ps.trim=[r[0],r[1]]; if(!j&&$("packFade")&&$("packFade").checked)ps.fade_in=0.5; segs.push(ps);});}}}
     const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};
     const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.dur?(+m.dur):1e6,volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false}]};
     return rec;});
@@ -10134,7 +10136,7 @@ function renderRowsStage(el){
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button></div>";
   html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
   html+=opBreakdownHTML();
-  el.innerHTML=html;
+  rePark(el); el.innerHTML=html; rePlace(el);
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   const H=i=>hooks[+i];
   el.querySelectorAll("[data-shb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const k=+b.dataset.shb; if(k>=bodyParts.length)bodyParts.push(""); openPicker("body",b,k);});
@@ -10215,14 +10217,15 @@ async function inboxPoll(now){clearTimeout(_inboxT);
       else if(now)setStatus("📂 "+(d.detail||"Folder not found"),"err");}catch(_){}}
   _inboxT=setTimeout(()=>inboxPoll(false),5000);}
 setTimeout(()=>inboxPoll(false),3000);
-// ▶ Row editor (2.2.2): click a row → a panel springs up under the board (the rows are pushed up, they stay in
-// view) with ONE playhead and a preview of that creative played straight through — hook → body → packshot.
+// ▶ Row editor (2.2.2 · inline 2.2.3): click a row → the editor opens RIGHT UNDER that row (elastic), the board scrolls so
+// the row sits on top (the rows above are pushed up) with ONE playhead and a preview of that creative played straight through — hook → body → packshot.
 // Premiere keys: Space · ←/→ frame · ↑/↓ joins · C split · Q delete left of the playhead · W delete right · Del piece.
 // Trims live on the row (h.row.cut, per piece) — the shared body stays untouched for the other rows; the hook's
 // single trim IS h.trim (the same one Edit shows).
 const RE_FPS=30;
 let rowEd=null;   // {h, t, k, sel, playing, vids:{url:video}, Q, undo:[], redo:[], stopAt}
-function reHookCut(h){const c=h&&h.row&&h.row.cut&&h.row.cut.hook; if(!(Array.isArray(c)&&c.length>1))return null;
+const reSp=r=>(r&&r[2]>0)?+r[2]:1;   // a range = [in, out, speed?] (source seconds; speed 1 = normal)
+function reHookCut(h){const c=h&&h.row&&h.row.cut&&h.row.cut.hook; if(!(Array.isArray(c)&&c.length&&(c.length>1||c.some(r=>reSp(r)!==1))))return null;
   if(!h.trim||Math.abs(c[0][0]-h.trim[0])>0.02||Math.abs(c[c.length-1][1]-h.trim[1])>0.02){delete h.row.cut.hook; return null;}   // Edit changed the trim → Edit wins
   return c;}
 function reSrc(h){const out=[], L=h.lang;
@@ -10237,27 +10240,27 @@ function reRanges(h,s){
   if(s.kind==="hook"){const c=reHookCut(h); if(c)return c; return [(h.trim&&+h.trim[1]>+h.trim[0])?[+h.trim[0],+h.trim[1]]:[0,s.dur||0]];}
   const c=h.row&&h.row.cut&&h.row.cut[s.key]; return (Array.isArray(c)&&c.length)?c:[[0,s.dur||0]];}
 function reSetRanges(h,s,rs){const fr=1/RE_FPS;
-  rs=rs.filter(r=>r[1]-r[0]>=fr-1e-6).map(r=>[+(+r[0]).toFixed(3),+(+r[1]).toFixed(3)]); if(!rs.length)return false;
-  h.row=h.row||{}; h.row.cut=h.row.cut||{}; const D=s.dur||0, full=rs.length===1&&rs[0][0]<=0.005&&(!D||rs[0][1]>=D-0.005);
-  if(s.kind==="hook"){if(rs.length>1){h.row.cut.hook=rs; h.trim=[rs[0][0],rs[rs.length-1][1]];} else {delete h.row.cut.hook; h.trim=full?null:[rs[0][0],rs[0][1]];}}
+  rs=rs.filter(r=>r[1]-r[0]>=fr-1e-6).map(r=>{const o=[+(+r[0]).toFixed(3),+(+r[1]).toFixed(3)]; if(reSp(r)!==1)o.push(+reSp(r).toFixed(3)); return o;}); if(!rs.length)return false;
+  h.row=h.row||{}; h.row.cut=h.row.cut||{}; const D=s.dur||0, full=rs.length===1&&rs[0][0]<=0.005&&(!D||rs[0][1]>=D-0.005)&&reSp(rs[0])===1;
+  if(s.kind==="hook"){if(rs.length>1||reSp(rs[0])!==1){h.row.cut.hook=rs; h.trim=[rs[0][0],rs[rs.length-1][1]];} else {delete h.row.cut.hook; h.trim=(rs[0][0]<=0.005&&(!D||rs[0][1]>=D-0.005))?null:[rs[0][0],rs[0][1]];}}
   else if(full)delete h.row.cut[s.key]; else h.row.cut[s.key]=rs;
   if(!Object.keys(h.row.cut).length)delete h.row.cut; if(!Object.keys(h.row).length)delete h.row; return true;}
-function reSlotLen(h,s){if(s.dur==null)return null; return reRanges(h,s).reduce((a,r)=>a+Math.max(0,r[1]-r[0]),0);}
+function reSlotLen(h,s){if(s.dur==null)return null; return reRanges(h,s).reduce((a,r)=>a+Math.max(0,r[1]-r[0])/reSp(r),0);}
 function reSeq(h){const S=reSrc(h), seq=[]; let t=0, ok=true;
-  S.forEach((s,si)=>{if(s.dur==null){ok=false;return;} reRanges(h,s).forEach((r,ri)=>{const len=Math.max(0,r[1]-r[0]); seq.push({s,si,ri,in:r[0],out:r[1],len,t0:t}); t+=len;});});
+  S.forEach((s,si)=>{if(s.dur==null){ok=false;return;} reRanges(h,s).forEach((r,ri)=>{const sp=reSp(r), len=Math.max(0,r[1]-r[0])/sp; seq.push({s,si,ri,in:r[0],out:r[1],sp,len,t0:t}); t+=len;});});
   return {S,seq,T:t,ok};}
 function reAt(t){const q=rowEd.Q.seq; for(let k=0;k<q.length;k++){if(t<q[k].t0+q[k].len-1e-4)return k;} return Math.max(0,q.length-1);}
 function reVid(url){let v=rowEd.vids[url]; if(!v){v=document.createElement("video"); v.src=url; v.preload="auto"; v.playsInline=true; v.className="revid"; $("rowEdPrev").appendChild(v); rowEd.vids[url]=v;} return v;}
 function reShow(k){const p=rowEd.Q.seq[k]; if(!p)return null; const v=reVid(p.s.url);
-  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on"); if(!x.paused)x.pause();}}); v.classList.add("on"); rowEd.k=k; return v;}
+  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on"); if(!x.paused)x.pause();}}); v.classList.add("on"); if(v.playbackRate!==p.sp)v.playbackRate=p.sp; rowEd.k=k; return v;}
 function reSeek(t){if(!rowEd||!rowEd.Q.seq.length)return; const T=rowEd.Q.T; t=Math.max(0,Math.min(T,t)); rowEd.t=t;
-  const k=reAt(t), p=rowEd.Q.seq[k], v=reShow(k); const st=Math.min(p.out-0.5/RE_FPS,p.in+(t-p.t0)); if(v&&Math.abs(v.currentTime-st)>0.004)v.currentTime=Math.max(0,st); reCTI();}
+  const k=reAt(t), p=rowEd.Q.seq[k], v=reShow(k); const st=Math.min(p.out-0.5/RE_FPS,p.in+(t-p.t0)*p.sp); if(v&&Math.abs(v.currentTime-st)>0.004)v.currentTime=Math.max(0,st); reCTI();}
 function rePlay(on){if(!rowEd||!rowEd.Q.seq.length)return; if(on===undefined)on=!rowEd.playing;
   if(on&&rowEd.t>=rowEd.Q.T-0.04)reSeek(0);
   rowEd.playing=on; if(!on)rowEd.stopAt=null; const p=rowEd.Q.seq[rowEd.k], v=rowEd.vids[p.s.url]||reShow(rowEd.k);
   if(on){v.play().catch(()=>{}); requestAnimationFrame(reTick);} else v.pause(); reBtns();}
 function reTick(){if(!rowEd||!rowEd.playing)return; const Q=rowEd.Q, p=Q.seq[rowEd.k], v=p&&rowEd.vids[p.s.url]; if(!v)return;
-  let t=p.t0+(v.currentTime-p.in); const nx=Q.seq[rowEd.k+1];
+  let t=p.t0+(v.currentTime-p.in)/p.sp; const nx=Q.seq[rowEd.k+1];
   if(nx&&nx.s.url!==p.s.url&&p.out-v.currentTime<0.7){const nv=reVid(nx.s.url); if(!nv.seeking&&Math.abs(nv.currentTime-nx.in)>0.05)nv.currentTime=nx.in;}   // the next piece waits on its first frame
   if(v.currentTime>=p.out-0.5/RE_FPS||v.ended){
     if(nx){const nv=reShow(rowEd.k+1); if(Math.abs(nv.currentTime-nx.in)>0.05)nv.currentTime=nx.in; nv.play().catch(()=>{}); t=nx.t0;}
@@ -10269,7 +10272,7 @@ const reFmt=t=>{t=Math.max(0,t||0); const m=Math.floor(t/60), s=t-m*60, fr=Math.
 function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%";
   const k=rowEd.Q.seq.length?reAt(rowEd.t):-1, p=rowEd.Q.seq[k];
   if($("reTime"))$("reTime").textContent=reFmt(rowEd.t)+" / "+reFmt(rowEd.Q.T);
-  if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+" · "+reFmt(p.in+(rowEd.t-p.t0))+" in the file"):"";}
+  if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+(p.sp!==1?" · "+p.sp+"×":"")+" · "+reFmt(p.in+(rowEd.t-p.t0)*p.sp)+" in the file"):"";}
 function reBtns(){if($("rePlay"))$("rePlay").textContent=rowEd&&rowEd.playing?"❚❚":"▶";}
 function reJoins(){return rowEd.Q.seq.slice(1).map(p=>p.t0);}
 function reSnap(){if(!rowEd)return; const h=rowEd.h; rowEd.undo.push({h,s:JSON.stringify({row:h.row||null,trim:h.trim||null})}); if(rowEd.undo.length>80)rowEd.undo.shift(); rowEd.redo=[];}
@@ -10280,13 +10283,25 @@ function reOpen(h){if(!h)return; const same=rowEd&&rowEd.h===h; if(same)return;
   const keep=rowEd?{vids:rowEd.vids,undo:rowEd.undo,redo:rowEd.redo}:{vids:{},undo:[],redo:[]};
   if(rowEd)rePlay(false);
   rowEd=Object.assign({h,t:0,k:0,sel:null,playing:false,stopAt:null},keep); rowEd.Q=reSeq(h);
-  const P=$("rowEd"); P.style.display="block"; void P.offsetHeight; P.classList.add("open"); P.classList.remove("bump"); void P.offsetWidth; P.classList.add("bump");
+  const P=RE_P; P.classList.remove("open","bump"); P.style.display="block";
   $("reLang").textContent=(h.lang||"?").toUpperCase(); $("reLang").style.background=langColor(h.lang); $("reName").textContent=String(h.name||h.clip).replace(/\.mp4$/i,"");
   {const pr=$("rowEdPrev"), a=String(ratio||"9:16").split(":").map(Number); pr.style.aspectRatio=(a[0]||9)+" / "+(a[1]||16);}
-  reLane(); reSeek(0); renderBatchStage();
-  setTimeout(()=>{const r=document.querySelector(".rrow.act"); if(r)r.scrollIntoView({block:"nearest",behavior:"smooth"});},560);}
+  reLane(); reSeek(0); renderBatchStage();   // ← puts the panel right under this row
+  void P.offsetHeight; P.classList.add("open","bump");
+  reScrollToRow();}
+// the board glides so the opened row sits on top — run while the panel grows (a scroll target past the
+// current end of the board would be clipped, so it is re-aimed on every frame of the expansion)
+function reScrollToRow(){const st=$("batchStage"); if(!st)return; const y0=st.scrollTop, t0=performance.now(), D=650;
+  const step=now=>{const r=document.querySelector(".rrow.act"); if(!r||!rowEd)return; const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3);
+    const target=Math.max(0,r.getBoundingClientRect().top-st.getBoundingClientRect().top+st.scrollTop-14); st.scrollTop=y0+(target-y0)*e; if(k<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);}
 function reClose(){if(!rowEd)return; rePlay(false); Object.values(rowEd.vids).forEach(v=>{v.pause(); v.removeAttribute("src"); v.load(); v.remove();}); rowEd=null;
-  const P=$("rowEd"); if(P){P.classList.remove("open","bump"); setTimeout(()=>{if(!rowEd)P.style.display="none";},420);} if(currentMode==="asm")renderBatchStage();}
+  const P=RE_P; P.classList.remove("open","bump"); setTimeout(()=>{if(!rowEd){P.style.display="none"; RE_HOME.appendChild(P); if(currentMode==="asm")renderBatchStage();}},380);}
+// the panel lives INSIDE the board, right under the active row; a board re-render lifts it out and puts it
+// back synchronously (a media element taken out and put back in the same task keeps playing)
+const RE_P=document.getElementById("rowEd"), RE_HOME=RE_P?RE_P.parentNode:null;
+function rePark(el){if(RE_P&&el.contains(RE_P))RE_HOME.appendChild(RE_P);}
+function rePlace(el){if(!RE_P||!rowEd)return; const r=el.querySelector(".rrow.act"); if(r)r.after(RE_P);}
 function reSync(){if(!rowEd)return; if(currentMode!=="asm"||asmView!=="rows"||hooks.indexOf(rowEd.h)<0){reClose();return;}
   if(rowEd._drag)return; const was=rowEd.Q; rowEd.Q=reSeq(rowEd.h);
   if(!was||was.ok!==rowEd.Q.ok||Math.abs(was.T-rowEd.Q.T)>1e-3||was.seq.length!==rowEd.Q.seq.length){reLane(); reSeek(rowEd.t);}}
@@ -10296,20 +10311,28 @@ function reLane(){const L=$("reLane"); if(!L||!rowEd)return; const Q=rowEd.Q, T=
   const step=T>60?10:T>24?5:T>8?2:1; let ru="<div class='reruler'>"; for(let x=0;x<=T+1e-6;x+=step)ru+="<span class='retick' style='left:"+(x/T*100)+"%'><b>"+x+"s</b></span>"; ru+="</div>";
   const pcs=Q.seq.map((p,k)=>{const sel=rowEd.sel&&rowEd.sel.key===p.s.key&&rowEd.sel.ri===p.ri, multi=reRanges(rowEd.h,p.s).length>1;
     const trimmed=p.in>0.005||(p.s.dur&&p.out<p.s.dur-0.005)||multi;
-    return "<div class='repc "+p.s.kind+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim'>"
-      +(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
+    return "<div class='repc "+p.s.kind+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
+      +(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+(p.sp!==1?" · <b class='resp'>"+p.sp+"×</b>":"")+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
   L.innerHTML=ru+"<div class='retrack'>"+pcs+"</div>"+reJoins().map(t=>"<i class='rejoin' style='left:"+(t/T*100)+"%'></i>").join("")+"<div class='recti' id='reCTI'></div>"+(Q.ok?"":"<div class='reload sm'>reading lengths…</div>");
   reCTI();}
 // edits ────────────────────────────────────────────────────────────────────────────────────────────
-function reCur(){if(!rowEd||!rowEd.Q.seq.length)return null; const k=reAt(rowEd.t), p=rowEd.Q.seq[k]; return {k,p,st:p.in+(rowEd.t-p.t0)};}
+function reCur(){if(!rowEd||!rowEd.Q.seq.length)return null; const k=reAt(rowEd.t), p=rowEd.Q.seq[k]; return {k,p,st:p.in+(rowEd.t-p.t0)*p.sp};}
 function reSplit(){const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS; if(st-p.in<fr||p.out-st<fr){setStatus("C · move the playhead inside a piece to split it.","err");return;}
-  reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); rs.splice(p.ri,1,[p.in,st],[st,p.out]); reSetRanges(rowEd.h,p.s,rs); rowEd.sel={key:p.s.key,ri:p.ri+1}; reChanged(true);
+  reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); rs.splice(p.ri,1,[p.in,st,p.sp],[st,p.out,p.sp]); reSetRanges(rowEd.h,p.s,rs); rowEd.sel={key:p.s.key,ri:p.ri+1}; reChanged(true);
   setStatus("✂ split «"+p.s.label+"» at "+reFmt(st)+" — select a piece and press Delete, or use Q / W.","ok");}
 function reTrimSide(left){const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS;
   if(left?st-p.in<fr:p.out-st<fr){setStatus((left?"Q":"W")+" · nothing to remove on that side of the playhead.","err");return;}
   reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); if(left)rs[p.ri][0]=st; else rs[p.ri][1]=st;
   reSetRanges(rowEd.h,p.s,rs); const t=left?p.t0:rowEd.t; rowEd.Q=reSeq(rowEd.h); rowEd.t=t; reChanged(true);
-  setStatus((left?"Q · removed the start of «":"W · removed the end of «")+p.s.label+"» — "+reFmt(left?st-p.in:p.out-st)+" s.","ok");}
+  setStatus((left?"Q · removed the start of «":"W · removed the end of «")+p.s.label+"» — "+reFmt((left?st-p.in:p.out-st)/p.sp)+" s.","ok");}
+function reSpeed(p,sp){if(!rowEd||!p)return; reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); rs[p.ri]=[rs[p.ri][0],rs[p.ri][1],sp];
+  reSetRanges(rowEd.h,p.s,rs); rowEd.Q=reSeq(rowEd.h); const q=rowEd.Q.seq.find(z=>z.s.key===p.s.key&&z.ri===p.ri); rowEd.t=q?q.t0:rowEd.t; rowEd.sel={key:p.s.key,ri:p.ri}; reChanged(true);
+  setStatus("⏩ «"+p.s.label+"» plays at "+sp+"× — "+reFmt(q?q.len:0)+" s now (sound keeps its pitch).","ok");}
+function reMenu(ev,p){const cur=p.sp, sp=v=>({label:(Math.abs(cur-v)<1e-3?"● ":"")+v+"×"+(v===1?" · normal":v<1?" · slower":" · faster"),on:()=>reSpeed(p,v)});
+  ctxMenu(ev,[{head:p.s.kind+" · "+p.s.label},{head:"Speed"}].concat([0.5,0.75,0.9,1,1.1,1.25,1.5,2].map(sp),[{label:"Custom…",on:()=>{const v=parseFloat(String(prompt("Speed (0.25 – 4, e.g. 1.2):",String(cur))||"").replace(",",".")); if(v>=0.25&&v<=4)reSpeed(p,+v.toFixed(3));}},
+    "-",{label:"✂ Split at the playhead",key:"C",on:reSplit},{label:"⇤ Delete left of the playhead",key:"Q",on:()=>reTrimSide(true)},{label:"⇥ Delete right of the playhead",key:"W",on:()=>reTrimSide(false)},
+    {label:"✕ Remove this piece",key:"Del",on:()=>{rowEd.sel={key:p.s.key,ri:p.ri}; reDelete();}},
+    {label:"↺ Reset this piece (whole file, 1×)",on:()=>{reSnap(); reSetRanges(rowEd.h,p.s,[[0,p.s.dur||p.out]]); rowEd.sel=null; reChanged(true);}}]));}
 function reDelete(){if(!rowEd)return; let p=null; if(rowEd.sel)p=rowEd.Q.seq.find(z=>z.s.key===rowEd.sel.key&&z.ri===rowEd.sel.ri); if(!p){const c=reCur(); p=c&&c.p;} if(!p)return;
   const h=rowEd.h, rs=reRanges(h,p.s).map(r=>r.slice());
   if(rs.length>1){reSnap(); rs.splice(p.ri,1); reSetRanges(h,p.s,rs); rowEd.sel=null; rowEd.t=p.t0; reChanged(true); setStatus("Removed a piece of «"+p.s.label+"».","ok"); return;}
@@ -10331,10 +10354,10 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     if(hd&&pc){const p=rowEd.Q.seq[+pc.dataset.k], s=p.s, isL=hd.classList.contains("l"), ri=p.ri, fr=1/RE_FPS;
       const rs0=reRanges(rowEd.h,s).map(x=>x.slice()), lo=ri>0?rs0[ri-1][1]:0, hi=ri<rs0.length-1?rs0[ri+1][0]:(s.dur||rs0[ri][1]);
       const v0=isL?rs0[ri][0]:rs0[ri][1], pps=r.width/T, x0=ev.clientX; reSnap(); rowEd._drag=true; rowEd.sel={key:s.key,ri};
-      const mv=e2=>{let v=Math.round((v0+(e2.clientX-x0)/pps)*RE_FPS)/RE_FPS;
+      const mv=e2=>{let v=Math.round((v0+(e2.clientX-x0)/pps*p.sp)*RE_FPS)/RE_FPS;
         v=isL?Math.max(lo,Math.min(rs0[ri][1]-fr,v)):Math.min(hi,Math.max(rs0[ri][0]+fr,v));
         const nr=rs0.map(x=>x.slice()); nr[ri][isL?0:1]=v; reSetRanges(rowEd.h,s,nr); rowEd.Q=reSeq(rowEd.h); reLane();
-        const q=rowEd.Q.seq.find(z=>z.s.key===s.key&&z.ri===ri); if(q)reSeek(isL?q.t0:q.t0+q.len-fr);};
+        const q=rowEd.Q.seq.find(z=>z.s.key===s.key&&z.ri===ri); if(q)reSeek(isL?q.t0:q.t0+q.len-fr/q.sp);};
       const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); rowEd._drag=false; renderBatchStage();};
       document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
     if(pc){const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri}; L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc));}
@@ -10345,7 +10368,9 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
   $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); $("reJoin").onclick=rePlayJoin;
   $("reUndo").onclick=()=>reRestore(rowEd.undo,rowEd.redo); $("reClose").onclick=reClose; $("reUp").onclick=()=>reRowStep(-1); $("reDown").onclick=()=>reRowStep(1);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
-  $("rowEdPrev").onclick=()=>rePlay();}
+  $("rowEdPrev").onclick=()=>rePlay();
+  L.addEventListener("contextmenu",ev=>{if(!rowEd)return; const pc=ev.target.closest(".repc"); if(!pc)return; ev.preventDefault(); const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri};
+    L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reMenu(ev,p);});}
 document.addEventListener("keydown",e=>{if(!rowEd||currentMode!=="asm")return;
   const t=e.target; if(t&&(t.isContentEditable||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||(t.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(t.type||""))))return;
   if($("ctxm")||document.querySelector(".tpop"))return;

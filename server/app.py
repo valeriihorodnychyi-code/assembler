@@ -3960,6 +3960,7 @@ def api_batch_assemble(req: BatchReq):
                              "trim": s.get("trim"), "fade_in": s.get("fade_in"),
                              "cap_in": s.get("cap_in"), "cap_out": s.get("cap_out"),
                              "cuts": s.get("cuts"),
+                             "speed": s.get("speed"),     # ☰ Rows editor: faster / slower piece
                              "overlays": resolve_overlays(s.get("overlays"))})
             if not segs:
                 raise RuntimeError("recipe has no segments")
