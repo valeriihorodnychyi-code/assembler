@@ -1323,7 +1323,7 @@ window.I18N_UA={
 "Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
 "Click = open the row editor": "Клік = відкрити редактор рядка",
 "Fades in over the body (⚡ fade)": "Проявляється поверх боді (⚡ fade)",
-"This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.": "У цього рядка своє боді / пекшот. Клік = повернутись до спільних (своє боді, пекшот і їхні підрізки зникають; підрізка хука й музика лишаються). ⌘Z скасовує.",
+"This row has its own body / packshot. Click = back to the default ones from ▦ Matrix (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.": "У цього рядка своє боді / пекшот. Клік = повернутись до стандартних з ▦ Matrix (своє боді, пекшот і їхні підрізки зникають; підрізка хука й музика лишаються). ⌘Z скасовує.",
 "Library — bodies, packshots, music (L). Drag a card onto a row, or click it.": "Бібліотека — боді, пекшоти, музика (L). Перетягни картку на рядок або клікни по ній.",
 "Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic": "Розпізнати текст у всіх хуках без слів і дати їм стиль титрів, відкритий в Edit — без акцентів і кінетики",
 "Headline on this creative — click to change it for this row only": "Заголовок цього креативу — клік, щоб змінити його тільки для цього рядка",
@@ -1338,5 +1338,8 @@ window.I18N_UA={
 "A vertical clip as a card in a horizontal / square frame": "Вертикальний кліп як картка в горизонтальному / квадратному кадрі",
 "Captions take turns: left, right, left… (with a card: the panels next to it)": "Титри по черзі: зліва, справа, зліва… (з карткою — в полях поруч із нею)",
 "A vertical video inside a 16:9 or 1:1 frame — a background with the clip on top as a card. Captions go in the side panels: Style → Column ◧ / ◨ or ⇄ Alternate.": "Вертикальне відео в кадрі 16:9 або 1:1 — фон, а поверх нього кліп як картка. Титри — в бічних полях: Style → Column ◧ / ◨ або ⇄ Alt.",
-"This clip isn’t vertical — the card is only for vertical clips.": "Цей кліп не вертикальний — картка тільки для вертикальних кліпів."
+"This clip isn’t vertical — the card is only for vertical clips.": "Цей кліп не вертикальний — картка тільки для вертикальних кліпів.",
+"Default body (set in ▦ Matrix for every row) — click or drop a Library card to give THIS row its own": "Боді за замовчуванням (задане в ▦ Matrix для всіх рядків) — клікни або перетягни картку з Library, щоб дати ЦЬОМУ рядку своє",
+"Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row": "Пекшот за замовчуванням (заданий у ▦ Matrix для всіх рядків) — клікни або перетягни картку, щоб змінити його для ЦЬОГО рядка",
+"Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)": "Задано в ▦ Matrix — усі рядки беруть це, якщо в них немає свого (заштриховані блоки нижче)"
 };

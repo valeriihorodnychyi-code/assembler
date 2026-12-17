@@ -745,7 +745,8 @@
   .revid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none} .revid.on{opacity:1}
   .remain{flex:1;min-width:0;display:flex;flex-direction:column}
   .rehead{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap} .rehead b{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rehead button{padding:5px 9px;font-size:12px} .retime{font-variant-numeric:tabular-nums;font-weight:600;margin-left:6px} .repiece{color:var(--muted);font-size:11px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rehead button{padding:5px 9px;font-size:12px} .retime{font-variant-numeric:tabular-nums;font-weight:600;margin-left:6px;min-width:15ch;white-space:nowrap} .repiece{color:var(--muted);font-size:11px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rebreak{flex-basis:100%;height:0} .rehead b{flex:0 1 auto;min-width:0}   /* 2.2.11: the buttons always on their own line — the changing time / piece text never pushes them around while it plays */
   .relane{position:relative;height:96px;margin-top:14px;user-select:none;cursor:default;touch-action:none}
   .reruler{position:absolute;left:0;right:0;top:0;height:16px;font-size:9px;color:var(--muted)} .retick{position:absolute;top:0;height:6px;border-left:1px solid var(--line)} .retick b{position:absolute;top:5px;left:2px;font-weight:400}
   .retrack{position:absolute;left:0;right:0;top:20px;height:66px}
@@ -798,7 +799,10 @@
   .rblk span{overflow:hidden;text-overflow:ellipsis} .rblk em{position:absolute;top:2px;right:5px;font-style:normal;font-size:9px;opacity:.7}
   .rblk.hook{background:color-mix(in srgb,var(--ok) 28%,var(--panel));cursor:default} .rblk.hook img{height:38px;width:22px;object-fit:cover;border-radius:3px}
   .rblk.body{background:color-mix(in srgb,var(--accent2) 30%,var(--panel))} .rblk.pack{background:color-mix(in srgb,#a78bfa 30%,var(--panel))}
-  .rblk.sh{background:transparent;border:1.5px dashed color-mix(in srgb,var(--accent2) 55%,var(--line))} .rblk.pack.sh{border-color:color-mix(in srgb,#a78bfa 55%,var(--line))}
+  .rblk.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent2) 22%,transparent) 0 7px,color-mix(in srgb,var(--accent2) 8%,transparent) 7px 14px);border:1.5px solid color-mix(in srgb,var(--accent2) 40%,var(--line))}
+  .rblk.pack.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,#a78bfa 22%,transparent) 0 7px,color-mix(in srgb,#a78bfa 8%,transparent) 7px 14px);border-color:color-mix(in srgb,#a78bfa 40%,var(--line))}
+  .rblk.sh.none{background:transparent;border-style:dashed}
+  .rblk.sh em{background:rgba(0,0,0,.35);padding:0 5px;border-radius:4px;opacity:.9}   /* 2.2.11: «default» = the body / packshot set in ▦ Matrix for every row — hatched, not dashed */
   .rblk.none{color:var(--muted)} .rblk.addb{flex:0 0 30px;min-width:30px;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:14px}
   .rblk.over{border-color:var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
   .rblk:hover:not(.hook){filter:brightness(1.12)}
@@ -1253,7 +1257,7 @@
     <div id="rowEd" style="display:none"><div class="rewrap">
       <div class="reprev" id="rowEdPrev" title="Click = play / pause"></div>
       <div class="remain">
-        <div class="rehead"><span class="rlang" id="reLang"></span><b id="reName"></b><span class="retime" id="reTime"></span><span class="repiece" id="rePiece"></span><span style="flex:1"></span>
+        <div class="rehead"><span class="rlang" id="reLang"></span><b id="reName"></b><span class="retime" id="reTime"></span><span class="repiece" id="rePiece"></span><span class="rebreak"></span>
           <button type="button" class="ghost" id="reUp" title="Row above (Alt+↑)">↑</button><button type="button" class="ghost" id="reDown" title="Row below (Alt+↓)">↓</button>
           <button type="button" id="rePrevJ" title="Previous join (↑)">⏮</button><button type="button" id="rePlay" class="primary" title="Play / pause (Space)">▶</button><button type="button" id="reNextJ" title="Next join (↓)">⏭</button>
           <button type="button" id="reJoin" title="Play the next join: 1.5 s before → 1.5 s after">◇ join</button>
@@ -9247,7 +9251,7 @@ $("packAsset").onchange=renderBatchStage;
 function rowBody(h){return (h&&h.row&&Array.isArray(h.row.body))?h.row.body:bodyParts;}
 function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:($("packAsset")?$("packAsset").value:"");}
 function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
-function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts.filter(Boolean)).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
+function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts).filter(Boolean).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
 function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
 function rowReset(h){if(h&&h.row){const m=h.row.music, c=h.row.cut&&h.row.cut.hook?{hook:h.row.cut.hook}:null; delete h.row; if(m||c)h.row=Object.assign({},m?{music:m}:{},c?{cut:c}:{});}}   // ↺ shared: the body / packshot (and their trims) go back to shared; the hook's trim and the music stay
 function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.music:null;}
@@ -10335,7 +10339,7 @@ function renderRowsStage(el){
       +"<div id='rowInboxList' class='rinlist'>"+inboxTilesHTML()+"</div>"
     +(()=>{const n=hooks.filter(h=>{const st=hookCapState(h); return !(st==="burned"||st==="baked"||h.capsOff)&&(!(h.words&&h.words.length)||!h.style);}).length;
           return n?"<div class='rquick'><button type='button' id='rowQuickCaps' title='Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic'>Aa Quick captions · "+n+" hook"+(n>1?"s":"")+"</button></div>":"";})()
-    +"<div class='rshared'><span>Shared</span>"
+    +"<div class='rshared'><span title='Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)'>Default for every row</span>"
       +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
       +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
       +"<b>Packshot</b><button type='button' class='rchip' data-shp='1'>"+(shPack?esc(shPack):"none")+"</button></div></div>";
@@ -10354,7 +10358,7 @@ function renderRowsStage(el){
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
         +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
         +"<span class='rtot'>"+(miss?"≈ ":"")+f(tot)+"</span><span style='flex:1'></span>"
-        +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.'>↺ Use shared</button>":"")
+        +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='This row has its own body / packshot. Click = back to the default ones from ▦ Matrix (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.'>↺ Use default</button>":"")
         +"<button type='button' class='ghost' data-rdup='"+i+"' title='Duplicate this row — the same hook for another body / packshot / music'>⧉</button>"
         +"<button type='button' class='ropen' data-ro='"+i+"' title='Row editor — preview with a playhead, trims and splits (Space · C · Q · W)'>"+(rowEd&&rowEd.h===h?"▾ open":"▶ Edit row")+"</button>"
         +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
@@ -10368,9 +10372,9 @@ function renderRowsStage(el){
             +"<div class='rhint'><div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +"<div class='rblk hook' data-ro='"+i+"' style='"+w(hd)+";cursor:pointer' title='Click = open the row editor'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+(cutOn(sHook)?" ✂":"")+"</span></div>"
-        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+(cutOn(sBody(k))?" ed":"")+(isSessionRef(b)?" hb":"")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(reEditName(h,sBody(k))?"★ "+reEditName(h,sBody(k)):(isSessionRef(b)?sessionRefName(b):b))+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
+        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+(cutOn(sBody(k))?" ed":"")+(isSessionRef(b)?" hb":"")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Default body (set in ▦ Matrix for every row) — click or drop a Library card to give THIS row its own")+"'><span>"+esc(reEditName(h,sBody(k))?"★ "+reEditName(h,sBody(k)):(isSessionRef(b)?sessionRefName(b):b))+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>default · Matrix</em>")+"</div>").join("")
         +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a body part to this row'>＋</div>"
-        +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Shared packshot — click or drop a card to change it for this row")+"'><span>"+(pack?esc(pack)+" · "+f(pd)+(cutOn(sPack)?" ✂":""):"no packshot")+"</span>"+(pack&&!ownP?"<em>shared</em>":"")+"</div>"
+        +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row")+"'><span>"+(pack?esc(pack)+" · "+f(pd)+(cutOn(sPack)?" ✂":""):"no packshot")+"</span>"+(pack&&!ownP?"<em>default · Matrix</em>":"")+"</div>"
       +"</div>"
       +(()=>{const m=rowMusic(h); const T=Math.max(1,tot||1);
           if(!m)return "<div class='rmus'><button type='button' class='rmadd' data-rmus='"+i+"' title='Music for this creative — drag the bar to set where it starts'>♪ ＋ music</button></div>";
@@ -10497,7 +10501,10 @@ async function rowsQuickCaptions(){
 // ▶ a hook used as a BODY part (hook + hook): the same session-clip reference the Matrix ▸ uses
 function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(); let n=0;
   if(where==="shared"){const k=bodyParts.findIndex(b=>!b); if(k>=0)bodyParts[k]=ref; else bodyParts.push(ref); n=hooks.length;}
-  else hooks.forEach(x=>{if(x===h)return; rowSetBody(x,rowBody(x).filter(Boolean).length,ref); n++;});
+  else hooks.forEach(x=>{if(x===h)return; const b=rowBody(x).filter(Boolean).slice(); if(b.includes(ref))return;
+    b.unshift(ref); x.row=x.row||{}; x.row.body=b;   // ▶ right after this row's own hook
+    if(x.row.cut){const nc={}; Object.keys(x.row.cut).forEach(key=>{const m=/^b(\d+):(.*)$/.exec(key); nc[m?("b"+(+m[1]+1)+":"+m[2]):key]=x.row.cut[key];}); x.row.cut=nc;}   // its body trims move one slot along
+    n++;});
   renderBatchStage(); setStatus("▶ «"+(h.name||h.clip)+"» is a body part "+(where==="shared"?"of the shared body":"in "+n+" other row(s)")+" — after their own hook. ⌘Z to undo.","ok");}
 // T a headline for ONE creative: this row gets its own copy of the titles (the others keep theirs)
 function rowHeadlineMenu(ev,h){const {list,on}=titlesForHook(h), L=(h.lang||"en").toLowerCase(), first=(list||[])[0], cur=first?titleText(first,L):"";
