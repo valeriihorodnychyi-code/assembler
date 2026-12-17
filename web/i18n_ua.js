@@ -1342,5 +1342,6 @@ window.I18N_UA={
 "Default body (set in ▦ Matrix for every row) — click or drop a Library card to give THIS row its own": "Боді за замовчуванням (задане в ▦ Matrix для всіх рядків) — клікни або перетягни картку з Library, щоб дати ЦЬОМУ рядку своє",
 "Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row": "Пекшот за замовчуванням (заданий у ▦ Matrix для всіх рядків) — клікни або перетягни картку, щоб змінити його для ЦЬОГО рядка",
 "Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)": "Задано в ▦ Matrix — усі рядки беруть це, якщо в них немає свого (заштриховані блоки нижче)",
-"Magnets: edges stick to the playhead, scene cuts and joins (S · hold Alt to drag freely)": "Магніти: краї прилипають до плейхеда, сцен-катів і стиків (S · затисни Alt, щоб тягнути вільно)"
+"Magnets: edges stick to the playhead, scene cuts and joins (S · hold Alt to drag freely)": "Магніти: краї прилипають до плейхеда, сцен-катів і стиків (S · затисни Alt, щоб тягнути вільно)",
+"Each of them as kinetic (look: Style → ⚡ Kinetic); Alt+drag on the picture moves a block": "Кожен з них кінетичним (вигляд: Style → ⚡ Kinetic); Alt+тягни на картинці — рухає блок"
 };

@@ -3434,7 +3434,8 @@ var _lyrGuide=null;
       if(p.x>=x-6&&p.x<=x+ww+6&&p.y>=top&&p.y<=bot){const d=Math.abs(p.y-(top+bot)/2)/(bot-top)+Math.abs(p.x-(x+ww/2))/(ww+12)*0.3; if(d<bd){bd=d;best=w;}}}); return best;};
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; if(!w)return -1; let best=-1,bd=1e9;   // by time: the shown text may have lost its «.» to Punctuation
     (realWords||[]).forEach((q,i)=>{const d=Math.abs(+q.start-(+w.start)); if(d<bd){bd=d;best=i;}}); return bd<0.02?best:-1;};
-  vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyricsOn()||!videoLoaded||!video.paused)return;
+  const lyrHere=()=>lyricsOn()||!!evAt((video&&video.currentTime)||0);   // ⚡ also a single Kinetic caption (right-click → Kinetic · this caption)
+  vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyrHere()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
     const mode=rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
     const gi=gIdx(ev,mode==="block"?0:((mode==="line"||mode==="rotline")?+w.lf:+w.i)); if(gi<0)return;
@@ -3444,7 +3445,7 @@ var _lyrGuide=null;
     if(mode==="rot"||mode==="rotline"){D.pv=mode==="rot"?cen(ev,w):linePv(ev,w); D.a0=Math.atan2(p.y-D.pv.y,p.x-D.pv.x);}
     vp.style.cursor=mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
   vp.addEventListener("pointermove",e=>{
-    if(!D){ if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
+    if(!D){ if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
     const p=pt(e);
     if(D.mode==="rot"||D.mode==="rotline"){let da=(Math.atan2(p.y-D.pv.y,p.x-D.pv.x)-D.a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360;
       da=Math.round(da*2)/2;   // ½° steps
@@ -3476,7 +3477,7 @@ var _lyrGuide=null;
       :M.mode==="free"?"✋ Word «"+M.w.text+"» moved separately from the line. Cmd+Z — undo."
       :(M.mode==="line"?"✋ Line moved. Cmd+Z to undo.":"✋ Block moved. Cmd+Z to undo."),"ok");};
   vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
-  vp.addEventListener("click",e=>{if(lyricsOn()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
+  vp.addEventListener("click",e=>{if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
 })();
 // ↺ reset the moves of one block (Captions card menu / 🎲 keeps them)
 function lyrResetMoves(k){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap("↺ reset block");
@@ -6727,7 +6728,7 @@ function sentContext(e){
 // One card = one caption from the SAME layout the render uses (server /api/layout). The text is
 // not typed here (Text / Sentences are for that) — here you shape what's on screen: ↵ line breaks,
 // new captions, merging, highlighted words, a caption's own style, word timing [ / ].
-var _caps=[], _capsSig="", _capsCaret=null, _capSel=-1;
+var _caps=[], _capsSig="", _capsCaret=null, _capSel=-1, _capMulti=new Set();   // ☑ several captions selected (Shift / Cmd+click)
 function capsList(){
   const L=serverLayout, ws=realWords||[]; if(!L||!ws.length)return [];
   const idx=new Map(); ws.forEach((w,i)=>{const k=(+w.start).toFixed(2); if(!idx.has(k))idx.set(k,i);});
@@ -6764,7 +6765,7 @@ function renderCapsView(force){
   box.innerHTML="<div class='chelp'>"+CAPS_HELP_SHORT+"</div>"+caps.map((c,k)=>{const m=recFor(c.a,c.next,false), ed=_sentEdit&&_sentEdit.cap&&_sentEdit.rec===m&&m;
     const cp=capPaint(c);
     const dots=CH.length?"<div class='cdots'>"+CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-cdot='"+p.id+"' data-ck='"+k+"' title='"+esc(p.name)+(cp===p.id?" (click again to remove)":"")+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")+"</div>":"";
-    return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+(k===_capSel?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
+    return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+((k===_capSel||_capMulti.has(k))?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Play this caption'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" s</span>"
       +(m?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
@@ -7026,9 +7027,30 @@ function capMergeLines(a,lines){
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   setStatus("⊕ Merged: one caption for "+lines+" lines. To split — Enter between them or ↺ in the right-click menu.","ok");
 }
+function capKineticMany(ks,on){if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic captions":"Aa plain captions");
+  const base=!!readControls().lyrOn;
+  ks.forEach(k=>{const c=_caps[k]; if(!c)return; const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
+    m.diff={...(m.diff||{}),lyrOn:on}; if(on===base&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}});
+  _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); if(typeof saveLastStyle==="function")saveLastStyle();
+  setStatus((on?"⚡ ":"Aa ")+ks.length+" captions "+(on?"are Kinetic now — Alt+drag a block on the picture to move it.":"use the plain style now.")+" Cmd+Z to undo.","ok");}
+function capPresetMany(ks,name){if(typeof txtSnap==="function")txtSnap("🎨 preset on captions");
+  ks.forEach(k=>{const c=_caps[k]; if(!c)return; const m=recFor(c.a,c.next,true); if(m){m.name=name||null; m.diff={};}});
+  _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); if(typeof saveLastStyle==="function")saveLastStyle();
+  setStatus("🎨 «"+name+"» on "+ks.length+" captions.","ok");}
+function capResetMany(ks){if(typeof txtSnap==="function")txtSnap("↺ captions style"); const arr=curPhraseStyles();
+  ks.forEach(k=>{const c=_caps[k]; if(!c)return; const m=arr.find(x=>Math.abs(x.start-c.a)<0.02&&Math.abs(x.end-c.next)<0.05); const i=m?arr.indexOf(m):-1; if(i>=0)arr.splice(i,1);});
+  _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); setStatus("↺ "+ks.length+" captions back to the clip’s style.","ok");}
 function capContext(e,kForce){
   const card=e.target.closest&&e.target.closest(".ccard"); const k=kForce!=null?kForce:(card?+card.dataset.c:-1), c=_caps[k]; if(!c)return;
   e.preventDefault();
+  if(_capMulti.size>1&&_capMulti.has(k)){const ks=[..._capMulti].sort((a,b)=>a-b);   // ☑ several captions: one action for all
+    ctxMenu(e,[{head:ks.length+" captions · "+(ks[0]+1)+"–"+(ks[ks.length-1]+1)},
+      {label:"⚡ Kinetic · these "+ks.length,title:"Each of them as kinetic (look: Style → ⚡ Kinetic); Alt+drag on the picture moves a block",on:()=>capKineticMany(ks,true)},
+      {label:"Aa Plain · these "+ks.length,on:()=>capKineticMany(ks,false)},
+      {label:"🎨 Style from preset ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:ks.length+" captions in style"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>capPresetMany(ks,n)})))),0)},
+      {label:"↺ Same style as others",on:()=>capResetMany(ks)},
+      "-",{label:"✕ Clear the selection",on:()=>{_capMulti=new Set(); document.querySelectorAll("#transcriptCaps .ccard").forEach(x=>x.classList.toggle("csel",+x.dataset.c===_capSel));}}]);
+    return;}
   const S=sentSelWords(), sel=S&&S.cap&&S.k===k?S:null, ws=realWords||[];
   const wEl=e.target.closest&&e.target.closest("[data-wi]"), wi=wEl?+wEl.dataset.wi:-1;
   const i0=sel?sel.i0:wi, i1=sel?sel.i1:wi;
@@ -7055,6 +7077,7 @@ function capContext(e,kForce){
 (function wireCaps(){
   const box=$("transcriptCaps"); if(!box)return;
   box.addEventListener("contextmenu",e=>{if(e.target.closest(".ccard"))capContext(e);});
+  box.addEventListener("mousedown",e=>{if((e.shiftKey||e.metaKey||e.ctrlKey)&&e.target.closest&&e.target.closest(".ccard"))e.preventDefault();});
   box.addEventListener("click",e=>{
     const go=e.target.closest("[data-cgo]"); if(go){const c=_caps[+go.dataset.cgo]; if(c&&videoLoaded){video.currentTime=Math.max(0,c.a);_sentStopAt=c.b;video.play();} return;}
     const mg=e.target.closest("[data-cmerge]"); if(mg){mg.blur();capMerge(+mg.dataset.cmerge);return;}
@@ -7069,9 +7092,19 @@ function capContext(e,kForce){
         {label:a.brk==="soft"?"⊕ Merge back here":"✂ New caption here",on:()=>capBreakBefore(gi+1,"soft")}]); return;}
     const dt=e.target.closest("[data-cdot]"); if(dt){dt.blur(); capSetChar(+dt.dataset.ck,dt.dataset.cdot); return;}
     const card=e.target.closest(".ccard");
+    // ☑ Shift+click = every caption from the selected one to this one · Cmd+click = add / remove one
+    // (on a word of the SAME caption Shift still extends the word selection)
+    if(card&&(e.shiftKey||e.metaKey||e.ctrlKey)){const k=+card.dataset.c, wsel=_capWR&&card.querySelector("[data-wi='"+_capWR[0]+"']");
+      if(!(e.shiftKey&&wsel&&e.target.closest("[data-wi]"))){window.getSelection().removeAllRanges(); _capWR=null; sentToolHide();
+        if(e.shiftKey&&_capSel>=0){const a=Math.min(_capSel,k), b=Math.max(_capSel,k); _capMulti=new Set(); for(let j=a;j<=b;j++)_capMulti.add(j);}
+        else {if(!_capMulti.size&&_capSel>=0)_capMulti.add(_capSel); if(_capMulti.has(k))_capMulti.delete(k); else _capMulti.add(k); _capSel=k;}
+        box.querySelectorAll(".ccard").forEach(x=>x.classList.toggle("csel",_capMulti.has(+x.dataset.c)));
+        setStatus("☑ "+_capMulti.size+" caption(s) selected — right-click one of them: ⚡ Kinetic / Aa Plain / 🎨 preset for all.","");
+        return;}}
     if(card&&!e.target.closest("[data-wi]")&&window.getSelection().isCollapsed){   // a click on the card's free space = select this caption
-      _capWR=null; sentToolHide();
-      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c; renderCapsView(true);
+      _capWR=null; sentToolHide(); _capMulti=new Set();
+      box.querySelectorAll(".ccard.csel").forEach(x=>x.classList.remove("csel")); card.classList.add("csel"); _capSel=+card.dataset.c;   // 2.2.15: no full re-render (the card used to blink)
+      if(typeof capLaneOnAir==="function")try{capLaneOnAir();}catch(_){}
       const c=_caps[_capSel]; if(c&&videoLoaded){if(!video.paused)video.pause(); video.currentTime=c.a+0.5/fps(); if(typeof scheduleExact==="function")scheduleExact();}
       const ct=card.querySelector(".ctext"); if(ct&&!e.target.closest(".ctext"))ct.focus({preventScroll:true});
       return;}
@@ -7103,7 +7136,7 @@ function capContext(e,kForce){
   ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Selected word + Enter</b> — new caption from it, <b>Shift+Enter</b> — new line, <b>Shift+Backspace</b> — its line joins the line above (one line), <b>← →</b> — adjacent word · <b>hover between words</b> — cut with the mouse · <b>Click a word</b> — panel: 🎭 character · ✦ accent 1 / 2 · ✎ · ⊘ Clear (<b>Shift+click</b> — several words) · <b>Delete / Backspace</b> — delete word · <b>double-click</b> — change word · <b>circle on the left</b> — character for the whole caption · <b>Shift+Enter</b> — new line · <b>Enter</b> — new caption · <b>⊕ merge ↓</b> — with next · <b>right-click</b> — ✎ caption style, preset, ↺ · <b>[ / ]</b> — word start / end.";
+const CAPS_HELP_SHORT="<b>Selected word + Enter</b> — new caption from it, <b>Shift+Enter</b> — new line, <b>Shift+Backspace</b> — its line joins the line above (one line), <b>Shift / Cmd+click a caption</b> — select several (right-click: ⚡ Kinetic / preset for all), <b>← →</b> — adjacent word · <b>hover between words</b> — cut with the mouse · <b>Click a word</b> — panel: 🎭 character · ✦ accent 1 / 2 · ✎ · ⊘ Clear (<b>Shift+click</b> — several words) · <b>Delete / Backspace</b> — delete word · <b>double-click</b> — change word · <b>circle on the left</b> — character for the whole caption · <b>Shift+Enter</b> — new line · <b>Enter</b> — new caption · <b>⊕ merge ↓</b> — with next · <b>right-click</b> — ✎ caption style, preset, ↺ · <b>[ / ]</b> — word start / end.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — captions as on screen</b><ul>"
       +"<li><b>One card = one caption</b>, exactly as in the frame: its lines, timing and style.</li>"
