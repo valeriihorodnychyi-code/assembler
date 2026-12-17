@@ -771,7 +771,7 @@
   .mclegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px} .mclegend .mk{width:12px;height:10px;display:inline-block;margin-left:8px}
   .adamk,.adaml{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px} .adamk button,.adaml button{padding:3px 9px;font-size:11px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)} .adamk button.on,.adaml button.on{border-color:var(--accent2);color:var(--accent2)}
   .adamb{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px} .adamb button{padding:2px 7px;font-size:10.5px} .adamb i{font-size:10px;color:var(--muted)}
-  .viewport.cardv{aspect-ratio:var(--carw,1.7778);width:min(100%,calc(min(72vh,100vh - var(--ctlh,300px)) * var(--carw,1.7778)));max-width:100%}
+  .viewport.cardv{aspect-ratio:var(--carw,1.7778);width:calc(min(72vh,100vh - var(--ctlh,300px)) * var(--carw,1.7778));max-width:100%}
   .viewport.cardv>*{z-index:3}
   .viewport.cardv video{position:absolute;max-height:none;max-width:none;object-fit:fill;z-index:1}
   .viewport.cardv canvas#canvas{z-index:2} #cardBg{position:absolute;inset:0;z-index:0;display:none;overflow:hidden}
@@ -983,7 +983,8 @@
   .v2dock .dockTop{padding-bottom:6px}
   .v2dock .dockBot{padding-top:6px}
   body.edit2 .editstage{grid-template-columns:var(--lw) auto var(--rw);gap:18px}
-  body.edit2 .editstage.wide{grid-template-columns:var(--lw) minmax(0,1fr) var(--rw)}
+  body.edit2 .editstage.wide{grid-template-columns:var(--lw) minmax(0,max-content) var(--rw);justify-content:center}
+  body.edit2 .editstage.wide>.insleft,body.edit2 .editstage.wide>.qpanel.insp{margin-top:46px!important}   /* clear of the ✎ how it works / UA / Save stickers above */   /* 2.2.9: the side rails hug a wide preview too (they stuck to the window edges, under the stickers) */
   @media (max-width:1399px){body.edit2{--lw:340px;--rw:360px}body.edit2.ilcol{--lw:40px}}
   .insleft .tvrow{padding-right:0!important;flex-wrap:wrap;gap:4px}
   .insleft{margin-top:46px;height:calc(100vh - 168px - var(--dockh,0px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
@@ -2844,7 +2845,7 @@ function drawCaptions(t,dur,ctx,W,H){
     gr.addColorStop(Math.max(.51,1-f/Hh),c(s.scrimAlpha));gr.addColorStop(1,c(0));
     ctx.fillStyle=gr;ctx.fillRect(0,y0,W,Hh);};
   const fallbackRect=()=>{const pad=40*scale,f=Math.max(1,(s.scrimFeather||70)*scale);
-    const lh=s.fontSize*scale*1.2,th=Math.max(1,s.maxLines)*lh,sy=(H-s.marginBottom*scale)-th/2,bo=(s.boxOffsetY||0)*scale;
+    const lh=s.fontSize*scale*1.2,th=Math.max(1,s.maxLines)*lh,sy=(H-s.marginBottom*(H/1920))-th/2,bo=(s.boxOffsetY||0)*scale;
     const y0=sy-pad-bo-f,y1=sy+th+pad-bo+f;return{y0,Hh:Math.max(1,y1-y0)};};
   let ev=events.find(e=>t>=e.start&&t<e.end);
   if(!ev){if(_scFac>0){const r=_scrimRect||fallbackRect();paintScrim(r.y0,r.Hh,_scFac);}return;} // in a gap / pre-roll: keep the scrim, no text
@@ -2888,7 +2889,7 @@ function drawCaptions(t,dur,ctx,W,H){
   const lgOf=l=>{let g=0; l.forEach(w=>{if(w.ak){const v=(+AC(w.ak).accLineGap||0)*scale; if(Math.abs(v)>Math.abs(g))g=v;}}); return g;};
   const LG=lines.map(lgOf), LT=[]; {let yy=0; for(let i=0;i<lines.length;i++){if(i){const a=LG[i-1],b=LG[i]; yy+=lineH+lineSp+(Math.abs(a)>=Math.abs(b)?a:b);} LT.push(yy);}}
   const totalH=lines.length?LT[lines.length-1]+lineH:0;
-  const startY=(H-s.marginBottom*scale)-totalH/2;
+  const startY=(H-s.marginBottom*(H/1920))-totalH/2;   // = engine: Bottom margin is in 1920-tall units (a 16:9 / 1:1 full-width caption sat lower in the render than in the preview)
   const spaceW=ctx.measureText(" ").width;
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
@@ -3539,7 +3540,7 @@ requestAnimationFrame(loop);
     ev.preventDefault();
     const vp=$("viewport").getBoundingClientRect();
     let _col=null; try{_col=capColumn(DIMS[ratio][0],DIMS[ratio][1],styleAt((video&&video.currentTime)||0));}catch(_){}
-    const H=_col?1920:DIMS[ratio][1];                // canvas height in the current format (▯ a 16:9 / 1:1 column = a 1920-tall 9:16 frame)
+    const H=1920;                                    // Bottom margin is in 1920-tall units in every format (= engine)
     const startVal=+sl.value, sy=ev.clientY, sx=ev.clientX, cx0=$("capX")?+$("capX").value:50;
     const mn=+sl.min||0, mx=+sl.max||1700;
     cd.classList.add("dragging");
