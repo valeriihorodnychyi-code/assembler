@@ -1321,5 +1321,7 @@ window.I18N_UA={
 "Close (Esc)": "Закрити (Esc)",
 "Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · правий клік по шматку — швидкість (0.5× – 2×) · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
 "Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
-"Click = open the row editor": "Клік = відкрити редактор рядка"
+"Click = open the row editor": "Клік = відкрити редактор рядка",
+"Fades in over the body (⚡ fade)": "Проявляється поверх боді (⚡ fade)",
+"This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.": "У цього рядка своє боді / пекшот. Клік = повернутись до спільних (своє боді, пекшот і їхні підрізки зникають; підрізка хука й музика лишаються). ⌘Z скасовує."
 };

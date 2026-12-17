@@ -752,6 +752,9 @@
   .repc{position:absolute;top:0;height:66px;border-radius:7px;overflow:hidden;font-size:11px;padding:6px 8px 4px 8px;box-sizing:border-box;border:1.5px solid transparent;white-space:nowrap;display:flex;flex-direction:column;justify-content:space-between;cursor:default} .resp{color:#fbbf24;font-weight:700}
   .repc img{position:absolute;right:0;top:0;height:100%;opacity:.35;pointer-events:none} .repc span,.repc small{position:relative;overflow:hidden;text-overflow:ellipsis} .repc small{opacity:.7;font-variant-numeric:tabular-nums}
   .repc.hook{background:color-mix(in srgb,var(--ok) 30%,var(--panel2))} .repc.body{background:color-mix(in srgb,var(--accent2) 32%,var(--panel2))} .repc.pack{background:color-mix(in srgb,#a78bfa 32%,var(--panel2))}
+  .repc.body.ed,.rblk.body.ed{background:color-mix(in srgb,#14b8a6 36%,var(--panel2))} .rblk.body.ed.sh{background:color-mix(in srgb,#14b8a6 22%,transparent);border-color:color-mix(in srgb,#14b8a6 70%,var(--line))}
+  .repc.fd{z-index:1;box-shadow:-3px 0 8px rgba(0,0,0,.45)} .refade{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent);pointer-events:none;border-right:1px dashed rgba(255,255,255,.4)}
+  .revid.ov{z-index:2}
   .repc.sel{border-color:var(--txt);box-shadow:0 0 0 2px color-mix(in srgb,var(--txt) 25%,transparent)}
   .repc .hd{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:2} .repc .hd.l{left:0} .repc .hd.r{right:0} .repc .hd:hover{background:rgba(255,255,255,.28)}
   .rejoin{position:absolute;top:16px;bottom:6px;width:0;border-left:1px dashed rgba(255,255,255,.35);pointer-events:none}
@@ -7289,7 +7292,7 @@ function projState(){
   const v=variants[activeVar];
   return {pack,board,activeHook,packMode,ratio,currentMode,
     single:(!editPack.length&&v&&v.clip)?_projClean(Object.assign({},v,{words:realWords||v.words})):null,
-    titles:_projClean(titles),bodyParts:_projClean(bodyParts),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
+    titles:_projClean(titles),bodyParts:_projClean(bodyParts),bodyEdits:_projClean(bodyEdits),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
     musicTracks:_projClean(musicTracks),
     hookMusic:_hm&&_hm.tracks?_projClean(_hm.tracks):null,
     style:readControls()};
@@ -7337,7 +7340,7 @@ async function projOpen(fid){
   titles=st.titles||[];
   editPack=(st.pack||[]).map(h=>Object.assign(h,{videoUrl:url(h.clip)}));
   hooks=(st.board||[]).map(b=>b&&b.ref!=null?editPack[b.ref]:Object.assign(b,{videoUrl:url(b.clip)})).filter(Boolean);
-  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[];
+  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[]; bodyEdits=st.bodyEdits||[]; asmU.length=0; asmR.length=0;
   if(st.packAsset!=null&&$("packAsset")){const pa=$("packAsset"); if(![...pa.options].some(o=>o.value===st.packAsset)&&st.packAsset){const o=document.createElement("option");o.value=o.textContent=st.packAsset;pa.appendChild(o);} pa.value=st.packAsset;}
   if(st.hookMusic&&typeof _hm!=="undefined"){_hm.tracks=st.hookMusic;_hm.track=true;}
   packMode=st.packMode||"orig";
@@ -8731,6 +8734,7 @@ const exportedNames=new Set();   // files exported from Edit — never auto-adde
 const SESSION_PREFIX="session:";                  // a Body part that points at a session clip (a hook reused as a body) instead of a library asset
 const isSessionRef=b=>typeof b==="string"&&b.startsWith(SESSION_PREFIX);
 const sessionRefName=b=>isSessionRef(b)?b.slice(SESSION_PREFIX.length):b;
+let bodyEdits=[];   // ★ edited bodies of this project: [{name, base, cut:[[in,out,speed?],…]}] (☰ Rows editor, 2.2.4)
 let bodyParts=[""];   // body segments on the board (base names; "" = empty slot). Concatenated in order.
 let batchFinals={};   // {recipeName: {url, file}} — built creatives, shown on the board
 let creativeNames={};   // {finalFile: custom export name} — applied to video + PNG in the export zip
@@ -9026,7 +9030,7 @@ function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:(
 function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
 function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts.filter(Boolean)).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
 function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
-function rowReset(h){if(h&&h.row){const m=h.row.music, c=h.row.cut; delete h.row; if(m||c)h.row=Object.assign({},m?{music:m}:{},c?{cut:c}:{});}}   // ↺ shared keeps the row's own music and trims
+function rowReset(h){if(h&&h.row){const m=h.row.music, c=h.row.cut&&h.row.cut.hook?{hook:h.row.cut.hook}:null; delete h.row; if(m||c)h.row=Object.assign({},m?{music:m}:{},c?{cut:c}:{});}}   // ↺ shared: the body / packshot (and their trims) go back to shared; the hook's trim and the music stay
 function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.music:null;}
 async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
   let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
@@ -10037,11 +10041,19 @@ function openPicker(kind,anchor,slot,row){
   const cell=(base)=>{const th=base?libThumbURL(base,kind):null;const d=document.createElement("div");
     d.style.cssText="cursor:pointer;border-radius:8px;border:1.5px solid "+((current===base)?"var(--accent)":"transparent")+";padding:4px;text-align:center";
     d.innerHTML=(th?"<img src='"+th+"' style='"+fmtBox(cw)+"'>":"<div style='"+fmtBox(cw)+";display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px'>"+(base?"no preview":"none")+"</div>")+"<div style='font-size:11px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(base||"— none —")+"</div>";
-    d.onclick=()=>{ if(row){ if(kind==="body")rowSetBody(row,slot,base); else rowSetPack(row,base); }
+    d.onclick=()=>{ asmSnap(); if(row){ if(kind==="body")rowSetBody(row,slot,base); else rowSetPack(row,base); }
       else if(kind==="body")bodyParts[slot]=base; else $("packAsset").value=base;
       closePicker();renderBatchStage();};return d;};
   pop.appendChild(cell(""));
   bases.forEach(b=>pop.appendChild(cell(b)));
+  if(kind==="body")bodyEdits.forEach(e=>{if(!bases.includes(e.base))return; const d=cell(e.base); const lb=d.lastElementChild; if(lb){lb.textContent="★ "+e.name; lb.style.color="#2dd4bf";}
+    d.style.borderColor="#14b8a6"; d.title=e.name+" — "+e.base+" cut to "+e.cut.map(r=>r[0].toFixed(1)+"–"+r[1].toFixed(1)+(r[2]?" ×"+r[2]:"")).join(", ");
+    d.onclick=()=>{asmSnap();
+      if(row){rowSetBody(row,slot,e.base); row.row.cut=row.row.cut||{}; row.row.cut["b"+slot+":"+e.base]=reClone(e.cut);}
+      else {bodyParts[slot]=e.base; const fk=bodyParts.slice(0,slot).filter(Boolean).length;   // the shared body: every row that follows it gets the cut
+        hooks.forEach(x=>{if(x.row&&Array.isArray(x.row.body))return; x.row=x.row||{}; x.row.cut=x.row.cut||{}; x.row.cut["b"+fk+":"+e.base]=reClone(e.cut);});}
+      closePicker(); renderBatchStage(); setStatus("★ «"+e.name+"» → "+(row?(row.name||"row"):"the shared body (every row that follows it)")+".","ok");};
+    pop.appendChild(d);});
   document.body.appendChild(pop);
   const r=anchor.getBoundingClientRect();
   pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-pop.offsetWidth-12))+"px";
@@ -10102,7 +10114,8 @@ function renderRowsStage(el){
     const cutOn=x=>!!(x&&(x.kind==="hook"?(h.trim||reHookCut(h)):(h.row&&h.row.cut&&h.row.cut[x.key])));
     let hd=reSlotLen(h,sHook);
     const bds=parts.map((b,k)=>{const x=sBody(k); return x?reSlotLen(h,x):(isSessionRef(b)?chronoDur("session",sessionRefName(b)):libD(b,"body",h.lang));}), pd=pack?(sPack?reSlotLen(h,sPack):libD(pack,"packshot",h.lang)):null;
-    const tot=(hd||0)+bds.reduce((a,x)=>a+(x||0),0)+(pd||0), miss=hd==null||bds.some(x=>x==null)||(pack&&pd==null);
+    const fadeOv=(pack&&pd&&$("packFade")&&$("packFade").checked)?Math.min(0.5,pd):0;   // ⚡ fade: the packshot lies over the body's last 0.5 s
+    const tot=(hd||0)+bds.reduce((a,x)=>a+(x||0),0)+(pd||0)-fadeOv, miss=hd==null||bds.some(x=>x==null)||(pack&&pd==null);
     const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
     const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumb(h);
     return "<div class='rrow"+(own?" own":"")+(h._rowBusy?" busy":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
@@ -10110,7 +10123,7 @@ function renderRowsStage(el){
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
         +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
         +"<span class='rtot'>"+(miss?"≈ ":"")+f(tot)+"</span><span style='flex:1'></span>"
-        +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='Back to the shared body / packshot'>↺ shared</button>":"")
+        +(own?"<button type='button' class='ghost' data-rs='"+i+"' title='This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.'>↺ Use shared</button>":"")
         +"<button type='button' class='ghost' data-rdup='"+i+"' title='Duplicate this row — the same hook for another body / packshot / music'>⧉</button>"
         +"<button type='button' class='ropen' data-ro='"+i+"' title='Row editor — preview with a playhead, trims and splits (Space · C · Q · W)'>"+(rowEd&&rowEd.h===h?"▾ open":"▶ Edit row")+"</button>"
         +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
@@ -10123,7 +10136,7 @@ function renderRowsStage(el){
             +"<div class='rhint'><div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +"<div class='rblk hook' data-ro='"+i+"' style='"+w(hd)+";cursor:pointer' title='Click = open the row editor'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+(cutOn(sHook)?" ✂":"")+"</span></div>"
-        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(isSessionRef(b)?sessionRefName(b):b)+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
+        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+(cutOn(sBody(k))?" ed":"")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(reEditName(h,sBody(k))?"★ "+reEditName(h,sBody(k)):(isSessionRef(b)?sessionRefName(b):b))+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
         +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a body part to this row'>＋</div>"
         +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Shared packshot — click or drop a card to change it for this row")+"'><span>"+(pack?esc(pack)+" · "+f(pd)+(cutOn(sPack)?" ✂":""):"no packshot")+"</span>"+(pack&&!ownP?"<em>shared</em>":"")+"</div>"
       +"</div>"
@@ -10144,14 +10157,16 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-rb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rb.split(":"); openPicker("body",b,+k,H(i));});
   el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.radd); openPicker("body",b,rowBody(h).filter(Boolean).length,h);});
   el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null,H(b.dataset.rp));});
-  el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{rowReset(H(b.dataset.rs)); renderBatchStage();});
+  el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{asmSnap(); const h=H(b.dataset.rs); rowReset(h); renderBatchStage();
+    setStatus("↺ «"+(h.name||"row")+"» follows the shared body"+(bodyParts.filter(Boolean).length?"":" (none set — the row has no body now)")+" and packshot again. ⌘Z to undo.","ok");});
   el.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>openHookInEdit(+b.dataset.re));
   el.querySelectorAll("[data-ro]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.ro); if(rowEd&&rowEd.h===h&&b.tagName==="BUTTON")reClose(); else reOpen(h);});
   el.querySelectorAll(".rlane").forEach(l=>l.ondblclick=()=>reOpen(H(l.closest(".rrow").dataset.ri)));
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
-  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{hooks.splice(+b.dataset.rx,1); renderHookTiles();});
-  el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>rowDuplicate(+b.dataset.rdup));
+  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
+  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); reOpen(H(r.dataset.ri));});   // right-click a row = open its editor
+  el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
   // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
   const musMenu=(ev,h,i)=>{const tr=libItems.filter(it=>(it.type||"")==="music"), above=i>0?rowMusic(hooks[i-1]):null;
     ctxMenu(ev,[{head:"Music · "+(h.name||"row")}]
@@ -10168,7 +10183,7 @@ function renderRowsStage(el){
         .concat(["-",{label:(m.duck!==false?"✓ ":"")+"Duck under the voice",on:()=>{m.duck=!(m.duck!==false); renderBatchStage();}},
           {label:"⧉ Same music on all rows",on:()=>{hooks.forEach(x=>{if(x!==h){x.row=x.row||{}; x.row.music=JSON.parse(JSON.stringify(m));}}); renderBatchStage();}},
           {label:"⇄ Another track…",on:()=>musMenu(ev,h,i)},{label:"✕ Remove music",on:()=>{delete h.row.music; if(!Object.keys(h.row).length)delete h.row; renderBatchStage();}}]));};
-    bar.onpointerdown=ev=>{if(ev.button!==0)return; ev.preventDefault(); const r=lane.getBoundingClientRect(), m=rowMusic(h), a0=+m.at||0, x0=ev.clientX;
+    bar.onpointerdown=ev=>{if(ev.button!==0)return; ev.preventDefault(); asmSnap(); const r=lane.getBoundingClientRect(), m=rowMusic(h), a0=+m.at||0, x0=ev.clientX;
       const snaps=[0]; {let t=0; const hdv=chronoDur("session",h.clip); if(hdv){t=hdv; snaps.push(t);} }
       const mv=e2=>{let a=a0+(e2.clientX-x0)/r.width*T; a=Math.max(0,Math.min(T-0.3,a)); for(const sn of snaps)if(Math.abs(a-sn)<0.25)a=sn;
         m.at=+a.toFixed(2); bar.style.left=(a/T*100).toFixed(2)+"%"; bar.textContent="♪ "+(m.label||m.name)+" · from "+f(a);};
@@ -10186,7 +10201,7 @@ function renderRowsStage(el){
     z.ondragover=ev=>{const t=ev.dataTransfer&&[...ev.dataTransfer.types].includes("text/x-lib"); if(!t)return; ev.preventDefault(); z.classList.add("over");};
     z.ondragleave=()=>z.classList.remove("over");
     z.ondrop=ev=>{z.classList.remove("over"); let d=null; try{d=JSON.parse(ev.dataTransfer.getData("text/x-lib")||"null");}catch(_){} if(!d)return; ev.preventDefault();
-      const want=z.dataset.drop==="pack"?"packshot":"body"; if(d.type!==want){setStatus("That’s a "+d.type+" — drop it on a "+(d.type==="packshot"?"packshot":"body")+" block.","err");return;}
+      const want=z.dataset.drop==="pack"?"packshot":"body"; if(d.type===want)asmSnap(); if(d.type!==want){setStatus("That’s a "+d.type+" — drop it on a "+(d.type==="packshot"?"packshot":"body")+" block.","err");return;}
       const row=z.closest(".rrow"), h=H(row.dataset.ri);
       if(want==="packshot")rowSetPack(h,d.base); else if(z.dataset.radd!=null)rowSetBody(h,rowBody(h).filter(Boolean).length,d.base); else rowSetBody(h,+z.dataset.rb.split(":")[1],d.base);
       renderBatchStage(); setStatus("«"+d.base+"» → "+(h.name||"row")+".","ok");};});
@@ -10217,6 +10232,15 @@ async function inboxPoll(now){clearTimeout(_inboxT);
       else if(now)setStatus("📂 "+(d.detail||"Folder not found"),"err");}catch(_){}}
   _inboxT=setTimeout(()=>inboxPoll(false),5000);}
 setTimeout(()=>inboxPoll(false),3000);
+// ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
+// changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
+const asmU=[], asmR=[];
+function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
+function asmSnap(){asmU.push(asmState()); if(asmU.length>100)asmU.shift(); asmR.length=0;}
+function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null;});
+  bodyParts=JSON.parse(st.body); bodyEdits=JSON.parse(st.edits); if($("packAsset")){const pa=$("packAsset"); if(st.pack&&![...pa.options].some(o=>o.value===st.pack)){const o=document.createElement("option"); o.value=o.textContent=st.pack; pa.appendChild(o);} pa.value=st.pack;}
+  if(rowEd&&hooks.indexOf(rowEd.h)<0)reClose(); if(typeof renderHookTiles==="function")renderHookTiles(); if(rowEd)reChanged(false); renderBatchStage();}
+function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} B.push(asmState()); asmApply(st); setStatus(redo?"↪ Redo.":"↶ Undo.","ok");}
 // ▶ Row editor (2.2.2 · inline 2.2.3): click a row → the editor opens RIGHT UNDER that row (elastic), the board scrolls so
 // the row sits on top (the rows above are pushed up) with ONE playhead and a preview of that creative played straight through — hook → body → packshot.
 // Premiere keys: Space · ←/→ frame · ↑/↓ joins · C split · Q delete left of the playhead · W delete right · Del piece.
@@ -10246,41 +10270,50 @@ function reSetRanges(h,s,rs){const fr=1/RE_FPS;
   else if(full)delete h.row.cut[s.key]; else h.row.cut[s.key]=rs;
   if(!Object.keys(h.row.cut).length)delete h.row.cut; if(!Object.keys(h.row).length)delete h.row; return true;}
 function reSlotLen(h,s){if(s.dur==null)return null; return reRanges(h,s).reduce((a,r)=>a+Math.max(0,r[1]-r[0])/reSp(r),0);}
-function reSeq(h){const S=reSrc(h), seq=[]; let t=0, ok=true;
-  S.forEach((s,si)=>{if(s.dur==null){ok=false;return;} reRanges(h,s).forEach((r,ri)=>{const sp=reSp(r), len=Math.max(0,r[1]-r[0])/sp; seq.push({s,si,ri,in:r[0],out:r[1],sp,len,t0:t}); t+=len;});});
+function reSeq(h){const S=reSrc(h), seq=[]; let t=0, ok=true; const FADE=($("packFade")&&$("packFade").checked)?0.5:0;
+  S.forEach((s,si)=>{if(s.dur==null){ok=false;return;} reRanges(h,s).forEach((r,ri)=>{const sp=reSp(r), len=Math.max(0,r[1]-r[0])/sp;
+    let fade=0; if(FADE&&s.kind==="pack"&&!ri&&seq.length){fade=Math.min(FADE,len,seq[seq.length-1].len); t-=fade;}   // ⚡ fade: over the body's last 0.5 s, like the render
+    seq.push({s,si,ri,in:r[0],out:r[1],sp,len,t0:t,fade}); t+=len;});});
   return {S,seq,T:t,ok};}
 function reAt(t){const q=rowEd.Q.seq; for(let k=0;k<q.length;k++){if(t<q[k].t0+q[k].len-1e-4)return k;} return Math.max(0,q.length-1);}
 function reVid(url){let v=rowEd.vids[url]; if(!v){v=document.createElement("video"); v.src=url; v.preload="auto"; v.playsInline=true; v.className="revid"; $("rowEdPrev").appendChild(v); rowEd.vids[url]=v;} return v;}
 function reShow(k){const p=rowEd.Q.seq[k]; if(!p)return null; const v=reVid(p.s.url);
-  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on"); if(!x.paused)x.pause();}}); v.classList.add("on"); if(v.playbackRate!==p.sp)v.playbackRate=p.sp; rowEd.k=k; return v;}
+  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on","ov"); x.style.opacity=""; x.volume=1; if(!x.paused)x.pause();}}); v.classList.add("on"); v.classList.remove("ov"); v.style.opacity=""; v.volume=1; if(v.playbackRate!==p.sp)v.playbackRate=p.sp; rowEd.k=k; return v;}
+// the packshot fading in over the body: both pictures (and sounds) at once, the packshot's opacity rising
+function reOver(t,playing){const Q=rowEd.Q, k=rowEd.k, p=Q.seq[k], q=Q.seq[k+1]; if(!p)return;
+  const base=rowEd.vids[p.s.url];
+  if(!(q&&q.fade&&t>=q.t0&&q.s.url!==p.s.url)){if(q&&q.fade&&rowEd.vids[q.s.url]&&rowEd.vids[q.s.url].classList.contains("ov")){const w=rowEd.vids[q.s.url]; w.classList.remove("ov"); w.style.opacity=""; if(!w.paused)w.pause();} if(base)base.volume=1; return;}
+  const v=reVid(q.s.url), a=Math.max(0,Math.min(1,(t-q.t0)/q.fade)), want=q.in+(t-q.t0)*q.sp;
+  v.classList.add("ov"); v.style.opacity=a.toFixed(3); v.volume=a; if(base)base.volume=1-a*0.9; if(v.playbackRate!==q.sp)v.playbackRate=q.sp;
+  if(playing){if(v.paused){v.currentTime=want; v.play().catch(()=>{});} else if(Math.abs(v.currentTime-want)>0.2)v.currentTime=want;}
+  else if(Math.abs(v.currentTime-want)>0.004)v.currentTime=want;}
 function reSeek(t){if(!rowEd||!rowEd.Q.seq.length)return; const T=rowEd.Q.T; t=Math.max(0,Math.min(T,t)); rowEd.t=t;
-  const k=reAt(t), p=rowEd.Q.seq[k], v=reShow(k); const st=Math.min(p.out-0.5/RE_FPS,p.in+(t-p.t0)*p.sp); if(v&&Math.abs(v.currentTime-st)>0.004)v.currentTime=Math.max(0,st); reCTI();}
+  const k=reAt(t), p=rowEd.Q.seq[k], v=reShow(k); const st=Math.min(p.out-0.5/RE_FPS,p.in+(t-p.t0)*p.sp); if(v&&Math.abs(v.currentTime-st)>0.004)v.currentTime=Math.max(0,st); reOver(t,false); reCTI();}
 function rePlay(on){if(!rowEd||!rowEd.Q.seq.length)return; if(on===undefined)on=!rowEd.playing;
   if(on&&rowEd.t>=rowEd.Q.T-0.04)reSeek(0);
   rowEd.playing=on; if(!on)rowEd.stopAt=null; const p=rowEd.Q.seq[rowEd.k], v=rowEd.vids[p.s.url]||reShow(rowEd.k);
   if(on){v.play().catch(()=>{}); requestAnimationFrame(reTick);} else v.pause(); reBtns();}
 function reTick(){if(!rowEd||!rowEd.playing)return; const Q=rowEd.Q, p=Q.seq[rowEd.k], v=p&&rowEd.vids[p.s.url]; if(!v)return;
   let t=p.t0+(v.currentTime-p.in)/p.sp; const nx=Q.seq[rowEd.k+1];
-  if(nx&&nx.s.url!==p.s.url&&p.out-v.currentTime<0.7){const nv=reVid(nx.s.url); if(!nv.seeking&&Math.abs(nv.currentTime-nx.in)>0.05)nv.currentTime=nx.in;}   // the next piece waits on its first frame
+  if(nx&&nx.s.url!==p.s.url&&p.out-v.currentTime<0.7&&t<nx.t0){const nv=reVid(nx.s.url); if(!nv.seeking&&Math.abs(nv.currentTime-nx.in)>0.05)nv.currentTime=nx.in;}   // the next piece waits on its first frame
+  reOver(t,true);
   if(v.currentTime>=p.out-0.5/RE_FPS||v.ended){
-    if(nx){const nv=reShow(rowEd.k+1); if(Math.abs(nv.currentTime-nx.in)>0.05)nv.currentTime=nx.in; nv.play().catch(()=>{}); t=nx.t0;}
+    if(nx){const ts=p.t0+p.len, want=nx.in+Math.max(0,ts-nx.t0)*nx.sp, nv=reShow(rowEd.k+1); if(Math.abs(nv.currentTime-want)>0.15)nv.currentTime=want; if(nv.paused)nv.play().catch(()=>{}); t=ts;}
     else {v.pause(); rowEd.playing=false; t=Q.T; reBtns();}}
-  rowEd.t=Math.max(p.t0,Math.min(Q.T,t));
+  rowEd.t=Math.max(Q.seq[rowEd.k].t0,Math.min(Q.T,t));
   if(rowEd.stopAt!=null&&rowEd.t>=rowEd.stopAt){rowEd.stopAt=null; rePlay(false);}
   reCTI(); if(rowEd.playing)requestAnimationFrame(reTick);}
-const reFmt=t=>{t=Math.max(0,t||0); const m=Math.floor(t/60), s=t-m*60, fr=Math.round((s-Math.floor(s))*RE_FPS)%RE_FPS; return (m?m+":"+String(Math.floor(s)).padStart(2,"0"):Math.floor(s))+"."+String(fr).padStart(2,"0");};
+const reFmt=t=>{t=Math.max(0,t||0); const F=Math.round(t*RE_FPS), m=Math.floor(F/(60*RE_FPS)), s=Math.floor(F/RE_FPS)%60, fr=F%RE_FPS; return m+":"+String(s).padStart(2,"0")+":"+String(fr).padStart(2,"0");};   // timecode m:ss:ff (30 fps)
 function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%";
   const k=rowEd.Q.seq.length?reAt(rowEd.t):-1, p=rowEd.Q.seq[k];
   if($("reTime"))$("reTime").textContent=reFmt(rowEd.t)+" / "+reFmt(rowEd.Q.T);
   if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+(p.sp!==1?" · "+p.sp+"×":"")+" · "+reFmt(p.in+(rowEd.t-p.t0)*p.sp)+" in the file"):"";}
 function reBtns(){if($("rePlay"))$("rePlay").textContent=rowEd&&rowEd.playing?"❚❚":"▶";}
 function reJoins(){return rowEd.Q.seq.slice(1).map(p=>p.t0);}
-function reSnap(){if(!rowEd)return; const h=rowEd.h; rowEd.undo.push({h,s:JSON.stringify({row:h.row||null,trim:h.trim||null})}); if(rowEd.undo.length>80)rowEd.undo.shift(); rowEd.redo=[];}
-function reRestore(fromA,toA){const u=fromA.pop(); if(!u)return; const h=u.h; toA.push({h,s:JSON.stringify({row:h.row||null,trim:h.trim||null})});
-  const o=JSON.parse(u.s); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null; reChanged(true);}
+function reSnap(){asmSnap();}
 function reChanged(board){if(!rowEd)return; rowEd.Q=reSeq(rowEd.h); reLane(); reSeek(rowEd.t); if(board)renderBatchStage();}
 function reOpen(h){if(!h)return; const same=rowEd&&rowEd.h===h; if(same)return;
-  const keep=rowEd?{vids:rowEd.vids,undo:rowEd.undo,redo:rowEd.redo}:{vids:{},undo:[],redo:[]};
+  const keep=rowEd?{vids:rowEd.vids}:{vids:{}};
   if(rowEd)rePlay(false);
   rowEd=Object.assign({h,t:0,k:0,sel:null,playing:false,stopAt:null},keep); rowEd.Q=reSeq(h);
   const P=RE_P; P.classList.remove("open","bump"); P.style.display="block";
@@ -10311,8 +10344,9 @@ function reLane(){const L=$("reLane"); if(!L||!rowEd)return; const Q=rowEd.Q, T=
   const step=T>60?10:T>24?5:T>8?2:1; let ru="<div class='reruler'>"; for(let x=0;x<=T+1e-6;x+=step)ru+="<span class='retick' style='left:"+(x/T*100)+"%'><b>"+x+"s</b></span>"; ru+="</div>";
   const pcs=Q.seq.map((p,k)=>{const sel=rowEd.sel&&rowEd.sel.key===p.s.key&&rowEd.sel.ri===p.ri, multi=reRanges(rowEd.h,p.s).length>1;
     const trimmed=p.in>0.005||(p.s.dur&&p.out<p.s.dur-0.005)||multi;
-    return "<div class='repc "+p.s.kind+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
-      +(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+(p.sp!==1?" · <b class='resp'>"+p.sp+"×</b>":"")+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
+    const ed=p.s.kind!=="hook"&&trimmed;
+    return "<div class='repc "+p.s.kind+(ed?" ed":"")+(p.fade?" fd":"")+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
+      +(p.fade?"<i class='refade' style='width:"+(p.fade/p.len*100)+"%' title='Fades in over the body (⚡ fade)'></i>":"")+(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(reEditName(rowEd.h,p.s)||p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+(p.sp!==1?" · <b class='resp'>"+p.sp+"×</b>":"")+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
   L.innerHTML=ru+"<div class='retrack'>"+pcs+"</div>"+reJoins().map(t=>"<i class='rejoin' style='left:"+(t/T*100)+"%'></i>").join("")+"<div class='recti' id='reCTI'></div>"+(Q.ok?"":"<div class='reload sm'>reading lengths…</div>");
   reCTI();}
 // edits ────────────────────────────────────────────────────────────────────────────────────────────
@@ -10328,11 +10362,33 @@ function reTrimSide(left){const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE
 function reSpeed(p,sp){if(!rowEd||!p)return; reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); rs[p.ri]=[rs[p.ri][0],rs[p.ri][1],sp];
   reSetRanges(rowEd.h,p.s,rs); rowEd.Q=reSeq(rowEd.h); const q=rowEd.Q.seq.find(z=>z.s.key===p.s.key&&z.ri===p.ri); rowEd.t=q?q.t0:rowEd.t; rowEd.sel={key:p.s.key,ri:p.ri}; reChanged(true);
   setStatus("⏩ «"+p.s.label+"» plays at "+sp+"× — "+reFmt(q?q.len:0)+" s now (sound keeps its pitch).","ok");}
+// ★ an edited body: this row's cut of a body, reused — on the other rows (⧉), added where it is missing (＋),
+// or saved under a name (★) so the picker offers it for any row / the shared body. Times are the same
+// for every language version of that body (localized bodies share the picture).
+const reClone=x=>JSON.parse(JSON.stringify(x));
+const reBaseOf=key=>String(key).replace(/^(b\d+|p):/,"");
+function reEditName(h,s){if(!s||s.kind!=="body")return ""; const c=h&&h.row&&h.row.cut&&h.row.cut[s.key]; if(!c)return ""; const j=JSON.stringify(c), base=reBaseOf(s.key);
+  const e=bodyEdits.find(x=>x.base===base&&JSON.stringify(x.cut)===j); return e?e.name:"";}
+function bodyKeyIn(x,base){const k=rowBody(x).filter(Boolean).indexOf(base); return k<0?null:"b"+k+":"+base;}
+function reApplyCut(p,addMissing){const h=rowEd.h, base=reBaseOf(p.s.key), cut=reClone(reRanges(h,p.s)); asmSnap(); let n=0,a=0;
+  hooks.forEach(x=>{if(x===h)return; let key;
+    if(p.s.kind==="pack"){if(rowPack(x)!==base)return; key="p:"+base; n++;}
+    else {key=bodyKeyIn(x,base); if(!key){if(!addMissing)return; rowSetBody(x,rowBody(x).filter(Boolean).length,base); key=bodyKeyIn(x,base); a++;} else n++;}
+    x.row=x.row||{}; x.row.cut=x.row.cut||{}; x.row.cut[key]=reClone(cut);});
+  renderBatchStage(); setStatus("⧉ «"+(reEditName(h,p.s)||base)+"» cut → "+n+" row(s)"+(a?" · added to "+a+" more":"")+". ⌘Z to undo.","ok");}
+function reSaveEdit(p){const h=rowEd.h, base=reBaseOf(p.s.key), cut=reClone(reRanges(h,p.s)), n=bodyEdits.filter(e=>e.base===base).length+1;
+  const name=(prompt("Name for this edited body (it stays in this project):",reEditName(h,p.s)||(base+" · cut "+n))||"").trim(); if(!name)return;
+  asmSnap(); const ex=bodyEdits.find(e=>e.name===name); if(ex){ex.base=base; ex.cut=cut;} else bodyEdits.push({name,base,cut});
+  reLane(); renderBatchStage(); setStatus("★ «"+name+"» saved — click any body block (or the shared Body) to use it.","ok");}
 function reMenu(ev,p){const cur=p.sp, sp=v=>({label:(Math.abs(cur-v)<1e-3?"● ":"")+v+"×"+(v===1?" · normal":v<1?" · slower":" · faster"),on:()=>reSpeed(p,v)});
   ctxMenu(ev,[{head:p.s.kind+" · "+p.s.label},{head:"Speed"}].concat([0.5,0.75,0.9,1,1.1,1.25,1.5,2].map(sp),[{label:"Custom…",on:()=>{const v=parseFloat(String(prompt("Speed (0.25 – 4, e.g. 1.2):",String(cur))||"").replace(",",".")); if(v>=0.25&&v<=4)reSpeed(p,+v.toFixed(3));}},
-    "-",{label:"✂ Split at the playhead",key:"C",on:reSplit},{label:"⇤ Delete left of the playhead",key:"Q",on:()=>reTrimSide(true)},{label:"⇥ Delete right of the playhead",key:"W",on:()=>reTrimSide(false)},
+    "-"].concat(p.s.kind==="body"?[{head:"Edited body"},
+      {label:"⧉ Use this cut in every row with «"+reBaseOf(p.s.key)+"»",on:()=>reApplyCut(p,false)},
+      {label:"＋ …and add it to the rows without it",on:()=>reApplyCut(p,true)},
+      {label:"★ Save as an edited body…",on:()=>reSaveEdit(p)},"-"]:p.s.kind==="pack"?[{label:"⧉ Use this packshot cut in every row with it",on:()=>reApplyCut(p,false)},"-"]:[],[
+    {label:"✂ Split at the playhead",key:"C",on:reSplit},{label:"⇤ Delete left of the playhead",key:"Q",on:()=>reTrimSide(true)},{label:"⇥ Delete right of the playhead",key:"W",on:()=>reTrimSide(false)},
     {label:"✕ Remove this piece",key:"Del",on:()=>{rowEd.sel={key:p.s.key,ri:p.ri}; reDelete();}},
-    {label:"↺ Reset this piece (whole file, 1×)",on:()=>{reSnap(); reSetRanges(rowEd.h,p.s,[[0,p.s.dur||p.out]]); rowEd.sel=null; reChanged(true);}}]));}
+    {label:"↺ Reset this piece (whole file, 1×)",on:()=>{reSnap(); reSetRanges(rowEd.h,p.s,[[0,p.s.dur||p.out]]); rowEd.sel=null; reChanged(true);}}])));}
 function reDelete(){if(!rowEd)return; let p=null; if(rowEd.sel)p=rowEd.Q.seq.find(z=>z.s.key===rowEd.sel.key&&z.ri===rowEd.sel.ri); if(!p){const c=reCur(); p=c&&c.p;} if(!p)return;
   const h=rowEd.h, rs=reRanges(h,p.s).map(r=>r.slice());
   if(rs.length>1){reSnap(); rs.splice(p.ri,1); reSetRanges(h,p.s,rs); rowEd.sel=null; rowEd.t=p.t0; reChanged(true); setStatus("Removed a piece of «"+p.s.label+"».","ok"); return;}
@@ -10366,17 +10422,18 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     const mv=e2=>reSeek(tAt(e2.clientX)), up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);});
   $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); $("reJoin").onclick=rePlayJoin;
-  $("reUndo").onclick=()=>reRestore(rowEd.undo,rowEd.redo); $("reClose").onclick=reClose; $("reUp").onclick=()=>reRowStep(-1); $("reDown").onclick=()=>reRowStep(1);
+  $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose; $("reUp").onclick=()=>reRowStep(-1); $("reDown").onclick=()=>reRowStep(1);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
   $("rowEdPrev").onclick=()=>rePlay();
   L.addEventListener("contextmenu",ev=>{if(!rowEd)return; const pc=ev.target.closest(".repc"); if(!pc)return; ev.preventDefault(); const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri};
     L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reMenu(ev,p);});}
-document.addEventListener("keydown",e=>{if(!rowEd||currentMode!=="asm")return;
+document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   const t=e.target; if(t&&(t.isContentEditable||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||(t.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(t.type||""))))return;
   if($("ctxm")||document.querySelector(".tpop"))return;
   const c=e.code, mod=e.metaKey||e.ctrlKey; let ok=true;
-  if(mod&&c==="KeyZ"){e.shiftKey?reRestore(rowEd.redo,rowEd.undo):reRestore(rowEd.undo,rowEd.redo);}
-  else if(mod)return;
+  if(mod&&c==="KeyZ"&&!e.altKey){e.preventDefault(); e.stopPropagation(); if(!e.repeat)asmUndo(e.shiftKey); return;}
+  if(!rowEd)return;
+  if(mod)return;
   else if(c==="Space"){if(e.repeat){e.preventDefault();return;} rePlay();}
   else if(c==="ArrowLeft"||c==="ArrowRight"){rePlay(false); reSeek(Math.round(rowEd.t*RE_FPS)/RE_FPS+(c==="ArrowLeft"?-1:1)*(e.shiftKey?10:1)/RE_FPS);}
   else if((c==="ArrowUp"||c==="ArrowDown")&&e.altKey)reRowStep(c==="ArrowUp"?-1:1);
