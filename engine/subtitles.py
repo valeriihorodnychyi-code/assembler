@@ -316,6 +316,16 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                 if cur_g:
                     _g2.append(cur_g)
             groups = _g2
+            # ⤒ «glue» (2.2.10): the designer joined two lines — a word with brk="glue" keeps the next
+            # word on ITS line (one group, so the auto-wrap never splits them; a long glued line may
+            # run past Max chars — shrink-to-fit still keeps it inside the frame)
+            _g3 = []
+            for g in groups:
+                if _g3 and _g3[-1][-1].get("brk") == "glue":
+                    _g3[-1] = _g3[-1] + g
+                else:
+                    _g3.append(g)
+            groups = _g3
             glines = []   # lines as lists OF groups
             if wrap_mode == "words":          # wrap by WORD count per line
                 line, count = [], 0

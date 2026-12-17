@@ -6919,6 +6919,18 @@ function wordToolOpen(i0,i1,rect,caps){
   t.style.top=Math.max(8,r.top-t.offsetHeight-8)+"px";
 }
 // ↵ / ✂ BEFORE word i: a new line (nl) or a new caption (soft) starts with it; the same again = undo the break
+// ⤒ join the line of word i to the line above (one line) — or, if they are joined already, let them
+// wrap again. An automatic wrap has no marker to remove, so the words of both lines are «glued».
+function capJoinLine(i){const c=(_caps||[]).find(c=>c.words.some(w=>w.i===i)); if(!c)return;
+  const li=c.lines.findIndex(l=>l.some(w=>w.i===i)), ws=(realWords||[]).map(w=>({...w}));
+  const glued=c.lines[li].concat(li>0?c.lines[li-1]:[]).filter(w=>w.i>=0).length>1&&c.lines[li].every((w,k,a)=>k===a.length-1||(ws[w.i]&&ws[w.i].brk==="glue"));
+  if(li<=0){ // first line: un-glue it if it was joined, else nothing to join
+    const own=c.lines[0].filter(w=>w.i>=0); if(own.length>1&&own.slice(0,-1).every(w=>ws[w.i]&&ws[w.i].brk==="glue")){if(typeof txtSnap==="function")txtSnap("⤓ unjoin line"); own.slice(0,-1).forEach(w=>{delete ws[w.i].brk;}); commitWords(ws); setStatus("⤓ The line wraps by itself again.","ok");}
+    else setStatus("⤒ «"+(ws[i]&&ws[i].word)+"» is on the first line — select a word on the line BELOW to join it up.",""); return;}
+  const both=c.lines[li-1].concat(c.lines[li]).filter(w=>w.i>=0); if(typeof txtSnap==="function")txtSnap("⤒ join lines");
+  both.slice(0,-1).forEach(w=>{const b=ws[w.i].brk; if(!b||b==="nl")ws[w.i].brk="glue";});   // a ↵ of yours between them goes too
+  _capWR=[i,i]; _wSel=i; commitWords(ws);
+  setStatus("⤒ «"+both.map(w=>w.text).join(" ")+"» — one line. Shift+Backspace on its first line — let it wrap again. Cmd+Z to undo.","ok");}
 function capBreakBefore(i,kind){
   const ws=(realWords||[]).map(w=>({...w})); if(i<=0||!ws[i]||!ws[i-1])return;
   const c=(_caps||[]).find(c=>c.words.some(w=>w.i===i)), first=c&&c.words.length&&c.words[0].i===i;
@@ -6947,6 +6959,7 @@ document.addEventListener("keydown",e=>{ if(typeof txtView==="undefined"||txtVie
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Enter"){e.preventDefault(); capBreakBefore(_capWR[0],e.shiftKey?"nl":"soft");}
   else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey);}
+  else if(e.key==="Backspace"&&e.shiftKey){e.preventDefault(); capJoinLine(_capWR[0]);}   // ⤒ this line joins the one above
   else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]);}
   else if(e.key==="F2"){e.preventDefault(); const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+_capWR[0]+"']"); if(sp){_capWR=null; sentToolHide(); capEditWord(sp);}}
   else if(e.key==="Escape"){capWordSel(-1);}
@@ -7043,6 +7056,7 @@ function capContext(e,kForce){
     const gp=e.target.closest(".wgap"); if(gp){e.preventDefault(); const gi=+gp.dataset.gi, ws=realWords||[], a=ws[gi], b=ws[gi+1]; if(!a||!b)return;
       ctxMenu(e,[{head:"«"+(a.word||"")+" | "+(b.word||"")+"»"},
         {label:a.brk==="nl"?"↵ Remove line break":"↵ New line here",on:()=>capBreakBefore(gi+1,"nl")},
+        {label:"⤒ One line — join «"+(b.word||"")+"»’s line to the line above",key:"⇧⌫",on:()=>capJoinLine(gi+1)},
         {label:a.brk==="soft"?"⊕ Merge back here":"✂ New caption here",on:()=>capBreakBefore(gi+1,"soft")}]); return;}
     const dt=e.target.closest("[data-cdot]"); if(dt){dt.blur(); capSetChar(+dt.dataset.ck,dt.dataset.cdot); return;}
     const card=e.target.closest(".ccard");
@@ -7066,6 +7080,7 @@ function capContext(e,kForce){
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
     if(e.key==="Escape"){if(_capWR){capWordSel(-1);return;} card.blur();return;}
+    if(e.key==="Backspace"&&e.shiftKey&&_capWR){e.preventDefault(); capJoinLine(_capWR[0]); return;}   // ⤒ one line with the line above
     if((e.key==="Backspace"||e.key==="Delete")&&_capWR&&card.querySelector("[data-wi='"+_capWR[0]+"']")){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]); return;}
     if((e.key==="Backspace"||e.key==="Delete")&&_wSel>=0&&card.querySelector("[data-wi='"+_wSel+"']")){e.preventDefault(); capDeleteWord(_wSel); return;}
     if(e.key==="F2"&&_wSel>=0){e.preventDefault(); const sp=card.querySelector("[data-wi='"+_wSel+"']"); if(sp)capEditWord(sp); return;}
@@ -7079,7 +7094,7 @@ function capContext(e,kForce){
   ["paste","drop","cut","beforeinput"].forEach(ev=>box.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".ctext")&&!e.target.classList.contains("cedit"))e.preventDefault();}));
 })();
 // the cheat-sheet lives in the empty space right of the picture while Captions is open
-const CAPS_HELP_SHORT="<b>Selected word + Enter</b> — new caption from it, <b>Shift+Enter</b> — new line, <b>← →</b> — adjacent word · <b>hover between words</b> — cut with the mouse · <b>Click a word</b> — panel: 🎭 character · ✦ accent 1 / 2 · ✎ · ⊘ Clear (<b>Shift+click</b> — several words) · <b>Delete / Backspace</b> — delete word · <b>double-click</b> — change word · <b>circle on the left</b> — character for the whole caption · <b>Shift+Enter</b> — new line · <b>Enter</b> — new caption · <b>⊕ merge ↓</b> — with next · <b>right-click</b> — ✎ caption style, preset, ↺ · <b>[ / ]</b> — word start / end.";
+const CAPS_HELP_SHORT="<b>Selected word + Enter</b> — new caption from it, <b>Shift+Enter</b> — new line, <b>Shift+Backspace</b> — its line joins the line above (one line), <b>← →</b> — adjacent word · <b>hover between words</b> — cut with the mouse · <b>Click a word</b> — panel: 🎭 character · ✦ accent 1 / 2 · ✎ · ⊘ Clear (<b>Shift+click</b> — several words) · <b>Delete / Backspace</b> — delete word · <b>double-click</b> — change word · <b>circle on the left</b> — character for the whole caption · <b>Shift+Enter</b> — new line · <b>Enter</b> — new caption · <b>⊕ merge ↓</b> — with next · <b>right-click</b> — ✎ caption style, preset, ↺ · <b>[ / ]</b> — word start / end.";
 function capsHelp(){const h=$("capsHelp"); if(h)h.style.display="none";}   // the help now sits at the top of the Captions list (left)
 const CAPS_HELP="<b>Captions — captions as on screen</b><ul>"
       +"<li><b>One card = one caption</b>, exactly as in the frame: its lines, timing and style.</li>"
