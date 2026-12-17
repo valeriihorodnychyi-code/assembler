@@ -769,6 +769,8 @@
   .mclab{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px} .mclab b{font-size:11px;font-variant-numeric:tabular-nums} .mclab em{font-style:normal;color:var(--muted);font-size:10px;min-height:12px}
   .mcname{font-size:9.5px;color:var(--muted);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mclegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px} .mclegend .mk{width:12px;height:10px;display:inline-block;margin-left:8px}
+  .adamk,.adaml{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px} .adamk button,.adaml button{padding:3px 9px;font-size:11px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)} .adamk button.on,.adaml button.on{border-color:var(--accent2);color:var(--accent2)}
+  .adamb{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px} .adamb button{padding:2px 7px;font-size:10.5px} .adamb i{font-size:10px;color:var(--muted)}
   .repc.body.hb,.rblk.body.hb{background:color-mix(in srgb,var(--ok) 22%,var(--panel2));border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent)}
   .rh1.off{background:transparent;color:var(--muted);border:1px dashed var(--line)} .rh1.own{box-shadow:inset 3px 0 0 #f59e0b} .rh1:hover{filter:brightness(1.15)}
   .rquick{display:flex;justify-content:center} .rquick button{padding:7px 14px;font-size:12px;font-weight:600;border-radius:9px;border:1px dashed #a855f7;background:color-mix(in srgb,#a855f7 14%,transparent);color:var(--txt)}
@@ -1824,7 +1826,7 @@
     <details class="grp" open id="asmLibGrp">
       <summary>Library <span class="sfn">bodies · packshots</span> <span class="chev">›</span></summary>
       <div class="body">
-        <div class="libtabs" id="libTabs"><button type="button" data-lt="body" class="on">Bodies <i id="libNB"></i></button><button type="button" data-lt="packshot">Packshots <i id="libNP"></i></button>
+        <div class="libtabs" id="libTabs"><button type="button" data-lt="body" class="on">Bodies <i id="libNB"></i></button><button type="button" data-lt="packshot">Packshots <i id="libNP"></i></button><button type="button" data-lt="adam" title="Search ADAM (read-only) and pull parts in">🅰 ADAM</button>
           <input type="search" id="libQ" placeholder="Search…"><button type="button" id="refreshLibBtn" class="ghost" title="Re-read the library folder">↻</button></div>
         <div id="libList"></div>
         <div class="hint" style="margin-top:8px">One card = one body in every language. Click a card to put it on the board — each hook takes the version in its own language (EN if there is none). Right-click a card for its files.</div>
@@ -1882,6 +1884,11 @@
     <input type="password" id="keySynclab" placeholder="sk-…  (empty = keep current)">
     <div class="mlbl">WaveSpeed API key (Seedance 2.5 — part regeneration)</div>
     <input type="password" id="keyWavespeed" placeholder="key from wavespeed.ai → API Keys  (empty = keep current)">
+    <div class="mlbl">ADAM key (read-only search &amp; download — the same key as BodyUp)</div>
+    <div style="display:flex;gap:6px"><input type="password" id="keyAdam" placeholder="X-Api-Key  (empty = keep current)" style="flex:1">
+      <select id="adamEnv" style="flex:0 0 96px"><option value="prod">prod</option><option value="stage">stage</option></select>
+      <button type="button" id="adamCheck" class="ghost" style="flex:0 0 auto">Check</button></div>
+    <div class="hint" id="adamStatus" style="margin-top:4px">Personal key, stored only on this Mac. Assembler only reads from ADAM (search + download).</div>
     <div class="mlbl">Jira — your email and API token (⇩ JIRA)</div>
     <div style="display:flex;gap:6px"><input type="text" id="jiraEmail" placeholder="name@welltech.com" style="flex:1">
       <input type="password" id="jiraToken" placeholder="API token  (empty = keep current)" style="flex:1.3"></div>
@@ -2041,6 +2048,7 @@ async function loadSettings(){
   try{const d=await(await fetch(API+"/api/settings")).json();
     $("machineId").textContent=d.machine_id;$("lockMid").textContent=d.machine_id;
     $("keysStatus").innerHTML="ElevenLabs: "+(d.scribe_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; HeyGen: "+(d.heygen_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; Sync Lab: "+(d.synclab_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; WaveSpeed: <span id='wsStat'>"+(d.wavespeed_key_present?"checking…":"— not set")+"</span> &nbsp;·&nbsp; Jira: "+(d.jira_configured?("✓ "+(d.jira_email||"set")):"— not set");if(d.wavespeed_key_present)wsCheck();
+    if($("adamEnv")&&d.adam_env)$("adamEnv").value=d.adam_env; if($("adamStatus"))$("adamStatus").textContent="ADAM: "+(d.adam_key_present?"✓ key set · "+d.adam_env+" — read-only":"— not set (personal key, stored only on this Mac; Assembler only reads)");
     jiraReady=!!d.jira_configured;if($("jiraEmail")&&d.jira_email)$("jiraEmail").placeholder=d.jira_email;
     if($("jiraWarn"))$("jiraWarn").style.display=jiraReady?"none":"block";
     if($("libDir")){$("libDir").value="";$("libDir").placeholder=d.library_dir||"(not set)";
@@ -2301,6 +2309,8 @@ if($("benchRun"))$("benchRun").onclick=async()=>{
   b.disabled=false;
 };
 $("settingsClose").onclick=()=>$("settingsModal").classList.remove("show");
+if($("adamCheck"))$("adamCheck").onclick=async()=>{const o=$("adamStatus"); o.textContent="Checking ADAM…";
+  try{const d=await (await fetch(API+"/api/adam/status")).json(); o.innerHTML=d.ok?"<span style='color:var(--ok)'>✓ ADAM answers ("+d.env+") — read-only search is on.</span>":"<span style='color:var(--accent)'>✕ "+(d.error==="not set"?"No key yet — paste it and Save.":String(d.error||"rejected").replace(/</g,"&lt;"))+"</span>";}catch(e){o.textContent="✕ "+e.message;}};
 $("settingsModal").onclick=e=>{if(e.target===$("settingsModal"))$("settingsModal").classList.remove("show");};
 $("copyMid").onclick=()=>{try{navigator.clipboard.writeText($("machineId").textContent);setStatus("Machine ID copied.","ok");}catch(e){}};
 $("settingsSave").onclick=async()=>{
@@ -2314,11 +2324,12 @@ $("settingsSave").onclick=async()=>{
   try{const r=await fetch(API+"/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({elevenlabs_api_key:$("keyEleven").value,heygen_api_key:$("keyHeygen").value,
         synclab_api_key:($("keySynclab")?$("keySynclab").value:""),wavespeed_api_key:($("keyWavespeed")?$("keyWavespeed").value.trim():""),
+        adam_api_key:($("keyAdam")?$("keyAdam").value.trim():""),adam_env:($("adamEnv")?$("adamEnv").value:""),
         jira_email:($("jiraEmail")?$("jiraEmail").value.trim():""),jira_api_token:($("jiraToken")?$("jiraToken").value.trim():""),
         library_dir:_ld})});
     const d=await r.json();
     if(!r.ok)throw new Error(d.detail||"failed");
-    $("keyEleven").value="";$("keyHeygen").value="";if($("keySynclab"))$("keySynclab").value="";if($("keyWavespeed"))$("keyWavespeed").value="";
+    $("keyEleven").value="";$("keyHeygen").value="";if($("keyAdam"))$("keyAdam").value="";if($("adamStatus"))$("adamStatus").textContent="ADAM: "+(d.adam_key_present?"✓ key set · "+d.adam_env:"— not set");if($("keySynclab"))$("keySynclab").value="";if($("keyWavespeed"))$("keyWavespeed").value="";
     if($("jiraEmail"))$("jiraEmail").value="";if($("jiraToken"))$("jiraToken").value="";
     $("keysStatus").innerHTML="ElevenLabs: "+(d.scribe_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; HeyGen: "+(d.heygen_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; Sync Lab: "+(d.synclab_key_present?"✓ set":"— not set")+" &nbsp;·&nbsp; WaveSpeed: <span id='wsStat'>"+(d.wavespeed_key_present?"checking…":"— not set")+"</span> &nbsp;·&nbsp; Jira: "+(d.jira_configured?("✓ "+(d.jira_email||"set")):"— not set");if(d.wavespeed_key_present)wsCheck();
     jiraReady=!!d.jira_configured;if($("jiraEmail")&&d.jira_email)$("jiraEmail").placeholder=d.jira_email;
@@ -8677,6 +8688,44 @@ async function loadLibrary(){ if(SUB)return;
     if(!libDirOk)setStatus("Library folder unavailable ("+libDirPath+") — Google Drive not mounted or the folder was renamed. Library is temporarily empty.","err");}
   catch(e){/* backend offline */}
 }
+// 🅰 ADAM in the Library drawer (2.2.6) — READ-ONLY: search hooks / bodies / assets in ADAM (your own key,
+// ⚙ Settings) and pull a video into the Library (body / packshot) or onto the board (hook). Nothing is
+// written to ADAM. «🌍 versions» searches the same part in its other languages.
+let adamKind="body", adamItems=[], adamTotal=0, adamQ="", adamBusy=false, adamMsg="", adamLang="";
+async function adamSearch(q,more){adamQ=q!=null?q:adamQ; if(!adamQ.trim()){adamMsg="Type a number, a project or a name — Enter searches ADAM."; renderLib(); return;}
+  adamBusy=true; adamMsg=""; renderLib();
+  try{const r=await fetch(API+"/api/adam/search?kind="+adamKind+"&q="+encodeURIComponent(adamQ.trim())+"&offset="+(more?adamItems.length:0)+"&limit=50");
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"search failed");
+    adamItems=more?adamItems.concat(d.items||[]):(d.items||[]); adamTotal=d.total||adamItems.length; adamMsg=adamItems.length?"":"Nothing in ADAM for «"+adamQ+"» ("+d.env+").";}
+  catch(e){adamItems=more?adamItems:[]; adamMsg=e.message;}
+  adamBusy=false; renderLib();}
+async function adamImport(it,to){setStatus("🅰 Downloading «"+it.name+"» from ADAM…","",true);
+  try{const r=await fetch(API+"/api/adam/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:it.kind,id:it.id,to,file_id:fileId||"",lang:it.lang||"",fmt:""})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"import failed");
+    if(to==="hook"){fileId=d.file_id; asmSnap(); if(!hooks.some(h=>h.clip===d.name))hooks.push({name:d.name,clip:d.name,lang:d.lang||langFromName(d.name),src:"added",adam:{id:it.id,kind:it.kind}}); renderHookTiles(); renderBatchStage();
+      setStatus("🅰 «"+d.name+"» is a new row on the board.","ok");}
+    else {if(typeof loadLibrary==="function")await loadLibrary(); setStatus("🅰 «"+it.name+"» → Library as a "+to+" ("+(it.lang||"?").toUpperCase()+").","ok");}}
+  catch(e){setStatus("🅰 ADAM: "+e.message,"err");}}
+function adamPaneHTML(){const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  const langs=[...new Set(adamItems.map(i=>i.lang).filter(Boolean))].sort(), shown=adamItems.filter(i=>!adamLang||i.lang===adamLang);
+  return "<div class='adamk'>"+[["hook","Hooks"],["body","Bodies"],["asset","Assets"],["creative","Creatives"]].map(([k,l])=>"<button type='button' data-ak='"+k+"' class='"+(adamKind===k?"on":"")+"'>"+l+"</button>").join("")+"</div>"
+    +(langs.length>1?"<div class='adaml'><button type='button' data-al='' class='"+(adamLang?"":"on")+"'>all</button>"+langs.map(l=>"<button type='button' data-al='"+l+"' class='"+(adamLang===l?"on":"")+"' style='border-color:"+langColor(l)+"'>"+l.toUpperCase()+"</button>").join("")+"</div>":"")
+    +(adamBusy?"<div class='libempty'>Searching ADAM…</div>":adamMsg?"<div class='libempty'>"+esc(adamMsg)+"</div>":"")
+    +shown.map((it,j)=>"<div class='libcard adamc' data-ai='"+adamItems.indexOf(it)+"' title='"+esc(it.name)+"'>"
+      +(it.has_thumb?"<img loading='lazy' src='"+API+"/api/adam/thumb/"+it.kind+"/"+encodeURIComponent(it.id)+"'>":"<span class='noth'>🅰</span>")
+      +"<div class='lci'><b>"+esc(it.name)+"</b><div class='lcl'>"+(it.lang?"<span style='background:"+langColor(it.lang)+"'>"+it.lang.toUpperCase()+"</span>":"<span class='q'>?</span>")
+        +(it.size?"<span class='q'>"+esc(it.size)+"</span>":"")+(it.sub?"<span class='q'>"+esc(it.sub)+"</span>":"")+"</div>"
+      +"<div class='adamb'>"+(it.has_media?(it.kind==="hook"?"<button type='button' data-aimp='hook'>＋ Board</button><button type='button' data-aimp='body' class='ghost'>as body</button>"
+          :"<button type='button' data-aimp='body'>＋ Body</button><button type='button' data-aimp='packshot' class='ghost'>Packshot</button><button type='button' data-aimp='hook' class='ghost'>Hook</button>"):"<i>no video link</i>")
+        +"<button type='button' data-aver='1' class='ghost' title='Search the same part in its other languages'>🌍</button></div></div></div>").join("")
+    +(adamItems.length&&adamItems.length<adamTotal?"<button type='button' id='adamMore' class='ghost' style='width:100%;margin-top:6px'>More ("+adamItems.length+" / "+adamTotal+")</button>":"")
+    +"<div class='hint' style='margin-top:8px'>Read-only: Assembler only searches and downloads — nothing is written to ADAM. Your own ADAM key (⚙ Settings).</div>";}
+function adamWire(list){list.querySelectorAll("[data-ak]").forEach(b=>b.onclick=()=>{adamKind=b.dataset.ak; adamItems=[]; adamLang=""; adamQ.trim()?adamSearch():renderLib();});
+  list.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>{adamLang=b.dataset.al; renderLib();});
+  list.querySelectorAll(".adamc").forEach(c=>{const it=adamItems[+c.dataset.ai];
+    c.querySelectorAll("[data-aimp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); adamImport(it,b.dataset.aimp);});
+    const v=c.querySelector("[data-aver]"); if(v)v.onclick=ev=>{ev.stopPropagation(); const q=(it.base||it.name).replace(/\.[a-z0-9]+$/i,""); const q2=q.replace(/_(9x16|16x9|1x1|4x5)/i,"").replace(/_n?sub$/i,""); adamLang=""; $("libQ").value=q2; libQ=q2; adamSearch(q2);};});
+  if($("adamMore"))$("adamMore").onclick=()=>adamSearch(null,true);}
 let libTab="body", libQ="", libJoin={};
 // ⚡ which bodies join instantly (2.1.37): ready = already in our specs · cached = encoded once before
 async function libJoinFetch(){try{const r=await fetch(API+"/api/library/join_state?fmt="+encodeURIComponent(ratio||"9:16")); if(!r.ok)return; const d=await r.json(); libJoin=d.state||{}; renderLib();}catch(_){}}
@@ -8686,6 +8735,7 @@ function libGroupJoin(its){const v=its.map(i=>libJoin[i.id]).filter(Boolean); if
 // chips; click = put it on the board (each hook takes its own language at render time).
 function renderLib(){
   const list=$("libList"); if(!list)return;
+  if(libTab==="adam"){document.querySelectorAll("#libTabs [data-lt]").forEach(b=>b.classList.toggle("on",b.dataset.lt==="adam")); list.innerHTML=adamPaneHTML(); adamWire(list); return;}
   const nB=Object.keys(libAssets("body")).length, nP=Object.keys(libAssets("packshot")).length;
   if($("libNB"))$("libNB").textContent=nB||""; if($("libNP"))$("libNP").textContent=nP||"";
   document.querySelectorAll("#libTabs [data-lt]").forEach(b=>b.classList.toggle("on",b.dataset.lt===libTab));
@@ -8720,7 +8770,7 @@ function libMarkUsed(){const used=new Set(libTab==="body"?bodyParts.filter(Boole
   document.querySelectorAll("#libList .libcard").forEach(c=>{const on=used.has(c.dataset.lb); c.classList.toggle("used",on); let m=c.querySelector("em"); if(on&&!m){m=document.createElement("em");m.textContent="✓";c.appendChild(m);} else if(!on&&m)m.remove();});}
 (function libWire(){const go=()=>{const T=$("libTabs"); if(!T)return setTimeout(go,300);
   T.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{libTab=b.dataset.lt; renderLib();});
-  const q=$("libQ"); if(q)q.oninput=()=>{libQ=q.value; renderLib();};}; go();})();
+  const q=$("libQ"); if(q){q.oninput=()=>{libQ=q.value; if(libTab!=="adam")renderLib();}; q.onkeydown=e=>{if(e.key==="Enter"&&libTab==="adam"){e.preventDefault(); adamLang=""; adamSearch(q.value);}};}}; go();})();
 function refreshAssembleHints(){const b=$("addRenderBtn");if(b)b.disabled=!lastOutputs.length;}
 $("refreshLibBtn").onclick=loadLibrary;
 $("addRenderBtn").onclick=async()=>{

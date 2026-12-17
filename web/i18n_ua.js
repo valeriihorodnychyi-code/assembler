@@ -1328,5 +1328,7 @@ window.I18N_UA={
 "Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic": "Розпізнати текст у всіх хуках без слів і дати їм стиль титрів, відкритий в Edit — без акцентів і кінетики",
 "Headline on this creative — click to change it for this row only": "Заголовок цього креативу — клік, щоб змінити його тільки для цього рядка",
 "The pack as one object — every creative a stick (height = length), its language versions next to it": "Пак як один об'єкт — кожен креатив як сірник (висота = довжина), поруч його мовні версії",
-"Show the language versions of every creative": "Показати мовні версії всіх креативів"
+"Show the language versions of every creative": "Показати мовні версії всіх креативів",
+"Search ADAM (read-only) and pull parts in": "Пошук в ADAM (тільки читання) і завантаження частин",
+"Search the same part in its other languages": "Знайти цю ж частину іншими мовами"
 };

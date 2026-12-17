@@ -230,6 +230,10 @@ if os.path.exists(_PCFG):
             os.environ.setdefault("GEMINI_API_KEY", _pc["gemini_api_key"])
         if _pc.get("wavespeed_api_key"):
             os.environ.setdefault("WAVESPEED_API_KEY", _pc["wavespeed_api_key"])
+        if _pc.get("adam_api_key"):     # 2.2.6 · ADAM read-only (the user's own key, like BodyUp)
+            os.environ.setdefault("ADAM_API_KEY", _pc["adam_api_key"])
+        if _pc.get("adam_env"):
+            os.environ.setdefault("ADAM_ENV", _pc["adam_env"])
         # persist the chosen library folder across restarts — but ignore a stored web link
         # (an older build accepted URLs and pointed the whole library at a bogus folder)
         _lib = (_pc.get("library_dir") or "").strip()
@@ -281,7 +285,7 @@ def license_ok():
         return True
 
 
-def save_keys(eleven, heygen, synclab="", gemini="", wavespeed=""):
+def save_keys(eleven, heygen, synclab="", gemini="", wavespeed="", adam_key="", adam_env=""):
     os.makedirs(os.path.dirname(_PCFG), exist_ok=True)
     cur = {}
     if os.path.exists(_PCFG):
@@ -304,6 +308,12 @@ def save_keys(eleven, heygen, synclab="", gemini="", wavespeed=""):
     if wavespeed:
         cur["wavespeed_api_key"] = wavespeed
         os.environ["WAVESPEED_API_KEY"] = wavespeed
+    if adam_key:
+        cur["adam_api_key"] = adam_key
+        os.environ["ADAM_API_KEY"] = adam_key
+    if adam_env in ("prod", "stage"):
+        cur["adam_env"] = adam_env
+        os.environ["ADAM_ENV"] = adam_env
     _json.dump(cur, open(_PCFG, "w", encoding="utf-8"), indent=2)
 
 
@@ -1042,6 +1052,8 @@ class KeysReq(BaseModel):
     synclab_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
     wavespeed_api_key: Optional[str] = None
+    adam_api_key: Optional[str] = None
+    adam_env: Optional[str] = None
     jira_email: Optional[str] = None
     jira_api_token: Optional[str] = None
     jira_site: Optional[str] = None
@@ -1057,6 +1069,7 @@ def get_settings():
             "synclab_key_present": bool(os.environ.get("SYNCLAB_API_KEY")),
             "gemini_key_present": bool(os.environ.get("GEMINI_API_KEY")),
             "wavespeed_key_present": bool(os.environ.get("WAVESPEED_API_KEY")),
+            "adam_key_present": bool(os.environ.get("ADAM_API_KEY")), "adam_env": os.environ.get("ADAM_ENV", "prod"),
             "jira_configured": jira.configured(),
             "jira_email": jira.load_creds()[1],
             "library_dir": os.environ.get("CS_LIBRARY_DIR", ""),
@@ -1092,7 +1105,7 @@ def post_settings(body: KeysReq):
     save_jira(body.jira_email or "", body.jira_api_token or "", body.jira_site or "")
     save_keys((body.elevenlabs_api_key or "").strip(), (body.heygen_api_key or "").strip(),
               (body.synclab_api_key or "").strip(), (body.gemini_api_key or "").strip(),
-              (body.wavespeed_api_key or "").strip())
+              (body.wavespeed_api_key or "").strip(), (body.adam_api_key or "").strip(), (body.adam_env or "").strip())
     if body.library_dir is not None and body.library_dir.strip():
         save_library_dir(body.library_dir)
     if body.finished_dir is not None:
@@ -1103,10 +1116,121 @@ def post_settings(body: KeysReq):
             "synclab_key_present": bool(os.environ.get("SYNCLAB_API_KEY")),
             "gemini_key_present": bool(os.environ.get("GEMINI_API_KEY")),
             "wavespeed_key_present": bool(os.environ.get("WAVESPEED_API_KEY")),
+            "adam_key_present": bool(os.environ.get("ADAM_API_KEY")), "adam_env": os.environ.get("ADAM_ENV", "prod"),
             "jira_configured": jira.configured(),
             "jira_email": jira.load_creds()[1],
             "library_dir": os.environ.get("CS_LIBRARY_DIR", ""),
             "library_exists": os.path.isdir(os.environ.get("CS_LIBRARY_DIR", ""))}
+
+
+# ---------------------------------------------------------------- 🅰 ADAM · read-only (2.2.6)
+# Search hooks / bodies / assets in ADAM and pull their video into the Library or the board. Only GET
+# requests reach ADAM; a download is allowed only for a URL that came back in a search (by id).
+_ADAM_SEEN = {}   # id → {"media", "thumb", "name", ...}
+
+
+@app.get("/api/adam/status")
+def adam_status():
+    import requests as _rq
+    from engine import adam
+    if not adam.key():
+        return {"ok": False, "env": adam.env(), "error": "not set"}
+    try:
+        return {"ok": adam.check(_rq), "env": adam.env()}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "env": adam.env(), "error": str(e)[:200]}
+
+
+@app.get("/api/adam/search")
+def adam_search(kind: str = "body", q: str = "", offset: int = 0, limit: int = 50):
+    import requests as _rq
+    from engine import adam
+    try:
+        items, total = adam.search(kind, q, _rq, limit=max(1, min(100, limit)), offset=max(0, offset))
+    except adam.AdamError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001  (network)
+        raise HTTPException(502, f"ADAM unavailable: {e}")
+    for it in items:
+        if it["id"]:
+            _ADAM_SEEN[f"{kind}:{it['id']}"] = it
+    out = [{k: v for k, v in it.items() if k not in ("media", "thumb")} | {"has_media": bool(it.get("media")), "has_thumb": bool(it.get("thumb"))}
+           for it in items]
+    return {"items": out, "total": total, "env": adam.env()}
+
+
+@app.get("/api/adam/thumb/{kind}/{iid}")
+def adam_thumb(kind: str, iid: str):
+    import requests as _rq
+    from engine import adam
+    from fastapi.responses import Response
+    it = _ADAM_SEEN.get(f"{kind}:{iid}")
+    if not it or not it.get("thumb"):
+        raise HTTPException(404, "no thumbnail")
+    cache = os.path.join(os.path.expanduser("~"), ".assembler", "adam_thumbs")
+    os.makedirs(cache, exist_ok=True)
+    cp = os.path.join(cache, "".join(c for c in f"{kind}_{iid}" if c.isalnum() or c in "_-"))
+    if os.path.exists(cp):
+        return FileResponse(cp, media_type="image/jpeg")
+    try:
+        data, ct = adam.fetch_thumb(it["thumb"], _rq)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, str(e)[:120])
+    try:
+        open(cp, "wb").write(data)
+    except OSError:
+        pass
+    return Response(content=data, media_type=ct)
+
+
+class AdamImportReq(BaseModel):
+    kind: str                  # hook / body / creative / asset (where it was found)
+    id: str
+    to: str = "body"           # body / packshot → Library · hook → the board (this session)
+    file_id: Optional[str] = None
+    lang: Optional[str] = None
+    fmt: Optional[str] = None
+
+
+@app.post("/api/adam/import")
+def adam_import(req: AdamImportReq):
+    import requests as _rq, tempfile as _tf
+    from engine import adam
+    it = _ADAM_SEEN.get(f"{req.kind}:{req.id}")
+    if not it or not it.get("media"):
+        raise HTTPException(404, "Search again — this ADAM item has no video link (or the search is stale).")
+    lang = (req.lang or it.get("lang") or "en").lower()
+    fmt = req.fmt or {"9x16": "9:16", "16x9": "16:9", "1x1": "1:1", "4x5": "4:5"}.get(it.get("size") or "", "")
+    if req.to in ("body", "packshot"):
+        tmp = os.path.join(_tf.mkdtemp(prefix="adam_"), os.path.basename(it["name"]) or "part.mp4")
+        try:
+            adam.download(it["media"], tmp, _rq)
+            name = f"{it.get('base') or os.path.splitext(it['name'])[0]}_{lang.upper()}"
+            item = library.add_item(tmp, name, lang, fmt, kind=req.to)
+        except adam.AdamError as e:
+            raise HTTPException(400, str(e))
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        return {"to": req.to, "item": item, "items": library.list_items()}
+    if req.to == "hook":
+        fid = req.file_id
+        if not _fid_ok(fid) or not os.path.isdir(os.path.join(WORK_ROOT, fid)):
+            fid = uuid.uuid4().hex[:12]
+        sdir = os.path.join(WORK_ROOT, fid)
+        os.makedirs(os.path.join(sdir, "output"), exist_ok=True)
+        nm = "".join(c for c in os.path.basename(it["name"]) if c.isalnum() or c in "._- ") or "hook.mp4"
+        dst, k = os.path.join(sdir, nm), 2
+        while os.path.exists(dst):
+            dst = os.path.join(sdir, f"{os.path.splitext(nm)[0]}_{k}{os.path.splitext(nm)[1]}"); k += 1
+        try:
+            adam.download(it["media"], dst, _rq)
+        except adam.AdamError as e:
+            raise HTTPException(400, str(e))
+        return {"to": "hook", "file_id": fid, "name": os.path.basename(dst), "lang": lang}
+    raise HTTPException(400, "to must be body / packshot / hook")
 
 
 @app.get("/api/wavespeed/status")
