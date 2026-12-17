@@ -95,7 +95,7 @@ def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale):
             merged.append((fn, d))
     return merged
 
-def build_timeline(words, regions, lang="en", cuts=None):
+def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     """Return events sorted by time, each tagged with the style that applies to it.
 
     `regions` is a list of {"start", "end"(nullable), "style"}. A single-style render
@@ -125,7 +125,7 @@ def build_timeline(words, regions, lang="en", cuts=None):
         style = st.normalize(r["style"])
         if (style.get("lyrics") or {}).get("enabled"):      # 🎵 Lyrics (SUNO): free kinetic layout
             from . import lyrics as _ly
-            for e in _ly.build_lyric_events(groups[i], style, cuts):
+            for e in _ly.build_lyric_events(groups[i], (dict(style, _frame=fmt) if fmt else style), cuts):   # ⚡ kinetic knows the frame (16:9 / 1:1 → the whole width)
                 tagged.append((e, style))
             continue
         _wm = style.get("wrap_mode", "chars")
@@ -1028,7 +1028,7 @@ def caption_clip(clip_path, words, style, fmt, output_path, work_dir, cap_in=Non
                     "style": st.normalize(r.get("style") or style)} for r in regions]
     else:
         regions = [{"start": 0, "end": None, "style": st.normalize(style)}]
-    tagged = build_timeline(words or [], regions, cuts=cuts)
+    tagged = build_timeline(words or [], regions, cuts=cuts, fmt=fmt)
     # NOTE: do NOT hold the last caption to the clip end — build_events already gives it a short
     # readable tail (and trims at a scene cut). Forcing end=duration made the last caption hang
     # over trailing footage / the packshot (the #8 bug); the same fix now applies to this path.
@@ -1479,14 +1479,15 @@ def render(video_path, words, regions, formats, output_dir, work_dir=None,
     bodies = bodies or {}
     outputs = []
     try:
-        tagged = build_timeline(words, regions, cuts=cuts)
-        if trim:   # video_path is the trimmed clip; words / regions / cuts / titles are clip time
-            tagged = trim_tagged(tagged, trim[0], trim[1])
+        if trim:
             headline = shift_titles(headline, float(trim[0]), float(trim[1]) - float(trim[0]))
         for fmt in formats:
             body = bodies.get(fmt, default_body)
             out = os.path.join(output_dir, f"{fmt.replace(':', 'x')}_{out_prefix}.mp4")
-            # build_timeline mutates events in smart_trim; copy per format
+            # the layout per format: kinetic blocks use the whole frame width (16:9 / 1:1)
+            tagged = build_timeline(words, regions, cuts=cuts, fmt=fmt)
+            if trim:   # video_path is the trimmed clip; words / regions / cuts / titles are clip time
+                tagged = trim_tagged(tagged, trim[0], trim[1])
             per_fmt = [(dict(e), s) for e, s in tagged]
             render_format(video_path, per_fmt, fmt, out, work_dir,
                           body_path=body, scale_factors=scale_factors,

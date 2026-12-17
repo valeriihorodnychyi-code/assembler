@@ -611,6 +611,30 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
     img.save(filename)
 
 
+CAP_COL_X = {"left": 1 / 6.0, "center": 0.5, "right": 5 / 6.0}
+
+
+def caption_column(width, height, style_cfg):
+    """▯ Where the 9:16 caption column sits in a non-vertical frame → (x0, column width), or None
+    (a vertical frame, or cap_col = "full" = the old full-width behaviour). The column is a 9:16
+    slice as tall as the frame; cap_x (0..1, its centre) fine-tunes it, clamped inside the frame."""
+    if height >= width * 1.5:            # 9:16 / 2:3 — the frame IS the column
+        return None
+    mode = str((style_cfg or {}).get("cap_col") or "center").lower()
+    if mode == "full":
+        return None
+    cw = int(round(height * 9 / 16.0))
+    if cw >= width:
+        return None
+    cx = style_cfg.get("cap_x")
+    try:
+        cx = float(cx) if cx is not None and cx != "" else CAP_COL_X.get(mode, 0.5)
+    except (TypeError, ValueError):
+        cx = CAP_COL_X.get(mode, 0.5)
+    x0 = int(round(cx * width - cw / 2.0))
+    return max(0, min(width - cw, x0)), cw
+
+
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
                         draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
@@ -627,6 +651,26 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             return filename
         from . import lyrics as _ly
         return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim)
+    col = caption_column(width, height, style_cfg)
+    if col is not None:
+        # ▯ 2.2.7 · 16:9 / 1:1: the caption is laid out in a real 9:16 frame (same wrap, size, plates,
+        # accents, karaoke as a vertical video) and that frame is scaled into a column — left / centre /
+        # right of the picture (or anywhere by cap_x). Preview does the same on its canvas.
+        x0, cw = col
+        tmp = filename + ".col.png"
+        inner = dict(style_cfg, cap_col="full")
+        render_subtitle_png(event, tmp, 1080, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
+                            scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim)
+        with Image.open(tmp) as _im:
+            colimg = _im.convert("RGBA").resize((cw, height), Image.LANCZOS)
+        out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        out.alpha_composite(colimg, (x0, 0))
+        out.save(filename)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return filename
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     final_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)

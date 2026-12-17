@@ -1330,5 +1330,9 @@ window.I18N_UA={
 "The pack as one object — every creative a stick (height = length), its language versions next to it": "Пак як один об'єкт — кожен креатив як сірник (висота = довжина), поруч його мовні версії",
 "Show the language versions of every creative": "Показати мовні версії всіх креативів",
 "Search ADAM (read-only) and pull parts in": "Пошук в ADAM (тільки читання) і завантаження частин",
-"Search the same part in its other languages": "Знайти цю ж частину іншими мовами"
+"Search the same part in its other languages": "Знайти цю ж частину іншими мовами",
+"Captions in the LEFT third — laid out exactly like a 9:16 video": "Титри в ЛІВІЙ третині — розкладені так само, як у відео 9:16",
+"Captions in the middle third (over a vertical video)": "Титри в середній третині (поверх вертикального відео)",
+"Captions in the RIGHT third": "Титри в ПРАВІЙ третині",
+"The old way: the whole frame width": "Як раніше: на всю ширину кадру"
 };

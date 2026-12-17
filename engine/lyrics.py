@@ -506,6 +506,20 @@ def layout_block(block, cfg, palette=None, block_index=0):
 
 
 REF_H = 1920
+FRAMES = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080), "4:5": (1080, 1350)}
+
+
+def frame_k(width, height):
+    """⚡ 2.2.7 · kinetic in any format: the 9:16 look scaled by k = min(W/1080, H/1920), so a word is
+    as big next to the frame HEIGHT as in a vertical video. 9:16 → 1 (unchanged)."""
+    return min(float(width) / REF_W, float(height) / REF_H) or 1.0
+
+
+def frame_vw(fmt):
+    """The width of the frame in reference px (1920 tall): 1080 for 9:16, 1920 for 1:1, 3413 for 16:9 —
+    a block may sit (and be dragged) anywhere across it, not only in the middle 1080 px."""
+    W, H = FRAMES.get(fmt or "9:16", (1080, 1920))
+    return W / frame_k(W, H)
 
 
 def _extent(words, yc):
@@ -517,20 +531,20 @@ def _extent(words, yc):
             max(c + float(p["y"]) + float(p["size"]) * 0.26 for p in words))
 
 
-def _xext(words):
-    xs = [(REF_W / 2 + float(p["x"]), REF_W / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"]) + float(p.get("trk") or 0) * max(0, len(p["text"]) - 1)) for p in words]
+def _xext(words, vw=REF_W):
+    xs = [(vw / 2 + float(p["x"]), vw / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"]) + float(p.get("trk") or 0) * max(0, len(p["text"]) - 1)) for p in words]
     return (min(a for a, _ in xs), max(b for _, b in xs)) if xs else None
 
 
-def _fit_safe(lay, safe):
+def _fit_safe(lay, safe, vw=REF_W):
     """⧉ Safe zone on: the block must fit inside it — scaled down when it is bigger (whatever the Size
     slider says), then moved inside. safe = {"l", "t", "r", "b"} margins as parts of the frame."""
     words = [p for p in lay["words"] if not p.get("held")]
     if not words:
         return
-    sx0, sx1 = float(safe.get("l", 0)) * REF_W, REF_W - float(safe.get("r", 0)) * REF_W
+    sx0, sx1 = float(safe.get("l", 0)) * vw, vw - float(safe.get("r", 0)) * vw
     sy0, sy1 = float(safe.get("t", 0)) * REF_H, REF_H - float(safe.get("b", 0)) * REF_H
-    xe, ye = _xext(words), _extent(words, lay["yc"])
+    xe, ye = _xext(words, vw), _extent(words, lay["yc"])
     if not xe or not ye:
         return
     w, h = xe[1] - xe[0], ye[1] - ye[0]
@@ -540,16 +554,16 @@ def _fit_safe(lay, safe):
         f *= 0.97
         cx, cy = (xe[0] + xe[1]) / 2, (ye[0] + ye[1]) / 2
         for p in words:
-            X = REF_W / 2 + float(p["x"]); Y = yc_px + float(p["y"])
-            p["x"] = round(cx + (X - cx) * f - REF_W / 2, 1)
+            X = vw / 2 + float(p["x"]); Y = yc_px + float(p["y"])
+            p["x"] = round(cx + (X - cx) * f - vw / 2, 1)
             p["y"] = round(cy + (Y - cy) * f - yc_px, 1)
             if "pvx" in p:
-                p["pvx"] = round(cx + (REF_W / 2 + float(p["pvx"]) - cx) * f - REF_W / 2, 1)
+                p["pvx"] = round(cx + (vw / 2 + float(p["pvx"]) - cx) * f - vw / 2, 1)
                 p["pvy"] = round(cy + (yc_px + float(p["pvy"]) - cy) * f - yc_px, 1)
             p["size"] = round(float(p["size"]) * f, 1)
             if p.get("trk"):
                 p["trk"] = round(float(p["trk"]) * f, 2)
-        xe, ye = _xext(words), _extent(words, lay["yc"])
+        xe, ye = _xext(words, vw), _extent(words, lay["yc"])
     dx = (sx0 - xe[0]) if xe[0] < sx0 else ((sx1 - xe[1]) if xe[1] > sx1 else 0.0)
     dy = (sy0 - ye[0]) if ye[0] < sy0 else ((sy1 - ye[1]) if ye[1] > sy1 else 0.0)
     if dx:
@@ -562,7 +576,7 @@ def _fit_safe(lay, safe):
     lay["safe_fit"] = round(f, 3)
 
 
-def _avoid_faces(blocks, lays, faces, safe=None):
+def _avoid_faces(blocks, lays, faces, safe=None, vw=REF_W):
     """BETA · faces = [{"t": sec, "b": [[x0, y0, x1, y1], …]}] (0..1 of the frame, found in the browser).
     A block that would sit on a face seen while it is on screen moves straight above / below it —
     the nearer free side, inside the frame. Blocks placed by hand (lpos) stay where they are."""
@@ -575,7 +589,7 @@ def _avoid_faces(blocks, lays, faces, safe=None):
         words = lay["words"]
         if not words:
             continue
-        xs = [(REF_W / 2 + float(p["x"]), REF_W / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"])) for p in words]
+        xs = [(vw / 2 + float(p["x"]), vw / 2 + float(p["x"]) + _font(p["font"], float(p["size"])).getlength(p["text"])) for p in words]
         bx0, bx1 = min(a for a, _ in xs), max(b for _, b in xs)
         ex = _extent(words, lay["yc"])
         fb = []                                                   # (sample time, x0, y0, x1, y1) — every face seen, NOT one union
@@ -583,7 +597,7 @@ def _avoid_faces(blocks, lays, faces, safe=None):
             try:
                 if t0 <= float(f.get("t", -1)) <= t1:
                     for b in f.get("b") or []:
-                        x0, y0, x1, y1 = (float(b[0]) * REF_W, float(b[1]) * REF_H, float(b[2]) * REF_W, float(b[3]) * REF_H)
+                        x0, y0, x1, y1 = (float(b[0]) * vw, float(b[1]) * REF_H, float(b[2]) * vw, float(b[3]) * REF_H)
                         pad = 0.12 * (y1 - y0)                   # a little air around the face (hair / chin)
                         if x1 > bx0 and x0 < bx1:                 # only faces under the block's width matter
                             fb.append((x0, y0 - pad, x1, y1 + pad))
@@ -696,11 +710,14 @@ def build_lyric_events(words, style, cuts=None):
     events = []
     lays = [layout_block(b, cfg, palette, bi) for bi, b in enumerate(blocks)]
     safe = cfg.get("safe")
+    vw = frame_vw(style.get("_frame"))
+    for lay in lays:
+        lay["vw"] = round(vw, 1)
     if safe:
         for lay in lays:
-            _fit_safe(lay, safe)
+            _fit_safe(lay, safe, vw)
     if cfg.get("faces"):
-        _avoid_faces(blocks, lays, cfg["faces"], safe)
+        _avoid_faces(blocks, lays, cfg["faces"], safe, vw)
     _place_held(blocks, lays)
     for bi, block in enumerate(blocks):
         lay = lays[bi]
@@ -783,7 +800,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
     import math as _m
     lay = event.get("lyric") or {}
     act = int(event.get("active_word_index", 0) or 0)
-    s = float(scale_factor or 1.0)
+    s = float(scale_factor or 1.0) * frame_k(width, height)   # ⚡ 16:9 / 1:1: the 9:16 look, scaled to the frame height
     cx, cy = width / 2.0, float(lay.get("yc", 0.45)) * height
     marker_look = ((style_cfg or {}).get("animation") or {}).get("type") == "marker"
     txt = Image.new("RGBA", (width, height), (0, 0, 0, 0))       # words that cast the block shadow

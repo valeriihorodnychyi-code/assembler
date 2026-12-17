@@ -3163,7 +3163,7 @@ def api_preview_frame(req: PreviewFrameReq):
                     "style": st.normalize(r.get("style") or req.style)} for r in req.regions]
     else:
         regions = [{"start": 0, "end": None, "style": style}]
-    tagged = compose.build_timeline(req.words or [], regions, lang=(req.lang or "en"), cuts=req.cuts)
+    tagged = compose.build_timeline(req.words or [], regions, lang=(req.lang or "en"), cuts=req.cuts, fmt=req.format)
     events = [e for e, _ in tagged]
     ev_style = {id(e): s for e, s in tagged}
     # By default do NOT extend the last caption to the clip end — build_events already gives it a
@@ -3227,6 +3227,7 @@ class LayoutReq(BaseModel):
     cuts: Optional[List[float]] = None
     lang: str = "en"
     duration: float = 0.0                         # clip length — needed for "hold last caption to end"
+    fmt: Optional[str] = None                     # 9:16 / 1:1 / 16:9 — kinetic blocks use the whole frame width
 
 
 @app.post("/api/layout")
@@ -3241,7 +3242,7 @@ def api_layout(req: LayoutReq):
                     "style": st.normalize(r.get("style") or (req.base_style or {}))} for r in req.regions]
     else:
         regions = [{"start": 0, "end": None, "style": base}]
-    tagged = compose.build_timeline(req.words or [], regions, lang=(req.lang or "en"), cuts=req.cuts)
+    tagged = compose.build_timeline(req.words or [], regions, lang=(req.lang or "en"), cuts=req.cuts, fmt=req.fmt)
     # mirror the render's "hold last caption to end" so the preview shows the same thing
     if tagged and req.duration and base.get("hold_last"):
         tagged[-1][0]["end"] = max(float(tagged[-1][0]["end"]), float(req.duration) + 0.2)
