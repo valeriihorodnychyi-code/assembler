@@ -4077,6 +4077,15 @@ def library_audio(item_id: str):
     return FileResponse(p, media_type=mimetypes.guess_type(p)[0] or "audio/mpeg")
 
 
+@app.get("/library_video/{item_id:path}")
+def library_video(item_id: str):
+    """Serve a library body / packshot by id (any subfolder) — the ☰ Rows editor plays it."""
+    p = library.item_path(item_id)
+    if not p or not os.path.exists(p):
+        raise HTTPException(404, "Library item not found")
+    return FileResponse(p, media_type="video/mp4")
+
+
 _JOIN_CACHE = {}
 
 

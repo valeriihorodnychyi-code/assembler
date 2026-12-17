@@ -1306,5 +1306,20 @@ window.I18N_UA={
 "Duplicate this row — the same hook for another body / packshot / music": "Дублювати рядок — той самий хук з іншим боді / пекшотом / музикою",
 "Headline (Titles) on the hook — edit in Edit → Extras": "Заголовок (Titles) на хуку — редагуй в Edit → Extras",
 "Music for this creative — drag the bar to set where it starts": "Музика для цього креативу — тягни смугу, щоб задати, звідки вона починається",
-"Watch a folder where your generations land — new videos show up here": "Стежити за папкою, куди падають твої генерації — нові відео з’являтимуться тут"
+"Watch a folder where your generations land — new videos show up here": "Стежити за папкою, куди падають твої генерації — нові відео з’являтимуться тут",
+"Click = play / pause": "Клік = відтворити / пауза",
+"Row above (Alt+↑)": "Рядок вище (Alt+↑)",
+"Row below (Alt+↓)": "Рядок нижче (Alt+↓)",
+"Previous join (↑)": "Попередній стик (↑)",
+"Next join (↓)": "Наступний стик (↓)",
+"Play / pause (Space)": "Відтворити / пауза (Space)",
+"Play the next join: 1.5 s before → 1.5 s after": "Програти наступний стик: 1.5 с до → 1.5 с після",
+"Split the piece at the playhead (C)": "Розрізати шматок на плейхеді (C)",
+"Delete from the piece start to the playhead (Q)": "Видалити від початку шматка до плейхеда (Q)",
+"Delete from the playhead to the piece end (W)": "Видалити від плейхеда до кінця шматка (W)",
+"Undo (⌘Z · ⌘⇧Z redo)": "Скасувати (⌘Z · ⌘⇧Z повторити)",
+"Close (Esc)": "Закрити (Esc)",
+"Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
+"Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
+"Click = open the row editor": "Клік = відкрити редактор рядка"
 };
