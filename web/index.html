@@ -752,6 +752,26 @@
   .repc{position:absolute;top:0;height:66px;border-radius:7px;overflow:hidden;font-size:11px;padding:6px 8px 4px 8px;box-sizing:border-box;border:1.5px solid transparent;white-space:nowrap;display:flex;flex-direction:column;justify-content:space-between;cursor:default} .resp{color:#fbbf24;font-weight:700}
   .repc img{position:absolute;right:0;top:0;height:100%;opacity:.35;pointer-events:none} .repc span,.repc small{position:relative;overflow:hidden;text-overflow:ellipsis} .repc small{opacity:.7;font-variant-numeric:tabular-nums}
   .repc.hook{background:color-mix(in srgb,var(--ok) 30%,var(--panel2))} .repc.body{background:color-mix(in srgb,var(--accent2) 32%,var(--panel2))} .repc.pack{background:color-mix(in srgb,#a78bfa 32%,var(--panel2))}
+  .mcwrap{display:flex;justify-content:center;animation:mcin .45s cubic-bezier(.2,.8,.2,1)} @keyframes mcin{0%{transform:scale(1.06);opacity:0}100%{transform:none;opacity:1}}
+  .mcpack{max-width:1200px;width:100%;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px 16px 12px}
+  .mchead{display:flex;align-items:center;gap:10px;font-size:12px;flex-wrap:wrap} .mchead b{font-size:15px} .mcjira{color:var(--accent2);font-weight:600} .mcstat{color:var(--muted)}
+  .mchead button{padding:6px 12px;font-size:12px} .mchead button.on{border-color:var(--accent2);color:var(--accent2)}
+  .mcboard{position:relative;display:flex;gap:18px;align-items:flex-start;justify-content:safe center;overflow-x:auto;padding:8px 40px 0;margin-top:10px}
+  .mcgrid{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.07);pointer-events:none} .mcgrid span{position:absolute;right:4px;top:-12px;font-size:9px;color:var(--muted)}
+  .mcst{display:flex;gap:6px;align-items:flex-start;animation:mcgrow .5s cubic-bezier(.34,1.4,.64,1) both;transform-origin:top} @keyframes mcgrow{0%{transform:scaleY(.05);opacity:0}100%{transform:none;opacity:1}}
+  .mccol{display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;flex:0 0 auto} .mccol.mini{width:26px}
+  .mcstick{width:46px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border-radius:8px;transition:transform .2s} .mcstick:hover{transform:translateY(-2px);filter:brightness(1.12)} .mcstick.mini{width:20px;cursor:default}
+  .mk{display:block;position:relative;border-radius:5px;overflow:hidden} .mk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+  .mk.hook{background:color-mix(in srgb,var(--ok) 55%,var(--panel2))} .mk.body{background:color-mix(in srgb,var(--accent2) 60%,var(--panel2))} .mk.ed{background:color-mix(in srgb,#14b8a6 65%,var(--panel2))}
+  .mk.hb{background:color-mix(in srgb,var(--ok) 32%,var(--panel2));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 70%,transparent)} .mk.pack{background:color-mix(in srgb,#a78bfa 60%,var(--panel2))}
+  .mk.miss{background:repeating-linear-gradient(45deg,rgba(239,68,68,.55) 0 4px,rgba(239,68,68,.15) 4px 8px)!important}
+  .mclangs{display:flex;gap:4px;max-width:0;overflow:hidden;opacity:0;transition:max-width .5s cubic-bezier(.34,1.3,.64,1),opacity .3s} .mcst.open .mclangs{max-width:400px;opacity:1}
+  .mclab{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px} .mclab b{font-size:11px;font-variant-numeric:tabular-nums} .mclab em{font-style:normal;color:var(--muted);font-size:10px;min-height:12px}
+  .mcname{font-size:9.5px;color:var(--muted);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mclegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px} .mclegend .mk{width:12px;height:10px;display:inline-block;margin-left:8px}
+  .repc.body.hb,.rblk.body.hb{background:color-mix(in srgb,var(--ok) 22%,var(--panel2));border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent)}
+  .rh1.off{background:transparent;color:var(--muted);border:1px dashed var(--line)} .rh1.own{box-shadow:inset 3px 0 0 #f59e0b} .rh1:hover{filter:brightness(1.15)}
+  .rquick{display:flex;justify-content:center} .rquick button{padding:7px 14px;font-size:12px;font-weight:600;border-radius:9px;border:1px dashed #a855f7;background:color-mix(in srgb,#a855f7 14%,transparent);color:var(--txt)}
   .repc.body.ed,.rblk.body.ed{background:color-mix(in srgb,#14b8a6 36%,var(--panel2))} .rblk.body.ed.sh{background:color-mix(in srgb,#14b8a6 22%,transparent);border-color:color-mix(in srgb,#14b8a6 70%,var(--line))}
   .repc.fd{z-index:1;box-shadow:-3px 0 8px rgba(0,0,0,.45)} .refade{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent);pointer-events:none;border-right:1px dashed rgba(255,255,255,.4)}
   .revid.ov{z-index:2}
@@ -893,6 +913,12 @@
   /* 2.0 inspector */
   body.edit2 .app{grid-template-columns:1fr}
   body.edit2 .app>.panel{display:none}
+  /* 2.2.5 · Assemble: the board takes the whole width; 🗂 Library slides in from the left when you need it */
+  body.asmwide .app{grid-template-columns:1fr} body.asmwide .stage{grid-column:1}
+  body.asmwide .app>.panel{position:fixed;left:0;top:58px;bottom:0;width:clamp(320px,26vw,390px);z-index:160;transform:translateX(-104%);transition:transform .42s cubic-bezier(.34,1.32,.64,1);box-shadow:18px 0 40px rgba(0,0,0,.45);border-radius:0 14px 14px 0}
+  body.asmwide.libopen .app>.panel{transform:none}
+  #libTab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:159;writing-mode:vertical-rl;padding:14px 7px;border-radius:0 10px 10px 0;background:var(--panel2);border:1px solid var(--line);border-left:0;font-size:12px;font-weight:600;color:var(--txt);cursor:pointer;letter-spacing:.5px}
+  #libTab:hover{background:var(--panel);color:var(--accent2)} body.asmwide #libTab{display:block} body.asmwide.libopen #libTab{display:none}
   body.edit2 .stage{grid-column:1}
   body.edit2 .stage{overflow-x:hidden}
   body.edit2{--lw:clamp(380px,27vw,580px);--rw:clamp(380px,22vw,460px)}
@@ -1334,6 +1360,7 @@
     <div class="status" id="status"></div>
   </div>
 
+  <button type="button" id="libTab" title="Library — bodies, packshots, music (L). Drag a card onto a row, or click it.">🗂 Library</button>
   <div class="panel">
     <div class="panel-content" id="panelContent">
 
@@ -9134,6 +9161,7 @@ function setMode(m){
   document.body.classList.toggle("edit2",edit&&document.body.classList.contains("ins2"));   // 2.0: Edit has no left sidebar
   $("batchStage").style.display=asm?"block":"none";
   if(!asm&&typeof rowEd!=="undefined"&&rowEd)reClose();
+  document.body.classList.toggle("asmwide",asm); if(!asm)document.body.classList.remove("libopen");
   $("locStage").style.display=loc?"block":"none";
   $("editStage").style.display=edit?"grid":"none";
   $("trimRow").style.display=(!edit||!videoLoaded)?"none":"flex";
@@ -10046,6 +10074,14 @@ function openPicker(kind,anchor,slot,row){
       closePicker();renderBatchStage();};return d;};
   pop.appendChild(cell(""));
   bases.forEach(b=>pop.appendChild(cell(b)));
+  {const f=document.createElement("button"); f.type="button"; f.className="ghost"; f.textContent="🗂 Full Library…"; f.style.cssText="grid-column:1/-1;order:99;font-size:11px;padding:6px";
+    f.onclick=()=>{closePicker(); libDrawer(true);}; pop.appendChild(f);}
+  if(kind==="body")hooks.forEach(x=>{if(row&&x===row)return; const ref=SESSION_PREFIX+(x.clip||x.name), th=hookThumb(x), d=document.createElement("div");
+    d.style.cssText="cursor:pointer;border-radius:8px;border:1.5px solid "+(current===ref?"var(--accent)":"color-mix(in srgb,var(--ok) 55%,transparent)")+";padding:4px;text-align:center";
+    d.title="Hook «"+(x.name||x.clip)+"» as a body part (with its captions, titles and trim)";
+    d.innerHTML=(th?"<img src='"+th+"' style='"+fmtBox(cw)+"'>":"<div style='"+fmtBox(cw)+"'></div>")+"<div style='font-size:11px;color:var(--ok);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>▶ "+String(x.name||x.clip).replace(/\.mp4$/i,"")+"</div>";
+    d.onclick=()=>{asmSnap(); if(row)rowSetBody(row,slot,ref); else bodyParts[slot]=ref; closePicker(); renderBatchStage(); setStatus("▶ «"+(x.name||x.clip)+"» as a body part"+(row?" of "+(row.name||"this row"):" (shared)")+".","ok");};
+    pop.appendChild(d);});
   if(kind==="body")bodyEdits.forEach(e=>{if(!bases.includes(e.base))return; const d=cell(e.base); const lb=d.lastElementChild; if(lb){lb.textContent="★ "+e.name; lb.style.color="#2dd4bf";}
     d.style.borderColor="#14b8a6"; d.title=e.name+" — "+e.base+" cut to "+e.cut.map(r=>r[0].toFixed(1)+"–"+r[1].toFixed(1)+(r[2]?" ×"+r[2]:"")).join(", ");
     d.onclick=()=>{asmSnap();
@@ -10104,6 +10140,8 @@ function renderRowsStage(el){
     +"<div class='rowsbar'><div class='rinbox' id='rowInbox'><i class='ti'>⇣</i> Drop clips here — each one becomes a row <button type='button' id='rowAddFiles'>＋ Add hooks</button>"
       +"<button type='button' id='rowInboxDir' class='ghost' title='Watch a folder where your generations land — new videos show up here'>📂 "+(inboxDir?esc(inboxDir.split("/").slice(-2).join("/")):"Watch a folder…")+"</button></div>"
       +"<div id='rowInboxList' class='rinlist'>"+inboxTilesHTML()+"</div>"
+    +(()=>{const n=hooks.filter(h=>{const st=hookCapState(h); return !(st==="burned"||st==="baked"||h.capsOff)&&(!(h.words&&h.words.length)||!h.style);}).length;
+          return n?"<div class='rquick'><button type='button' id='rowQuickCaps' title='Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic'>Aa Quick captions · "+n+" hook"+(n>1?"s":"")+"</button></div>":"";})()
     +"<div class='rshared'><span>Shared</span>"
       +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
       +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
@@ -10132,11 +10170,12 @@ function renderRowsStage(el){
         +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove this row'>✕</button></div>"
       +(()=>{const hl=hookHeadline(h,h.lang), nw=(h.words&&h.words.length&&!h.capsOff)?h.words.length:0, kin=!!(h.ctrl&&h.ctrl.lyrOn);
           const rest="flex:"+Math.max(0.6,tot-(hd||3)).toFixed(2)+" 1 0";
-          return (hl?"<div class='rhint'><div class='rh1' style='"+w(hd)+"' title='Headline (Titles) on the hook — edit in Edit → Extras'>T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90)+"</div><div style='"+rest+"'></div></div>":"")
+          const ownT=h.titles!=null&&h.titles!==titles;
+          return "<div class='rhint'><div class='rh1"+(hl?"":" off")+(ownT&&hl?" own":"")+"' data-rhl='"+i+"' style='"+w(hd)+";cursor:pointer' title='Headline on this creative — click to change it for this row only'>"+(hl?"T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90):"＋ headline")+"</div><div style='"+rest+"'></div></div>"
             +"<div class='rhint'><div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +"<div class='rblk hook' data-ro='"+i+"' style='"+w(hd)+";cursor:pointer' title='Click = open the row editor'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+(cutOn(sHook)?" ✂":"")+"</span></div>"
-        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+(cutOn(sBody(k))?" ed":"")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(reEditName(h,sBody(k))?"★ "+reEditName(h,sBody(k)):(isSessionRef(b)?sessionRefName(b):b))+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
+        +parts.map((b,k)=>"<div class='rblk body"+(ownB?"":" sh")+(cutOn(sBody(k))?" ed":"")+(isSessionRef(b)?" hb":"")+"' data-rb='"+i+":"+k+"' data-drop='body' style='"+w(bds[k])+"' title='"+(ownB?"This row’s body — click to change, drop a Library card":"Shared body — click or drop a card to give this row its own")+"'><span>"+esc(reEditName(h,sBody(k))?"★ "+reEditName(h,sBody(k)):(isSessionRef(b)?sessionRefName(b):b))+" · "+f(bds[k])+(cutOn(sBody(k))?" ✂":"")+"</span>"+(ownB?"":"<em>shared</em>")+"</div>").join("")
         +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a body part to this row'>＋</div>"
         +"<div class='rblk pack"+(ownP?"":" sh")+(pack?"":" none")+"' data-rp='"+i+"' data-drop='pack' style='"+(pack?w(pd):"flex:0 0 70px")+"' title='"+(ownP?"This row’s packshot":"Shared packshot — click or drop a card to change it for this row")+"'><span>"+(pack?esc(pack)+" · "+f(pd)+(cutOn(sPack)?" ✂":""):"no packshot")+"</span>"+(pack&&!ownP?"<em>shared</em>":"")+"</div>"
       +"</div>"
@@ -10162,6 +10201,8 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>openHookInEdit(+b.dataset.re));
   el.querySelectorAll("[data-ro]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.ro); if(rowEd&&rowEd.h===h&&b.tagName==="BUTTON")reClose(); else reOpen(h);});
   el.querySelectorAll(".rlane").forEach(l=>l.ondblclick=()=>reOpen(H(l.closest(".rrow").dataset.ri)));
+  el.querySelectorAll("[data-rhl]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rowHeadlineMenu(ev,H(b.dataset.rhl));});
+  if($("rowQuickCaps"))$("rowQuickCaps").onclick=rowsQuickCaptions;
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
@@ -10232,12 +10273,55 @@ async function inboxPoll(now){clearTimeout(_inboxT);
       else if(now)setStatus("📂 "+(d.detail||"Folder not found"),"err");}catch(_){}}
   _inboxT=setTimeout(()=>inboxPoll(false),5000);}
 setTimeout(()=>inboxPoll(false),3000);
+// 🗂 Library drawer (2.2.5): out of the way until you call it — the tab on the left edge, L, or «🗂 full Library»
+// in a picker. Stays open while you drag cards onto the rows; Esc or a click on the board closes it.
+function libDrawer(on){if(on===undefined)on=!document.body.classList.contains("libopen"); document.body.classList.toggle("libopen",!!on); if(on&&typeof renderLib==="function")renderLib();}
+if($("libTab"))$("libTab").onclick=()=>libDrawer(true);
+document.addEventListener("pointerdown",e=>{if(!document.body.classList.contains("libopen"))return; const t=e.target; if(t.closest&&(t.closest(".app>.panel")||t.closest("#libTab")||t.closest("#pickPop")||t.closest("#ctxm")))return; libDrawer(false);},true);
+document.addEventListener("keydown",e=>{if(currentMode!=="asm")return; const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  if(e.key==="Escape"&&document.body.classList.contains("libopen")){libDrawer(false); e.stopPropagation(); return;}
+  if(e.code==="KeyL"&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!rowEd){e.preventDefault(); libDrawer();}},true);
+// Aa Quick captions (2.2.5): every hook on the board without words → transcribed, and every hook without a
+// caption style takes the style that is open in Edit. No accents, no kinetic — the fast path. Hooks marked
+// «burned-in» / «baked» (captions already in the file) are left alone.
+async function rowsQuickCaptions(){
+  const skip=h=>{const st=hookCapState(h); return st==="burned"||st==="baked"||h.capsOff;};
+  const todo=hooks.filter(h=>!skip(h)&&!(h.words&&h.words.length)), nost=hooks.filter(h=>!skip(h)&&!h.style);
+  if(!todo.length&&!nost.length){setStatus("Every hook already has captions and a style.","");return;}
+  if(!fileId){setStatus("No session.","err");return;}
+  asmSnap(); const eng=$("engine")?$("engine").value:"scribe", ms=$("modelSize")?$("modelSize").value:"small"; let ok=0;
+  busyStart("Quick captions: "+todo.length+" hook(s)…");
+  for(let i=0;i<todo.length;i++){const h=todo[i]; setStatus("Aa "+(i+1)+"/"+todo.length+" · "+(h.name||h.clip)+"…","",true);
+    try{const r=await fetch(API+"/api/transcribe_clip",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({file_id:fileId,clip:(h.mix&&h.mix.base)||h.clip,engine:eng,model_size:ms,language:"",script:h.script||(h.jira&&h.jira.script)||"",trim:h.trim||null})});
+      const d=await r.json(); if(!r.ok)throw new Error(d.detail||"transcribe failed");
+      h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language; ok++; renderBatchStage();}
+    catch(e){setStatus("Aa «"+(h.name||h.clip)+"»: "+e.message,"err");}}
+  let ctrl=null; try{ctrl=readControls();}catch(_){}
+  if(ctrl)hooks.forEach(h=>{if(!skip(h)&&!h.style&&h.words&&h.words.length){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}});
+  busyDone(ok+" transcribed"); renderHookTiles(); renderBatchStage();
+  setStatus("Aa "+ok+" hook(s) captioned in the style open in Edit"+(todo.length-ok?(" · "+(todo.length-ok)+" failed"):"")+". Fine-tune any of them in Edit (✎).","ok");}
+// ▶ a hook used as a BODY part (hook + hook): the same session-clip reference the Matrix ▸ uses
+function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(); let n=0;
+  if(where==="shared"){const k=bodyParts.findIndex(b=>!b); if(k>=0)bodyParts[k]=ref; else bodyParts.push(ref); n=hooks.length;}
+  else hooks.forEach(x=>{if(x===h)return; rowSetBody(x,rowBody(x).filter(Boolean).length,ref); n++;});
+  renderBatchStage(); setStatus("▶ «"+(h.name||h.clip)+"» is a body part "+(where==="shared"?"of the shared body":"in "+n+" other row(s)")+" — after their own hook. ⌘Z to undo.","ok");}
+// T a headline for ONE creative: this row gets its own copy of the titles (the others keep theirs)
+function rowHeadlineMenu(ev,h){const {list,on}=titlesForHook(h), L=(h.lang||"en").toLowerCase(), first=(list||[])[0], cur=first?titleText(first,L):"";
+  ctxMenu(ev,[{head:"Headline · "+(h.name||"row")+" · "+L.toUpperCase()},
+    {label:"✎ "+(cur?"Change the text":"Add a headline")+" — this row only",on:()=>{const v=prompt("Headline for «"+(h.name||"this row")+"» ("+L.toUpperCase()+") — only this creative:",cur||""); if(v===null)return;
+      asmSnap(); const own=cloneTitles(list||[]); if(!own.length)own.push(newTitle()); own[0].texts=Object.assign({},own[0].texts||{}); own[0].texts[L]=v; if(L!=="en"&&!own[0].texts.en)own[0].texts.en=v;
+      h.titles=own; h.titlesOn=!!String(v).trim(); renderBatchStage(); setStatus("T «"+v+"» — on "+(h.name||"this row")+" only.","ok");}},
+    cur?{label:"✕ No headline on this row",on:()=>{asmSnap(); h.titles=cloneTitles(list||[]); h.titlesOn=false; renderBatchStage();}}:null,
+    "-",{label:"Style, position, timing → Edit → Extras",on:()=>openHookInEdit(hooks.indexOf(h))}]);}
 // ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
 // changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
 const asmU=[], asmR=[];
-function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
+function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
 function asmSnap(){asmU.push(asmState()); if(asmU.length>100)asmU.shift(); asmR.length=0;}
-function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null;});
+function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null;
+    if(o.words)h.words=o.words; else delete h.words; if(o.style)h.style=o.style; else delete h.style; if(o.ctrl)h.ctrl=o.ctrl; else delete h.ctrl;
+    if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;});
   bodyParts=JSON.parse(st.body); bodyEdits=JSON.parse(st.edits); if($("packAsset")){const pa=$("packAsset"); if(st.pack&&![...pa.options].some(o=>o.value===st.pack)){const o=document.createElement("option"); o.value=o.textContent=st.pack; pa.appendChild(o);} pa.value=st.pack;}
   if(rowEd&&hooks.indexOf(rowEd.h)<0)reClose(); if(typeof renderHookTiles==="function")renderHookTiles(); if(rowEd)reChanged(false); renderBatchStage();}
 function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} B.push(asmState()); asmApply(st); setStatus(redo?"↪ Redo.":"↶ Undo.","ok");}
@@ -10255,7 +10339,7 @@ function reHookCut(h){const c=h&&h.row&&h.row.cut&&h.row.cut.hook; if(!(Array.is
 function reSrc(h){const out=[], L=h.lang;
   out.push({key:"hook",kind:"hook",label:String(h.name||h.clip||"hook").replace(/\.mp4$/i,""),url:API+"/clip/"+fileId+"/"+encodeURIComponent(h.clip),dur:chronoDur("session",h.clip),thumb:hookThumb(h)});
   rowBody(h).filter(Boolean).forEach((b,k)=>{
-    if(isSessionRef(b)){const nm=sessionRefName(b); out.push({key:"b"+k+":"+b,kind:"body",slot:k,label:nm.replace(/\.mp4$/i,""),url:API+"/clip/"+fileId+"/"+encodeURIComponent(nm),dur:chronoDur("session",nm)}); return;}
+    if(isSessionRef(b)){const nm=sessionRefName(b); const src=hooks.find(x=>(x.clip||x.name)===nm); out.push({key:"b"+k+":"+b,kind:"body",slot:k,hb:true,label:"▶ "+nm.replace(/\.mp4$/i,""),url:API+"/clip/"+fileId+"/"+encodeURIComponent(nm),dur:chronoDur("session",nm),thumb:src?hookThumb(src):""}); return;}
     const it=libItemFor(b,L,"body"); if(!it)return;
     out.push({key:"b"+k+":"+b,kind:"body",slot:k,label:b+(it.lang?" · "+String(it.lang).toUpperCase():""),url:API+"/library_video/"+encodeURIComponent(it.id),dur:chronoDur("library",it.id),thumb:API+"/library_thumb/"+encodeURIComponent(it.id)});});
   const pb=rowPack(h); if(pb){const it=libItemFor(pb,L,"packshot"); if(it)out.push({key:"p:"+pb,kind:"pack",label:pb,url:API+"/library_video/"+encodeURIComponent(it.id),dur:chronoDur("library",it.id),thumb:API+"/library_thumb/"+encodeURIComponent(it.id)});}
@@ -10345,7 +10429,7 @@ function reLane(){const L=$("reLane"); if(!L||!rowEd)return; const Q=rowEd.Q, T=
   const pcs=Q.seq.map((p,k)=>{const sel=rowEd.sel&&rowEd.sel.key===p.s.key&&rowEd.sel.ri===p.ri, multi=reRanges(rowEd.h,p.s).length>1;
     const trimmed=p.in>0.005||(p.s.dur&&p.out<p.s.dur-0.005)||multi;
     const ed=p.s.kind!=="hook"&&trimmed;
-    return "<div class='repc "+p.s.kind+(ed?" ed":"")+(p.fade?" fd":"")+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
+    return "<div class='repc "+p.s.kind+(p.s.hb?" hb":"")+(ed?" ed":"")+(p.fade?" fd":"")+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
       +(p.fade?"<i class='refade' style='width:"+(p.fade/p.len*100)+"%' title='Fades in over the body (⚡ fade)'></i>":"")+(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(reEditName(rowEd.h,p.s)||p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+(p.sp!==1?" · <b class='resp'>"+p.sp+"×</b>":"")+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
   L.innerHTML=ru+"<div class='retrack'>"+pcs+"</div>"+reJoins().map(t=>"<i class='rejoin' style='left:"+(t/T*100)+"%'></i>").join("")+"<div class='recti' id='reCTI'></div>"+(Q.ok?"":"<div class='reload sm'>reading lengths…</div>");
   reCTI();}
@@ -10385,7 +10469,8 @@ function reMenu(ev,p){const cur=p.sp, sp=v=>({label:(Math.abs(cur-v)<1e-3?"● "
     "-"].concat(p.s.kind==="body"?[{head:"Edited body"},
       {label:"⧉ Use this cut in every row with «"+reBaseOf(p.s.key)+"»",on:()=>reApplyCut(p,false)},
       {label:"＋ …and add it to the rows without it",on:()=>reApplyCut(p,true)},
-      {label:"★ Save as an edited body…",on:()=>reSaveEdit(p)},"-"]:p.s.kind==="pack"?[{label:"⧉ Use this packshot cut in every row with it",on:()=>reApplyCut(p,false)},"-"]:[],[
+      {label:"★ Save as an edited body…",on:()=>reSaveEdit(p)},"-"]:p.s.kind==="pack"?[{label:"⧉ Use this packshot cut in every row with it",on:()=>reApplyCut(p,false)},"-"]
+      :p.s.kind==="hook"?[{head:"Hook as a body"},{label:"▶ Put this hook after the hook in every other row",on:()=>hookAsBody(rowEd.h,"rows")},{label:"▶ …as a shared body part",on:()=>hookAsBody(rowEd.h,"shared")},"-"]:[],[
     {label:"✂ Split at the playhead",key:"C",on:reSplit},{label:"⇤ Delete left of the playhead",key:"Q",on:()=>reTrimSide(true)},{label:"⇥ Delete right of the playhead",key:"W",on:()=>reTrimSide(false)},
     {label:"✕ Remove this piece",key:"Del",on:()=>{rowEd.sel={key:p.s.key,ri:p.ri}; reDelete();}},
     {label:"↺ Reset this piece (whole file, 1×)",on:()=>{reSnap(); reSetRanges(rowEd.h,p.s,[[0,p.s.dur||p.out]]); rowEd.sel=null; reChanged(true);}}])));}
@@ -10443,15 +10528,75 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   else if(c==="Escape")reClose();
   else ok=false;
   if(ok){e.preventDefault(); e.stopPropagation();}},true);
+// ◫ MACRO (2.2.5) — the pack as ONE finished object: every creative a vertical «matchstick», its height = its
+// length, coloured sectors = hook · body · packshot (teal = an edited body, green = a hook used as a body).
+// Click a stick → its language versions slide out next to it (from the Library / the hooks on the board;
+// a hatched sector = that language is missing and the render falls back to EN). Double-click → ☰ Rows with
+// that creative open in the editor. It is a VIEW of the same rows — nothing here has its own state.
+let macroOpen=new Set(), macroAllLangs=false;
+const MACRO_LANGS=["en","es","fr","de","it","pt"];
+function hookStem(x){return String(x.clip||x.name||"").replace(/\.[^.]+$/,"").replace(/^dub_/i,"").replace(/_(en|es|fr|de|it|pt|pl|tr|ja|ko|zh|nl|sv|uk)(?=_|$)/ig,"_").replace(/_(dub|vo)$/i,"").toLowerCase();}
+function hookInLang(h,L){if((h.lang||"en").toLowerCase()===L)return h; const st=hookStem(h); return hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&hookStem(x)===st)||null;}
+function libHasLang(base,type,L){return (libAssets(type)[base]||[]).some(it=>(it.lang||"").toLowerCase()===L);}
+function macroLangs(){const S=new Set(); hooks.forEach(h=>S.add((h.lang||"en").toLowerCase()));
+  hooks.forEach(h=>{rowBody(h).filter(Boolean).forEach(b=>{if(!isSessionRef(b))(libAssets("body")[b]||[]).forEach(it=>it.lang&&S.add(String(it.lang).toLowerCase()));});
+    const p=rowPack(h); if(p)(libAssets("packshot")[p]||[]).forEach(it=>it.lang&&S.add(String(it.lang).toLowerCase()));});
+  return MACRO_LANGS.filter(l=>S.has(l)).concat([...S].filter(l=>!MACRO_LANGS.includes(l)));}
+function macroSectors(h){const Q=reSeq(h); const out=[]; Q.seq.forEach(p=>{const last=out[out.length-1];
+    const kind=p.s.kind==="body"?(p.s.hb?"hb":(reRanges(h,p.s).length>1||p.in>0.005||(p.s.dur&&p.out<p.s.dur-0.005)?"ed":"body")):p.s.kind;
+    if(last&&last.key===p.s.key)last.len+=p.len; else out.push({key:p.s.key,kind,len:p.len,fade:p.fade||0,s:p.s});});
+  return {sec:out,T:Q.T,ok:Q.ok};}
+function renderMacroStage(el){
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+  const f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String(Math.round(x%60)).padStart(2,"0"));
+  const M=hooks.map(h=>({h,...macroSectors(h)})), maxT=Math.max(5,...M.map(m=>m.T||0)), PX=380/maxT, langs=macroLangs();
+  const keys=[...new Set(hooks.map(h=>h.jira&&h.jira.key).filter(Boolean))];
+  const title=(typeof _projName!=="undefined"&&_projName)||(typeof projDefaultName==="function"?projDefaultName():"Pack");
+  const Ts=M.map(m=>m.T).filter(x=>x>0), rendered=hooks.filter(h=>batchFinals[clipKey(h)]).length;
+  const stick=(m,L,mini)=>{const h=m.h, base=(h.lang||"en").toLowerCase(), hv=L?hookInLang(h,L):h;
+    let tops="";
+    const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
+      if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
+      const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
+      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
+    return secs;};
+  let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
+    +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
+      +"<span class='mcstat'>"+hooks.length+" creative"+(hooks.length===1?"":"s")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · "+rendered+"/"+hooks.length+" rendered</span><span style='flex:1'></span>"
+      +"<button type='button' id='mcLangs' class='"+(macroAllLangs?"on":"")+"' title='Show the language versions of every creative'>🌍 Languages · "+langs.map(l=>l.toUpperCase()).join(" ")+"</button>"
+      +"<button type='button' id='mcRender' class='primary'>🎬 Render pack</button></div>"
+    +"<div class='mcboard' style='height:"+(380+118)+"px'>"
+      +[10,15,30,60,90,120].filter(s=>s<maxT).map(s=>"<div class='mcgrid' style='top:"+(s*PX+8).toFixed(1)+"px'><span>"+s+"s</span></div>").join("")
+      +M.map((m,i)=>{const h=m.h, open=macroAllLangs||macroOpen.has(h), base=(h.lang||"en").toLowerCase(), fin=batchFinals[clipKey(h)];
+        const ic=[fin?"✓":"", (h.trim||reHookCut(h)||(h.row&&h.row.cut))?"✂":"", rowMusic(h)?"♪":"", (h.titles!=null&&h.titles!==titles&&hookHeadline(h,h.lang))?"T":""].filter(Boolean).join(" ");
+        return "<div class='mcst"+(open?" open":"")+"' data-mi='"+i+"' style='animation-delay:"+(i*45)+"ms'>"
+          +"<div class='mccol'><div class='mcstick' title='"+esc(h.name)+" · "+f(m.T)+" — click: languages · double-click: edit in ☰ Rows'>"+stick(m,null,false)+"</div>"
+            +"<div class='mclab'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span><b>"+f(m.T)+"</b><em>"+ic+"</em></div>"
+            +"<div class='mcname'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</div></div>"
+          +"<div class='mclangs'>"+langs.filter(L=>L!==base).map(L=>"<div class='mccol mini'><div class='mcstick mini' title='"+L.toUpperCase()+"'>"+stick(m,L,true)+"</div><div class='mclab'><span class='rlang' style='background:"+langColor(L)+"'>"+L.toUpperCase()+"</span></div></div>").join("")+"</div>"
+          +"</div>";}).join("")
+    +"</div>"
+    +"<div class='mclegend'><i class='mk hook'></i>hook <i class='mk body'></i>body <i class='mk ed'></i>edited body <i class='mk hb'></i>hook as body <i class='mk pack'></i>packshot <i class='mk miss'></i>language missing → EN · height = length</div>"
+    +"</div></div>";
+  el.innerHTML=html;
+  el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
+  el.querySelectorAll(".mcst").forEach(c=>{const h=hooks[+c.dataset.mi]; let tm=null;
+    c.querySelector(".mcstick").onclick=()=>{clearTimeout(tm); tm=setTimeout(()=>{if(macroOpen.has(h))macroOpen.delete(h); else macroOpen.add(h); c.classList.toggle("open");},220);};
+    c.querySelector(".mcstick").ondblclick=()=>{clearTimeout(tm); asmViewSet("rows"); setTimeout(()=>reOpen(h),60);};});
+  if($("mcLangs"))$("mcLangs").onclick=()=>{macroAllLangs=!macroAllLangs; renderBatchStage();};
+  if($("mcRender"))$("mcRender").onclick=()=>runBatch(null);
+}
 let asmView=(()=>{try{return localStorage.getItem("cs_asmView")||"matrix";}catch(_){return "matrix";}})();
 function asmViewSet(v){asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
 function asmViewToggle(){return "<div class='asmview'><button type='button' data-av='matrix' class='"+(asmView==="matrix"?"on":"")+"' title='Many hooks × the same body and packshot'>▦ Matrix</button>"
-  +"<button type='button' data-av='rows' class='"+(asmView==="rows"?"on":"")+"' title='One row per creative — its own body / packshot when it needs one; build and render the pack in parallel'>☰ Rows</button></div>";}
+  +"<button type='button' data-av='rows' class='"+(asmView==="rows"?"on":"")+"' title='One row per creative — its own body / packshot when it needs one; build and render the pack in parallel'>☰ Rows</button>"
+  +"<button type='button' data-av='macro' class='"+(asmView==="macro"?"on":"")+"' title='The pack as one object — every creative a stick (height = length), its language versions next to it'>◫ Macro</button></div>";}
 function renderBatchStage(){
   const el=$("batchStage");if(!el)return;
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
   updateBuildBtn();
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
+  if(hooks.length&&asmView==="macro"){renderMacroStage(el); return;}
   const col=(title,inner,id,grow)=>"<div "+(id?"id='"+id+"' ":"")+"style='flex:"+(grow||1)+";min-width:0'><div style='font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px'>"+title+"</div><div style='display:flex;flex-direction:column;gap:8px'>"+inner+"</div></div>";
   const arrow="<div style='display:flex;align-items:center;color:var(--muted);font-size:22px;padding:0 4px'>→</div>";
   const tile=(name,lang,suffix)=>"<div style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+langColor(lang)+";font-size:12px'><span style='background:"+langColor(lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+name+"</span>"+(suffix||"")+"</div>";

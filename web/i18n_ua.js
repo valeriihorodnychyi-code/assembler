@@ -1323,5 +1323,10 @@ window.I18N_UA={
 "Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
 "Click = open the row editor": "Клік = відкрити редактор рядка",
 "Fades in over the body (⚡ fade)": "Проявляється поверх боді (⚡ fade)",
-"This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.": "У цього рядка своє боді / пекшот. Клік = повернутись до спільних (своє боді, пекшот і їхні підрізки зникають; підрізка хука й музика лишаються). ⌘Z скасовує."
+"This row has its own body / packshot. Click = back to the shared ones (its own body, packshot and their trims go; the hook trim and music stay). ⌘Z undoes it.": "У цього рядка своє боді / пекшот. Клік = повернутись до спільних (своє боді, пекшот і їхні підрізки зникають; підрізка хука й музика лишаються). ⌘Z скасовує.",
+"Library — bodies, packshots, music (L). Drag a card onto a row, or click it.": "Бібліотека — боді, пекшоти, музика (L). Перетягни картку на рядок або клікни по ній.",
+"Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic": "Розпізнати текст у всіх хуках без слів і дати їм стиль титрів, відкритий в Edit — без акцентів і кінетики",
+"Headline on this creative — click to change it for this row only": "Заголовок цього креативу — клік, щоб змінити його тільки для цього рядка",
+"The pack as one object — every creative a stick (height = length), its language versions next to it": "Пак як один об'єкт — кожен креатив як сірник (висота = довжина), поруч його мовні версії",
+"Show the language versions of every creative": "Показати мовні версії всіх креативів"
 };
