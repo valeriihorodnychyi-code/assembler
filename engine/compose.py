@@ -854,6 +854,17 @@ def cut_spans(clip_path, spans, output_path, fps=None):
     if not keeps:
         return clip_path, 0.0
 
+    # ✂ 2.2.14: whole GOPs stream-copied, only the frames next to each cut encoded (falls back below)
+    try:
+        info = _vstream_info(clip_path)
+        tf = int(info.get("nb_frames") or 0) or int(round((ff.video_stream_duration(clip_path) or 0) * r))
+        keeps_f = [(int(round(a * r)), (int(round(b * r)) if b is not None else tf)) for a, b in keeps]
+        if tf > 3 * r and abs(r - round(r)) < 0.01 and tf - sum(max(0, y - x) for x, y in keeps_f) > 0:
+            _smart_cut(clip_path, keeps_f, r, has_audio, output_path, tf)
+            return output_path, round(removed, 3)
+    except Exception as e:  # noqa: BLE001
+        print(f"[cut] fast path skipped ({type(e).__name__}: {e}) — full re-encode", flush=True)
+
     fc, vlabels, alabels = [], [], []
     for i, (a, b) in enumerate(keeps):
         rng = f"start={a:.6f}" + (f":end={b:.6f}" if b is not None else "")
@@ -1678,3 +1689,156 @@ def card_frame(src, fmt, card, bitrates=None):
         return out
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+# ---------------------------------------------------------------- ✂ fast cut (2.2.14)
+# A cut in the middle of a long clip used to re-encode the WHOLE clip (≈ 30 s for a 4-min body).
+# Now only the frames between a cut point and the nearest keyframe are encoded; every whole GOP in
+# between is stream-copied, then the pieces are joined by stream copy and the sound (cheap) is cut on
+# the sample. It only runs when the encoded pieces come out with the SAME stream parameters as the clip
+# (true for clips Assembler encoded itself — e.g. the result of an earlier cut); anything else, or any
+# check that doesn't add up, falls back to the full re-encode. Same frames, same length, same result.
+def _vstream_info(path):
+    try:
+        out = subprocess.run([ff.FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=codec_name,profile,level,width,height,pix_fmt,r_frame_rate,has_b_frames,nb_frames",
+                              "-of", "json", path], capture_output=True, text=True, timeout=60).stdout
+        return (json.loads(out).get("streams") or [{}])[0]
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _keyframe_frames(path, r):
+    """Frame numbers of every video keyframe (packet flags — no decoding)."""
+    out = subprocess.run([ff.FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags",
+                          "-of", "csv=p=0", path], capture_output=True, text=True, timeout=120).stdout
+    ks = set()
+    for line in out.splitlines():
+        p = [x.strip() for x in line.split(",")]
+        if len(p) >= 2 and "K" in p[1]:
+            try:
+                ks.add(int(round(float(p[0]) * r)))
+            except ValueError:
+                pass
+    return sorted(ks)
+
+
+def _count_frames(path):
+    try:
+        out = subprocess.run([ff.FFPROBE, "-v", "error", "-select_streams", "v:0", "-count_packets",
+                              "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path],
+                             capture_output=True, text=True, timeout=120).stdout.strip()
+        return int(out.split(",")[0])
+    except Exception:  # noqa: BLE001
+        return -1
+
+
+_SAME = ("codec_name", "profile", "level", "width", "height", "pix_fmt", "r_frame_rate")
+
+
+def _param_sets(path):
+    """The H.264 SPS + PPS of a clip (bytes). Joined pieces must carry IDENTICAL ones: the joined MP4
+    keeps only the first piece's, so a piece made by another encoder / settings would decode wrong."""
+    raw = subprocess.run([ff.FFMPEG, "-nostdin", "-v", "error", "-i", path, "-map", "0:v:0", "-c:v", "copy",
+                          "-bsf:v", "h264_mp4toannexb", "-frames:v", "1", "-f", "h264", "-"],
+                         capture_output=True, timeout=60).stdout[:200000]
+    out, i, n = set(), 0, len(raw)
+    starts = []
+    while True:
+        j = raw.find(b"\x00\x00\x01", i)
+        if j < 0:
+            break
+        starts.append(j + 3)
+        i = j + 3
+    for k, st_ in enumerate(starts):
+        end = (starts[k + 1] - 3) if k + 1 < len(starts) else n
+        nal = raw[st_:end].rstrip(b"\x00")
+        if nal and (nal[0] & 0x1F) in (7, 8):
+            out.add(bytes(nal))
+    return frozenset(out)
+
+
+def _smart_cut(clip_path, keeps_f, r, has_audio, output_path, total_frames):
+    """keeps_f = [(first_frame, end_frame_exclusive)…]. Raises if anything doesn't line up."""
+    import time as _tt
+    _t0 = _tt.time()
+    src = _vstream_info(clip_path)
+    if src.get("codec_name") != "h264" or src.get("pix_fmt") != "yuv420p":
+        raise RuntimeError("not h264 / yuv420p")
+    ks = _keyframe_frames(clip_path, r)
+    if not ks:
+        raise RuntimeError("no keyframes")
+    src_ps = _param_sets(clip_path)
+    if not src_ps:
+        raise RuntimeError("no SPS/PPS found")
+    wd = tempfile.mkdtemp(prefix="cs_scut_")
+    try:
+        pieces, n_enc, n_copy = [], 0, 0
+
+        def enc(a, b):
+            nonlocal n_enc
+            pth = os.path.join(wd, f"p{len(pieces):03d}.mp4")
+            ff.run([ff.FFMPEG, "-nostdin", "-ss", f"{a / r:.6f}", "-i", clip_path, "-frames:v", str(b - a), "-an",
+                    *ff.encoder_quality_args("12M"), "-r", f"{r:g}", pth, "-y"])
+            got = _vstream_info(pth)
+            if any(str(got.get(k)) != str(src.get(k)) for k in _SAME):
+                raise RuntimeError("encoded piece differs: " + ", ".join(f"{k} {src.get(k)}→{got.get(k)}" for k in _SAME if str(got.get(k)) != str(src.get(k))))
+            if _param_sets(pth) != src_ps:
+                raise RuntimeError("encoded piece has other SPS/PPS (another encoder or settings)")
+            pieces.append((pth, b - a))
+            n_enc += b - a
+
+        def copy(a, b):
+            nonlocal n_copy
+            pth = os.path.join(wd, f"p{len(pieces):03d}.mp4")
+            ff.run([ff.FFMPEG, "-nostdin", "-ss", f"{a / r:.6f}", "-i", clip_path, "-frames:v", str(b - a), "-an",
+                    "-c:v", "copy", "-avoid_negative_ts", "make_zero", pth, "-y"])
+            pieces.append((pth, b - a))
+            n_copy += b - a
+
+        for a, b in keeps_f:
+            if b <= a:
+                continue
+            k1 = next((k for k in ks if k >= a), None)                       # first whole GOP of this keep
+            k2 = max([k for k in ks if k <= b] or [None]) if b < total_frames else b   # its last keyframe (or the clip end)
+            if k1 is None or k2 is None or k2 - k1 < int(r):                  # under ~1 s to copy → just encode it
+                enc(a, b)
+                continue
+            if k1 > a:
+                enc(a, k1)
+            copy(k1, k2)
+            if b > k2:
+                enc(k2, b)
+        if n_copy == 0:
+            raise RuntimeError("nothing to copy")
+        for pth, n in pieces:                                                  # every piece exactly its frames
+            c = _count_frames(pth)
+            if c != n:
+                raise RuntimeError(f"piece {os.path.basename(pth)}: {c} frames, expected {n}")
+        lst = os.path.join(wd, "list.txt")
+        with open(lst, "w", encoding="utf-8") as fh:
+            for pth, _n in pieces:
+                fh.write("file '" + pth.replace("'", "'\\''") + "'\n")
+        vid = os.path.join(wd, "video.mp4")
+        ff.run([ff.FFMPEG, "-nostdin", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", vid, "-y"])
+        N = sum(n for _p, n in pieces)
+        if _count_frames(vid) != N:
+            raise RuntimeError("joined video frame count off")
+        cmd = [ff.FFMPEG, "-nostdin", "-i", vid]
+        if has_audio:   # the sound: cut on the sample (atrim) and re-encoded — fast, and it never drifts
+            fc = []
+            for i, (a, b) in enumerate(keeps_f):
+                fc.append(f"[1:a]atrim=start={a / r:.6f}:end={b / r:.6f},asetpts=PTS-STARTPTS[a{i}]")
+            fc.append("".join(f"[a{i}]" for i in range(len(keeps_f))) + f"concat=n={len(keeps_f)}:v=0:a=1,apad,atrim=0:{N / r:.6f}[aout]")
+            cmd += ["-i", clip_path, "-filter_complex", "; ".join(fc), "-map", "0:v", "-map", "[aout]",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
+        else:
+            cmd += ["-map", "0:v", "-c:v", "copy"]
+        ff.run(cmd + ["-movflags", "+faststart", output_path, "-y"])
+        if _count_frames(output_path) != N:
+            raise RuntimeError("final frame count off")
+        OP_TIMES["fast_cut"] = OP_TIMES.get("fast_cut", 0.0) + (_tt.time() - _t0)
+        print(f"[cut] fast: {n_copy} frames copied, {n_enc} encoded, {_tt.time() - _t0:.1f}s", flush=True)
+        return output_path
+    finally:
+        shutil.rmtree(wd, ignore_errors=True)
