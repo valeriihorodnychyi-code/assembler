@@ -801,6 +801,9 @@
   .rblk.body{background:color-mix(in srgb,var(--accent2) 30%,var(--panel))} .rblk.pack{background:color-mix(in srgb,#a78bfa 30%,var(--panel))}
   .rblk.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent2) 22%,transparent) 0 7px,color-mix(in srgb,var(--accent2) 8%,transparent) 7px 14px);border:1.5px solid color-mix(in srgb,var(--accent2) 40%,var(--line))}
   .rblk.pack.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,#a78bfa 22%,transparent) 0 7px,color-mix(in srgb,#a78bfa 8%,transparent) 7px 14px);border-color:color-mix(in srgb,#a78bfa 40%,var(--line))}
+  .rblk.rdrag,.repc.rdrag{z-index:5;opacity:.9;box-shadow:0 8px 22px rgba(0,0,0,.5);cursor:grabbing!important}
+  .rins{position:absolute;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);z-index:6;pointer-events:none}
+  .rlane{position:relative} .rblk.body{cursor:grab}
   .rblk.sh.none{background:transparent;border-style:dashed}
   .rblk.sh em{background:rgba(0,0,0,.35);padding:0 5px;border-radius:4px;opacity:.9}   /* 2.2.11: «default» = the body / packshot set in ▦ Matrix for every row — hatched, not dashed */
   .rblk.none{color:var(--muted)} .rblk.addb{flex:0 0 30px;min-width:30px;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:14px}
@@ -1264,7 +1267,7 @@
           <button type="button" class="ghost" id="reSplitB" title="Split the piece at the playhead (C)">✂ C</button><button type="button" class="ghost" id="reQ" title="Delete from the piece start to the playhead (Q)">⇤ Q</button><button type="button" class="ghost" id="reW" title="Delete from the playhead to the piece end (W)">W ⇥</button>
           <button type="button" class="ghost" id="reUndo" title="Undo (⌘Z · ⌘⇧Z redo)">↶</button><button type="button" class="ghost" id="reClose" title="Close (Esc)">✕</button></div>
         <div class="relane" id="reLane"></div>
-        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
+        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
       </div></div></div>
     <div id="locStage" style="display:none;width:100%;height:100%;overflow:auto;padding:24px"></div>
     <div id="editStage" class="editstage">
@@ -9251,6 +9254,13 @@ $("packAsset").onchange=renderBatchStage;
 function rowBody(h){return (h&&h.row&&Array.isArray(h.row.body))?h.row.body:bodyParts;}
 function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:($("packAsset")?$("packAsset").value:"");}
 function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
+// ⇄ reorder this row's body parts (2.2.12): the piece at `from` goes to position `to` (indices of the
+// non-empty parts). The row's own hook stays first and the packshot last; trims follow their piece.
+function rowMoveBody(h,from,to){const b=rowBody(h).filter(Boolean).slice(); if(from<0||from>=b.length)return false; to=Math.max(0,Math.min(b.length-1,to)); if(to===from)return false;
+  const order=b.map((_,j)=>j); const [m]=order.splice(from,1); order.splice(to,0,m);   // order[newIdx] = oldIdx
+  h.row=h.row||{}; h.row.body=order.map(j=>b[j]);
+  if(h.row.cut){const nc={}; Object.keys(h.row.cut).forEach(key=>{const mm=/^b(\d+):(.*)$/.exec(key); if(!mm){nc[key]=h.row.cut[key];return;} const ni=order.indexOf(+mm[1]); if(ni>=0)nc["b"+ni+":"+mm[2]]=h.row.cut[key];}); h.row.cut=nc;}
+  return true;}
 function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts).filter(Boolean).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
 function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
 function rowReset(h){if(h&&h.row){const m=h.row.music, c=h.row.cut&&h.row.cut.hook?{hook:h.row.cut.hook}:null; delete h.row; if(m||c)h.row=Object.assign({},m?{music:m}:{},c?{cut:c}:{});}}   // ↺ shared: the body / packshot (and their trims) go back to shared; the hook's trim and the music stay
@@ -10390,7 +10400,17 @@ function renderRowsStage(el){
   const H=i=>hooks[+i];
   el.querySelectorAll("[data-shb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const k=+b.dataset.shb; if(k>=bodyParts.length)bodyParts.push(""); openPicker("body",b,k);});
   el.querySelectorAll("[data-shp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null);});
-  el.querySelectorAll("[data-rb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rb.split(":"); openPicker("body",b,+k,H(i));});
+  el.querySelectorAll("[data-rb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); if(b._dragged){b._dragged=false; return;} const [i,k]=b.dataset.rb.split(":"); openPicker("body",b,+k,H(i));});
+  // ⇄ drag a body block left / right to change the order (a click still opens the picker)
+  el.querySelectorAll("[data-rb]").forEach(b=>b.addEventListener("pointerdown",ev=>{if(ev.button!==0)return; const [ri,k0]=b.dataset.rb.split(":").map(Number), lane=b.parentElement, x0=ev.clientX; let on=false, mark=null, to=k0;
+    const blocks=[...lane.querySelectorAll("[data-rb]")];
+    const mv=e2=>{const dx=e2.clientX-x0; if(!on&&Math.abs(dx)<6)return; if(!on){on=true; b.classList.add("rdrag"); mark=document.createElement("i"); mark.className="rins"; lane.appendChild(mark);}
+      b.style.transform="translateX("+dx+"px)"; const x=e2.clientX, tgt=blocks.filter(o=>o!==b), lr=lane.getBoundingClientRect();
+      to=tgt.filter(o=>{const r=o.getBoundingClientRect(); return x>r.left+r.width/2;}).length;   // = its new place among the parts
+      const ref=to>=tgt.length?tgt[tgt.length-1]:tgt[to]; if(ref){const rr=ref.getBoundingClientRect(); mark.style.left=((to>=tgt.length?rr.right+1:rr.left-3)-lr.left)+"px";}};
+    const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); if(!on)return; b._dragged=true; if(mark)mark.remove(); b.classList.remove("rdrag"); b.style.transform="";
+      const h=H(ri); asmSnap(); if(rowMoveBody(h,k0,to)){renderBatchStage(); setStatus("⇄ «"+(rowBody(h).filter(Boolean)[to]||"").replace(SESSION_PREFIX,"")+"» moved — part "+(to+1)+" of "+rowBody(h).filter(Boolean).length+" in this row. ⌘Z to undo.","ok");} else asmU.pop();};
+    document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);}));
   el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.radd); openPicker("body",b,rowBody(h).filter(Boolean).length,h);});
   el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null,H(b.dataset.rp));});
   el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{asmSnap(); const h=H(b.dataset.rs); rowReset(h); renderBatchStage();
@@ -10700,6 +10720,20 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
         const nr=rs0.map(x=>x.slice()); nr[ri][isL?0:1]=v; reSetRanges(rowEd.h,s,nr); rowEd.Q=reSeq(rowEd.h); reLane();
         const q=rowEd.Q.seq.find(z=>z.s.key===s.key&&z.ri===ri); if(q)reSeek(isL?q.t0:q.t0+q.len-fr/q.sp);};
       const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); rowEd._drag=false; renderBatchStage();};
+      document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
+    if(pc&&rowEd.Q.seq[+pc.dataset.k].s.kind==="body"){   // ⇄ a body piece: click = playhead here, drag = move the part
+      const p=rowEd.Q.seq[+pc.dataset.k], slot=p.s.slot, x0=ev.clientX; rowEd.sel={key:p.s.key,ri:p.ri}; L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reSeek(tAt(ev.clientX));
+      let on=false, to=slot, mark=null; const sib=[...L.querySelectorAll(".repc")].filter(e=>e.classList.contains("body")&&e!==pc);
+      const slotOf=e=>rowEd.Q.seq[+e.dataset.k].s.slot;
+      const mv=e2=>{const dx=e2.clientX-x0; if(!on&&Math.abs(dx)<8)return; if(!on){on=true; pc.classList.add("rdrag"); mark=document.createElement("i"); mark.className="rins"; L.appendChild(mark);}
+        L.querySelectorAll(".repc").forEach(e=>{if(rowEd.Q.seq[+e.dataset.k].s.key===p.s.key)e.style.transform="translateX("+dx+"px)";});
+        const slots=[...new Set(sib.map(slotOf))].filter(x=>x!==slot); to=0;
+        slots.forEach(sl=>{const els=sib.filter(e=>slotOf(e)===sl), a=Math.min(...els.map(e=>e.getBoundingClientRect().left)), b2=Math.max(...els.map(e=>e.getBoundingClientRect().right)); if(e2.clientX>(a+b2)/2)to++;});
+        const order=[...new Set([...L.querySelectorAll(".repc.body")].map(slotOf))], rest=order.filter(x=>x!==slot), lr=L.getBoundingClientRect();
+        const refSlot=rest[to], els=sib.filter(e=>slotOf(e)===(refSlot!=null?refSlot:rest[rest.length-1]));
+        if(els.length){const xx=refSlot!=null?Math.min(...els.map(e=>e.getBoundingClientRect().left)):Math.max(...els.map(e=>e.getBoundingClientRect().right)); mark.style.left=(xx-lr.left-2)+"px";}};
+      const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); if(!on)return; if(mark)mark.remove(); L.querySelectorAll(".repc").forEach(e=>{e.style.transform="";}); pc.classList.remove("rdrag");
+        asmSnap(); if(rowMoveBody(rowEd.h,slot,to)){rowEd.sel=null; reChanged(true); setStatus("⇄ Body part moved to place "+(to+1)+". ⌘Z to undo.","ok");} else {asmU.pop(); reLane();}};
       document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
     if(pc){const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri}; L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc));}
     else {rowEd.sel=null; L.querySelectorAll(".repc.sel").forEach(e=>e.classList.remove("sel"));}
