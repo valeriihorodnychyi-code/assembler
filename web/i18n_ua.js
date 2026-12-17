@@ -1319,7 +1319,7 @@ window.I18N_UA={
 "Delete from the playhead to the piece end (W)": "Видалити від плейхеда до кінця шматка (W)",
 "Undo (⌘Z · ⌘⇧Z redo)": "Скасувати (⌘Z · ⌘⇧Z повторити)",
 "Close (Esc)": "Закрити (Esc)",
-"Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · тягни частину боді, щоб переставити · правий клік по шматку — швидкість (0.5× – 2×) · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
+"Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · 🧲 S magnets (Alt = free) · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · тягни частину боді, щоб переставити · 🧲 S — магніти (Alt — вільно) · правий клік по шматку — швидкість (0.5× – 2×) · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
 "Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
 "Click = open the row editor": "Клік = відкрити редактор рядка",
 "Fades in over the body (⚡ fade)": "Проявляється поверх боді (⚡ fade)",
@@ -1341,5 +1341,6 @@ window.I18N_UA={
 "This clip isn’t vertical — the card is only for vertical clips.": "Цей кліп не вертикальний — картка тільки для вертикальних кліпів.",
 "Default body (set in ▦ Matrix for every row) — click or drop a Library card to give THIS row its own": "Боді за замовчуванням (задане в ▦ Matrix для всіх рядків) — клікни або перетягни картку з Library, щоб дати ЦЬОМУ рядку своє",
 "Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row": "Пекшот за замовчуванням (заданий у ▦ Matrix для всіх рядків) — клікни або перетягни картку, щоб змінити його для ЦЬОГО рядка",
-"Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)": "Задано в ▦ Matrix — усі рядки беруть це, якщо в них немає свого (заштриховані блоки нижче)"
+"Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)": "Задано в ▦ Matrix — усі рядки беруть це, якщо в них немає свого (заштриховані блоки нижче)",
+"Magnets: edges stick to the playhead, scene cuts and joins (S · hold Alt to drag freely)": "Магніти: краї прилипають до плейхеда, сцен-катів і стиків (S · затисни Alt, щоб тягнути вільно)"
 };

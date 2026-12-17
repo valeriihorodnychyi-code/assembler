@@ -802,6 +802,8 @@
   .rblk.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent2) 22%,transparent) 0 7px,color-mix(in srgb,var(--accent2) 8%,transparent) 7px 14px);border:1.5px solid color-mix(in srgb,var(--accent2) 40%,var(--line))}
   .rblk.pack.sh{background:repeating-linear-gradient(135deg,color-mix(in srgb,#a78bfa 22%,transparent) 0 7px,color-mix(in srgb,#a78bfa 8%,transparent) 7px 14px);border-color:color-mix(in srgb,#a78bfa 40%,var(--line))}
   .rblk.rdrag,.repc.rdrag{z-index:5;opacity:.9;box-shadow:0 8px 22px rgba(0,0,0,.5);cursor:grabbing!important}
+  .resnapg{position:absolute;top:14px;bottom:0;width:2px;margin-left:-1px;background:#facc15;box-shadow:0 0 8px #facc15;z-index:4;pointer-events:none;display:none}
+  #reMag.on{border-color:#facc15;color:#facc15}
   .rins{position:absolute;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);z-index:6;pointer-events:none}
   .rlane{position:relative} .rblk.body{cursor:grab}
   .rblk.sh.none{background:transparent;border-style:dashed}
@@ -1265,9 +1267,9 @@
           <button type="button" id="rePrevJ" title="Previous join (↑)">⏮</button><button type="button" id="rePlay" class="primary" title="Play / pause (Space)">▶</button><button type="button" id="reNextJ" title="Next join (↓)">⏭</button>
           <button type="button" id="reJoin" title="Play the next join: 1.5 s before → 1.5 s after">◇ join</button>
           <button type="button" class="ghost" id="reSplitB" title="Split the piece at the playhead (C)">✂ C</button><button type="button" class="ghost" id="reQ" title="Delete from the piece start to the playhead (Q)">⇤ Q</button><button type="button" class="ghost" id="reW" title="Delete from the playhead to the piece end (W)">W ⇥</button>
-          <button type="button" class="ghost" id="reUndo" title="Undo (⌘Z · ⌘⇧Z redo)">↶</button><button type="button" class="ghost" id="reClose" title="Close (Esc)">✕</button></div>
+          <button type="button" class="ghost" id="reMag" title="Magnets: edges stick to the playhead, scene cuts and joins (S · hold Alt to drag freely)">🧲</button><button type="button" class="ghost" id="reUndo" title="Undo (⌘Z · ⌘⇧Z redo)">↶</button><button type="button" class="ghost" id="reClose" title="Close (Esc)">✕</button></div>
         <div class="relane" id="reLane"></div>
-        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
+        <div class="rehelp">Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next join · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · 🧲 S magnets (Alt = free) · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions, titles and row music are added at render.</div>
       </div></div></div>
     <div id="locStage" style="display:none;width:100%;height:100%;overflow:auto;padding:24px"></div>
     <div id="editStage" class="editstage">
@@ -10708,6 +10710,16 @@ function reJump(dir){if(!rowEd)return; const pts=[0].concat(reJoins(),[rowEd.Q.T
 function rePlayJoin(){if(!rowEd)return; const j=reJoins().find(x=>x>rowEd.t+0.05)||reJoins()[0]; if(j==null){setStatus("This row has one piece — no joins yet.","err");return;}
   rePlay(false); reSeek(Math.max(0,j-1.5)); rowEd.stopAt=Math.min(rowEd.Q.T,j+1.5); rePlay(true);}
 function reRowStep(d){if(!rowEd)return; const i=hooks.indexOf(rowEd.h), n=hooks[i+d]; if(n)reOpen(n);}
+// 🧲 Magnets (2.2.13, S toggles): a dragged piece edge sticks to the frame under the playhead, to the
+// scene cuts of that clip (⧉ Detect cuts) and to the file's own start / end; the scrubbed playhead sticks
+// to the joins. A yellow line shows what it caught. Within 8 px on screen.
+let reMagnet=(()=>{try{return localStorage.getItem("cs_reMag")!=="0";}catch(_){return true;}})();
+function reMagToggle(v){reMagnet=v==null?!reMagnet:!!v; try{localStorage.setItem("cs_reMag",reMagnet?"1":"0");}catch(_){} const b=$("reMag"); if(b)b.classList.toggle("on",reMagnet);
+  setStatus("🧲 Magnets "+(reMagnet?"on — edges stick to the playhead, scene cuts and joins (S)":"off (S)"),"");}
+function reCutsOf(s){const nm=s.kind==="hook"?(rowEd.h.clip||rowEd.h.name):(s.key.indexOf(SESSION_PREFIX)>=0?s.key.split(SESSION_PREFIX)[1]:null);
+  const h=nm?hooks.find(x=>(x.clip||x.name)===nm):null; return (h&&Array.isArray(h.cuts))?h.cuts.map(Number):[];}
+function reGuide(t){const L=$("reLane"); if(!L)return; let g=$("reSnapG"); if(t==null){if(g)g.style.display="none";return;}
+  if(!g){g=document.createElement("i"); g.id="reSnapG"; g.className="resnapg"; L.appendChild(g);} g.style.display="block"; g.style.left=(t/(rowEd.Q.T||1)*100)+"%";}
 function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
   L.addEventListener("pointerdown",ev=>{if(!rowEd||ev.button!==0||!rowEd.Q.seq.length)return; ev.preventDefault(); rePlay(false);
     const r=L.getBoundingClientRect(), T=rowEd.Q.T||1, tAt=x=>Math.max(0,Math.min(T,(x-r.left)/r.width*T));
@@ -10715,11 +10727,13 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     if(hd&&pc){const p=rowEd.Q.seq[+pc.dataset.k], s=p.s, isL=hd.classList.contains("l"), ri=p.ri, fr=1/RE_FPS;
       const rs0=reRanges(rowEd.h,s).map(x=>x.slice()), lo=ri>0?rs0[ri-1][1]:0, hi=ri<rs0.length-1?rs0[ri+1][0]:(s.dur||rs0[ri][1]);
       const v0=isL?rs0[ri][0]:rs0[ri][1], pps=r.width/T, x0=ev.clientX; reSnap(); rowEd._drag=true; rowEd.sel={key:s.key,ri};
-      const mv=e2=>{let v=Math.round((v0+(e2.clientX-x0)/pps*p.sp)*RE_FPS)/RE_FPS;
+      const tc=rowEd.t, inP=tc>p.t0+1e-3&&tc<p.t0+p.len-1e-3, cand=[0,s.dur||null,inP?p.in+(tc-p.t0)*p.sp:null].concat(reCutsOf(s)).filter(x=>x!=null&&isFinite(x));
+      const mv=e2=>{let v=Math.round((v0+(e2.clientX-x0)/pps*p.sp)*RE_FPS)/RE_FPS, snapped=false;
+        if(reMagnet&&!e2.altKey){let best=null,bd=8*p.sp/pps; cand.forEach(c=>{const d=Math.abs(c-v); if(d<bd){bd=d;best=c;}}); if(best!=null){v=Math.round(best*RE_FPS)/RE_FPS; snapped=true;}}
         v=isL?Math.max(lo,Math.min(rs0[ri][1]-fr,v)):Math.min(hi,Math.max(rs0[ri][0]+fr,v));
         const nr=rs0.map(x=>x.slice()); nr[ri][isL?0:1]=v; reSetRanges(rowEd.h,s,nr); rowEd.Q=reSeq(rowEd.h); reLane();
-        const q=rowEd.Q.seq.find(z=>z.s.key===s.key&&z.ri===ri); if(q)reSeek(isL?q.t0:q.t0+q.len-fr/q.sp);};
-      const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); rowEd._drag=false; renderBatchStage();};
+        const q=rowEd.Q.seq.find(z=>z.s.key===s.key&&z.ri===ri); if(q){reSeek(isL?q.t0:q.t0+q.len-fr/q.sp); reGuide(snapped?(isL?q.t0:q.t0+q.len):null);}};
+      const up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up); rowEd._drag=false; reGuide(null); renderBatchStage();};
       document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
     if(pc&&rowEd.Q.seq[+pc.dataset.k].s.kind==="body"){   // ⇄ a body piece: click = playhead here, drag = move the part
       const p=rowEd.Q.seq[+pc.dataset.k], slot=p.s.slot, x0=ev.clientX; rowEd.sel={key:p.s.key,ri:p.ri}; L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reSeek(tAt(ev.clientX));
@@ -10737,11 +10751,13 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
       document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); return;}
     if(pc){const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri}; L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc));}
     else {rowEd.sel=null; L.querySelectorAll(".repc.sel").forEach(e=>e.classList.remove("sel"));}
-    reSeek(tAt(ev.clientX));
-    const mv=e2=>reSeek(tAt(e2.clientX)), up=()=>{document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);};
+    const sn=x=>{let t=tAt(x); if(reMagnet){const pts=[0,rowEd.Q.T].concat(reJoins()), d=8/r.width*T; let best=null,bd=d; pts.forEach(q=>{const dd=Math.abs(q-t); if(dd<bd){bd=dd;best=q;}}); if(best!=null){reGuide(best); return best;}} reGuide(null); return t;};
+    reSeek(sn(ev.clientX));
+    const mv=e2=>reSeek(sn(e2.clientX)), up=()=>{reGuide(null); document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);});
   $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); $("reJoin").onclick=rePlayJoin;
   $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose; $("reUp").onclick=()=>reRowStep(-1); $("reDown").onclick=()=>reRowStep(1);
+  $("reMag").onclick=()=>reMagToggle(); $("reMag").classList.toggle("on",reMagnet);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
   $("rowEdPrev").onclick=()=>rePlay();
   L.addEventListener("contextmenu",ev=>{if(!rowEd)return; const pc=ev.target.closest(".repc"); if(!pc)return; ev.preventDefault(); const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri};
@@ -10757,7 +10773,7 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   else if(c==="ArrowLeft"||c==="ArrowRight"){rePlay(false); reSeek(Math.round(rowEd.t*RE_FPS)/RE_FPS+(c==="ArrowLeft"?-1:1)*(e.shiftKey?10:1)/RE_FPS);}
   else if((c==="ArrowUp"||c==="ArrowDown")&&e.altKey)reRowStep(c==="ArrowUp"?-1:1);
   else if(c==="ArrowUp"||c==="ArrowDown")reJump(c==="ArrowUp"?-1:1);
-  else if(c==="KeyC")reSplit(); else if(c==="KeyQ")reTrimSide(true); else if(c==="KeyW")reTrimSide(false);
+  else if(c==="KeyC")reSplit(); else if(c==="KeyQ")reTrimSide(true); else if(c==="KeyW")reTrimSide(false); else if(c==="KeyS")reMagToggle();
   else if(c==="Delete"||c==="Backspace")reDelete();
   else if(c==="Escape")reClose();
   else ok=false;
