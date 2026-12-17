@@ -771,6 +771,12 @@
   .mclegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px} .mclegend .mk{width:12px;height:10px;display:inline-block;margin-left:8px}
   .adamk,.adaml{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px} .adamk button,.adaml button{padding:3px 9px;font-size:11px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)} .adamk button.on,.adaml button.on{border-color:var(--accent2);color:var(--accent2)}
   .adamb{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px} .adamb button{padding:2px 7px;font-size:10.5px} .adamb i{font-size:10px;color:var(--muted)}
+  .viewport.cardv{aspect-ratio:var(--carw,1.7778);width:min(100%,calc(min(72vh,100vh - var(--ctlh,300px)) * var(--carw,1.7778)));max-width:100%}
+  .viewport.cardv>*{z-index:3}
+  .viewport.cardv video{position:absolute;max-height:none;max-width:none;object-fit:fill;z-index:1}
+  .viewport.cardv canvas#canvas{z-index:2} #cardBg{position:absolute;inset:0;z-index:0;display:none;overflow:hidden}
+  #cardBg canvas,#cardBg video{width:100%;height:100%;object-fit:cover;display:block}
+  #grpCard.cardoff .body .row:not(:first-of-type){opacity:.55}
   .capcolb{display:flex;gap:3px;flex:1.3} .capcolb button{flex:1;padding:4px 2px;font-size:10.5px;border-radius:6px} .capcolb button.on{border-color:var(--accent2);color:var(--accent2)}
   .repc.body.hb,.rblk.body.hb{background:color-mix(in srgb,var(--ok) 22%,var(--panel2));border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent)}
   .rh1.off{background:transparent;color:var(--muted);border:1px dashed var(--line)} .rh1.own{box-shadow:inset 3px 0 0 #f59e0b} .rh1:hover{filter:brightness(1.15)}
@@ -1483,7 +1489,7 @@
         <div class="row"><label data-i18n="lblColor">Text color</label><input type="color" id="textColor" value="#ffffff"><button type="button" class="tmini" data-match="base" title="🎨 Match colors to the frame: text color, word highlight and outline — readable on this video">🎨 Match video</button></div>
         <div class="row"><label data-i18n="lblMargin">Bottom margin</label><input type="range" id="marginBottom" min="0" max="1700" value="320"><span class="val" id="marginBottomV">320</span></div>
         <div class="row capcolrow" id="capColRow" style="display:none"><label>Column</label><input type="hidden" id="capCol" value="center">
-          <div class="capcolb"><button type="button" data-cc="left" title="Captions in the LEFT third — laid out exactly like a 9:16 video">◧ Left</button><button type="button" data-cc="center" title="Captions in the middle third (over a vertical video)">▣ Center</button><button type="button" data-cc="right" title="Captions in the RIGHT third">◨ Right</button><button type="button" data-cc="full" title="The old way: the whole frame width">↔ Full</button></div></div>
+          <div class="capcolb"><button type="button" data-cc="left" title="Captions in the LEFT third — laid out exactly like a 9:16 video">◧ Left</button><button type="button" data-cc="center" title="Captions in the middle third (over a vertical video)">▣ Center</button><button type="button" data-cc="right" title="Captions in the RIGHT third">◨ Right</button><button type="button" data-cc="alt" title="Captions take turns: left, right, left… (with a card: the panels next to it)">⇄ Alt</button><button type="button" data-cc="full" title="The old way: the whole frame width">↔ Full</button></div></div>
         <div class="row capcolrow" id="capXRow" style="display:none"><label>Column ↔</label><input type="range" id="capX" min="0" max="100" value="50"><span class="val" id="capXV">50</span></div>
         <div class="row"><label data-i18n="lblSpacing">Line spacing</label><input type="range" id="lineSpacing" min="-20" max="60" value="10"><span class="val" id="lineSpacingV">10</span></div>
       </div>
@@ -2718,19 +2724,100 @@ function scrimFactor(t,events,fade){
 // by cap_x): they are drawn on a real 1080×1920 frame and that frame is scaled into the column — the same
 // wrap, size, plates, accents and karaoke as a vertical video (the engine does exactly the same).
 // Kinetic captions keep the whole frame (drag them anywhere).
+// ▭ CARD ON A BACKGROUND (2.2.8) — a vertical clip in a 16:9 / 1:1 frame: a background (blurred clip,
+// colour, gradient, image or a looping video) with the clip on top as a card (size, position, corners,
+// shadow). The preview builds the same frame; Export and Assemble send the settings, the engine frames
+// every vertical piece the same way (cached) and puts the captions in the side panels next to the card.
+let cardCfg={on:false,fmt:"16:9",h:0.96,x:0.5,radius:28,shadow:true,bg:{type:"blur",c1:"#b3203a",c2:"#7a1026",name:""}};
+function cardOn(){return !!(cardCfg&&cardCfg.on);}
+function cardSrc(){return {w:(video&&video.videoWidth)||1080,h:(video&&video.videoHeight)||1920};}
+function cardApplies(){if(!cardOn())return false; const d=DIMS[ratio]||[1080,1920], s=cardSrc(); return d[0]>d[1]*0.95&&(s.w/s.h)<(d[0]/d[1])*0.9;}
+function cardGeom(W,H){const s=cardSrc(), ch=Math.round(H*Math.max(.3,Math.min(1,+cardCfg.h||0.96))/2)*2, cw=Math.min(W,Math.round(ch*s.w/s.h/2)*2);
+  const x0=Math.max(0,Math.min(W-cw,Math.round((+cardCfg.x)*W-cw/2))); return {x0,y0:Math.floor((H-ch)/2),w:cw,h:ch};}
+function cardPayload(){return cardOn()?JSON.parse(JSON.stringify(cardCfg)):null;}
+function cardBgUrl(){const n=cardCfg.bg&&cardCfg.bg.name; if(!n)return ""; return /^(bodies|packshots|music|backgrounds)\//.test(n)?(API+"/library_video/"+encodeURIComponent(n)):(API+"/clip/"+fileId+"/"+encodeURIComponent(n));}
+function cardView(){const vp=$("viewport"); if(!vp)return; const on=cardApplies()&&videoLoaded; vp.classList.toggle("cardv",on);
+  let bg=$("cardBg"); if(!bg){bg=document.createElement("div"); bg.id="cardBg"; vp.insertBefore(bg,vp.firstChild);}
+  if(!on){bg.style.display="none"; ["left","top","width","height","borderRadius","boxShadow"].forEach(k=>video.style[k]=""); vp.style.removeProperty("--carw"); return;}
+  const[W,H]=DIMS[ratio]; vp.style.setProperty("--carw",String(W/H)); bg.style.display="block";
+  const g=cardGeom(W,H), b=cardCfg.bg||{}, t=b.type||"blur";
+  video.style.left=(g.x0/W*100)+"%"; video.style.top=(g.y0/H*100)+"%"; video.style.width=(g.w/W*100)+"%"; video.style.height=(g.h/H*100)+"%";
+  const k=(vp.getBoundingClientRect().width||W)/W; video.style.borderRadius=Math.round((+cardCfg.radius||0)*k)+"px";
+  video.style.boxShadow=cardCfg.shadow?("0 "+Math.round(14*k)+"px "+Math.round(40*k)+"px rgba(0,0,0,.6)"):"none";
+  bg.dataset.t=t; let inner="";
+  if(t==="color")bg.style.background=b.c1||"#b3203a";
+  else if(t==="gradient")bg.style.background="linear-gradient(180deg,"+(b.c1||"#b3203a")+","+(b.c2||"#7a1026")+")";
+  else if(t==="image"&&b.name){bg.style.background="#111 url('"+cardBgUrl()+"') center/cover no-repeat";}
+  else {bg.style.background="#000"; if(t==="video"&&b.name)inner="<video id='cardBgV' src='"+cardBgUrl()+"' muted loop playsinline autoplay></video>"; else inner="<canvas id='cardBgC' width='480' height='270'></canvas>";}
+  if(bg._inner!==inner){bg.innerHTML=inner; bg._inner=inner;}}
+function cardBgTick(){if(!cardApplies()||!videoLoaded)return; const b=cardCfg.bg||{}, t=b.type||"blur";
+  if(t==="blur"||(t==="video"&&!b.name)||(t==="image"&&!b.name)){const c=$("cardBgC"); if(!c||!video.videoWidth)return; const x=c.getContext("2d"), [W,H]=DIMS[ratio];
+    if(c.width!==Math.round(270*W/H)){c.width=Math.round(270*W/H); c.height=270;}
+    const s=Math.max(c.width/video.videoWidth,c.height/video.videoHeight), w=video.videoWidth*s, h=video.videoHeight*s;
+    x.filter="blur(9px) brightness(.45)"; try{x.drawImage(video,(c.width-w)/2,(c.height-h)/2,w,h);}catch(_){} x.filter="none";}
+  else if(t==="video"){const v=$("cardBgV"); if(v&&v.paused!==video.paused){try{video.paused?v.pause():v.play();}catch(_){}}}}
+function cardSet(patch,bg){Object.assign(cardCfg,patch||{}); if(bg)cardCfg.bg=Object.assign({},cardCfg.bg,bg);
+  if(cardOn()&&cardCfg.fmt&&ratio!==cardCfg.fmt)setRatio(cardCfg.fmt); else if(!cardOn()&&typeof autoDetectRatio==="function")autoDetectRatio();
+  cardView(); cardUi(); if(typeof invalidateLayout==="function")try{invalidateLayout();}catch(_){} if(typeof scheduleExact==="function")scheduleExact(); if(typeof saveLastStyle==="function")try{saveLastStyle();}catch(_){} }
+function cardUi(){const g=$("grpCard"); if(!g)return; const c=cardCfg, b=c.bg||{};
+  const q=s=>g.querySelector(s); q("#cardOn").checked=!!c.on; g.classList.toggle("cardoff",!c.on);
+  g.querySelectorAll("[data-cfmt]").forEach(x=>x.classList.toggle("on",x.dataset.cfmt===c.fmt));
+  g.querySelectorAll("[data-cpos]").forEach(x=>x.classList.toggle("on",Math.abs({left:0.22,center:0.5,right:0.78}[x.dataset.cpos]-(+c.x))<0.01));
+  q("#cardBgT").value=b.type||"blur"; q("#cardC1").value=b.c1||"#b3203a"; q("#cardC2").value=b.c2||"#7a1026";
+  q("#cardC1Row").style.display=(b.type==="color"||b.type==="gradient")?"flex":"none"; q("#cardC2").style.display=b.type==="gradient"?"":"none";
+  q("#cardFileRow").style.display=(b.type==="image"||b.type==="video")?"flex":"none"; q("#cardFileN").textContent=b.name?String(b.name).split("/").pop():"no file";
+  q("#cardH").value=Math.round((+c.h)*100); q("#cardHV").textContent=Math.round((+c.h)*100)+"%";
+  q("#cardX").value=Math.round((+c.x)*100); q("#cardXV").textContent=Math.round((+c.x)*100);
+  q("#cardR").value=+c.radius||0; q("#cardRV").textContent=+c.radius||0; q("#cardSh").checked=!!c.shadow;
+  const w=q("#cardWarn"); if(w)w.style.display=(c.on&&videoLoaded&&!cardApplies())?"block":"none";}
+function cardGroup(){const g=document.createElement("details"); g.className="grp"; g.id="grpCard";
+  g.innerHTML="<summary><span>▭ Card on a background · 16:9 / 1:1</span> <label class='switch hdrsw' title='A vertical clip as a card in a horizontal / square frame' onclick='event.stopPropagation()'><input type='checkbox' id='cardOn'><span class='slider'></span></label> <span class='chev'>›</span></summary><div class='body'>"
+    +"<div class='hint'>A vertical video inside a 16:9 or 1:1 frame — a background with the clip on top as a card. Captions go in the side panels: Style → Column ◧ / ◨ or ⇄ Alternate.</div>"
+    +"<div class='hint' id='cardWarn' style='display:none;color:var(--accent)'>This clip isn’t vertical — the card is only for vertical clips.</div>"
+    +"<div class='row'><label>Format</label><div class='capcolb'><button type='button' data-cfmt='16:9'>16:9</button><button type='button' data-cfmt='1:1'>1:1</button></div></div>"
+    +"<div class='row'><label>Background</label><select id='cardBgT'><option value='blur'>Blurred clip</option><option value='color'>Colour</option><option value='gradient'>Gradient</option><option value='image'>Image</option><option value='video'>Video loop</option></select></div>"
+    +"<div class='row' id='cardC1Row'><label>Colours</label><input type='color' id='cardC1'><input type='color' id='cardC2'></div>"
+    +"<div class='row' id='cardFileRow'><label>File</label><button type='button' id='cardFileB'>⤴ Choose…</button><span class='val' id='cardFileN' style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'></span></div>"
+    +"<div class='row'><label>Card size</label><input type='range' id='cardH' min='50' max='100' value='96'><span class='val' id='cardHV'>96%</span></div>"
+    +"<div class='row'><label>Position</label><div class='capcolb'><button type='button' data-cpos='left'>◧ Left</button><button type='button' data-cpos='center'>▣ Center</button><button type='button' data-cpos='right'>◨ Right</button></div></div>"
+    +"<div class='row'><label>Position ↔</label><input type='range' id='cardX' min='0' max='100' value='50'><span class='val' id='cardXV'>50</span></div>"
+    +"<div class='row'><label>Corners</label><input type='range' id='cardR' min='0' max='80' value='28'><span class='val' id='cardRV'>28</span></div>"
+    +"<div class='row'><label>Shadow</label><label class='switch'><input type='checkbox' id='cardSh' checked><span class='slider'></span></label></div>"
+    +"</div>";
+  const q=s=>g.querySelector(s);
+  q("#cardOn").onchange=e=>cardSet({on:e.target.checked});
+  g.querySelectorAll("[data-cfmt]").forEach(b=>b.onclick=()=>cardSet({fmt:b.dataset.cfmt}));
+  g.querySelectorAll("[data-cpos]").forEach(b=>b.onclick=()=>cardSet({x:{left:0.22,center:0.5,right:0.78}[b.dataset.cpos]}));
+  q("#cardBgT").onchange=e=>cardSet(null,{type:e.target.value});
+  q("#cardC1").oninput=e=>cardSet(null,{c1:e.target.value}); q("#cardC2").oninput=e=>cardSet(null,{c2:e.target.value});
+  q("#cardH").oninput=e=>cardSet({h:(+e.target.value)/100}); q("#cardX").oninput=e=>cardSet({x:(+e.target.value)/100});
+  q("#cardR").oninput=e=>cardSet({radius:+e.target.value}); q("#cardSh").onchange=e=>cardSet({shadow:e.target.checked});
+  q("#cardFileB").onclick=()=>{const inp=document.createElement("input"); inp.type="file"; inp.accept=(cardCfg.bg.type==="video"?"video/*":"image/*");
+    inp.onchange=async()=>{const f=inp.files[0]; if(!f)return; const fd=new FormData(); fd.append("file",f); fd.append("file_id",fileId||"");
+      try{setStatus("▭ Uploading the background…","",true); const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok)throw new Error(d.detail||"upload failed");
+        fileId=d.file_id; cardSet(null,{name:d.name}); setStatus("▭ Background «"+f.name+"» set.","ok");}catch(e){setStatus("Background: "+e.message,"err");}};
+    inp.click();};
+  setTimeout(cardUi,0); return g;}
+window.addEventListener("resize",()=>{if(cardOn())cardView();});
 const CAP_COL_X={left:1/6,center:0.5,right:5/6};
-function capColumn(W,H,s){if(!s||s.lyrOn||H>=W*1.5)return null; const m=s.capCol||"center"; if(m==="full")return null;
-  const cw=Math.round(H*9/16); if(cw>=W)return null; const cx=(s.capX!=null&&s.capX!=="")?(+s.capX)/100:(CAP_COL_X[m]||0.5);
+// = engine subtitles.caption_column: a 9:16 column; with a ▭ card the side panels next to it; «alt» = turns L / R
+function capColumn(W,H,s,ev){if(!s||s.lyrOn||H>=W*1.5)return null; const m=s.capCol||"center"; if(m==="full")return null;
+  const side=m==="alt"?((ev&&ev.side)||"left"):m, full=Math.round(H*9/16);
+  if(cardApplies()){const g=cardGeom(W,H); let a,b; if(side==="left"){a=0;b=g.x0;} else if(side==="right"){a=g.x0+g.w;b=W;} else {a=g.x0;b=g.x0+g.w;}
+    let pw=b-a; if(pw<80){a=g.x0;b=g.x0+g.w;pw=g.w;} const cw=Math.min(full,pw); return {x0:Math.round(a+(pw-cw)/2),cw};}
+  const cw=full; if(cw>=W)return null; const cx=(m!=="alt"&&s.capX!=null&&s.capX!=="")?(+s.capX)/100:(CAP_COL_X[side]||0.5);
   return {x0:Math.max(0,Math.min(W-cw,Math.round(cx*W-cw/2))),cw};}
 const _capOff=document.createElement("canvas"); let _capOffCtx=null;
 function render(t,dur){
   const[W,H]=DIMS[ratio];if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}else{ctx.clearRect(0,0,W,H);}   // only resize the backing store on format change; otherwise just clear (no per-frame reflow/churn)
   if(!videoLoaded){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#3a2b4d");g.addColorStop(1,"#1a2740");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
-  let col=null; try{col=capColumn(W,H,styleAt(t));}catch(_){}
+  try{cardBgTick();}catch(_){}
+  let col=null; try{const _ev=(serverLayout||[]).find(e=>t>=e.start&&t<e.end); col=capColumn(W,H,styleAt(t),_ev);}catch(_){}
   if(!col){drawCaptions(t,dur,ctx,W,H); return;}
-  if(_capOff.width!==1080||_capOff.height!==1920){_capOff.width=1080;_capOff.height=1920;}
-  const oc=_capOffCtx||(_capOffCtx=_capOff.getContext("2d")); oc.setTransform(1,0,0,1,0,0); oc.globalAlpha=1; oc.clearRect(0,0,1080,1920);
-  drawCaptions(t,dur,oc,1080,1920);
+  const VW_=Math.max(200,Math.round(col.cw*1920/H));   // a narrower side panel = a narrower 9:16-scale frame (= engine)
+  if(_capOff.width!==VW_||_capOff.height!==1920){_capOff.width=VW_;_capOff.height=1920;}
+  const oc=_capOffCtx||(_capOffCtx=_capOff.getContext("2d")); oc.setTransform(1,0,0,1,0,0); oc.globalAlpha=1; oc.clearRect(0,0,VW_,1920);
+  drawCaptions(t,dur,oc,VW_,1920);
   ctx.drawImage(_capOff,col.x0,0,col.cw,H);
   const cd=$("capDrag"); if(cd&&cd.style.display!=="none"){cd.style.left=(col.x0/W*100)+"%"; cd.style.width=(col.cw/W*100)+"%";}}
 function drawCaptions(t,dur,ctx,W,H){
@@ -4324,7 +4411,7 @@ async function fetchExact(){
   if(!v||((!_cw||!_cw.length)&&!(typeof titlesCfg==="function"&&titlesCfg(tLang()).length))){if(typeof hideExact==="function")hideExact();return;}
   const seq=fetchExact._seq=(fetchExact._seq||0)+1, at=video.currentTime||0;
   try{const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({style:toEngineStyle(readControls()),words:_cw,time:video.currentTime||0,format:ratio,dur:video.duration||0,cap_in:capWin().in,cap_out:capWin().out,lang:capLang(),cuts:v.cuts||null,titles:titlesCfg(tLang()),regions:curRegions()})});
+      body:JSON.stringify({card:cardPayload(),src_w:video.videoWidth||null,src_h:video.videoHeight||null,style:toEngineStyle(readControls()),words:_cw,time:video.currentTime||0,format:ratio,dur:video.duration||0,cap_in:capWin().in,cap_out:capWin().out,lang:capLang(),cuts:v.cuts||null,titles:titlesCfg(tLang()),regions:curRegions()})});
     if(seq!==fetchExact._seq)return;   // a newer request is on its way — an older (slower) answer must never land on top
     if(r.status===204){hideExact();return;}
     if(!r.ok){hideExact(); if(!fetchExact._told){fetchExact._told=1; setStatus("exact: server couldn’t render the frame ("+r.status+") — showing live preview.","err");} return;}
@@ -7358,7 +7445,7 @@ function projState(){
   const v=variants[activeVar];
   return {pack,board,activeHook,packMode,ratio,currentMode,
     single:(!editPack.length&&v&&v.clip)?_projClean(Object.assign({},v,{words:realWords||v.words})):null,
-    titles:_projClean(titles),bodyParts:_projClean(bodyParts),bodyEdits:_projClean(bodyEdits),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
+    titles:_projClean(titles),bodyParts:_projClean(bodyParts),bodyEdits:_projClean(bodyEdits),cardCfg:_projClean(cardCfg),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
     musicTracks:_projClean(musicTracks),
     hookMusic:_hm&&_hm.tracks?_projClean(_hm.tracks):null,
     style:readControls()};
@@ -7406,7 +7493,7 @@ async function projOpen(fid){
   titles=st.titles||[];
   editPack=(st.pack||[]).map(h=>Object.assign(h,{videoUrl:url(h.clip)}));
   hooks=(st.board||[]).map(b=>b&&b.ref!=null?editPack[b.ref]:Object.assign(b,{videoUrl:url(b.clip)})).filter(Boolean);
-  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[]; bodyEdits=st.bodyEdits||[]; asmU.length=0; asmR.length=0;
+  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[]; bodyEdits=st.bodyEdits||[]; asmU.length=0; asmR.length=0; if(st.cardCfg)cardCfg=Object.assign({},cardCfg,st.cardCfg); setTimeout(()=>{try{cardView();cardUi();}catch(_){}},0);
   if(st.packAsset!=null&&$("packAsset")){const pa=$("packAsset"); if(![...pa.options].some(o=>o.value===st.packAsset)&&st.packAsset){const o=document.createElement("option");o.value=o.textContent=st.packAsset;pa.appendChild(o);} pa.value=st.packAsset;}
   if(st.hookMusic&&typeof _hm!=="undefined"){_hm.tracks=st.hookMusic;_hm.track=true;}
   packMode=st.packMode||"orig";
@@ -8320,7 +8407,7 @@ function setRatio(r){if(!DIMS[r])return;ratio=r; if(typeof libJoinFetch==="funct
   if($("editStage"))$("editStage").classList.toggle("wide",r==="16:9");   // wide layout only for 16:9
   $("ratioTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.r===r));
   const[W,H]=DIMS[r];if(canvas)canvas.style.aspectRatio=W+"/"+H;
-  capColUi(); if(typeof invalidateLayout==="function")try{invalidateLayout();}catch(_){}
+  capColUi(); if(typeof invalidateLayout==="function")try{invalidateLayout();}catch(_){} try{cardView(); cardUi();}catch(_){}
   if(typeof drawFrame==="function")try{drawFrame();}catch(e){}
   if(typeof scheduleExact==="function")scheduleExact();
   if(typeof refreshAssembleHints==="function")refreshAssembleHints();
@@ -8339,6 +8426,7 @@ setTimeout(capColUi,0);
 // Auto-detect format from the loaded video so captions scale to the right aspect.
 function autoDetectRatio(){if(!video||!video.videoWidth||!video.videoHeight)return;
   const w=video.videoWidth,h=video.videoHeight;
+  if(cardOn()&&w<h*0.9){if(ratio!==cardCfg.fmt)setRatio(cardCfg.fmt); cardView(); return;}   // ▭ the card keeps its 16:9 / 1:1 frame
   const r=(Math.abs(w-h)/Math.max(w,h)<0.06)?"1:1":(w>h?"16:9":"9:16");
   if(r!==ratio){setRatio(r);setStatus("Auto format: "+r+" (from video)","");}
   if(editPack.length>0){_packFormats.add(r);
@@ -8497,7 +8585,7 @@ async function doExport(opt){ opt=opt||{};
   setStatus("Exporting "+ratio+" … (ffmpeg)","",true);busyStart("Exporting video…");
   try{const r=await fetch(API+"/api/render",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,clip:v.clip||"source.mp4",regions,words,formats:[ratio],
-        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang()),
+        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang()),card:cardPayload(),
         suffix:(()=>{const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur)||""; return cl&&cl!=="en"?cl:"";})()})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
     // MarTech flow: the _nSub clip comes INTO Assembler for captioning; the subtitled version
@@ -8913,7 +9001,7 @@ async function mergeHooks(){
   const btn=$("boardMergeBtn")||$("mergeHooksBtn");if(btn){btn.disabled=true;btn.textContent="🔗 Merging…";}
   setStatus("Merging "+list.length+" hooks…","",true);busyStart("Joining "+list.length+" hooks…");
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({file_id:fileId,recipes:[recipe]})});
+      body:JSON.stringify({file_id:fileId,recipes:[recipe],card:cardPayload()})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
     const err=d.errors&&d.errors[name];
     if(err)throw new Error(err);
@@ -9196,7 +9284,7 @@ async function runBatch(only){
   const music=musicTracks.length?{tracks:musicTracks.map(t=>({name:t.name,startSeg:t.startSeg,in:t.inSec,out:(t.dur&&t.outSec<t.dur-0.05)?t.outSec:1e6,volume:t.vol,duck:t.duck}))}:null;
   setStatus("Rendering "+recipes.length+" video(s)… keep this tab open.","",true);busyStart("Rendering "+recipes.length+" video(s)…");$("batchAssembleBtn").disabled=true;
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({file_id:fileId,recipes,music})});
+      body:JSON.stringify({file_id:fileId,recipes,music,card:cardPayload()})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
     if(!only)batchFinals={}; d.results.forEach(o=>batchFinals[o.name]=o);   // show on the board (one row keeps the others)
     if(only)only.forEach(h=>{delete h._rowBusy;});
@@ -9863,6 +9951,7 @@ function buildInspector(){
   if($("grpBaseText"))panes.style.appendChild($("grpBaseText"));
   const sec=document.querySelector("section.sec[data-sec='style']");
   {const sm=panes.text.querySelector("#grpSmart"); if(sm)panes.titles.insertBefore(sm,panes.titles.firstChild);}
+  panes.titles.insertBefore(cardGroup(),panes.titles.children[1]||null);   // ▭ card on a background (16:9 / 1:1)
   setTimeout(capTransWire,0);   // rarely used → out of the Text panel (panes are not in the page yet: no $())
   if(sec)[...sec.querySelectorAll(":scope > details.grp")].forEach(d=>{
     const t=(d.querySelector("summary")||{}).textContent||"";

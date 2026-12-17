@@ -614,23 +614,44 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
 CAP_COL_X = {"left": 1 / 6.0, "center": 0.5, "right": 5 / 6.0}
 
 
-def caption_column(width, height, style_cfg):
+def caption_column(width, height, style_cfg, event=None):
     """▯ Where the 9:16 caption column sits in a non-vertical frame → (x0, column width), or None
     (a vertical frame, or cap_col = "full" = the old full-width behaviour). The column is a 9:16
-    slice as tall as the frame; cap_x (0..1, its centre) fine-tunes it, clamped inside the frame."""
+    slice as tall as the frame; cap_x (0..1, its centre) fine-tunes it, clamped inside the frame.
+    ▭ With a card (style["_card"] = {"x0", "w"}) the columns are the real side panels next to it,
+    narrower when the panel is; cap_col "alt" = the captions take turns left / right (event["side"])."""
     if height >= width * 1.5:            # 9:16 / 2:3 — the frame IS the column
         return None
-    mode = str((style_cfg or {}).get("cap_col") or "center").lower()
+    style_cfg = style_cfg or {}
+    mode = str(style_cfg.get("cap_col") or "center").lower()
     if mode == "full":
         return None
-    cw = int(round(height * 9 / 16.0))
+    side = mode
+    if mode == "alt":
+        side = str((event or {}).get("side") or "left")
+    full = int(round(height * 9 / 16.0))
+    card = style_cfg.get("_card")
+    if isinstance(card, dict) and card.get("w"):
+        x0c, wc = int(card.get("x0", 0)), int(card["w"])
+        if side == "left":
+            a, b = 0, x0c
+        elif side == "right":
+            a, b = x0c + wc, width
+        else:
+            a, b = x0c, x0c + wc
+        pw = b - a
+        if pw < 80:                        # no room on that side → over the card
+            a, b, pw = x0c, x0c + wc, wc
+        cw = int(min(full, pw))
+        return int(math.floor(a + (pw - cw) / 2.0 + 0.5)), cw
+    cw = full
     if cw >= width:
         return None
-    cx = style_cfg.get("cap_x")
+    cx = style_cfg.get("cap_x") if mode != "alt" else None
     try:
-        cx = float(cx) if cx is not None and cx != "" else CAP_COL_X.get(mode, 0.5)
+        cx = float(cx) if cx is not None and cx != "" else CAP_COL_X.get(side, 0.5)
     except (TypeError, ValueError):
-        cx = CAP_COL_X.get(mode, 0.5)
+        cx = CAP_COL_X.get(side, 0.5)
     x0 = int(round(cx * width - cw / 2.0))
     return max(0, min(width - cw, x0)), cw
 
@@ -651,7 +672,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             return filename
         from . import lyrics as _ly
         return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim)
-    col = caption_column(width, height, style_cfg)
+    col = caption_column(width, height, style_cfg, event)
     if col is not None:
         # ▯ 2.2.7 · 16:9 / 1:1: the caption is laid out in a real 9:16 frame (same wrap, size, plates,
         # accents, karaoke as a vertical video) and that frame is scaled into a column — left / centre /
@@ -659,7 +680,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         x0, cw = col
         tmp = filename + ".col.png"
         inner = dict(style_cfg, cap_col="full")
-        render_subtitle_png(event, tmp, 1080, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
+        vw_in = max(200, int(round(cw * 1920.0 / height)))   # a narrower panel = a narrower 9:16-scale frame (it wraps more)
+        render_subtitle_png(event, tmp, vw_in, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
                             scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim)
         with Image.open(tmp) as _im:
             colimg = _im.convert("RGBA").resize((cw, height), Image.LANCZOS)

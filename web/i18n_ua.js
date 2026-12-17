@@ -1334,5 +1334,9 @@ window.I18N_UA={
 "Captions in the LEFT third — laid out exactly like a 9:16 video": "Титри в ЛІВІЙ третині — розкладені так само, як у відео 9:16",
 "Captions in the middle third (over a vertical video)": "Титри в середній третині (поверх вертикального відео)",
 "Captions in the RIGHT third": "Титри в ПРАВІЙ третині",
-"The old way: the whole frame width": "Як раніше: на всю ширину кадру"
+"The old way: the whole frame width": "Як раніше: на всю ширину кадру",
+"A vertical clip as a card in a horizontal / square frame": "Вертикальний кліп як картка в горизонтальному / квадратному кадрі",
+"Captions take turns: left, right, left… (with a card: the panels next to it)": "Титри по черзі: зліва, справа, зліва… (з карткою — в полях поруч із нею)",
+"A vertical video inside a 16:9 or 1:1 frame — a background with the clip on top as a card. Captions go in the side panels: Style → Column ◧ / ◨ or ⇄ Alternate.": "Вертикальне відео в кадрі 16:9 або 1:1 — фон, а поверх нього кліп як картка. Титри — в бічних полях: Style → Column ◧ / ◨ або ⇄ Alt.",
+"This clip isn’t vertical — the card is only for vertical clips.": "Цей кліп не вертикальний — картка тільки для вертикальних кліпів."
 };

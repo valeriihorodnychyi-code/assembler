@@ -9,7 +9,9 @@ import shutil
 import tempfile
 import hashlib
 import subprocess
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
+import json
+import math
 
 from . import ffmpeg_utils as ff
 from . import styles as st
@@ -95,6 +97,21 @@ def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale):
             merged.append((fn, d))
     return merged
 
+def _tag_sides(tagged):
+    """⇄ cap_col «alt»: each on-screen caption (the run of karaoke events with the same words) takes
+    the other side from the one before — left, right, left… A phrase can pin its side by its own style."""
+    side, last = "right", None
+    for e, s_ in tagged:
+        if e.get("lyric"):
+            continue
+        k = _caption_key(e)
+        if k != last:
+            side = "left" if side == "right" else "right"
+            last = k
+        e["side"] = side
+    return tagged
+
+
 def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     """Return events sorted by time, each tagged with the style that applies to it.
 
@@ -165,6 +182,8 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
             e["end"] = end
     if tagged:
         tagged[-1][0].pop("_nat_end", None)
+    if any(str((s_ or {}).get("cap_col") or "").lower() == "alt" for _e, s_ in tagged):
+        _tag_sides(tagged)
     return tagged
 
 
@@ -1131,7 +1150,7 @@ def _bake_key(seg, fmt):
     return hashlib.sha1(_json.dumps(sig, sort_keys=True, default=str).encode()).hexdigest()[:20]
 
 
-def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, music=None):
+def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, music=None, card=None):
     """Non-destructive assemble. Each segment is a dict:
         {"clip": path}                              -> used as-is (already final)
         {"clip": path, "words": [...], "style": {}} -> captions baked now, then used
@@ -1140,6 +1159,21 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
     """
     own = work_dir is None
     work_dir = work_dir or tempfile.mkdtemp(prefix="cs_nd_")
+    if card and card.get("on"):   # ▭ every vertical piece becomes a card on the background (cached), captions beside it
+        _segs = []
+        for seg in segments:
+            try:
+                sw, sh = ff.get_video_size(seg["clip"])
+            except Exception:  # noqa: BLE001
+                sw = sh = 0
+            if card_active(card, fmt, sw, sh):
+                seg = dict(seg, clip=card_frame(seg["clip"], fmt, card, bitrates))
+                if seg.get("style"):
+                    seg["style"] = card_style(seg["style"], fmt, sw, sh, card)
+                if seg.get("regions"):
+                    seg["regions"] = [dict(r, style=card_style(r.get("style") or seg.get("style"), fmt, sw, sh, card)) for r in seg["regions"]]
+            _segs.append(seg)
+        segments = _segs
     try:
         clips = []          # (path, fade_in) — fade_in!=None => overlay-fade onto the prior tail
         for i, seg in enumerate(segments):
@@ -1466,7 +1500,7 @@ def assemble(hook_path, body_path, fmt, output_path, work_dir=None, bitrates=Non
 
 def render(video_path, words, regions, formats, output_dir, work_dir=None,
            bodies=None, default_body=None, scale_factors=None, bitrates=None,
-           smart_trim=False, out_prefix="caption", cuts=None, headline=None, trim=None):
+           smart_trim=False, out_prefix="caption", cuts=None, headline=None, trim=None, card=None):
     """Top-level render. Returns list of output file paths (one per format).
 
     `regions`: list of {"start","end","style"} OR pass a single style via
@@ -1485,11 +1519,17 @@ def render(video_path, words, regions, formats, output_dir, work_dir=None,
             body = bodies.get(fmt, default_body)
             out = os.path.join(output_dir, f"{fmt.replace(':', 'x')}_{out_prefix}.mp4")
             # the layout per format: kinetic blocks use the whole frame width (16:9 / 1:1)
-            tagged = build_timeline(words, regions, cuts=cuts, fmt=fmt)
+            src_f, regions_f = video_path, regions
+            if card:   # ▭ a vertical clip as a card on its background; captions in the side panels
+                sw, sh = ff.get_video_size(video_path)
+                if card_active(card, fmt, sw, sh):
+                    src_f = card_frame(video_path, fmt, card, bitrates)
+                    regions_f = [dict(r, style=card_style(r.get("style"), fmt, sw, sh, card)) for r in regions]
+            tagged = build_timeline(words, regions_f, cuts=cuts, fmt=fmt)
             if trim:   # video_path is the trimmed clip; words / regions / cuts / titles are clip time
                 tagged = trim_tagged(tagged, trim[0], trim[1])
             per_fmt = [(dict(e), s) for e, s in tagged]
-            render_format(video_path, per_fmt, fmt, out, work_dir,
+            render_format(src_f, per_fmt, fmt, out, work_dir,
                           body_path=body, scale_factors=scale_factors,
                           bitrates=bitrates, smart_trim=smart_trim, headline=headline)
             outputs.append(out)
@@ -1497,3 +1537,144 @@ def render(video_path, words, regions, formats, output_dir, work_dir=None,
         if own_work:
             shutil.rmtree(work_dir, ignore_errors=True)
     return outputs
+
+
+# ---------------------------------------------------------------- ▭ Card on a background (2.2.8)
+# A VERTICAL clip shown inside a 16:9 / 1:1 frame as a «card»: a background (blurred copy of the clip,
+# a colour, a gradient, an image or a looping video) with the clip on top — scaled to a share of the
+# frame height, rounded corners, a soft shadow, at the centre / left / right. Captions then go in the
+# side panels next to the card (subtitles.caption_column reads style["_card"]).
+CARD_DEFAULT = {"on": False, "fmt": "16:9", "h": 0.96, "x": 0.5, "radius": 28, "shadow": True,
+                "bg": {"type": "blur", "c1": "#b3203a", "c2": "#7a1026", "path": None}}
+
+
+def card_cfg(card):
+    c = dict(CARD_DEFAULT)
+    c.update({k: v for k, v in (card or {}).items() if k != "bg"})
+    c["bg"] = dict(CARD_DEFAULT["bg"], **((card or {}).get("bg") or {}))
+    return c
+
+
+def card_active(card, fmt, src_w, src_h):
+    """The card applies to a non-vertical output of a vertical (or square-ish narrower) clip."""
+    if not (card and card.get("on")) or fmt not in ff.DIMS:
+        return False
+    TW, TH = ff.DIMS[fmt]
+    return TW > TH * 0.95 and src_w and src_h and (src_w / float(src_h)) < (TW / float(TH)) * 0.9
+
+
+def card_geometry(fmt, src_w, src_h, card):
+    """(x0, y0, w, h) of the card in output px — the SAME formula the preview uses."""
+    c = card_cfg(card)
+    TW, TH = ff.DIMS[fmt]
+    _r = lambda v: int(math.floor(v + 0.5))          # = JS Math.round (Python's round() is banker's)
+    ch = _r(TH * max(0.3, min(1.0, float(c["h"]))) / 2) * 2
+    cw = _r(ch * float(src_w) / float(src_h) / 2) * 2
+    cw = min(cw, TW)
+    x0 = _r(float(c["x"]) * TW - cw / 2.0)
+    x0 = max(0, min(TW - cw, x0))
+    y0 = (TH - ch) // 2
+    return x0, y0, cw, ch
+
+
+def card_style(style, fmt, src_w, src_h, card):
+    """Hand the card geometry to the caption layout (side panels) — a copy, never the original."""
+    if not card_active(card, fmt, src_w, src_h):
+        return style
+    x0, y0, cw, ch = card_geometry(fmt, src_w, src_h, card)
+    s = dict(style or {})
+    s["_card"] = {"x0": x0, "w": cw}
+    return s
+
+
+def _hex(c, d=(0, 0, 0)):
+    try:
+        c = str(c).lstrip("#")
+        return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+    except Exception:  # noqa: BLE001
+        return d
+
+
+def card_frame(src, fmt, card, bitrates=None):
+    """Encode `src` (vertical) as the card on its background in `fmt`. Cached by content + settings:
+    a body used in 20 creatives is framed once. Audio is kept as it is. Returns the framed clip."""
+    c = card_cfg(card)
+    sw, sh = ff.get_video_size(src)
+    if not card_active(c, fmt, sw, sh):
+        return src
+    bitrates = bitrates or {"final_export": "8M"}
+    TW, TH = ff.DIMS[fmt]
+    bgp = c["bg"].get("path")
+    try:
+        stt = os.stat(src)
+        bsig = ""
+        if bgp and os.path.exists(bgp):
+            bs = os.stat(bgp)
+            bsig = f"{os.path.abspath(bgp)}|{bs.st_size}|{int(bs.st_mtime)}"
+        sig = json.dumps([os.path.abspath(src), stt.st_size, int(stt.st_mtime), fmt, c["h"], c["x"], c["radius"], c["shadow"],
+                          c["bg"].get("type"), c["bg"].get("c1"), c["bg"].get("c2"), bsig, bitrates.get("final_export"), ff.video_encoder(), "card1"])
+    except OSError:
+        return src
+    out = os.path.join(_cache_dir(), f"card_{hashlib.sha1(sig.encode()).hexdigest()[:16]}.mp4")
+    if os.path.exists(out) and os.path.getsize(out) > 1000:
+        OP_TIMES["cache_hits"] += 1
+        return out
+    x0, y0, cw, ch = card_geometry(fmt, sw, sh, c)
+    work = tempfile.mkdtemp(prefix="cs_card_")
+    try:
+        dur = ff.video_stream_duration(src) or 0
+        N = ff.frames_out(dur)
+        T = N / ff.FPS_OUT
+        rad = int(max(0, min(min(cw, ch) // 2, float(c["radius"]))))
+        # rounded-corner mask (white = card) and the drop shadow, both as PNGs
+        mask = os.path.join(work, "mask.png")
+        m = Image.new("L", (cw, ch), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=rad, fill=255)
+        m.save(mask)
+        inputs = ["-i", src, "-loop", "1", "-t", f"{T:.6f}", "-i", mask]
+        bt = c["bg"].get("type") or "blur"
+        if bt in ("image",) and bgp and os.path.exists(bgp):
+            inputs += ["-loop", "1", "-t", f"{T:.6f}", "-i", bgp]
+            bg = f"[2:v]scale={TW}:{TH}:force_original_aspect_ratio=increase,crop={TW}:{TH},setsar=1,fps=30[bg]; "
+        elif bt == "video" and bgp and os.path.exists(bgp):
+            inputs += ["-stream_loop", "-1", "-t", f"{T:.6f}", "-i", bgp]
+            bg = f"[2:v]scale={TW}:{TH}:force_original_aspect_ratio=increase,crop={TW}:{TH},setsar=1,fps=30,trim=end_frame={N},setpts=PTS-STARTPTS[bg]; "
+        elif bt in ("color", "gradient"):
+            g = os.path.join(work, "bg.png")
+            a, b = _hex(c["bg"].get("c1"), (179, 32, 58)), _hex(c["bg"].get("c2") if bt == "gradient" else c["bg"].get("c1"), (122, 16, 38))
+            im = Image.new("RGB", (1, 256))
+            for yy in range(256):
+                k = yy / 255.0
+                im.putpixel((0, yy), tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3)))
+            im.resize((TW, TH), Image.BILINEAR).save(g)
+            inputs += ["-loop", "1", "-t", f"{T:.6f}", "-i", g]
+            bg = f"[2:v]fps=30,setsar=1[bg]; "
+        else:   # blur: the clip itself, blurred and darkened (the old pillarbox look)
+            bg = (f"[0:v]scale={TW}:{TH}:force_original_aspect_ratio=increase,crop={TW}:{TH},boxblur=40,"
+                  f"colorchannelmixer=rr=0.45:gg=0.45:bb=0.45,setsar=1,fps=30[bg]; ")
+        fc = bg
+        last = "[bg]"
+        if c.get("shadow"):
+            shp = os.path.join(work, "shadow.png")
+            simg = Image.new("RGBA", (TW, TH), (0, 0, 0, 0))
+            ImageDraw.Draw(simg).rounded_rectangle([x0 - 6, y0 + 10, x0 + cw + 6, y0 + ch + 22], radius=rad + 6, fill=(0, 0, 0, 150))
+            simg.filter(ImageFilter.GaussianBlur(28)).save(shp)
+            si = len([x for x in inputs if x == "-i"])
+            inputs += ["-loop", "1", "-t", f"{T:.6f}", "-i", shp]
+            fc += f"{last}[{si}:v]overlay=0:0[bgs]; "
+            last = "[bgs]"
+        fc += (f"[0:v]scale={cw}:{ch},setsar=1,fps=30,format=yuva420p[fg0]; [1:v]format=gray,scale={cw}:{ch}[mk]; "
+               f"[fg0][mk]alphamerge[fg]; {last}[fg]overlay={x0}:{y0}:shortest=1,format=yuv420p,"
+               f"tpad=stop_mode=clone:stop_duration=0.2,trim=end_frame={N},setpts=PTS-STARTPTS[v]")
+        has_a = ff.has_audio_stream(src)
+        if has_a:
+            amap = ["-map", "0:a", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
+        else:
+            amap = ["-an"]
+        tmp = out + ".part.mp4"
+        ff.run([ff.FFMPEG, "-nostdin", *inputs, "-filter_complex", fc, "-map", "[v]", *amap, "-frames:v", str(N),
+                "-pix_fmt", "yuv420p"] + ff.encoder_quality_args(bitrates["final_export"]) + [tmp, "-y"])
+        os.replace(tmp, out)
+        return out
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

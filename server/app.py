@@ -3138,6 +3138,32 @@ class PreviewFrameReq(BaseModel):
     cuts: Optional[List[float]] = None  # scene-cut times → captions don't cross a cut
     titles: Optional[list] = None      # static text overlays, so 'exact' shows them like the render
     regions: Optional[List[dict]] = None  # per-phrase / voice / Body styles — 'exact' = render
+    card: Optional[dict] = None        # ▭ card on a background (16:9 / 1:1 from a vertical clip)
+    src_w: Optional[int] = None        # the clip's own size — the card geometry needs it
+    src_h: Optional[int] = None
+
+
+def _card_resolve(card, sdir=None):
+    """▭ The client's card settings → engine settings: the background file named by the client is
+    looked up in this session (an upload) or the Library (an id). Never a path from the request."""
+    if not card or not card.get("on"):
+        return None
+    c = compose.card_cfg(card)
+    bg = dict(c["bg"])
+    nm = (card.get("bg") or {}).get("name") or ""
+    bg["path"] = None
+    if nm:
+        for base in ([sdir, os.path.join(sdir, "output")] if sdir else []):
+            cand = os.path.join(base, os.path.basename(nm))
+            if os.path.exists(cand):
+                bg["path"] = cand
+                break
+        if not bg["path"]:
+            lp = library.item_path(nm)
+            if lp and os.path.exists(lp):
+                bg["path"] = lp
+    c["bg"] = bg
+    return c
 
 
 @app.get("/api/font_metrics")
@@ -3163,6 +3189,9 @@ def api_preview_frame(req: PreviewFrameReq):
                     "style": st.normalize(r.get("style") or req.style)} for r in req.regions]
     else:
         regions = [{"start": 0, "end": None, "style": style}]
+    if req.card and req.card.get("on") and req.src_w and req.src_h:
+        _cc = compose.card_cfg(req.card)
+        regions = [dict(r, style=compose.card_style(r["style"], req.format, req.src_w, req.src_h, _cc)) for r in regions]
     tagged = compose.build_timeline(req.words or [], regions, lang=(req.lang or "en"), cuts=req.cuts, fmt=req.format)
     events = [e for e, _ in tagged]
     ev_style = {id(e): s for e, s in tagged}
@@ -3255,6 +3284,7 @@ def api_layout(req: LayoutReq):
                         "accent": (w.get("accent") or False), "paint": w.get("paint") or None}
                        for w in line] for line in e.get("lines", [])],
             **({"lyric": e["lyric"]} if e.get("lyric") else {}),
+            **({"side": e["side"]} if e.get("side") else {}),
         })
     return {"events": events}
 
@@ -3310,6 +3340,7 @@ class RenderReq(BaseModel):
     cuts: Optional[List[float]] = None  # scene cuts → captions clipped at cuts
     headline: Optional[dict] = None     # static TEXT overlay {text,size,color,y,in,out,...} — localizable per language
     suffix: str = ""                    # 🌐 a caption language («es») → its own output file, never over the EN one
+    card: Optional[dict] = None         # ▭ card on a background (a vertical clip in 16:9 / 1:1)
 
 
 @app.post("/api/render")
@@ -3366,6 +3397,7 @@ def api_render(req: RenderReq):
             bodies=bodies, default_body=default_body, smart_trim=req.smart_trim,
             out_prefix=out_prefix, cuts=req.cuts, headline=req.headline,
             trim=((float(req.trim[0]), float(req.trim[1])) if (req.trim and len(req.trim) == 2) else None),
+            card=_card_resolve(req.card, sdir),
         )
     except Exception as e:
         raise HTTPException(500, f"Render failed: {e}")
@@ -4002,6 +4034,7 @@ class BatchReq(BaseModel):
     file_id: str
     recipes: List[dict]  # [{"name","format","segments":[{"type":"library|session","ref":"..."}]}]
     music: Optional[dict] = None  # {"name"(session file),"volume"0-1,"start"sec,"duck"bool}
+    card: Optional[dict] = None   # ▭ card on a background for every vertical piece (16:9 / 1:1)
 
 
 @app.post("/api/batch_assemble")
@@ -4104,7 +4137,7 @@ def api_batch_assemble(req: BatchReq):
                                    "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
                                    "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
                 rmusic = {"tracks": tr} if tr else music
-            compose.assemble_recipe(segs, r.get("format", "9:16"), outp, music=rmusic)
+            compose.assemble_recipe(segs, r.get("format", "9:16"), outp, music=rmusic, card=_card_resolve(req.card, sdir))
             try:
                 _od = ffmpeg_utils.get_video_duration(outp) or 0
                 _log_timing("assemble", _t.time() - _s0,
