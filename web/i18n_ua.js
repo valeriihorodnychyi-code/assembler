@@ -1343,5 +1343,9 @@ window.I18N_UA={
 "Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row": "Пекшот за замовчуванням (заданий у ▦ Matrix для всіх рядків) — клікни або перетягни картку, щоб змінити його для ЦЬОГО рядка",
 "Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)": "Задано в ▦ Matrix — усі рядки беруть це, якщо в них немає свого (заштриховані блоки нижче)",
 "Magnets: edges stick to the playhead, scene cuts and joins (S · hold Alt to drag freely)": "Магніти: краї прилипають до плейхеда, сцен-катів і стиків (S · затисни Alt, щоб тягнути вільно)",
-"Each of them as kinetic (look: Style → ⚡ Kinetic); Alt+drag on the picture moves a block": "Кожен з них кінетичним (вигляд: Style → ⚡ Kinetic); Alt+тягни на картинці — рухає блок"
+"Each of them as kinetic (look: Style → ⚡ Kinetic); Alt+drag on the picture moves a block": "Кожен з них кінетичним (вигляд: Style → ⚡ Kinetic); Alt+тягни на картинці — рухає блок",
+"How a kinetic block appears": "Як з'являється кінетичний блок",
+"How each kinetic word appears when it is sung / said": "Як з'являється кожне кінетичне слово, коли його співають / кажуть",
+"How a kinetic block leaves before a pause": "Як кінетичний блок зникає перед паузою",
+"0 = the Animation speed": "0 = швидкість з Animation"
 };

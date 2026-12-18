@@ -1646,6 +1646,11 @@
         <div class="row"><label title="Soft cloud behind the whole block — readability on bright / busy backgrounds">Backdrop</label><select id="lyrBack" class="stepsel" style="flex:1.4"><option value="off">off</option><option value="dark">soft dark</option><option value="light">soft light</option></select></div>
         <div class="row"><label title="Blocks avoid faces: face detection runs in the browser on this Mac (MediaPipe), frames never leave it">Avoid faces <span class="betaTag">BETA</span></label><label class="switch"><input type="checkbox" id="lyrAvoid"><span class="slider"></span></label><span id="lyrAvoidInfo" class="val" title="Click to detect faces again" style="flex:1;text-align:left;font-size:11px;color:var(--muted);cursor:pointer"></span></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
+        <div class="row" style="margin-top:8px"><label style="font-weight:600">Kinetic animation</label><span class="hint" style="margin:0;font-size:10.5px">its own — «same» = like Animation</span></div>
+        <div class="row"><label title="How a kinetic block appears">Block in</label><select id="lyrAnimIn" style="flex:1"></select></div>
+        <div class="row"><label title="How each kinetic word appears when it is sung / said">Words</label><select id="lyrAnimType" style="flex:1"></select></div>
+        <div class="row"><label title="How a kinetic block leaves before a pause">Block out</label><select id="lyrAnimOut" style="flex:1"></select></div>
+        <div class="row"><label title="0 = the Animation speed">Word speed</label><input type="range" id="lyrAnimSpeed" min="0" max="0.8" step="0.01" value="0"><span class="val" id="lyrAnimSpeedV">same</span></div>
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
           <button type="button" id="lyrResetAll" style="font-size:12px;padding:7px 10px" title="Reset to original: auto layout of all blocks without manual changes">↺ Reset</button></div>
@@ -1988,7 +1993,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2422,7 +2427,7 @@ function toEngineStyle(s){
     plate_shadow:{enabled:s.plateShadowOn,offset_x:s.pshX,offset_y:s.pshY,glow_blur:s.pshBlur,color:arr(s.pshColor)},
     plate:{enabled:s.plateOn,per_line:s.plateLine,full_width:s.plateFull,color:arr(s.plateColor,s.plateAlpha),pad_x:s.platePadX,pad_y:s.platePadY,border_radius:s.plateRadius},
     scrim:{enabled:s.scrimOn,color:arr(s.scrimColor,s.scrimAlpha),pad:40,feather:s.scrimFeather,fade:s.scrimFade},
-    animation:{type:s.animType||"none",speed:s.animSpeed,in:s.animIn||"none",out:s.animOut||"none",io:+s.animIO||0.2},hold_last:!!s.holdLast,
+    animation:(a=>({type:a.animType||"none",speed:a.animSpeed,in:a.animIn||"none",out:a.animOut||"none",io:+a.animIO||0.2}))(animEff(s)),hold_last:!!s.holdLast,
     karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),accents:(s.accentsX||[]).map(a=>({id:a.id,name:a.name||"",...accentToEngine({...ACC_DEF,...a},arr)})),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),palette_on:s.charsOn!==false,lyrics:lyrToEngine(s,arr),
     gradient:{colors:[arr(s.gradC0),arr(s.gradC1)],direction:s.gradDir||"vertical",on_text:!!s.gradText,on_active:!!s.gradActive,on_plate:!!s.gradPlate},
     karaoke_plate:{enabled:s.kpOn,color:arr(s.kpColor),pad_x:s.kpPadX,pad_y:s.kpPadY,border_radius:s.kpRadius}};
@@ -3033,7 +3038,12 @@ const LYR_LOOKS={   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fon
 function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).checked);
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
     lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0,
-    lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off",lyrAvoid:c("lyrAvoid")};}
+    lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off",lyrAvoid:c("lyrAvoid"),
+    lyrAnimIn:v("lyrAnimIn"),lyrAnimType:v("lyrAnimType"),lyrAnimOut:v("lyrAnimOut"),lyrAnimSpeed:+v("lyrAnimSpeed")||0};}
+// ⚡ 2.2.16: Kinetic captions have their OWN animation (Kinetic → Kinetic animation); empty = like the Animation
+// group. So a clip can have plain captions that fade and kinetic ones that slam. Engine + preview read this.
+function animEff(s){if(!s||!s.lyrOn)return s; const o={...s};
+  if(s.lyrAnimIn)o.animIn=s.lyrAnimIn; if(s.lyrAnimType)o.animType=s.lyrAnimType; if(s.lyrAnimOut)o.animOut=s.lyrAnimOut; if(+s.lyrAnimSpeed>0)o.animSpeed=+s.lyrAnimSpeed; return o;}
 function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
   const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
@@ -3041,7 +3051,7 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     fonts:{small:fs,mid:fm,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
-    backdrop:{mode:s.lyrBack||"off"},
+    backdrop:{mode:s.lyrBack||"off"},anim:{in:s.lyrAnimIn||"",type:s.lyrAnimType||"",out:s.lyrAnimOut||"",speed:+s.lyrAnimSpeed||0},
     ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
     ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
@@ -3050,7 +3060,8 @@ function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
     lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
-    lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces};}
+    lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces,
+    lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0)};}
 // 🙂 BETA · Avoid faces: MediaPipe Face Detector in the browser (this Mac; frames never leave it).
 // Every 0.5 s of the clip → face boxes (0..1) on the clip holder → the layout moves a block off a face.
 let _fd=null, _fdBusy=false;
@@ -3286,7 +3297,10 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
   _lyrMine=name; if($("lyrLookDel"))$("lyrLookDel").style.display="";
   if(typeof updateAnimWarn==="function")try{updateAnimWarn();}catch(_){}
   setStatus("★ Look «"+name+"» applied.","ok");}
-const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut"];
+(function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
+  mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
+  const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
+const LYR_MY_IDS=["lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Look name:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;
@@ -3357,6 +3371,7 @@ function lyrAnimState(kind,p,w){p=Math.max(0,Math.min(1,p)); const e=1-Math.pow(
   return{a:1,sc:1,dx:0,dy:0,lf:1,mf:1};}
 function lyrK(W,H){return Math.min(W/1080,H/1920)||1;}   // ⚡ 2.2.7 · = engine lyrics.frame_k
 function drawLyric(ev,t,s,W,H,playing,events){
+  s=animEff(s);   // ⚡ the Kinetic group's own animation
   ctx.save();
   {const K=lyrK(W,H); if(Math.abs(K-1)>1e-3){ctx.scale(K,K); W=W/K; H=H/K;}}   // draw in reference px (1920 tall) — 16:9 / 1:1 = the 9:16 look, scaled
   const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
@@ -4821,6 +4836,7 @@ function renderSafeZones(){
     `<div style="position:absolute;top:calc(${T}% + 4px);left:calc(${L}% + 6px);font:700 9.5px/1 system-ui,sans-serif;letter-spacing:1.5px;color:rgba(255,255,255,.7)">SAFE</div>`;
 }
 $("safeToggle").onclick=()=>{safeOn=!safeOn;$("safeToggle").classList.toggle("on",safeOn);renderSafeZones();
+  if(typeof _effCache!=="undefined")_effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof scheduleExact==="function")scheduleExact();   // 2.2.16: single Kinetic captions fit the safe zone too
   if(typeof lyricsOn==="function"&&lyricsOn()){lyrChanged(); setStatus(safeOn?"⧉ Safe: Kinetic blocks fit inside the safe zone (shrinking if needed) — in both preview and render.":"⧉ Safe off — blocks are back to their own size.","ok");}};
 video.addEventListener("play",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeking",()=>{if(exactOn)hideExact();});
