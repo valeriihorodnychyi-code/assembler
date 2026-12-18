@@ -778,6 +778,7 @@
   .viewport.cardv canvas#canvas{z-index:2} #cardBg{position:absolute;inset:0;z-index:0;display:none;overflow:hidden}
   #cardBg canvas,#cardBg video{width:100%;height:100%;object-fit:cover;display:block}
   #grpCard.cardoff .body .row:not(:first-of-type){opacity:.55}
+  .songgo.pack{margin-top:6px;background:transparent;border:1.5px dashed var(--accent2);color:var(--txt)}
   .capcolb{display:flex;gap:3px;flex:1.3} .capcolb button{flex:1;padding:4px 2px;font-size:10.5px;border-radius:6px} .capcolb button.on{border-color:var(--accent2);color:var(--accent2)}
   .repc.body.hb,.rblk.body.hb{background:color-mix(in srgb,var(--ok) 22%,var(--panel2));border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent)}
   .rh1.off{background:transparent;color:var(--muted);border:1px dashed var(--line)} .rh1.own{box-shadow:inset 3px 0 0 #f59e0b} .rh1:hover{filter:brightness(1.15)}
@@ -2119,6 +2120,7 @@ function songLocInit(g){
     +"<div class='hint'>The open clip’s song, sung again in other languages — same music and motif, same length (ElevenLabs Music). Every language becomes its own clip in the pack, ready for captions.</div>"
     +"<div class='songlangs' id='songLangs'>"+SONG_LANGS.map(([c,f])=>"<button type='button' class='on' data-sl='"+c+"'>"+f+" "+c.toUpperCase()+"</button>").join("")+"</div>"
     +"<button type='button' id='songGo' class='songgo'>🌍 Localize song <span id='songGoN'>→ 5 languages</span></button>"
+    +"<button type='button' id='songPackGo' class='songgo pack' title='Every song clip in the pack, in every language picked — one click'>🌍 Whole pack <span id='songPackN'></span></button>"
     +"<div id='songProg'></div>"
     +"<details class='songmore'><summary>Lyrics &amp; another source</summary>"
     +"<div class='row'><label title='Leave empty — the open clip’s sound is used'>Other audio</label><input type='file' id='songFile' accept='audio/*' style='flex:1.3;font-size:11px'></div>"
@@ -2126,7 +2128,9 @@ function songLocInit(g){
     +"<div class='hint'>Translations are drafts: a native speaker checks them; promises and numbers in the lyrics go through Legal.</div></div>";
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const langsOn=()=>[...g.querySelectorAll("[data-sl].on")].map(b=>b.dataset.sl);
-  const upN=()=>{const n=langsOn().length; $("songGoN").textContent="→ "+n+" language"+(n===1?"":"s"); $("songGo").disabled=!n;};
+  const packSrc=()=>editPack.filter(h=>h&&h.clip&&!h.songOf&&!h.speechOf&&!/^dub_/i.test(h.clip));   // the original songs (not their localizations)
+  const upN=()=>{const n=langsOn().length; $("songGoN").textContent="→ "+n+" language"+(n===1?"":"s"); $("songGo").disabled=!n;
+    const m=packSrc().length, pb=$("songPackGo"); if(pb){pb.style.display=m>1?"":"none"; $("songPackN").textContent="· "+m+" clips × "+n+" = "+(m*n)+" songs"; pb.disabled=!n||m<2;}};
   g.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");upN();});
   const curClip=()=>{const h=(typeof openHookRef==="function")?openHookRef():null, v=variants[activeVar]||variants.en; const c=(h&&h.clip)||(v&&v.clip)||"";
     return (typeof mixBaseClip==="function")?mixBaseClip(c):c;};
@@ -2180,6 +2184,47 @@ function songLocInit(g){
     else busyStop();
     upN();}
   $("songGo").onclick=()=>runLangs(langsOn(),false);
+  // 🌍 2.2.17 · the WHOLE pack: every original song clip × every language picked, two songs at a time.
+  // Each clip is analysed once, each language translated + sung, each result lands in the pack next to
+  // its source (same picture, caption style and trim), then Transcribe pack lays the captions.
+  async function runPack(){
+    const langs=langsOn(), src=packSrc(); if(!langs.length||src.length<2)return;
+    const jobs=[]; src.forEach(h=>langs.forEach(L=>{if((h.lang||"").toLowerCase()!==L)jobs.push({h,L});}));
+    if(!jobs.length){setStatus("🎵 Nothing to do — every clip is already in those languages.","");return;}
+    if(!confirm("🎵 "+jobs.length+" songs will be generated with ElevenLabs Music ("+src.length+" clips × "+langs.length+" languages) — this uses ElevenLabs credits. Go?"))return;
+    try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
+    if(!fileId){setStatus("No session.","err");return;}
+    const S={}, tag=j=>(j.h.name||j.h.clip).replace(/\.[^.]+$/,"").slice(0,22)+" · "+j.L.toUpperCase();
+    const box=$("songProg"), st={}; const draw=()=>{box.innerHTML="<div class='hint' style='margin:4px 0'>Whole pack · "+jobs.filter(j=>st[tag(j)]&&st[tag(j)].st==="done").length+" / "+jobs.length+" ready</div>"
+      +jobs.map(j=>{const x=st[tag(j)]||{st:"wait",msg:"waiting…"}; return "<div class='songp "+x.st+"'><b>"+esc(tag(j))+"</b><span>"+esc(x.msg)+"</span><i></i>"+(x.audio?"<audio controls preload='none' src='"+API+x.audio+"'></audio>":"")+"</div>";}).join("");};
+    draw(); $("songGo").disabled=true; $("songPackGo").disabled=true; busyStart("🎵 Localizing "+src.length+" songs → "+langs.map(x=>x.toUpperCase()).join(" · ")+"…");
+    const analyzeClip=h=>{const c=(typeof mixBaseClip==="function")?mixBaseClip(h.clip):h.clip; if(S[c])return S[c];   // one analysis per clip, even with two workers
+      return (S[c]=(async()=>{const fd=new FormData(); fd.append("file_id",fileId); fd.append("clip",c); const r=await fetch(API+"/api/song/analyze",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok){delete S[c]; throw new Error(apiErr(r,d,"analyze failed"));}
+        return {key:d.key,rows:d.rows,texts:{},clip:c};})());};
+    let ok=0; const q=jobs.slice();
+    const worker=async()=>{while(q.length){const j=q.shift(), k=tag(j);
+      try{st[k]={st:"run",msg:"listening…"}; draw(); const so=await analyzeClip(j.h);
+        st[k]={st:"run",msg:"translating…"}; draw();
+        if(!so.texts[j.L]){const r=await fetch(API+"/api/song/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:so.key,lang:j.L})});
+          const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"translate failed")); so.texts[j.L]=d.texts;}
+        st[k]={st:"run",msg:"singing…"}; draw();
+        const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:so.key,lang:j.L,texts:so.texts[j.L],strength:"xhigh",keep_instrumental:true,clip:so.clip,mode:"mix"})});
+        const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"generate failed"));
+        if(d.clip){const old=hooks.find(x=>x.songOf===so.key&&x.lang===j.L), hk=makePackHook(d.clip,API+d.url,j.L);
+          if(j.h.ctrl){hk.ctrl=JSON.parse(JSON.stringify(j.h.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(j.h.trim)hk.trim=JSON.parse(JSON.stringify(j.h.trim));
+          hk.songOf=so.key; hk.script=so.texts[j.L].map(x=>(x||[]).join("\n")).filter(Boolean).join("\n"); hk.name=d.clip;
+          if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;}
+          else {const pi=editPack.indexOf(j.h); editPack.splice(pi>=0?pi+1:editPack.length,0,hk); hooks.push(hk);}}
+        st[k]={st:"done",msg:d.seconds+" s · in the pack",audio:d.audio_url}; ok++; draw();}
+      catch(e){st[k]={st:"err",msg:e.message}; draw();}}};
+    await Promise.all([worker(),worker()]);   // two at a time — fast and kind to the API
+    renderHookTiles(); if(typeof renderHookStrip==="function")renderHookStrip(); updateEditButtons(); upN();
+    if(ok){busyDone("🎵 "+ok+" / "+jobs.length+" songs ready"); setStatus("🎵 "+ok+" localized song clip(s) in the pack"+(ok<jobs.length?" · "+(jobs.length-ok)+" failed (see the list — ↻ per clip in its own Localize)":"")+" — captions are being laid from the sung lyrics…","ok");
+      if(typeof transcribePack==="function")setTimeout(()=>transcribePack(),300);}
+    else busyStop();}
+  $("songPackGo").onclick=runPack;
+  g.addEventListener("toggle",upN); g.addEventListener("pointerenter",upN);   // the pack may have grown since
+  setTimeout(upN,0);
 }
 // 🎙 Dub · 📢 Voice-over (2.1.47) — speech localization WITHOUT lips, ElevenLabs only. Two separate
 // tools on purpose (Val): DUB = the speaker's own voice says the translation (the emergency «we need

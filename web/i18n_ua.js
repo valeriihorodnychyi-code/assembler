@@ -1347,5 +1347,6 @@ window.I18N_UA={
 "How a kinetic block appears": "Як з'являється кінетичний блок",
 "How each kinetic word appears when it is sung / said": "Як з'являється кожне кінетичне слово, коли його співають / кажуть",
 "How a kinetic block leaves before a pause": "Як кінетичний блок зникає перед паузою",
-"0 = the Animation speed": "0 = швидкість з Animation"
+"0 = the Animation speed": "0 = швидкість з Animation",
+"Every song clip in the pack, in every language picked — one click": "Кожен кліп з піснею в паку, всіма вибраними мовами — одним кліком"
 };
