@@ -620,7 +620,7 @@ window.I18N_UA={
 "Dates found — replace all at once (voice + lips)": "Знайдені дати — замінити всі разом (голос + губи)",
 "Find cuts (ffmpeg, free) — captions won’t cross a cut": "Знайти склейки (ffmpeg, безкоштовно) — титри не переходитимуть через кат",
 "Deselect (Esc)": "Зняти виділення (Esc)",
-"The In–Out area becomes a separate part — a sub-project under this project (own captions, audio, export)": "Зона In–Out стає окремою частиною — під-проектом під цим проектом (свої титри, звук, експорт)",
+"The In–Out area — or, with no In–Out, the piece between cuts under the playhead — becomes a separate part: a sub-project under this project (own captions, audio, export). Right-click a piece on the timeline for the same": "Зона In–Out — або, без In–Out, шматок між катами під плейхедом — стає окремою частиною: під-проектом під цим проектом (свої титри, звук, експорт). Те саме — правий клік по шматку на таймлайні",
 "Assembled": "Зібрано",
 "Cut": "Кат",
 "Cut added at": "Кат додано на",
@@ -1348,5 +1348,8 @@ window.I18N_UA={
 "How each kinetic word appears when it is sung / said": "Як з'являється кожне кінетичне слово, коли його співають / кажуть",
 "How a kinetic block leaves before a pause": "Як кінетичний блок зникає перед паузою",
 "0 = the Animation speed": "0 = швидкість з Animation",
-"Every song clip in the pack, in every language picked — one click": "Кожен кліп з піснею в паку, всіма вибраними мовами — одним кліком"
+"Every song clip in the pack, in every language picked — one click": "Кожен кліп з піснею в паку, всіма вибраними мовами — одним кліком",
+"Between cuts / splits — becomes its own sub-project (own captions, audio, export)": "Між катами / розрізами — стає окремим під-проектом (свої титри, звук, експорт)",
+"Redraw the clip from a prompt (WaveSpeed, paid). Up to 30 s — longer: ⧉ New part first. While it runs, a chip under the timeline shows progress.": "Перемалювати кліп за промптом (WaveSpeed, платно). До 30 с — довше: спершу ⧉ New part. Поки працює, чип під таймлайном показує прогрес.",
+"⧉ Set In and Out — or put the playhead inside a piece between cuts.": "⧉ Постав In і Out — або плейхед усередину шматка між катами."
 };

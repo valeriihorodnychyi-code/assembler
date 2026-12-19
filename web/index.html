@@ -834,7 +834,7 @@
   #mLoc, #sLocBtn, #sendPackBtn, body.sub #grpLipsync, body.sub #whWrap, body.sub #grpSongLoc, body.sub #grpDubLoc, body.sub #grpVoLoc, body.sub .loch { display:none !important; }   /* 2.1.29: LOC tab removed — dubbing is MarTech's */
   body.sub #mLoc, body.sub #mAsm, body.sub #jiraBtn, body.sub #renderBtn, body.sub #sLocBtn, body.sub #sendPackAsmBtn,
   body.sub #sendPackBtn, body.sub #saveHookBtn, body.sub #saveLocPackBtn, body.sub #normalizeBtn,
-  body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
+  body.sub #tbBody, body.sub #tbPart, body.sub #tbRegen, body.sub #grpSeedance, body.sub #laneOrig, body.sub #laneMusic, body.sub #laneSfx,
   body.sub #laneGen, body.sub #addTrack, body.sub #laneEdit, body.sub #splitBtn, body.sub #clrSplits,
   body.sub #trimGen, body.sub #trimSplits, body.sub [data-it='sound'], body.sub [data-ir='sound'],
   body.sub #txtViewSeg button[data-v='sents'], body.sub #revoiceBox, body.sub #datePanel, body.sub #sentBar,
@@ -1359,8 +1359,8 @@
         <button type="button" id="tbCapLane" class="tchip caplane" title="Caption track on the timeline: show / hide (in Assembler it appears automatically when the Text panel is open)"><span class="tdot"></span><span>Captions lane</span></button>
         <button type="button" id="tbDates" class="tchip dates" title="📅 Dates spoken in the clip: markers on the timeline picture (click a marker to jump there). Here — show / hide markers. To replace dates: Sentences → 📅 Dates"><span class="tdot"></span><span id="tbDatesLbl">Dates</span></button>
         <button type="button" id="tbBody" class="tchip body" title="Hook | Body boundary: found by comparing pack clips"><span class="tdot"></span><span id="tbBodyLbl">Body</span> ▾</button>
-        <button type="button" id="tbRegen" class="tchip regen" title="Seedance 2.5 (WaveSpeed): rewrite the frame from a prompt — motion and composition stay, own sound. Up to 30 s; longer — ⧉ New part first"><span class="tdot"></span><span id="tbRegenLbl">✨ Seedance</span></button>
-        <button type="button" id="tbPart" class="tchip part" title="The In–Out area becomes a separate part — a sub-project under this project (own captions, audio, export)"><span class="tdot"></span>⧉ New part</button>
+        <button type="button" id="tbRegen" class="tchip regen" style="display:none" title="Seedance 2.5 (WaveSpeed): rewrite the frame from a prompt — motion and composition stay, own sound. Up to 30 s; longer — ⧉ New part first"><span class="tdot"></span><span id="tbRegenLbl">✨ Seedance</span></button>
+        <button type="button" id="tbPart" class="tchip part" title="The In–Out area — or, with no In–Out, the piece between cuts under the playhead — becomes a separate part: a sub-project under this project (own captions, audio, export). Right-click a piece on the timeline for the same"><span class="tdot"></span>⧉ New part</button>
         <span id="applyScope" class="seg scopeSeg" style="display:none" title="What trim and ✂ Cut segment apply to">
           <span style="font-size:10.5px;color:var(--muted);padding:0 6px 0 4px;align-self:center">Apply to</span>
           <button type="button" data-sc="clip" class="active">This clip</button><button type="button" data-sc="project">Project</button><button type="button" data-sc="pack">Pack</button></span>
@@ -6215,7 +6215,7 @@ function fyApply(j,d){
   setStatus("🔊 Auto sounds on the SFX lane ("+tc(j.zone[0])+"–"+tc(j.zone[1])+"). Volume / ✕ / ↻ — click the block.","ok");
 }
 function rgLabel(){const el=$("tbRegenLbl"), b=$("tbRegen"); if(!el)return;
-  const j=_rgJobs.find(x=>x.kind!=="foley"); b.classList.toggle("busy",!!j);
+  const j=_rgJobs.find(x=>x.kind!=="foley"); b.classList.toggle("busy",!!j); b.style.display=j?"":"none";   // the chip shows only while Seedance runs; it opens from Extras
   el.textContent=j?("✨ "+(_rgJobs.length>1?_rgJobs.length+" · ":"")+(j.elapsed!=null?Math.floor(j.elapsed/60)+":"+String(j.elapsed%60).padStart(2,"0"):"…")+" · "+(j.state||"…")):"✨ Seedance";}
 function rgPoll(){clearInterval(_rgTimer); if(!_rgJobs.length){rgLabel();return;}
   _rgTimer=setInterval(async()=>{
@@ -6247,8 +6247,9 @@ if($("tbRegen"))$("tbRegen").onclick=()=>{if(_laneSel&&_laneSel.kind==="regen"){
 // trim / cuts / sound / export. It sits under the project in Projects, like a localization.
 // A single clip becomes a one-project pack first. The parent's trim resets so the next zone can be marked.
 async function newPart(){
-  const dur=video.duration||0, a=pf($("trimIn").value,0), b=pf($("trimOut").value,dur)||dur;
-  if(!dur||(a<0.05&&b>dur-0.05)){setStatus("⧉ First set In and Out — the new part’s range.","err");return;}
+  const dur=video.duration||0; let a=pf($("trimIn").value,0), b=pf($("trimOut").value,dur)||dur;
+  if(dur&&a<0.05&&b>dur-0.05){const z=partZones().length>1?partZoneAt(video.currentTime||0):null; if(z){a=z[0];b=z[1];}}   // no In–Out → the piece between cuts under the playhead
+  if(!dur||(a<0.05&&b>dur-0.05)){setStatus("⧉ Set In and Out — or put the playhead inside a piece between cuts.","err");return;}
   try{await ensureSessionClip();}catch(e){setStatus("Part: "+e.message,"err");return;}
   if(!editPack.length){   // a single clip → a pack of one project, so parts have somewhere to live
     const v=variants[activeVar]; const hk=makePackHook(v.clip,v.videoUrl,v.language||"");
@@ -8030,6 +8031,10 @@ function addSplit(t){const o=cutHolder(); if(!o||!videoLoaded)return; const dur=
   setStatus("✂ Cut at "+tc(t)+" · pieces: "+(s.length+1)+". Right-click a piece — ✕ delete / ⧉ part.","ok");}
 function pieces(){const dur=video.duration||0, s=splitsOf(); const pts=[0].concat(s,[dur]); const out=[];for(let i=0;i<pts.length-1;i++)out.push([pts[i],pts[i+1]]);return out;}
 function pieceAt(t){return pieces().find(([a,b])=>t>=a&&t<b)||null;}
+// ⧉ New part: spans between scene cuts (yellow) AND your own splits (C) — any of them can become a part
+function partZones(){const dur=video.duration||0; if(!dur)return []; const s=[...new Set(splitsOf().concat(trimCuts()).map(x=>+(+x).toFixed(3)))].filter(x=>x>0.05&&x<dur-0.05).sort((a,b)=>a-b);
+  const pts=[0].concat(s,[dur]), out=[]; for(let i=0;i<pts.length-1;i++)if(pts[i+1]-pts[i]>0.1)out.push([pts[i],pts[i+1]]); return out;}
+function partZoneAt(t){return partZones().find(([a,b])=>t>=a&&t<b)||null;}
 function drawSplits(){
   const bar=$("trimBar"),dur=video.duration||0; if(!bar)return;
   if(typeof drawDateMarks==="function")drawDateMarks();
@@ -8297,13 +8302,14 @@ function tlContext(ev){ if(SUB)return;
   const lane=isPic?"pic":body.dataset.lane;
   if(lane==="pic"){
     const pc=pieceAt(t), np=pieces().length, near=splitsOf().find(x=>Math.abs(x-t)<=Math.max(1/fps()*3,dur*0.006));
-    if(pc&&np>1)hlPiece(pc);
+    const zn=partZones(), zc=zn.length>1?partZoneAt(t):null;
+    if(pc&&np>1)hlPiece(pc); else if(zc)hlPiece(zc);
     ctxMenu(ev,[{head:"Picture · "+tc(t)},
       {label:"✂ Split at playhead",key:"C",on:splitAtPlayhead},
       np>1?(pieceEdge(pc)?{label:(pieceEdge(pc)==="first"?"⇤ Trim off this piece (start)":"Trim off this piece (end) ⇥")+" · "+tc(pc[0])+"–"+tc(pc[1]),title:"The end piece is a trim: instant, no re-render, drag the handle to restore",on:()=>deletePiece(pc)}
         :{label:"✕ Cut out this piece ("+tc(pc[0])+"–"+tc(pc[1])+")",title:"Cut a section in the middle: video + audio, captions shift",on:()=>deletePiece(pc)}):null,
-      np>1?{label:"⧉ Make part from this piece",on:()=>partFromPiece(pc)}:null,
-      np>1?{label:"⧉ Make parts from all "+np+" pieces",on:()=>partsFromAll()}:null,
+      zc?{label:"⧉ New part from this piece · "+tc(zc[0])+"–"+tc(zc[1]),title:"Between cuts / splits — becomes its own sub-project (own captions, audio, export)",on:()=>partFromPiece(zc)}:null,
+      zn.length>1?{label:"⧉ New parts from all "+zn.length+" pieces",on:()=>partsFromAll()}:null,
       near!=null?{label:"↺ Remove this split",on:()=>{const o2=cutHolder();o2.splits=o2.splits.filter(x=>x!==near);drawSplits();}}:null,
       np>1?{label:"↺ Clear all splits",on:()=>{const o2=cutHolder();o2.splits=[];drawSplits();}}:null,
       "-",
@@ -8373,7 +8379,7 @@ async function deletePiece(pc){ if(SUB)return;
   drawSplits();   // splits after the piece moved with the cut (cutApplyTimes)
 }
 async function partFromPiece(pc){if(!pc)return; hlPiece(null); $("trimIn").value=pc[0];$("trimOut").value=pc[1];writeTrim();drawTrimBar(); await newPart();}
-async function partsFromAll(){const ps=pieces(); for(const pc of ps){$("trimIn").value=pc[0];$("trimOut").value=pc[1];writeTrim();drawTrimBar(); await newPart();}
+async function partsFromAll(){const ps=partZones(); for(const pc of ps){$("trimIn").value=pc[0];$("trimOut").value=pc[1];writeTrim();drawTrimBar(); await newPart();}
   const o=cutHolder(); if(o)o.splits=[]; drawSplits(); setStatus("⧉ "+ps.length+" parts under the project in Projects.","ok");}
 (function wireV2(){
   const T=$("tlTools");
@@ -10124,6 +10130,12 @@ function buildInspector(){
       const v=variants[activeVar]||variants.en||{}; if(!fileId||!v.clip){setStatus("Clip isn’t in the session yet — try again in a second.","err");return;}
       const ref=(typeof hooks!=="undefined"&&hooks.find(h=>h.clip===v.clip))||null;
       lipsyncPack([{clip:v.clip,name:(ref&&ref.name)||v.name||v.clip}],"lipsyncClipBtn");};},0);}
+  {const g=mk("details","grp"); g.id="grpSeedance";   // rarely used now → out of the timeline chips
+    g.innerHTML="<summary>Seedance <sup class='betaTag'>BETA</sup> <span class='chev'>›</span></summary><div class='body'>"
+      +"<div class='hint'>Redraw the clip from a prompt (WaveSpeed, paid). Up to 30 s — longer: ⧉ New part first. While it runs, a chip under the timeline shows progress.</div>"
+      +"<button type='button' id='seedanceOpenBtn' style='width:100%;margin-top:6px'>✨ Seedance this clip</button></div>";
+    panes.titles.appendChild(g);
+    setTimeout(()=>{const b=$("seedanceOpenBtn"); if(b)b.onclick=()=>{if(!videoLoaded){setStatus("Open a clip first.","err");return;} rgOpen();};},0);}
   panes.sound.appendChild(mk("div","loch","<b>🌍 Localize</b><span>three different tools — pick by the creative</span>"));
   {const g=mk("details","grp"); g.id="grpSongLoc"; panes.sound.appendChild(g); setTimeout(()=>songLocInit(g),0);}
   {const g=mk("details","grp"); g.id="grpDubLoc"; panes.sound.appendChild(g); setTimeout(()=>speechLocInit(g,"dub"),0);}
