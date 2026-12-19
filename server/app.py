@@ -1451,7 +1451,8 @@ def api_detect_cuts(req: DetectCutsReq):
     except Exception as e:
         raise HTTPException(500, f"Cut detection failed: {e}")
     added = [t for t in soft if all(abs(t - c) > 0.6 for c in cuts)]   # a transition next to a hard cut is the same cut
-    return {"cuts": sorted(cuts + added), "soft": added}
+    merged, collapsed = ffmpeg_utils.collapse_bursts(cuts + added)       # a whip pan = one cut, not ten
+    return {"cuts": merged, "soft": [t for t in added if t in merged], "collapsed": collapsed}
 
 
 class DetectBodyReq(BaseModel):

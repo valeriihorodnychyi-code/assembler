@@ -104,6 +104,31 @@ def run(cmd: list, quiet: bool = True):
     return proc
 
 
+def collapse_bursts(cuts, close=0.5, pair=0.25):
+    """2.2.19 · A whip pan / a smeared blur / a fast transition fires the scene score on frame after
+    frame — 6–10 «cuts» in half a second where there is ONE change of shot. A run of 3+ cuts each
+    under `close` s apart, or 2 under `pair` s, is one event: keep its LAST cut (where the new shot has
+    settled). A real fast montage (shots ≥ ~0.5 s) is left alone. Returns (cuts, n_removed)."""
+    cs = sorted(float(c) for c in (cuts or []))
+    if not cs:
+        return [], 0
+    out, run = [], [cs[0]]
+    for c in cs[1:]:
+        if c - run[-1] < close:
+            run.append(c)
+        else:
+            out.append(run)
+            run = [c]
+    out.append(run)
+    keep = []
+    for r in out:
+        if len(r) >= 3 or (len(r) == 2 and r[1] - r[0] < pair):
+            keep.append(r[-1])
+        else:
+            keep.extend(r)
+    return keep, len(cs) - len(keep)
+
+
 def detect_scene_cuts(path: str, threshold: float = 0.3) -> list:
     """Return scene-cut timestamps (seconds) via ffmpeg's scene-score filter.
 

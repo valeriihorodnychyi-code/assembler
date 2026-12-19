@@ -108,6 +108,8 @@
   .tmini{font-size:11px;padding:4px 8px;background:#2a2d36;border:1px solid var(--line);white-space:nowrap}
   .tmini.ticon{padding:4px 7px}
   #cutMark{position:absolute;top:0;bottom:0;display:none;pointer-events:none;z-index:2;background:repeating-linear-gradient(135deg,rgba(255,70,50,.55) 0 5px,rgba(255,70,50,.25) 5px 10px);border-left:2px solid #ff5a44;border-right:2px solid #ff5a44}
+  .cutSweep{position:absolute;top:0;bottom:0;background:rgba(255,200,60,.18);border:1px dashed #facc15;z-index:5;pointer-events:none}
+  .cutTick.sweep{filter:drop-shadow(0 0 4px #ff3b30)} .cutTick.sweep::after{background:#ff3b30!important}
   #cutMark.open{border-right-style:dashed;background:rgba(255,70,50,.18)}
   .cutRow{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);padding-top:6px;border-top:1px dashed var(--line);flex-wrap:wrap}
   .cutRow .clbl{font-weight:600;color:var(--txt);margin-right:2px}
@@ -7436,7 +7438,7 @@ hmInit();
 // they run only from the ▾ menus. Double-click a yellow cut to remove it (L- / J-cuts).
 function _pref(k,d){try{const v=localStorage.getItem(k);return v==null?d:v==="1";}catch(_){return d;}}
 function _prefSet(k,v){try{localStorage.setItem(k,v?"1":"0");}catch(_){}}
-const AUTO={cuts:_pref("cs_autoCuts",false),body:_pref("cs_autoBody",false)};   // body auto-detect OFF by default: a shared packshot was taken for the body   // auto-cuts OFF by default: on AI footage they were more noise than help
+const AUTO={cuts:_pref("cs_autoCuts",true),body:_pref("cs_autoBody",false)};   // body auto-detect OFF by default: a shared packshot was taken for the body   // auto-cuts OFF by default: on AI footage they were more noise than help
 let _autoBusy=false;
 function cutHolder(){return openHookRef()||variants[activeVar]||null;}
 function autoStatus(t){const el=$("tbStatus");if(el)el.textContent=t||"";}
@@ -9634,7 +9636,7 @@ async function detectCuts(){
     if(editingHook)editingHook.cuts=v.cuts;
     if(activeHook>=0&&editPack[activeHook])editPack[activeHook].cuts=v.cuts;
     updateCutsLabel();if(typeof invalidateLayout==="function")invalidateLayout();if(typeof scheduleExact==="function")scheduleExact();
-    setStatus("Cuts found: "+v.cuts.length+(v.cuts.length?" → captions won’t cross cuts":""),"ok");
+    setStatus("Cuts found: "+v.cuts.length+(d.collapsed?" · "+d.collapsed+" from a pan / blur merged into one":"")+(v.cuts.length?" → captions won’t cross cuts · Shift+drag on the timeline removes many":""),"ok");
   }catch(e){setStatus("Cut detection: "+e.message,"err");}
   if(btn){btn.textContent=old||"🎬 Detect cuts";btn.disabled=false;}
 }
@@ -9667,6 +9669,28 @@ function undoLastCut(){
   if(typeof scheduleExact==="function")scheduleExact();
   setStatus("Removed last manual cut ("+(+t).toFixed(2)+"s)","ok");
 }
+// ✂ Shift+drag across the timeline = sweep: every scene cut inside the band goes (many at once,
+// e.g. what a whip pan left behind). Undo: Cmd+Z restores the cuts of that sweep.
+let _cutSweepUndo=null;
+(function cutSweep(){const bar=$("trimBar"); if(!bar)return;
+  bar.addEventListener("pointerdown",e=>{if(!e.shiftKey||e.button!==0)return; const v=variants[activeVar], dur=video.duration||0; if(!v||!dur)return;
+    e.preventDefault(); e.stopImmediatePropagation(); const r=bar.getBoundingClientRect(), x0=e.clientX;
+    let band=document.createElement("div"); band.className="cutSweep"; bar.appendChild(band);
+    const T=x=>Math.max(0,Math.min(1,(x-r.left)/r.width))*dur;
+    const draw=x=>{const a=Math.min(x0,x), b=Math.max(x0,x); band.style.left=((a-r.left)/r.width*100)+"%"; band.style.width=((b-a)/r.width*100)+"%";
+      const ta=T(a), tb=T(b); bar.querySelectorAll(".cutTick").forEach(el=>{const t=parseFloat(el.style.left)/100*dur; el.classList.toggle("sweep",t>=ta&&t<=tb);});};
+    draw(x0);
+    const mv=e2=>draw(e2.clientX);
+    const up=e2=>{document.removeEventListener("pointermove",mv,true); document.removeEventListener("pointerup",up,true); band.remove();
+      const a=T(Math.min(x0,e2.clientX)), b=T(Math.max(x0,e2.clientX)), cur=(v.cuts||[]).slice(), gone=cur.filter(c=>c>=a&&c<=b);
+      if(!gone.length){renderCutTicks(); return;}
+      _cutSweepUndo={v,cuts:cur}; _syncCuts(cur.filter(c=>!(c>=a&&c<=b))); updateCutsLabel(); if(typeof scheduleExact==="function")scheduleExact(); if(typeof invalidateLayout==="function")invalidateLayout();
+      setStatus("✂ "+gone.length+" cut(s) removed between "+tc(a)+" and "+tc(b)+". Cmd+Z — bring them back.","ok");};
+    document.addEventListener("pointermove",mv,true); document.addEventListener("pointerup",up,true);},true);
+  document.addEventListener("keydown",e=>{if(!_cutSweepUndo||!(e.metaKey||e.ctrlKey)||e.code!=="KeyZ"||e.shiftKey)return; const t=e.target;
+    if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t.tagName)))return; if(variants[activeVar]!==_cutSweepUndo.v)return;
+    e.preventDefault(); e.stopImmediatePropagation(); _syncCuts(_cutSweepUndo.cuts); _cutSweepUndo=null; updateCutsLabel(); if(typeof scheduleExact==="function")scheduleExact();
+    setStatus("↩ Cuts restored.","ok");},true);})();
 function renderCutTicks(){
   const bar=$("trimBar");if(!bar)return;
   bar.querySelectorAll(".cutTick").forEach(e=>e.remove());
@@ -9675,7 +9699,7 @@ function renderCutTicks(){
   v.cuts.forEach(c=>{const d=document.createElement("div");d.className="cutTick";
     // a wide invisible hit area around a 2-px line. Single click falls through to scrubbing;
     // DOUBLE-click removes the cut (an L-cut / J-cut is not a scene change for the captions)
-    d.title="Scene cut "+tc(+c)+" — double-click to remove";
+    d.title="Scene cut "+tc(+c)+" — double-click to remove · Shift+drag across many to remove them all";
     d.style.left=Math.max(0,Math.min(100,(c/dur)*100))+"%";
     d.ondblclick=e=>{e.stopPropagation();e.preventDefault();
       const cur=((variants[activeVar]||{}).cuts||[]).filter(x=>Math.abs(x-c)>=0.001);_syncCuts(cur);updateCutsLabel();
