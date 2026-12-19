@@ -3273,6 +3273,11 @@ function capTransWire(){ capTransRender();
   document.addEventListener("contextmenu",e=>{const b=e.target.closest&&e.target.closest("[data-ctshow]"); if(b){capLangMenu(e,b.dataset.ctshow);}});
   setInterval(capTransRender,1200);}
 function lyricsOn(){return !!($("lyrOn")&&$("lyrOn").checked);}
+// ⚡ 2.2.18: Kinetic on (whole clip or a few captions) → ⧉ Safe and 🙂 Avoid faces come on with it —
+// big moving words are exactly what lands on a face or out of the frame. Each can be switched off again.
+function kinGuards(){let did=[]; try{if(typeof safeOn!=="undefined"&&!safeOn&&$("safeToggle")){$("safeToggle").click(); did.push("⧉ Safe");}}catch(_){}
+  const a=$("lyrAvoid"); if(a&&!a.checked){a.checked=true; a.dispatchEvent(new Event("change",{bubbles:true})); did.push("🙂 Avoid faces");}
+  if(did.length)setTimeout(()=>setStatus("⚡ Kinetic on — "+did.join(" + ")+" switched on with it (turn off in Style → Kinetic / the Safe button).","ok"),60);}
 function lyrFillFonts(){const src=$("fontSelect"); document.querySelectorAll("select.lyrfont").forEach(sel=>{const cur=sel.value;
   if(src&&src.options.length>1&&sel.options.length<2)sel.innerHTML="<option value=''>as look</option>"+src.innerHTML;
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;});}
@@ -3305,7 +3310,7 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
   lyrMyLooksFill();
   if($("lyrLookSave"))$("lyrLookSave").onclick=lyrMySave;
   if($("lyrLookDel"))$("lyrLookDel").onclick=lyrMyDel;
-  g.addEventListener("change",e=>{if(e.target&&e.target.id!=="lyrLook")lyrChanged();});
+  g.addEventListener("change",e=>{if(e.target&&e.target.id==="lyrOn"&&e.target.checked)kinGuards(); if(e.target&&e.target.id!=="lyrLook")lyrChanged();});
   g.addEventListener("input",e=>{if(e.target&&e.target.type==="range")lyrChanged();});
   if($("lyrShuffle"))$("lyrShuffle").onclick=()=>{ if(typeof txtSnap==="function")txtSnap("🎲 all blocks"); $("lyrSeed").value=String((+$("lyrSeed").value||0)+1+Math.floor(Math.random()*997));
     const ws=(realWords||[]).map(w=>{if(!LYR_OVR.some(q=>q in w))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;}); commitWords(ws); lyrChanged(); setStatus("🎲 New layout for all blocks, manual changes reset. ↺ — back to original, Cmd+Z to undo.","ok");};
@@ -6806,7 +6811,7 @@ function capText(k){const c=_caps[k]; return c?c.lines.map(l=>l.map(w=>w.text).j
 function capRec(k){const c=_caps[k]; return c?recFor(c.a,c.next,false):null;}
 // ⚡ one caption Kinetic (or plain, when the clip is Kinetic) — a per-caption style diff on the
 // same time regions every render uses (preview = render). Undo: ↺ «Style like the others».
-function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption");
+function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); if(typeof saveLastStyle==="function")saveLastStyle();
@@ -7088,7 +7093,7 @@ function capMergeLines(a,lines){
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   setStatus("⊕ Merged: one caption for "+lines+" lines. To split — Enter between them or ↺ in the right-click menu.","ok");
 }
-function capKineticMany(ks,on){if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic captions":"Aa plain captions");
+function capKineticMany(ks,on){if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic captions":"Aa plain captions"); if(on)kinGuards();
   const base=!!readControls().lyrOn;
   ks.forEach(k=>{const c=_caps[k]; if(!c)return; const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
     m.diff={...(m.diff||{}),lyrOn:on}; if(on===base&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}});
