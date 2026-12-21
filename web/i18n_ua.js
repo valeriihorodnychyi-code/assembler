@@ -1351,5 +1351,10 @@ window.I18N_UA={
 "Every song clip in the pack, in every language picked — one click": "Кожен кліп з піснею в паку, всіма вибраними мовами — одним кліком",
 "Between cuts / splits — becomes its own sub-project (own captions, audio, export)": "Між катами / розрізами — стає окремим під-проектом (свої титри, звук, експорт)",
 "Redraw the clip from a prompt (WaveSpeed, paid). Up to 30 s — longer: ⧉ New part first. While it runs, a chip under the timeline shows progress.": "Перемалювати кліп за промптом (WaveSpeed, платно). До 30 с — довше: спершу ⧉ New part. Поки працює, чип під таймлайном показує прогрес.",
-"⧉ Set In and Out — or put the playhead inside a piece between cuts.": "⧉ Постав In і Out — або плейхед усередину шматка між катами."
+"⧉ Set In and Out — or put the playhead inside a piece between cuts.": "⧉ Постав In і Out — або плейхед усередину шматка між катами.",
+"Put this track back on the hook’s timeline": "Повернути цей трек на таймлайн хука",
+"Take the music off this hook’s timeline (the track stays here)": "Прибрати музику з таймлайну хука (трек лишається тут)",
+"Download this track (mp3)": "Скачати цей трек (mp3)",
+"Put this take on the timeline of the open hook": "Поставити цей дубль на таймлайн відкритого хука",
+"— not on the timeline —": "— не на таймлайні —"
 };

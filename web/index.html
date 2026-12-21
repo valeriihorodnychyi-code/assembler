@@ -7399,12 +7399,23 @@ function hmRenderList(){
   const list=hmHooks(), pool=hmPool();
   box.innerHTML=list.map((o,i)=>{const t=hmCur(o), on=!!(o.mix&&o.mix.music);
     const playing=_hmPlaying&&t&&_hmPlaying.url===t.url&&!$("hmAudio").paused;
+    // off the timeline → «—» is selected, so picking ANY take (even the last one) puts it back
     const sel=pool.length?"<select data-hmsel='"+i+"' class='hmsel' title='Which track is on this hook’s timeline'>"
-      +(t?"":"<option value=''>—</option>")+pool.map((p,k)=>"<option value='"+k+"'"+(t&&p.t===t?" selected":"")+">"+p.label+"</option>").join("")+"</select>":"";
+      +(on?"":"<option value='' selected>— not on the timeline —</option>")+pool.map((p,k)=>"<option value='"+k+"'"+(on&&t&&p.t===t?" selected":"")+">"+p.label+"</option>").join("")+"</select>":"";
     return "<div class='hmrow' data-hmrow='"+i+"'><div class='hmtop'><span class='hmname'><b>Hook "+(i+1)+"</b>"+(on?" · on timeline":(t?"":" · no track yet"))+"</span>"
       +(t?"<button type='button' class='tmini ticon' data-hmplay='"+i+"' title='Listen to the track solo'>"+(playing?"❚❚":"▶")+"</button>":"")
+      +(t&&!on?"<button type='button' class='tmini' data-hmadd='"+i+"' title='Put this track back on the hook’s timeline'>＋ Timeline</button>":"")
+      +(on?"<button type='button' class='tmini ticon' data-hmoff='"+i+"' title='Take the music off this hook’s timeline (the track stays here)'>✕</button>":"")
+      +(t?"<button type='button' class='tmini ticon' data-hmdl='"+i+"' title='Download this track (mp3)'>⬇</button>":"")
       +"<button type='button' class='tmini ticon' data-hmre='"+i+"' title='Another version for this hook only'>↻</button></div>"
-      +(sel?"<div style='margin-top:4px'>"+sel+"</div>":"")+"</div>";}).join("");
+      +(sel?"<div style='margin-top:4px'>"+sel+"</div>":"")+"</div>";}).join("")
+    // every generated take, whichever hook it was made for: listen · download · put on the open hook
+    +(pool.length?"<details class='hmtakes'><summary style='font-size:11px;color:var(--muted);cursor:pointer;margin-top:4px'>All takes · "+pool.length+"</summary>"
+      +pool.map((p,k)=>{const pl=_hmPlaying&&_hmPlaying.url===p.t.url&&!$("hmAudio").paused;
+        return "<div class='hmtop' style='margin-top:4px'><span class='hmname' style='font-size:11px'>"+p.label+"</span>"
+          +"<button type='button' class='tmini ticon' data-hmtplay='"+k+"' title='Listen to the track solo'>"+(pl?"❚❚":"▶")+"</button>"
+          +"<button type='button' class='tmini ticon' data-hmtdl='"+k+"' title='Download this track (mp3)'>⬇</button>"
+          +"<button type='button' class='tmini' data-hmtadd='"+k+"' title='Put this take on the timeline of the open hook'>＋ Here</button></div>";}).join("")+"</details>":"");
   $("hmTrack").style.display=Object.keys(_hm.tracks||{}).length?"block":"none";
 }
 function hmPlay(i){
@@ -7425,6 +7436,23 @@ function hmPlay(i){
     const t=e.target.closest&&e.target.closest("button"); if(!t)return;
     if(t.dataset.hmplay!=null){hmPlay(+t.dataset.hmplay);return;}
     if(t.dataset.hmre!=null){hmGenerate(hmHooks()[+t.dataset.hmre]);return;}
+    const keepOpen=()=>{const d=box.querySelector(".hmtakes");return d&&d.open;};
+    const putOn=async(o,tk,msg)=>{if(!o||!tk)return; const op=keepOpen(); const s2=(_hm.tracks[hmClean(o)]=_hm.tracks[hmClean(o)]||{takes:[],i:0}); s2.pick=tk;
+      if(a&&!a.paused)a.pause(); _hmPlaying=null; mixSetMusic(o,tk); hmRenderList(); if(op){const d=box.querySelector(".hmtakes");if(d)d.open=true;}
+      if(typeof drawLanes==="function")drawLanes(); await mixRun(o); setStatus(msg,"ok");};
+    if(t.dataset.hmadd!=null){const i=+t.dataset.hmadd,o=hmHooks()[i]; putOn(o,hmCur(o),"♪ Hook "+(i+1)+": music is back on the timeline.");return;}
+    if(t.dataset.hmoff!=null){const i=+t.dataset.hmoff,o=hmHooks()[i],m=o&&o.mix; if(!m||!m.music)return; m.music=null;
+      if(typeof drawLanes==="function")drawLanes(); hmRenderList(); mixSoon(o,30); setStatus("♪ Hook "+(i+1)+": music off the timeline — the track stays here (＋ Timeline to put it back).","ok");return;}
+    const fn=tk=>((tk.preset||"music")+"_"+(tk.name||tk.url.split("/").pop())).replace(/[^\w.\-]+/g,"_").replace(/_+/g,"_");
+    const dl=tk=>{if(!tk)return; const n=fn(tk); dlUrl(tk.url,/\.(mp3|wav|m4a)$/i.test(n)?n:n+".mp3");};
+    if(t.dataset.hmdl!=null){dl(hmCur(hmHooks()[+t.dataset.hmdl]));return;}
+    const P=hmPool();
+    if(t.dataset.hmtdl!=null){const p=P[+t.dataset.hmtdl]; dl(p&&p.t);return;}
+    if(t.dataset.hmtplay!=null){const p=P[+t.dataset.hmtplay]; if(!p||!a)return; const op=keepOpen();
+      if(_hmPlaying&&_hmPlaying.url===p.t.url&&!a.paused)a.pause(); else{if(!_hmPlaying||_hmPlaying.url!==p.t.url)a.src=API+p.t.url; a.volume=0.8; _hmPlaying={url:p.t.url,row:-1}; a.play().catch(()=>{});}
+      hmRenderList(); if(op){const d=box.querySelector(".hmtakes");if(d)d.open=true;} return;}
+    if(t.dataset.hmtadd!=null){const p=P[+t.dataset.hmtadd]; const L=hmHooks(); const o=(typeof mixHolder==="function"&&mixHolder())||L[0];
+      const o2=L.includes(o)?o:(L.find(x=>x.clip===(o&&o.clip))||L[0]); putOn(o2,p&&p.t,"♪ "+(p?p.label:"")+" → on the open hook’s timeline.");return;}
   });
   if(a){a.addEventListener("ended",()=>{_hmPlaying=null;hmRenderList();});
     a.addEventListener("play",()=>{if(!video.paused)video.pause();});}
