@@ -112,7 +112,8 @@
       <span class="val" id="timeLbl" title="Playhead · frame">0.0s</span>
       <span class="vtools" style="display:inline-flex;gap:8px;flex:0 0 auto;margin-left:auto"><button id="exactToggle" title="Show the exact final render for this frame" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">✓ exact</button>
       <button id="safeToggle" title="Safe zones for social (TikTok / Reels / Shorts) — keeps captions clear of the platform UI. Guide only, not exported." style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">⧉ Safe</button>
-      <button id="facesToggle" title="Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">🙂 Faces</button></span>
+      <button id="facesToggle" title="Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">🙂 Faces</button>
+      <button id="fullToggle" title="Full-screen preview — the page dims, the video fills the screen height (Space plays · F or Esc closes)" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">⛶ Full</button></span>
     </div>
     <div id="trimRow" class="tlDock" style="display:none">
      <div class="lanes" id="lanes">
@@ -189,7 +190,7 @@
     <div class="panel-content" id="panelContent">
 
     <section class="sec active" data-sec="text">
-    <div id="capsRow" class="capsRow"><span class="cname">Captions</span><span id="capsNote" class="cnote">in the render</span>
+    <div id="capsRow" class="capsRow"><span class="cname" title="Captions on the video — in the preview and in every render">On video</span><span id="capsNote" class="cnote">in the render</span>
       <label class="switch" title="OFF — the clip already has captions (or doesn’t need them): we don’t draw anything in preview or in Export / Assemble. Transcribe isn’t needed then — cuts, music, SFX and parts work without it."><input type="checkbox" id="capsOn" checked><span class="slider"></span></label></div>
     <details class="grp" open id="grpTranscribe">
       <summary><span data-i18n="grpTranscription">Transcription</span> <span class="chev">›</span></summary>

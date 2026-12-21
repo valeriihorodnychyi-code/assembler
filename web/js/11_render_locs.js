@@ -369,7 +369,8 @@ function drawThumb(cv,v,lang){
   if(!hv){hv=document.createElement("video");hv.muted=true;filmVideos[lang]=hv;}
   const paint=()=>{ctx.fillStyle="#0a0b0f";ctx.fillRect(0,0,cv.width,cv.height);
     try{ctx.drawImage(hv,0,0,cv.width,cv.height);}catch(e){}
-    ctx._dur=hv.duration||4;drawThumbCaption(ctx,cv.width,cv.height,v.style||readControls(),v.words,Math.min(1,(hv.duration||2)/2));};
+    const t=Math.min(1,(hv.duration||2)/2), seq=cv._capSeq=(cv._capSeq||0)+1;   // 2.2.45: the engine's exact captions, not a sketch
+    if(v.words&&v.words.length)hookCapFrame({words:v.words,ctrl:v.style||readControls()},t).then(im=>{if(im&&cv._capSeq===seq)try{ctx.drawImage(im,0,0,cv.width,cv.height);}catch(_){}});};
   hv.onseeked=paint;
   const seek=()=>{try{hv.currentTime=Math.min(1,(hv.duration||2)/2);}catch(e){paint();}};
   if(hv.dataset.src!==v.videoUrl){hv.dataset.src=v.videoUrl;hv.src=v.videoUrl;hv.onloadeddata=seek;}

@@ -406,14 +406,18 @@ function reTick(){if(!rowEd||!rowEd.playing)return; const Q=rowEd.Q, p=Q.seq[row
 const reFmt=t=>{t=Math.max(0,t||0); const F=Math.round(t*RE_FPS), m=Math.floor(F/(60*RE_FPS)), s=Math.floor(F/RE_FPS)%60, fr=F%RE_FPS; return m+":"+String(s).padStart(2,"0")+":"+String(fr).padStart(2,"0");};   // timecode m:ss:ff (30 fps)
 // 🖼 2.2.37 · the row editor's picture shows the captions of the hook that is playing (sketch, like the board)
 function reCapDraw(){if(!rowEd)return; const pr=$("rowEdPrev"); if(!pr)return; let cv=$("reCapCv");
-  if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv);}
-  const D=DIMS[ratio]||[1080,1920], W=360, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H;}
-  const x=cv.getContext("2d"); x.clearRect(0,0,W,H);
-  const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p)return;
+  if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv); reCapDraw._wk=null;}
+  const D=DIMS[ratio]||[1080,1920], W=540, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H; reCapDraw._wk=null;}
+  const R=reCapDraw, paint=im=>{const x=cv.getContext("2d"); x.clearRect(0,0,W,H); if(im)x.drawImage(im,0,0,W,H); R._img=im;};
+  const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p){paint(null); R._want=null; return;}
   const h=p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null);
-  if(!h||h.capsOff||!(h.words&&h.words.length))return;
-  const ts=p.in+(rowEd.t-p.t0)*p.sp, st=capThumbStyle(h); x._dur=Math.max(ts+1,+(h.words[h.words.length-1].end||4));
-  try{drawThumbCaption(x,W,H,st,h.words,ts);}catch(_){}}
+  if(!h||h.capsOff||!(h.words&&h.words.length)){if(R._img)paint(null); R._want=null; return;}
+  // 2.2.45: the engine's exact frame (= Edit's ✓ exact), one request at a time; while playing it follows at ~10 fps
+  const ts=p.in+(rowEd.t-p.t0)*p.sp, want=Math.round(ts*10)/10; hookCapPayload(h);
+  const wk=h._capSig+"|"+want; if(R._wk===wk)return; R._wk=wk; R._want=[h,want,wk];
+  const go=()=>{if(R._busy||!R._want)return; const [hh,tt,kk]=R._want; R._busy=true;
+    hookCapFrame(hh,tt).then(im=>{R._busy=false; if(!rowEd||!$("reCapCv"))return; paint(im); if(R._want&&R._want[2]!==kk)go();});};
+  go();}
 function capThumbStyle(h){const c=h.ctrl||{}; if(!c.lyrOn)return c;   // kinetic → its hero font / colour, big, mid-frame (a sketch)
   const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0], fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,"");
   if(typeof registerServerFont==="function"&&!_loadedFonts.has(fam))registerServerFont(ff).then(()=>{try{reCapDraw();}catch(_){}});

@@ -229,22 +229,36 @@ function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComp
 // 🖼 2.2.33 · the frame + a sketch of its captions (the board shows WHICH captions a hook has: plain or kinetic,
 // font, colour) — drawn once per look in the browser, then every <img> of that frame on the board is swapped
 const _capThumbs={}, _capThumbBusy=new Set();
+// 🖼 2.2.45 · Rows / Macro show the hook's captions EXACTLY as Edit (the engine's own frame from
+// /api/preview_frame: font, colours, plates, kinetic layout) — not a sketch. Cached per look + moment.
+function hookCapPayload(h){const R=[h.words,h.style,h.ctrl,h.regions,h.cuts,ratio];
+  if(!h._capRef||h._capRef.some((x,i)=>x!==R[i])){h._capRef=R;
+    const st=h.style||toEngineStyle(h.ctrl||readControls()), ws=h.words||[], last=ws.length?+ws[ws.length-1].end||0:0;
+    h._capPay={style:st,words:ws,format:ratio,dur:last+1,regions:h.regions||null,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null};
+    h._capSig=_crc32(JSON.stringify(h._capPay));}
+  return h._capPay;}
+const _hcf=new Map();   // key → Promise<img|null>
+function hookCapFrame(h,t){if(!h||h.capsOff||!(h.words&&h.words.length))return Promise.resolve(null);
+  const pay=hookCapPayload(h), tq=Math.round(t*10)/10, key=h._capSig+"|"+tq;
+  if(_hcf.has(key))return _hcf.get(key);
+  const pr=(async()=>{try{const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...pay,time:tq})});
+      if(r.status===204||!r.ok)return null; const b=await r.blob(), u=URL.createObjectURL(b);
+      return await new Promise(res=>{const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=u;});}catch(_){_hcf.delete(key); return null;}})();
+  _hcf.set(key,pr); if(_hcf.size>400){const k0=_hcf.keys().next().value; _hcf.delete(k0);}
+  return pr;}
+function hookCapMid(h){const ws=h.words||[]; if(!ws.length)return 0;   // a moment with a caption on screen, near the middle
+  const w=ws[Math.floor(ws.length/2)]; return (+w.start+(+w.end))/2;}
 function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&h.words.length))return url;
-  const c=h.ctrl||{}, kin=!!c.lyrOn, key=url+"|"+JSON.stringify([kin,c.fontFamily,c.fontSize,c.textColor,c.textCase,c.strokeOuterW,c.strokeOuterColor,c.karaokeOn,c.lyrLook,c.lyrFontHero,c.lyrHero1,h.words.length,h.words[0]&&h.words[0].word]);
+  hookCapPayload(h); const key=url+"|"+h._capSig;
   if(_capThumbs[key])return _capThumbs[key];
   if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
     const im=new Image(); im.crossOrigin="anonymous";
-    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=180, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=240, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
         x.drawImage(im,0,0,W,H);
-        let st=c;
-        if(kin){const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0];
-          let fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,""); try{if(typeof registerServerFont==="function")fam=await registerServerFont(ff);}catch(_){}
-          st={...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
-        const w0=h.words[0], t=(w0&&+w0.start||0)+0.25; x._dur=Math.max(t+1,(h.words[h.words.length-1].end||4));
-        drawThumbCaption(x,W,H,st,h.words,t);
-        if(kin){x.font="700 22px system-ui"; x.fillStyle="rgba(0,0,0,.55)"; x.fillRect(6,6,30,26); x.fillStyle="#ffd84a"; x.fillText("⚡",11,27);}
-        const data=cv.toDataURL("image/jpeg",0.82); _capThumbs[key]=data;
-        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
+        const ov=await hookCapFrame(h,hookCapMid(h)); if(ov)x.drawImage(ov,0,0,W,H);   // the engine's exact captions over the frame
+        const data=cv.toDataURL("image/jpeg",0.85); _capThumbs[key]=data;
+        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});
+        document.querySelectorAll("img[data-capthumb='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
       _capThumbBusy.delete(key);};
     im.onerror=()=>_capThumbBusy.delete(key); im.src=url;}
   return url;}

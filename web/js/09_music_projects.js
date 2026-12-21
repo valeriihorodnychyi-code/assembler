@@ -395,6 +395,20 @@ if($("setupFile"))$("setupFile").onchange=async e=>{const f=e.target.files[0]; i
 // Keep the video ON SCREEN: the controls under it (transport, timeline, Cuts/Body, Apply to, Cut,
 // History, status) grew over time and pushed the preview column past the window — the whole
 // centre scrolled and the video slid away. Measure them and give the video exactly what's left.
+// ⛶ 2.2.45 · full-screen preview: the page dims and blurs, the viewport is scaled up to the screen height
+// (a transform — the same video, canvas, exact frame and overlays, so preview = render keeps holding)
+function pvFull(on){const vp=$("viewport"); if(!vp)return; if(on==null)on=!document.body.classList.contains("pvfull");
+  if(on&&!videoLoaded){setStatus("Open a clip first.","err");return;}
+  let bd=$("pvBack"); if(!bd){bd=document.createElement("div"); bd.id="pvBack"; bd.title="Click — close the full-screen preview"; bd.onclick=()=>pvFull(false); document.body.appendChild(bd);}
+  document.body.classList.toggle("pvfull",on); if($("fullToggle"))$("fullToggle").classList.toggle("on",on);
+  vp.style.transform=""; if(!on){vp.style.transformOrigin=""; return;}
+  const r=vp.getBoundingClientRect(), k=Math.max(1,Math.min((innerHeight-48)/r.height,(innerWidth-48)/r.width));
+  vp.style.transformOrigin="0 0"; vp.style.transform="translate("+Math.round(innerWidth/2-r.width*k/2-r.left)+"px,"+Math.round(innerHeight/2-r.height*k/2-r.top)+"px) scale("+k.toFixed(4)+")";}
+if($("fullToggle"))$("fullToggle").onclick=()=>pvFull();
+document.addEventListener("keydown",e=>{const t=e.target, typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable);
+  if(e.key==="Escape"&&document.body.classList.contains("pvfull")){e.preventDefault(); pvFull(false); return;}
+  if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==="f"||e.key==="F")&&currentMode==="edit"&&videoLoaded){e.preventDefault(); pvFull();}});
+addEventListener("resize",()=>{if(document.body.classList.contains("pvfull")){pvFull(false); pvFull(true);}});
 function fitVideo(){
   const col=$("previewCol"), vp=$("viewport"); if(!col||!vp)return;
   let ctl=0;

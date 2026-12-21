@@ -81,6 +81,49 @@ async function populateFonts(fonts){
   sel.value=pref;await setFont(pref);
 }
 $("fontSelect").onchange=e=>setFont(e.target.value);
+// 🔤 2.2.45 · font lists show every font IN its own face (a native <select> can't): a button with the
+// current font + a list drawn in each typeface. The real <select> stays (hidden) — every reader / preset /
+// undo keeps using it; picking here sets its value and fires «change». ↑ / ↓ step through fonts (live preview).
+const FP_FAM=v=>String(v||"").replace(/\.(ttf|otf|ttc)$/i,"");
+function fontPicker(sel){ if(!sel||sel._fp)return; sel._fp=true;
+  const b=document.createElement("button"); b.type="button"; b.className="fpick"; b.title=sel.title||"Font — every name is shown in its own typeface (↑ / ↓ step)";
+  sel.style.display="none"; sel.parentNode.insertBefore(b,sel.nextSibling); if(sel.style.flex)b.style.flex=sel.style.flex;
+  const opts=()=>[...sel.options];
+  const label=()=>{const o=sel.options[sel.selectedIndex]; const g=o&&o.parentElement&&o.parentElement.tagName==="OPTGROUP"?o.parentElement.label+" ":"";
+    const k=(o?o.value:"")+"|"+(o?o.textContent:""); if(b._k===k)return; b._k=k;
+    b.innerHTML="<span class='fpn' style=\"font-family:'"+FP_FAM(o&&o.value).replace(/'/g,"")+"',system-ui\">"+String(o?g+o.textContent:"—").replace(/</g,"&lt;")+"</span><i>▾</i>";};
+  const pick=v=>{if(sel.value===v)return; sel.value=v; sel.dispatchEvent(new Event("change",{bubbles:true})); sel.dispatchEvent(new Event("input",{bubbles:true})); label();};
+  const step=d=>{const O=opts().filter(o=>o.value||sel.options[0]===o), i=O.findIndex(o=>o.value===sel.value); const n=O[Math.max(0,Math.min(O.length-1,(i<0?0:i)+d))]; if(n)pick(n.value); return n;};
+  b.onclick=e=>{e.stopPropagation(); fpOpen(sel,b,pick);};
+  b.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); e.stopPropagation(); step(e.key==="ArrowDown"?1:-1);}};
+  try{new MutationObserver(()=>{b._k=""; label();}).observe(sel,{childList:true,subtree:true});}catch(_){}
+  sel._fpLabel=label; label(); setInterval(label,600);}   // a preset / undo sets sel.value without an event
+function fpOpen(sel,b,pick){let P=$("fpPop"); if(P&&P._sel===sel){P.remove();return;} if(P)P.remove();
+  P=document.createElement("div"); P.id="fpPop"; P.className="fppop"; P._sel=sel; document.body.appendChild(P);
+  const esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  let html="<input class='fpq' placeholder='Search fonts…' spellcheck='false'><div class='fplist'>";
+  [...sel.children].forEach(ch=>{
+    const item=o=>"<div class='fpo"+(o.value===sel.value?" on":"")+"' data-v='"+esc(o.value).replace(/'/g,"&#39;")+"' style=\"font-family:'"+FP_FAM(o.value).replace(/'/g,"")+"',system-ui\">"+esc(o.textContent)+"</div>";
+    if(ch.tagName==="OPTGROUP")html+="<div class='fpg' data-g='"+esc(ch.label).replace(/'/g,"&#39;")+"'><div class='fpgh'>"+esc(ch.label)+"</div>"+[...ch.children].map(item).join("")+"</div>";
+    else if(ch.tagName==="OPTION")html+="<div class='fpg' data-g='"+esc(ch.textContent).replace(/'/g,"&#39;")+"'>"+item(ch)+"</div>";});
+  P.innerHTML=html+"</div>";
+  const r=b.getBoundingClientRect(), H=Math.min(420,innerHeight-40); P.style.width=Math.max(240,r.width)+"px"; P.style.left=Math.min(r.left,innerWidth-Math.max(240,r.width)-8)+"px";
+  P.style.top=(r.bottom+H+8<innerHeight?r.bottom+4:Math.max(8,r.top-H-4))+"px"; P.style.maxHeight=H+"px";
+  const on=P.querySelector(".fpo.on"); if(on)on.scrollIntoView({block:"center"});
+  P.addEventListener("click",e=>{const o=e.target.closest(".fpo"); if(!o)return; pick(o.dataset.v); P.remove();});
+  P.addEventListener("mouseover",e=>{const o=e.target.closest(".fpo"); if(o){P.querySelectorAll(".fpo.hov").forEach(x=>x.classList.remove("hov")); o.classList.add("hov");}});
+  const q=P.querySelector(".fpq"); q.oninput=()=>{const t=q.value.trim().toLowerCase();
+    P.querySelectorAll(".fpg").forEach(g=>{const gm=(g.dataset.g||"").toLowerCase().includes(t); let any=false;
+      g.querySelectorAll(".fpo").forEach(o=>{const m=!t||gm||o.textContent.toLowerCase().includes(t); o.style.display=m?"":"none"; any=any||m;}); g.style.display=any?"":"none";});};
+  q.onkeydown=e=>{const vis=[...P.querySelectorAll(".fpo")].filter(o=>o.offsetParent); let i=vis.findIndex(o=>o.classList.contains("hov"));
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); i=Math.max(0,Math.min(vis.length-1,i+(e.key==="ArrowDown"?1:-1))); vis.forEach(o=>o.classList.remove("hov")); if(vis[i]){vis[i].classList.add("hov"); vis[i].scrollIntoView({block:"nearest"}); pick(vis[i].dataset.v);}}
+    else if(e.key==="Enter"){e.preventDefault(); const o=vis[i>=0?i:0]; if(o)pick(o.dataset.v); P.remove();}
+    else if(e.key==="Escape"){P.remove();}};
+  setTimeout(()=>q.focus(),0);
+  const off=e=>{if(!P.isConnected){document.removeEventListener("pointerdown",off,true);return;} if(!P.contains(e.target)&&e.target!==b&&!b.contains(e.target)){P.remove(); document.removeEventListener("pointerdown",off,true);}};
+  document.addEventListener("pointerdown",off,true);}
+function fontPickers(){["fontSelect","accFont","lyrFontHero","lyrFontMid","lyrFontText"].forEach(id=>fontPicker($(id)));}
+setTimeout(fontPickers,800); setTimeout(fontPickers,3000);
 // uploading a font adds it to the picker too
 $("fontInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;const family=f.name.replace(/\.(ttf|otf|ttc)$/i,"");
   const buf=await f.arrayBuffer();const face=new FontFace(family,buf);await face.load();document.fonts.add(face);_loadedFonts.add(family);

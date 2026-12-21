@@ -200,7 +200,9 @@ function wordToolOpen(i0,i1,rect,caps){
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"
     +(W.some(w=>w.accent||w.paint||w.lrole)?"<button type='button' class='stx' data-tclear title='Clear: remove accent, character and role (words stay). To delete words — Delete / Backspace'>⊘ Clear</button>":"");}
-  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  // 2.2.45: no echo of the chosen word (it is right there) — instead ✎ Custom = right-click → «This caption’s style…»
+  if(caps)h+="<span class='stsep'></span><button type='button' class='stx stcustom' data-tcustom title='Custom — this caption’s own style (size, position, look): the Style tabs on the right edit only this caption (= right-click → This caption’s style…)'>🎨 Custom</button>";
+  else h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
   t.innerHTML="<div class='strow'>"+h+"</div>"+opt;
   const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
   const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
@@ -230,6 +232,8 @@ function wordToolOpen(i0,i1,rect,caps){
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
   const cl=t.querySelector("[data-tclear]"); if(cl)cl.onclick=e=>{e.stopPropagation(); capClearFormat(i0,i1);};
+  const cu=t.querySelector("[data-tcustom]"); if(cu)cu.onclick=e=>{e.stopPropagation(); const k=(_caps||[]).findIndex(c=>c.words.some(w=>w.i===i0)), c=_caps[k]; if(!c)return;
+    sentToolHide(); _capWR=null; sentEditStart(k,undefined,[c.a,c.next]);};
   t.style.display="flex";
   const r=rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
@@ -369,8 +373,8 @@ function capContext(e,kForce){
     i0>=0?{label:"〰 Word effect ▸",title:"The word keeps moving while it is on screen (Wave / Shake / Ladder) or gets a highlighter stripe (Marker) — Kinetic and plain captions. The strength and the default per accent: Style → Accent → Motion",on:()=>setTimeout(()=>{const cur=ws[i0]&&ws[i0].fx, setFx=v=>{const W2=ws.map(w=>({...w})); for(let j=i0;j<=i1;j++){if(v==null)delete W2[j].fx; else W2[j].fx=v;} commitWords(W2);};
       ctxMenu(e,[{head:"〰 «"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat([["wave","〰 Wave"],["shake","≋ Shake"],["ladder","▁▃▅ Ladder"],["marker","🖍 Marker"],["none","— none (even with an accent)"]].map(([v,l])=>({label:(cur===v?"● ":"")+l,on:()=>setFx(v)})),
         ["-",{label:(cur==null?"● ":"")+"↺ As its accent (Motion)",on:()=>setFx(null)}]));},0)}:null,
-    {label:"🎭 Caption character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Caption character "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ No character",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ New character…",on:()=>{const nm=(prompt("Character name:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
-    i0>=0?{label:"🎭 Word character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ No character",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
+    !charsOn()?null:{label:"🎭 Caption character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Caption character "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ No character",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ New character…",on:()=>{const nm=(prompt("Character name:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
+    (i0>=0&&charsOn())?{label:"🎭 Word character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ No character",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
     "-",
     (()=>{const cur=(m?phraseCtrl(m):readControls()), on=!!cur.lyrOn;
       return {label:on?"Aa Plain · this caption":"⚡ Kinetic · this caption",title:on?"This caption in regular style, the rest as is":"Only this caption as kinetic (look and settings from Style → ⚡ Kinetic), the rest as is",on:()=>capKineticOne(k,!on)};})(),

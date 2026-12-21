@@ -13,6 +13,8 @@ $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   else if(txtView==="words"){ if(ta)ta.style.display="none"; if(box){box.style.display="block";renderWordsView();} }
   else if(txtView!=="caps"){ if(ta){ if(realWords&&realWords.length)ta.value=wordsToText(realWords); ta.style.display=""; if(typeof autoGrow==="function")autoGrow(); } if(box)box.style.display="none"; }   // switching to Text → show the latest words (incl. Words-tab edits)
 });
+// 2.2.45: the Text panel opens on Captions (nobody starts in Text)
+setTimeout(()=>{const b=document.querySelector("#txtViewSeg button[data-v='caps']"); if(b&&txtView==="text")b.click();},0);
 function renderWordsView(){
   const box=$("transcriptWords"); if(!box)return; box.innerHTML="";
   (realWords||[]).forEach((w,i)=>{
