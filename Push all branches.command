@@ -1,5 +1,6 @@
 #!/bin/bash
 # ⇪ One click: push main, v2 and v3 to GitHub (instead of switching branches in GitHub Desktop three times).
+# Since 2.3.0 v3 = v2 (merged); it is still pushed so the remote stays in step.
 # Pushes only what is already committed. Nothing is changed, merged or deleted.
 cd "$(dirname "$0")" || exit 1
 echo "Pushing main, v2, v3 → origin…"
