@@ -484,6 +484,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
+            _fx = w.get("fx") if w.get("fx") is not None else ((a or {}).get("motion") or "")
+            if _fx in FX_KINDS:   # ✦ a word effect: its own (right-click) or its accent's «Motion»
+                rec["fx"] = _fx
+                rec["fxa"] = round(float(w.get("fxa") if w.get("fxa") is not None else (a or {}).get("motion_amt", 1.0) or 1.0), 2)
+                rec["t0"] = round(float(w.get("start") or 0), 3)
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
             if wlen is None:
@@ -753,7 +758,46 @@ def build_lyric_events(words, style, cuts=None):
     return events
 
 
-def _draw_word(d, xy, text, font, trk, **kw):
+# ✦ 2.2.29 · word effects — a kinetic word that keeps moving while it is on screen (Wave / Shake / Ladder).
+# Per letter: (dx, dy) in units of the word's size and a scale k from the baseline. Mirror of lyrFxChar()
+# in the web app — same formulas, same pseudo-random numbers, so the preview moves like the render.
+FX_KINDS = ("wave", "shake", "ladder")
+
+
+def _fx_rand(a, b, c):
+    import math as _m
+    v = _m.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453
+    return v - _m.floor(v)
+
+
+def fx_char(kind, amt, tau, i, n):
+    import math as _m
+    amt = max(0.0, float(amt if amt is not None else 1.0))
+    tau = max(0.0, float(tau))
+    if kind == "wave":     # letters rise and fall one after another
+        return 0.0, -0.14 * amt * _m.sin(2 * _m.pi * (1.4 * tau - i * 0.11)), 1.0
+    if kind == "shake":    # nervous jitter, a new position 14 times a second
+        k = _m.floor(tau * 14)
+        return 0.07 * amt * (_fx_rand(k, i, 1) - 0.5) * 2, 0.07 * amt * (_fx_rand(k, i, 2) - 0.5) * 2, 1.0
+    if kind == "ladder":   # letters grow one after another, like steps
+        v = max(0.0, _m.sin(2 * _m.pi * (1.2 * tau - i * 0.13)))
+        return 0.0, 0.0, 1.0 + 0.32 * amt * v
+    return 0.0, 0.0, 1.0
+
+
+def _draw_word(d, xy, text, font, trk, fx=None, **kw):
+    if fx:   # (kind, amount, tau, font name, size px): letter by letter, each with its own move
+        kind, amt, tau, fname, size = fx
+        x, y = xy
+        ks = [fx_char(kind, amt, tau, i, len(text)) for i in range(len(text))]
+        fs = [font if abs(k - 1) < 0.01 else _font(fname, round(size * k * 50) / 50) for (_dx, _dy, k) in ks]
+        base_w = sum(font.getlength(ch) for ch in text)
+        new_w = sum(f.getlength(ch) for f, ch in zip(fs, text))
+        x -= (new_w - base_w) / 2   # a growing letter pushes the others apart around the word's centre
+        for ch, f, (dx, dy, _k) in zip(text, fs, ks):
+            d.text((x + dx * size, y + dy * size), ch, font=f, anchor="ls", **kw)
+            x += f.getlength(ch) + trk
+        return
     if not trk:
         d.text(xy, text, font=font, anchor="ls", **kw)
         return
@@ -792,7 +836,7 @@ def anim_state(kind, p, word):
     return 1.0, 1.0, 0.0, 0.0, 1.0, 1.0
 
 
-def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, anim=None, **_):
+def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, anim=None, fx_t=None, **_):
     """Draw the placed words that are already sung (idx ≤ active) — plates, shadow, stroke, fill.
     ✦ accent words: own plate, stroke, italic, letter spacing; «no shadow» skips the shadow.
     ↻ a tilted line turns around its centre. `anim` = {"kind", "p"}: the word being sung mid-way
@@ -848,7 +892,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(P["color"])) if rad > 0 else dd.rectangle(rect, fill=tuple(P["color"])))
             if mk:
                 fill, sw = MARKER_INK, 0
-        _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fill=fill, stroke_width=sw, stroke_fill=sc)
+        _fx = None
+        if fx_t is not None and p.get("fx") in FX_KINDS:   # ✦ the word's own effect, at clip time fx_t
+            _fx = (p["fx"], p.get("fxa", 1.0), float(fx_t) - float(p.get("t0") or 0), p["font"], float(p["size"]) * s)
+        _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
             cut = Image.new("L", (width, height), 0)
             ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mf_), height], fill=255)
