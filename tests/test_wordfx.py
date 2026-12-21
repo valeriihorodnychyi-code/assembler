@@ -63,3 +63,12 @@ def test_effect_speed_and_frame_rate():
     lay = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], fxs=1.5, fxf=12)], STY)[-1]["lyric"]
     m = [w for w in lay["words"] if w["text"] == "Monday"][0]
     assert m["fxs"] == 1.5 and m["fxf"] == 12
+
+
+def test_play_once_rests_after_one_pass():
+    assert lyrics.fx_char("ladder", 1, 5.0, 0, 6, once=True) == (0.0, 0.0, 1.0)
+    assert lyrics.fx_char("ladder", 1, 0.2, 0, 6, once=True)[2] > 1.0
+    assert lyrics.fx_char("wave", 1, 3.0, 2, 6, once=True) == (0.0, 0.0, 1.0)
+    assert lyrics.fx_char("shake", 1, 1.0, 1, 6, once=True) == (0.0, 0.0, 1.0)
+    lay = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], fxo=True)], STY)[-1]["lyric"]
+    assert [w for w in lay["words"] if w["text"] == "Monday"][0]["fxo"] is True

@@ -1698,6 +1698,7 @@
         <div class="row accMotionRow"><label>· strength</label><input type="range" id="accMotionAmt" min="20" max="250" value="100"><span class="val" id="accMotionAmtV">100</span></div>
         <div class="row accMotionRow"><label title="How fast the effect moves (100 = normal; Marker: how fast the stripe draws in)">· speed</label><input type="range" id="accMotionSpeed" min="25" max="300" value="100"><span class="val" id="accMotionSpeedV">100</span></div>
         <div class="row accMotionRow"><label title="«On twos»: the effect steps at this frame rate, like Posterize Time in After Effects">· frame rate</label><select id="accMotionFps" style="flex:1"><option value="0">smooth</option><option value="24">24 fps</option><option value="15">15 fps · on twos</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
+        <div class="row accMotionRow"><label title="On: the effect keeps going while the word is on screen. Off: it plays once when the word is said, then the word rests (Marker always draws once)">· loop</label><label class="switch"><input type="checkbox" id="accMotionLoop" checked><span class="slider"></span></label></div>
         <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
         <div class="row accOwnStroke"><label>· colour</label><input type="color" id="accStrokeColor" value="#000000"></div>
@@ -2006,7 +2007,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","accMotion","accMotionAmt","accMotionSpeed","accMotionFps","lyrFps"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","accMotion","accMotionAmt","accMotionSpeed","accMotionFps","accMotionLoop","lyrFps"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2990,13 +2991,13 @@ function drawCaptions(t,dur,ctx,W,H){
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
     const _A=w.ak?AC(w.ak):{}, _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
-    const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0);
-    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa,fxs:_fxs,fxf:_fxf});x+=ww+spaceW;gi++;}}
+    const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
+    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
   const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
-    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,lyrFxTau(t-(+p.start||0),p.fxs,p.fxf),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
+    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,lyrFxTau(t-(+p.start||0),p.fxs,p.fxf),i,!!p.fxo)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
     const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0); let nw=0; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); nw+=ctx.measureText(c).width;});
     xx-=(nw-bw)/2; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); ctx[fn](c,xx+ks[i].dx*sz,yb+ks[i].dy*sz); xx+=ctx.measureText(c).width+tr;}); ctx.font=f0;};
   const PAL=Object.fromEntries((s.charsOn===false?[]:(s.palette||[])).map(q=>[q.id,q]));   // 🎨 the video palette
@@ -3478,11 +3479,11 @@ const LYR_FX=["wave","shake","ladder","marker"];
 const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
-function lyrFxChar(kind,amt,tau,i){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau);
-  if(kind==="wave")return{dx:0,dy:-0.14*amt*Math.sin(2*Math.PI*(1.4*tau-i*0.11)),k:1};
-  if(kind==="shake"){const n=Math.floor(tau*14); return{dx:0.07*amt*(lyrFxRand(n,i,1)-0.5)*2,dy:0.07*amt*(lyrFxRand(n,i,2)-0.5)*2,k:1};}
-  if(kind==="ladder")return{dx:0,dy:0,k:1+0.32*amt*Math.max(0,Math.sin(2*Math.PI*(1.2*tau-i*0.13)))};
-  return{dx:0,dy:0,k:1};}
+function lyrFxChar(kind,amt,tau,i,once){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau); const Z={dx:0,dy:0,k:1};   // once: one pass, then the word rests (= engine)
+  if(kind==="wave"){const u=1.4*tau-i*0.11; if(once&&!(u>=0&&u<=1))return Z; return{dx:0,dy:-0.14*amt*Math.sin(2*Math.PI*u),k:1};}
+  if(kind==="shake"){if(once&&tau>0.6)return Z; const n=Math.floor(tau*14); return{dx:0.07*amt*(lyrFxRand(n,i,1)-0.5)*2,dy:0.07*amt*(lyrFxRand(n,i,2)-0.5)*2,k:1};}
+  if(kind==="ladder"){const u=1.2*tau-i*0.13; if(once&&!(u>=0&&u<=0.5))return Z; return{dx:0,dy:0,k:1+0.32*amt*Math.max(0,Math.sin(2*Math.PI*u))};}
+  return Z;}
 function drawLyric(ev,t,s,W,H,playing,events){
   s=animEff(s);   // ⚡ the Kinetic group's own animation
   ctx.save();
@@ -3520,7 +3521,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
     const FX=(LYR_FX.includes(p.fx)&&p.fx!=="marker")?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
-      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
+      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i,!!p.fxo)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);
         const nw=ch.reduce((a,c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; return a+ctx.measureText(c).width;},0);
         xx-=(nw-bw)/2;
@@ -5552,7 +5553,7 @@ $("styleFileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd
 // Punctuation: "off" · "qe" (? ! stay — default) · "all". Old presets stored a bool: true = all, false = qe.
 // ---------- ✦ Accent: its own look inside the caption (engine key "accent") ----------
 const ACC_DEF={accGrad:false,accFont:"",accItalic:false,accScale:100,accTracking:0,accLineGap:0,accCase:"",accStroke:"inherit",accStrokeW:6,accStrokeColor:"#000000",
-  accShadow:"inherit",accShX:0,accShY:6,accShBlur:0,accShColor:"#000000",accPlateOn:false,accPlateColor:"#ffffff",accPlatePadX:14,accPlatePadY:6,accPlateRadius:10,accMotion:"",accMotionAmt:100,accMotionSpeed:100,accMotionFps:0};
+  accShadow:"inherit",accShX:0,accShY:6,accShBlur:0,accShColor:"#000000",accPlateOn:false,accPlateColor:"#ffffff",accPlatePadX:14,accPlatePadY:6,accPlateRadius:10,accMotion:"",accMotionAmt:100,accMotionSpeed:100,accMotionFps:0,accMotionLoop:true};
 function readAccent(){const o={};Object.keys(ACC_DEF).forEach(k=>{const e=$(k),d=ACC_DEF[k];
   o[k]=!e?d:(e.type==="checkbox"?e.checked:(typeof d==="number"?+e.value:e.value));});return o;}
 function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
@@ -5560,13 +5561,13 @@ function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
     case:g("accCase")||"",stroke:{mode:g("accStroke"),width:+g("accStrokeW"),color:arr(g("accStrokeColor"))},
     shadow:{mode:g("accShadow"),offset_x:+g("accShX"),offset_y:+g("accShY"),glow_blur:+g("accShBlur"),color:arr(g("accShColor"))},
     plate:{enabled:!!g("accPlateOn"),color:arr(g("accPlateColor")),pad_x:+g("accPlatePadX"),pad_y:+g("accPlatePadY"),border_radius:+g("accPlateRadius")},
-    motion:g("accMotion")||"",motion_amt:(+g("accMotionAmt")||100)/100,motion_speed:(+g("accMotionSpeed")||100)/100,motion_fps:+g("accMotionFps")||0};}
+    motion:g("accMotion")||"",motion_amt:(+g("accMotionAmt")||100)/100,motion_speed:(+g("accMotionSpeed")||100)/100,motion_fps:+g("accMotionFps")||0,motion_once:g("accMotionLoop")===false};}
 function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate||{},n=(v,d)=>(v==null?d:+v);
   return {accGrad:!!a.gradient,accFont:a.font_name||"",accItalic:!!a.italic,accScale:Math.round(n(a.scale,1)*100),accTracking:n(a.tracking,0),accLineGap:n(a.line_gap,0),accCase:a.case||"",
     accStroke:st.mode||"inherit",accStrokeW:n(st.width,6),accStrokeColor:hx(st.color||[0,0,0,255]),
     accShadow:sh.mode||"inherit",accShX:n(sh.offset_x,0),accShY:n(sh.offset_y,6),accShBlur:n(sh.glow_blur,0),accShColor:hx(sh.color||[0,0,0,255]),
     accPlateOn:!!pl.enabled,accPlateColor:hx(pl.color||[255,255,255,255]),accPlatePadX:n(pl.pad_x,14),accPlatePadY:n(pl.pad_y,6),accPlateRadius:n(pl.border_radius,10),
-    accMotion:a.motion||"",accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0)};}
+    accMotion:a.motion||"",accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0),accMotionLoop:!a.motion_once};}
 function fillAccFont(){const sel=$("accFont"),src=$("fontSelect"); if(!sel||!src)return; const cur=sel.value;
   if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
@@ -7127,7 +7128,8 @@ function wordToolOpen(i0,i1,rect,caps){
     h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▁▃▅","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
       .map(([k,l,tt])=>"<button type='button' class='stacc"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+l+"</button>").join("");
     if(fx&&fx!=="none")h+="<select class='stsel' data-tfxs title='Effect speed'>"+[[0.5,"½×"],[0.75,"¾×"],[1,"1×"],[1.5,"1½×"],[2,"2×"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select>"
-      +"<select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select>";
+      +"<select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
+      +(fx!=="marker"?"<button type='button' class='stx"+(same("fxo")?"":" on")+"' data-tfxo title='"+(same("fxo")?"Plays once when the word is said — click: loop":"Loops while the word is on screen — click: play once")+"'>"+(same("fxo")?"1×":"↻")+"</button>":"");
     h+="<span class='stsep'></span>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
@@ -7149,7 +7151,8 @@ function wordToolOpen(i0,i1,rect,caps){
   t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
     setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
-   const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}}
+   const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}
+   const lo=t.querySelector("[data-tfxo]"); if(lo)lo.onclick=e=>{e.stopPropagation(); const once=!W.every(w=>w.fxo); setFx({fxo:once?true:null},once?"✦ Plays once when the word is said.":"↻ Loops while the word is on screen.");};}
   t.querySelectorAll("[data-trole]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrRole(i0,i1,b.dataset.trole||null);
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
@@ -9362,6 +9365,28 @@ const CAP_BADGE={ours:["Aa captions","ok","Our captions — drawn at render from
   burned:["⚠ burned-in","warn","The file already has captions burned in — don’t add ours on top"],clean:["clean","muted","No captions in the file — add ours in Edit"],
   unknown:["? check","q","Not known yet — look at the frame (hover it) and click to mark"]};
 function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?at=0.5"):"";}
+// 🖼 2.2.33 · the frame + a sketch of its captions (the board shows WHICH captions a hook has: plain or kinetic,
+// font, colour) — drawn once per look in the browser, then every <img> of that frame on the board is swapped
+const _capThumbs={}, _capThumbBusy=new Set();
+function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&h.words.length))return url;
+  const c=h.ctrl||{}, kin=!!c.lyrOn, key=url+"|"+JSON.stringify([kin,c.fontFamily,c.fontSize,c.textColor,c.textCase,c.strokeOuterW,c.strokeOuterColor,c.karaokeOn,c.lyrLook,c.lyrFontHero,c.lyrHero1,h.words.length,h.words[0]&&h.words[0].word]);
+  if(_capThumbs[key])return _capThumbs[key];
+  if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
+    const im=new Image(); im.crossOrigin="anonymous";
+    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=180, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+        x.drawImage(im,0,0,W,H);
+        let st=c;
+        if(kin){const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0];
+          let fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,""); try{if(typeof registerServerFont==="function")fam=await registerServerFont(ff);}catch(_){}
+          st={...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
+        const w0=h.words[0], t=(w0&&+w0.start||0)+0.25; x._dur=Math.max(t+1,(h.words[h.words.length-1].end||4));
+        drawThumbCaption(x,W,H,st,h.words,t);
+        if(kin){x.font="700 22px system-ui"; x.fillStyle="rgba(0,0,0,.55)"; x.fillRect(6,6,30,26); x.fillStyle="#ffd84a"; x.fillText("⚡",11,27);}
+        const data=cv.toDataURL("image/jpeg",0.82); _capThumbs[key]=data;
+        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
+      _capThumbBusy.delete(key);};
+    im.onerror=()=>_capThumbBusy.delete(key); im.src=url;}
+  return url;}
 async function packAdoptOpen(){   // a single open clip becomes pack item 1 (words, style, trim, cuts, titles kept)
   if(editPack.length||!videoLoaded)return true;
   try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
@@ -9648,6 +9673,7 @@ async function runBatch(only){
 // Three modes: edit (single-clip studio), loc (localizations only), asm (the board).
 let currentMode="edit";
 function setMode(m){
+  if(typeof sentToolHide==="function")sentToolHide();   // the word bar of Captions stays in Edit
   if(m==="loc")m="asm";   // 2.1.29: the LOC tab is gone (dubbing → MarTech); old calls land on Assemble
   if(m!=="edit"&&m!=="asm")m="edit";
   currentMode=m;
@@ -10695,7 +10721,7 @@ function renderRowsStage(el){
     const fadeOv=(pack&&pd&&$("packFade")&&$("packFade").checked)?Math.min(0.5,pd):0;   // ⚡ fade: the packshot lies over the body's last 0.5 s
     const tot=(hd||0)+bds.reduce((a,x)=>a+(x||0),0)+(pd||0)-fadeOv, miss=hd==null||bds.some(x=>x==null)||(pack&&pd==null);
     const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
-    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumb(h);
+    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumbCap(h);
     return "<div class='rrow"+(own?" own":"")+(h._rowBusy?" busy":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
       +"<div class='rhead'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
@@ -11139,7 +11165,7 @@ function renderMacroStage(el){
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
       if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
       const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
-      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
+      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumbCap(hv||h)+"' alt=''>":"")+"</i>";}).join("");
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
