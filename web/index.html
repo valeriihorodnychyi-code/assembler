@@ -1671,11 +1671,11 @@
         <div class="row"><label title="How each kinetic word appears when it is sung / said">Words</label><select id="lyrAnimType" style="flex:1"></select></div>
         <div class="row"><label title="How a kinetic block leaves before a pause">Block out</label><select id="lyrAnimOut" style="flex:1"></select></div>
         <div class="row"><label title="0 = the Animation speed">Word speed</label><input type="range" id="lyrAnimSpeed" min="0" max="0.8" step="0.01" value="0"><span class="val" id="lyrAnimSpeedV">same</span></div>
-        <div class="row"><label title="«On twos»: kinetic moves and word effects step at this frame rate, like Posterize Time in After Effects — a paper, hand-made feel. The video stays 30 fps">Frame rate</label><select id="lyrFps" style="flex:1"><option value="0">smooth</option><option value="24">24 fps</option><option value="15">15 fps · on twos</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
+        <div class="row"><label title="How often ALL kinetic movement updates — words appearing (Words), the block in / out and word effects. The video stays 30 fps; 15 = each drawing shown on 2 video frames (animators call it «on twos») — a hand-made, paper feel, like Posterize Time in After Effects. A word or an accent with its own frame rate keeps it">Frame rate</label><select id="lyrFps" style="flex:1"><option value="0">smooth · every frame</option><option value="24">24 fps</option><option value="15">15 fps · each frame ×2</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
         <div class="row"><label title="Every A⁺ (key) word of the kinetic captions moves like this — no accent needed. A word with its own effect or an accent Motion keeps its own">A⁺ motion <span class="betaTag">NEW</span></label><select id="lyrHeroFx" style="flex:1"><option value="">none</option><option value="wave">Wave</option><option value="shake">Shake</option><option value="ladder">Ladder</option><option value="marker">Marker</option></select></div>
         <div class="row lyrHeroFxRow"><label>· strength</label><input type="range" id="lyrHeroFxAmt" min="20" max="250" value="100"><span class="val" id="lyrHeroFxAmtV">100</span></div>
         <div class="row lyrHeroFxRow"><label title="How fast the effect moves (not how many times)">· tempo</label><select id="lyrHeroFxSpd" style="flex:1"><option value="0.5">slow</option><option value="0.75">calm</option><option value="1" selected>normal</option><option value="1.5">fast</option><option value="2">faster</option></select></div>
-        <div class="row lyrHeroFxRow"><label title="«On twos»: the effect steps at this frame rate">· frames</label><select id="lyrHeroFxFps" style="flex:1"><option value="0">as Frame rate</option><option value="24">24 fps</option><option value="15">15 fps</option><option value="12">12 fps</option><option value="8">8 fps</option></select></div>
+        <div class="row lyrHeroFxRow"><label title="«On twos»: the effect steps at this frame rate">· frames</label><select id="lyrHeroFxFps" style="flex:1"><option value="0">default</option><option value="24">24 fps</option><option value="15">15 fps · each frame ×2</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
         <div class="row lyrHeroFxRow"><label title="On: keeps going while the word is on screen. Off: plays once when it is sung">· loop</label><label class="switch"><input type="checkbox" id="lyrHeroFxLoop" checked><span class="slider"></span></label></div>
         <input type="hidden" id="lyrSeed" value="0">
         <div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="lyrShuffle" class="go" style="flex:1;font-size:12px;padding:7px">🎲 Shuffle all blocks</button>
@@ -1715,7 +1715,7 @@
         <div class="row"><label title="The accent word keeps moving while it is on screen (Kinetic and plain captions); Marker draws a highlighter stripe under it. One word only: right-click it in Captions → 〰 Word effect">Motion <span class="betaTag">NEW</span></label><select id="accMotion" style="flex:1"><option value="">none</option><option value="wave">〰 Wave</option><option value="shake">≋ Shake</option><option value="ladder">▁▃▅ Ladder</option><option value="marker">🖍 Marker</option></select></div>
         <div class="row accMotionRow"><label>· strength</label><input type="range" id="accMotionAmt" min="20" max="250" value="100"><span class="val" id="accMotionAmtV">100</span></div>
         <div class="row accMotionRow"><label title="How fast the effect moves (100 = normal; Marker: how fast the stripe draws in)">· speed</label><input type="range" id="accMotionSpeed" min="25" max="300" value="100"><span class="val" id="accMotionSpeedV">100</span></div>
-        <div class="row accMotionRow"><label title="«On twos»: the effect steps at this frame rate, like Posterize Time in After Effects">· frame rate</label><select id="accMotionFps" style="flex:1"><option value="0">smooth</option><option value="24">24 fps</option><option value="15">15 fps · on twos</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
+        <div class="row accMotionRow"><label title="Only for these accent words — so they stand out from the rest. Default = the Kinetic Frame rate (plain captions: smooth)">· frame rate</label><select id="accMotionFps" style="flex:1"><option value="0">default</option><option value="24">24 fps</option><option value="15">15 fps · each frame ×2</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
         <div class="row accMotionRow"><label title="On: the effect keeps going while the word is on screen. Off: it plays once when the word is said, then the word rests (Marker always draws once)">· loop</label><label class="switch"><input type="checkbox" id="accMotionLoop" checked><span class="slider"></span></label></div>
         <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
@@ -3120,7 +3120,7 @@ function drawCaptions(t,dur,ctx,W,H){
 }
 // 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
 const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
-function capIO(t,events,ev,s){
+function capIO(t,events,ev,s,F){
   let i=events.indexOf(ev); if(i<0)return {a:1,sc:1,dy:0};
   const k=_capKey(ev); let i0=i,i1=i;
   while(i0>0&&_capKey(events[i0-1])===k&&Math.abs(events[i0-1].end-events[i0].start)<0.02)i0--;
@@ -3129,7 +3129,10 @@ function capIO(t,events,ev,s){
   const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=gap?(s.animOut||"none"):"none";
   const eoc=x=>1-Math.pow(1-x,3), eob=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
   let a=1,sc=1,dy=0;
-  const pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  let pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  if(F>0){const n=Math.max(1,Math.round(d*F)), h=d/n;   // 🎞 stepped like the render: In = the value at the step's end, Out = at its start
+    if(t<cs+d)pin=Math.min(1,(Math.floor((t-cs)/h+1e-6)+1)*h/d);
+    if(t>ce-d){const lo=ce-d, k=Math.floor((t-lo)/h+1e-6); pout=Math.max(0,Math.min(1,(ce-(lo+k*h))/d));}}
   if(kin!=="none"&&pin<1){a*=kin==="pop"?pin:eoc(pin); if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
   if(kout!=="none"&&pout<1){a*=pout; if(kout==="shrink")sc*=0.8+0.2*pout; else if(kout==="sink")dy+=(1-pout)*30;}
   return {a,sc,dy};
@@ -3519,7 +3522,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
   {const K=lyrK(W,H); if(Math.abs(K-1)>1e-3){ctx.scale(K,K); W=W/K; H=H/K;}}   // draw in reference px (1920 tall) — 16:9 / 1:1 = the 9:16 look, scaled
   const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
   const sh=L.shadow||{}, sk=L.stroke||{};
-  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s);
+  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s,+s.lyrFps||0);
     if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(cx,cy+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-cy);}}
   {const bd=L.backdrop||{};   // ▒ backdrop: a soft cloud behind the whole block (= engine render_png)
     if((bd.mode==="dark"||bd.mode==="light")&&L.words&&L.words.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -7187,7 +7190,7 @@ function wordToolOpen(i0,i1,rect,caps){
     h+="<span class='stsep'></span>";
     // the effect's settings: a quiet second line, only once a word has an effect
     if(fx&&fx!=="none")opt="<div class='stopt'><label>tempo <select class='stsel' data-tfxs title='How fast the effect moves (not how many times)'>"+[[0.5,"slow"],[0.75,"calm"],[1,"normal"],[1.5,"fast"],[2,"faster"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
-      +"<label>frames <select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
+      +"<label>frames <select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"default"],[24,"24 fps"],[15,"15 · ×2"],[12,"12 fps"],[8,"8 · choppy"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
       +(fx!=="marker"?"<span class='stseg'><button type='button' class='"+(same("fxo")?"":"on")+"' data-tfxo='0' title='Keeps going while the word is on screen'>loop</button><button type='button' class='"+(same("fxo")?"on":"")+"' data-tfxo='1' title='Plays once when the word is said, then the word rests'>once</button></span>":"")+"</div>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";

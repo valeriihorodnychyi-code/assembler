@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-21** — 🎞 Kinetic → Frame rate now steps ALL kinetic movement — words appearing (Words), the block in / out (new) and word effects — one rhythm for the whole kinetic. Clearer labels: «smooth · every frame», «15 fps · each frame ×2» (instead of «on twos»), «8 fps · choppy», and the hint says what it covers. Accent / A⁺ motion / word-bar frames: «default» = the Kinetic rate; a word or accent with its own frame rate keeps it, so it still stands out (2.2.40)
 - **2026-12-21** — ✦ Word bar: the four motion buttons (Wave / Shake / Ladder / Marker) sit on their own violet background, so they read as one group apart from roles (A⁺ A a) and accents (2.2.39)
 - **2026-12-21** — ⚡ Kinetic → «A⁺ motion»: every A⁺ (key) word of the kinetic captions gets an effect — Wave / Shake / Ladder / Marker, with strength, tempo, frames and loop — no accent needed (A⁺ already is the emphasis). A word with its own effect (word bar) or an accent Motion keeps its own; saved in presets and My looks (2.2.38)
 - **2026-12-21** — ☰ Rows: the row editor’s picture now shows the captions of the hook that is playing (a sketch — plain look, or ⚡ the kinetic hero font / colour; nothing is rendered), also for another hook used in the row. ◫ Macro: a language version made in Assembler (song / dub / VO, linked to its original) is no longer a creative of its own — it sits in its creative’s language stack (click the stick, or 🌍 Languages); the header counts «N creatives + M language versions» (2.2.37)

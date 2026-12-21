@@ -96,3 +96,14 @@ def test_kinetic_hero_motion_for_key_words():
     by = {x["text"]: x for x in lay["words"]}
     assert by["Monday"]["fx"] == "ladder" and by["Monday"]["fxa"] == 1.2 and by["Monday"].get("fxo")
     assert by["now"]["fx"] == "wave" and by["starts"].get("fx") is None   # its own wins · not a key word → none
+
+
+def test_block_in_out_steps_at_the_kinetic_frame_rate():
+    from PIL import Image
+    d = tempfile.mkdtemp()
+    Image.new("RGBA", (108, 192), (255, 255, 255, 255)).save(os.path.join(d, "a.png"))
+    smooth = compose._caption_io([("a.png", 1.0)], 0.0, (0.0, 1.0, True), {"in": "rise", "io": 0.4}, d, 0, 0.1)
+    stepped = compose._caption_io([("a.png", 1.0)], 0.0, (0.0, 1.0, True), {"in": "rise", "io": 0.4}, d, 1, 0.1, fps=10)
+    io_s = [x for x in smooth if "_io" in x[0]]; io_t = [x for x in stepped if "_io" in x[0]]
+    assert len(io_s) >= 10 and len(io_t) == 3 and all(abs(x[1] - 0.1) < 1e-6 for x in io_t)
+    assert abs(sum(x[1] for x in stepped) - 1.0) < 1e-6

@@ -44,8 +44,8 @@ def _caption_spans(tagged_events):
     return out
 
 
-def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale):
-    """Split the In / Out windows of a caption into 1/30 s frames and transform each one."""
+def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale, fps=0):
+    """Split the In / Out windows of a caption into 1/30 s frames (🎞 or 1/fps — the kinetic Frame rate) and transform each one."""
     kin, kout = (anim or {}).get("in") or "none", (anim or {}).get("out") or "none"
     if (kin == "none" and kout == "none") or not span:
         return segs
@@ -64,6 +64,13 @@ def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale):
         cuts = {a, b}
         for w0, w1 in win:
             if w1 > a and w0 < b:
+                if fps and fps > 0:   # 🎞 a step grid from the window's own start (= preview capIO)
+                    nst = max(1, int(round((w1 - w0) * fps))); h_ = (w1 - w0) / nst
+                    for k in range(nst + 1):
+                        x_ = w0 + k * h_
+                        if a < x_ < b:
+                            cuts.add(x_)
+                    continue
                 lo, hi = max(a, w0), min(b, w1)
                 steps = max(1, int(round((hi - lo) * 30)))
                 for k in range(steps + 1):
@@ -438,7 +445,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                         TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim)
                     segs.append((png, _ev_len))
-                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale)
+                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps)
                 for _fn, _dd in segs:
                     f.write(f"file '{_fn}'\n")
                     f.write(f"duration {_dd:.3f}\n")
