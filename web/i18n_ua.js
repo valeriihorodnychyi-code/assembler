@@ -1,6 +1,9 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Show / hide hints — one switch for the whole app": "Показати / сховати підказки — один перемикач на весь застосунок",
+"Kinetic captions use their own fonts, colours, outline and shadow (⚡ Kinetic). These settings apply to plain captions.": "Кінетичні титри мають власні шрифти, кольори, обведення й тінь (⚡ Kinetic). Ці налаштування — для звичайних титрів.",
+
 "Two key-word colours: alternate line by line, or one gradient inside every A⁺ word": "Два кольори ключових слів: чергувати рядками або один градієнт усередині кожного слова A⁺",
 
 "Captions on the video — in the preview and in every render": "Титри на відео — у прев'ю і в кожному рендері",

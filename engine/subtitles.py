@@ -735,7 +735,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
 
     def _afont_k(key, fs):
         acc_ = _acc_list[key]
-        k = (key, int(max(8, fs * max(0.5, min(2.0, float(acc_.get("scale", 1.0) or 1.0))))))
+        k = (key, int(max(8, fs * max(0.3, min(3.0, float(acc_.get("scale", 1.0) or 1.0))))))
         if k not in _afonts:
             pth = None
             if acc_.get("font_name"):

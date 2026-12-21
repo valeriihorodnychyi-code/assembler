@@ -363,14 +363,14 @@ def layout_block(block, cfg, palette=None, block_index=0):
         if a:
             if a.get("font_name"):
                 fn = a["font_name"]
-            sz = size * max(0.5, min(2.0, float(a.get("scale", 1.0) or 1.0)))
+            sz = size * max(0.3, min(3.0, float(a.get("scale", 1.0) or 1.0)))
             cs = a.get("case") or ""
             t = t.upper() if cs == "uppercase" else (t.lower() if cs == "lowercase" else t)
             trk = float(a.get("tracking", 0) or 0) * (sz / max(1.0, base))
         ls = float(w.get("lsc") or 1.0)   # ⤢ the word's own size (word bar − / +)
         if abs(ls - 1) > 1e-3:
-            sz *= max(0.3, min(3.0, ls))
-            trk *= max(0.3, min(3.0, ls))
+            sz *= max(0.2, min(6.0, ls))
+            trk *= max(0.2, min(6.0, ls))
         return fn, sz, t, trk
 
     def _wlen(i, r, size):
