@@ -27,7 +27,8 @@ function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).check
   return {lyrOn:c("lyrOn"),lyrLook:v("lyrLook")||"serif_bold",lyrAlign:v("lyrAlign")||"auto",lyrZone:v("lyrZone")||"0.3,0.62",lyrBase:+v("lyrBase")||150,lyrPause:+v("lyrPause")||0.6,
     lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0,
     lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off",lyrAvoid:c("lyrAvoid"),
-    lyrAnimIn:v("lyrAnimIn"),lyrAnimType:v("lyrAnimType"),lyrAnimOut:v("lyrAnimOut"),lyrAnimSpeed:+v("lyrAnimSpeed")||0,lyrFps:+v("lyrFps")||0};}
+    lyrAnimIn:v("lyrAnimIn"),lyrAnimType:v("lyrAnimType"),lyrAnimOut:v("lyrAnimOut"),lyrAnimSpeed:+v("lyrAnimSpeed")||0,lyrFps:+v("lyrFps")||0,
+    lyrHeroFx:v("lyrHeroFx")||"",lyrHeroFxAmt:+v("lyrHeroFxAmt")||100,lyrHeroFxSpd:+v("lyrHeroFxSpd")||1,lyrHeroFxFps:+v("lyrHeroFxFps")||0,lyrHeroFxLoop:$("lyrHeroFxLoop")?$("lyrHeroFxLoop").checked:true};}
 // ⚡ 2.2.16: Kinetic captions have their OWN animation (Kinetic → Kinetic animation); empty = like the Animation
 // group. So a clip can have plain captions that fade and kinetic ones that slam. Engine + preview read this.
 function animEff(s){if(!s||!s.lyrOn)return s; const o={...s};
@@ -40,6 +41,7 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
     backdrop:{mode:s.lyrBack||"off"},anim:{in:s.lyrAnimIn||"",type:s.lyrAnimType||"",out:s.lyrAnimOut||"",speed:+s.lyrAnimSpeed||0},fps:+s.lyrFps||0,
+    hero_fx:s.lyrHeroFx?{motion:s.lyrHeroFx,motion_amt:(+s.lyrHeroFxAmt||100)/100,motion_speed:+s.lyrHeroFxSpd||1,motion_fps:+s.lyrHeroFxFps||0,motion_once:s.lyrHeroFxLoop===false}:null,
     ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
     ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
@@ -49,7 +51,8 @@ function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
     lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
     lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces,
-    lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0),lyrFps:+(l.fps||0)};}
+    lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0),lyrFps:+(l.fps||0),
+    lyrHeroFx:(l.hero_fx&&l.hero_fx.motion)||"",lyrHeroFxAmt:Math.round(((l.hero_fx&&l.hero_fx.motion_amt)||1)*100),lyrHeroFxSpd:(l.hero_fx&&l.hero_fx.motion_speed)||1,lyrHeroFxFps:(l.hero_fx&&l.hero_fx.motion_fps)||0,lyrHeroFxLoop:!(l.hero_fx&&l.hero_fx.motion_once)};}
 // 🙂 BETA · Avoid faces: MediaPipe Face Detector in the browser (this Mac; frames never leave it).
 // Every 0.5 s of the clip → face boxes (0..1) on the clip holder → the layout moves a block off a face.
 let _fd=null, _fdBusy=false;
@@ -293,7 +296,8 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
-const LYR_MY_IDS=["lyrFps","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
+setTimeout(()=>{const e=$("lyrHeroFx"); if(e)e.addEventListener("change",()=>document.querySelectorAll(".lyrHeroFxRow").forEach(r=>r.style.display=e.value?"":"none"));},0);
+const LYR_MY_IDS=["lyrFps","lyrHeroFx","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Look name:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;

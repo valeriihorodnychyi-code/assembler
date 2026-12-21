@@ -86,3 +86,13 @@ def test_hand_moved_block_lands_where_dropped_and_word_size():
     big = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], lsc=1.5)], STY)[-1]["lyric"]
     b0 = [w for w in base["words"] if w["text"] == "Monday"][0]["size"]
     assert abs([w for w in big["words"] if w["text"] == "Monday"][0]["size"] / max(1, [w for w in lyrics.build_lyric_events(WORDS, STY)[-1]["lyric"]["words"] if w["text"] == "Monday"][0]["size"]) - 1.5) < 0.05
+
+
+def test_kinetic_hero_motion_for_key_words():
+    sty = dict(STY, lyrics={"enabled": True, "hero_fx": {"motion": "ladder", "motion_amt": 1.2, "motion_once": True}})
+    w = [{"word": "starts", "start": 0.2, "end": 0.6, "lrole": "mid"}, {"word": "Monday", "start": 0.6, "end": 2.8, "lrole": "hero"},
+         {"word": "now", "start": 2.8, "end": 3.0, "lrole": "small", "fx": "wave"}]
+    lay = lyrics.build_lyric_events(w, sty)[-1]["lyric"]
+    by = {x["text"]: x for x in lay["words"]}
+    assert by["Monday"]["fx"] == "ladder" and by["Monday"]["fxa"] == 1.2 and by["Monday"].get("fxo")
+    assert by["now"]["fx"] == "wave" and by["starts"].get("fx") is None   # its own wins · not a key word → none

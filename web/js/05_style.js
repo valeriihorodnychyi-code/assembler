@@ -576,6 +576,7 @@ function accUiSync(){
   document.querySelectorAll(".accPlate").forEach(r=>r.style.display=v("accPlateOn")?"":"none");
   document.querySelectorAll(".accMotionRow").forEach(r=>r.style.display=v("accMotion")?"":"none");
   document.querySelectorAll(".accUl").forEach(r=>r.style.display=v("accUlOn")?"":"none");
+  document.querySelectorAll(".lyrHeroFxRow").forEach(r=>r.style.display=v("lyrHeroFx")?"":"none");
   {const c=$("accentColor"); if(c){c.style.opacity=v("accColorOn")?"":"0.3"; c.disabled=!v("accColorOn");} const u=$("accUlColor"); if(u){u.style.display=v("accUlSame")?"none":"";}}
   if($("accCaseSeg"))$("accCaseSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v===(v("accCase")||"")));
   const f=v("accFont"); if(f&&typeof registerServerFont==="function")registerServerFont(f);
