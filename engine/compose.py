@@ -51,8 +51,8 @@ def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale, fps=0):
         return segs
     cs, ce, gap = span
     dio = max(0.05, min(1.0, float((anim or {}).get("io", 0.2) or 0.2)))
-    if not gap:
-        kout = "none"              # a caption replaced by the next one: the next one's In does the change
+    # 2.2.44: Out plays even when the next caption follows right away (it used to need a gap,
+    # so back-to-back captions never left — Val: «треба кінцівки відтягувати»)
     win = []
     if kin != "none":
         win.append((cs, min(ce, cs + dio)))

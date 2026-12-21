@@ -25,9 +25,9 @@ def test_io_frames_keep_the_total_duration_and_fade():
     assert segs[0][0] != "a.png" and segs[-1][0] != "a.png" and any(x[0] == "a.png" for x in segs)
     first = Image.open(os.path.join(d, segs[0][0])).getchannel("A").getextrema()[1]
     assert 0 < first < 120, "the first In frame is mostly transparent"
-    # no gap after the caption → no Out (the next caption's In does the change)
+    # no gap after the caption → the Out still plays (2.2.44), the total stays the same
     segs2 = compose._caption_io([("a.png", 1.0)], 0.0, (0.0, 1.0, False), {"in": "none", "out": "fade", "io": 0.2}, d, 0, 1.0)
-    assert segs2 == [("a.png", 1.0)]
+    assert segs2[0][0] == "a.png" and segs2[-1][0] != "a.png" and abs(sum(x[1] for x in segs2) - 1.0) < 1e-6
 
 
 def test_curves():
