@@ -1,8 +1,26 @@
 // ---------- rail navigation (icon sidebar) ----------
 // Three modes: edit (single-clip studio), loc (localizations only), asm (the board).
 let currentMode="edit";
+// 2.2.44: Edit → Assemble carries the open clip's captions onto its board rows. A row that shows the same
+// file (or its «_norm» copy made by ⚙ Normalize — trimmed, so the words shift by the trim) used to keep
+// its old, empty words: «в Edit титри є, а в Rows нема».
+function syncBoardFromEdit(){ try{
+  if(typeof activeHook!=="undefined"&&activeHook>=0&&editPack[activeHook])saveActiveHook();
+  const open=(typeof openHookRef==="function")?openHookRef():null;
+  Object.keys(variants||{}).forEach(l=>{const v=variants[l]; if(!v||!v.clip)return;
+    const ws=(l===activeVar&&realWords&&realWords.length)?realWords:v.words; if(!(ws&&ws.length))return;
+    const stem=String(v.clip).replace(/\.[^.]+$/,""), ctrl=(l===activeVar)?readControls():(v.style||null);
+    hooks.forEach(h=>{ if(!h||h===open||!h.clip)return;
+      const same=h.clip===v.clip, norm=!same&&String(h.clip).replace(/\.[^.]+$/,"")===stem+"_norm"; if(!same&&!norm)return;
+      if(h.capMark==="burned"||h.capMark==="baked")return;   // captions already in that file — ours stay off
+      const t0=norm&&v.trim?(+v.trim[0]||0):0, t1=norm&&v.trim?(+v.trim[1]||1e9):1e9;
+      h.words=JSON.parse(JSON.stringify(ws)).filter(w=>+w.end>t0&&+w.start<t1).map(w=>t0?{...w,start:Math.max(0,+w.start-t0),end:Math.max(0,+w.end-t0)}:w);
+      h.capsOff=!!v.capsOff; if(ctrl){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}
+      if(!h.titles&&titles&&titles.length&&same){h.titles=cloneTitles(); h.titlesOn=titlesOn();}});});
+}catch(e){console.warn("syncBoardFromEdit",e);} }
 function setMode(m){
   if(typeof sentToolHide==="function")sentToolHide();   // the word bar of Captions stays in Edit
+  if(currentMode==="edit"&&(m==="asm"||m==="loc"))syncBoardFromEdit();
   if(m==="loc")m="asm";   // 2.1.29: the LOC tab is gone (dubbing → MarTech); old calls land on Assemble
   if(m!=="edit"&&m!=="asm")m="edit";
   currentMode=m;

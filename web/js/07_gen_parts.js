@@ -300,6 +300,19 @@ function sentMetaHTML(k,esc){
     +(sp?" · position in audio "+Math.max(0,sp.hi-sp.lo).toFixed(2)+" s":"")+" · 🎙 — to change the audio too · "
     +"<span class='tlink' data-srevert='"+k+"' style='cursor:pointer;text-decoration:underline dotted' title='Revert text to what’s actually spoken'>↺ Revert text</span>";
 }
+// 2.2.44: the Captions / Sentences list is flexible — it takes the free height of the panel below it
+// (Voices / re-voice boxes under it keep their room: everything after the list is measured and left free)
+function fitTextList(){
+  const el=["transcriptCaps","transcriptSents"].map(id=>$(id)).find(e=>e&&e.offsetParent!==null); if(!el)return;
+  let c=el.parentElement; while(c&&c!==document.body){const o=getComputedStyle(c).overflowY; if(o==="auto"||o==="scroll")break; c=c.parentElement;}
+  if(!c||c===document.body)c=document.scrollingElement||document.documentElement;
+  const lim=el.closest("#insLeft")||c, lr=lim.getBoundingClientRect();   // the panel's own frame (its scroller may be only as tall as its content)
+  const cr=c.getBoundingClientRect(), er=el.getBoundingClientRect(), cb=Math.min((lr.bottom-(lim===c?0:12))||innerHeight,innerHeight);
+  const pb=parseFloat(getComputedStyle(c).paddingBottom)||0;
+  let contentBottom=er.bottom; [...c.children].forEach(k=>{if(k.offsetParent===null)return; const b=k.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(k).marginBottom)||0); if(b>contentBottom)contentBottom=b;});   // the real content, not a stretched scroller
+  const after=Math.max(0,contentBottom-er.bottom), h=Math.round(Math.max(260,cb-er.top-after-pb-10));
+  if(Math.abs((parseFloat(el.style.maxHeight)||0)-h)>4)el.style.maxHeight=h+"px";}
+addEventListener("resize",()=>requestAnimationFrame(fitTextList)); setInterval(fitTextList,700);
 function renderSentsView(force){
   const box=$("transcriptSents"); if(!box||txtView!=="sents")return;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");

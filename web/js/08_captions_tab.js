@@ -27,7 +27,9 @@ function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==
 function renderCapsView(force){
   const box=$("transcriptCaps"); if(!box||txtView!=="caps")return;
   if(!realWords||!realWords.length){box.innerHTML="<div class='chint'>Run ① Transcribe first — captions will appear here exactly as on screen.</div>";capsHelp();return;}
-  if(!serverLayout||_layoutKey!==layoutKey()){box.innerHTML="<div class='chint'>Building captions…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
+  // 2.2.44: a stale layout (slider dragged) keeps the current cards on screen — no "Building…" blink;
+  // the cards refresh when the new layout arrives (fetchLayout → renderCapsView)
+  if(!serverLayout||_layoutKey!==layoutKey()){if(!box.querySelector(".ccard"))box.innerHTML="<div class='chint'>Building captions…</div>"; if(typeof fetchLayout==="function")fetchLayout(); return;}
   const caps=capsList(), sig=JSON.stringify(caps.map(c=>[c.a,c.lines.map(l=>l.map(w=>w.text+(w.accent?"*":"")))]))+"|"+JSON.stringify(curPhraseStyles().map(m=>[m.start,m.name||"",m.diff||0]))+(_sentEdit?_sentEdit.k:"")+"|"+(realWords||[]).map(w=>(w.paint||"")+(w.accent||"")+(w.lnx||w.lny||w.lline||w.lpos||w.lrole||w.lseed!=null?"m":"")+(w.lhold||"")).join(",")+"|"+JSON.stringify(readPalette())+charsOn()+JSON.stringify(accList().map(a=>[a.id,a.accentColor,a.name]));
   const focused=box.contains(document.activeElement);
   if(!force&&sig===_capsSig)return;
@@ -44,7 +46,6 @@ function renderCapsView(force){
       +(m?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
           return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Keep this block on screen while the next one plays (click again — next two, again — off). For dates, workout names'>"+(h?"📌 +"+h:"📌 hold")+"</button>";})())
-        +"<button type='button' class='cbtn' data-lseed='"+k+"' title='Another layout for this block'>🎲</button>"
         +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&LYR_OVR.some(q=>r[q]!=null);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Reset to original: auto layout without manual roles or offsets'>↺</button>":""):"")
       +(k<caps.length-1?"<button type='button' class='cbtn cmerge' data-cmerge='"+k+"' title='Merge this caption with the next one'>⊕ merge ↓</button>":"")
       +"<button type='button' class='cbtn' data-cmenu='"+k+"' title='Caption actions'>⋯</button></div>"
@@ -58,7 +59,7 @@ function renderCapsView(force){
   if(_capsCaret!=null){const sp=box.querySelector("[data-wi='"+_capsCaret+"']"); _capsCaret=null;
     if(sp){const card=sp.closest(".ctext"); card.focus(); const r=document.createRange(); r.setStart(sp.firstChild||sp,0); r.collapse(true); const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);}}
   else if(focused){/* the caret was lost by the rebuild — leave focus on the box */}
-  capsHelp();
+  capsHelp(); requestAnimationFrame(fitTextList);
 }
 // the word BEFORE the caret (a break goes after it) — inside one caption card
 function capCaretWord(card){
@@ -188,7 +189,7 @@ function wordToolOpen(i0,i1,rect,caps){
     h+=[["wave","Wave — letters rise and fall"],["shake","Shake — nervous jitter"],["ladder","Ladder — letters grow like steps"]]
       .map(([k,tt])=>"<button type='button' class='stfx"+(mv===k?" on":"")+"' data-tfx='"+k+"' title='Move · "+tt+(mv===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("")
       +"<span class='stsep thin'></span>"
-      +[["marker","Marker — a highlighter stripe passes over"],["pulse","Pulse — the word beats"],["glow","Glow — a soft halo"],["flicker","Flicker — neon drop-outs"]]
+      +[["marker","Marker — a highlighter stripe passes over"]]   /* 2.2.44: Pulse / Glow / Flicker left the UI (old projects still render them) */
       .map(([k,tt])=>"<button type='button' class='stfx look"+(fx2===k?" on":"")+"' data-tfx2='"+k+"' title='Look (mixes with a move) · "+tt+(fx2===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("");
     h+="<span class='stsep'></span>";
     // the effect's settings: a quiet second line, only once a word has an effect

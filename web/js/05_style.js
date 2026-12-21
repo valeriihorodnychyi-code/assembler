@@ -213,12 +213,19 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
   setTimeout(go,0);})();
 (function logMode(){
   // the log lives in the free space RIGHT of the Style panel — only if there is room (never over a panel)
+  // 2.2.44: while the layout settles (a video / project opening) the card stays hidden and fades in once
+  // its spot stops moving — it never sits over the preview for a second
+  let lastL=null, relT=null, fastT=null;
+  const hold=()=>{const L=$("logCol"); if(!L)return; L.classList.add("lg-hold"); clearTimeout(relT); relT=setTimeout(()=>L.classList.remove("lg-hold"),450);};
+  const fast=()=>{clearInterval(fastT); let n=0; fastT=setInterval(()=>{place(); if(++n>20)clearInterval(fastT);},100);};
   const place=()=>{const L=$("logCol"), Q=$("quickPanel"); if(!L||!Q){document.body.classList.remove("logon");return;}
     const r=Q.getBoundingClientRect(), free=innerWidth-r.right-28, ok=free>=220&&r.width>0;
+    const nl=Math.round(r.right+18); if(ok&&(lastL===null||Math.abs(nl-lastL)>3||!document.body.classList.contains("logon"))){hold(); fast();} lastL=ok?nl:null;
     document.body.classList.toggle("logon",ok);
-    if(ok){L.style.left=Math.round(r.right+18)+"px"; L.style.right="auto"; L.style.width=Math.round(Math.min(290,free-14))+"px";
+    if(ok){L.style.left=nl+"px"; L.style.right="auto"; L.style.width=Math.round(Math.min(290,free-14))+"px";
       const P=$("logPill"); if(P){P.style.left=Math.round(innerWidth-70)+"px";}}};
   addEventListener("resize",place); setInterval(place,800); setTimeout(place,300);
+  ["loadedmetadata","loadeddata"].forEach(ev=>document.addEventListener(ev,()=>{place(); fast();},true));   // a video opens → the panels shift
   const w=()=>{const Q=$("quickPanel"); if(!Q)return setTimeout(w,500); try{new ResizeObserver(()=>requestAnimationFrame(place)).observe(Q);}catch(_){}}; w();
 })();
 // 🎙 Voice isolation (Sound tab): the clip's music out, voice only — one mix flag
@@ -242,7 +249,7 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
     let last="", n=0; const t0=Date.now(); el._stkWait=true;
     const tick=()=>{ if(el.style.display==="none"){el._stkWait=false; return;} try{place&&place();}catch(_){} const k=el.style.left+"|"+el.style.top;
       if(k===last)n++; else{n=0; last=k;}
-      if(n>=2||Date.now()-t0>1600){el._stkWait=false; el.classList.remove("stk-off"); setTimeout(()=>el.classList.add("stk-live"),450);}
+      if(n>=2||Date.now()-t0>1600){el._stkWait=false; el.classList.add("stk-rise"); el.classList.remove("stk-off"); setTimeout(()=>{el.classList.remove("stk-rise"); el.classList.add("stk-live");},560);}
       else setTimeout(tick,140);};
     tick();}
   else if(!on&&el.style.display!=="none"){stkHide(el);}

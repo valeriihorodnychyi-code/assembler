@@ -1060,7 +1060,10 @@
     transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
   #saveSticker b,#openSticker b{font-size:34px;line-height:1;font-weight:700}
   /* stickers never fly in: they are placed first, then fade in */
-  .stk-off{opacity:0!important;pointer-events:none!important;transition:opacity .18s ease!important}
+  .stk-off{opacity:0!important;pointer-events:none!important;translate:0 16px;transition:opacity .18s ease!important}
+  /* 2.2.44: a sticker RISES into place (translate — the stickers' own transform stays theirs) */
+  .stk-rise{transition:opacity .4s ease,translate .55s cubic-bezier(.2,.9,.25,1.15)!important}
+  #logCol{transition:opacity .35s ease} #logCol.lg-hold{opacity:0!important;transition:none!important;pointer-events:none}
   .stk-live{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),transform .15s,opacity .35s ease!important}
   /* ===== stickers → status chips (system font, flat, no tilt) ===== */
   #saveSticker,#openSticker,#cutsSticker,#addCutSticker{font-family:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif)!important;transform:none!important;

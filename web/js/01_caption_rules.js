@@ -593,7 +593,7 @@ function capIO(t,events,ev,s,F){
   while(i0>0&&_capKey(events[i0-1])===k&&Math.abs(events[i0-1].end-events[i0].start)<0.02)i0--;
   while(i1<events.length-1&&_capKey(events[i1+1])===k&&Math.abs(events[i1+1].start-events[i1].end)<0.02)i1++;
   const cs=+events[i0].start, ce=+events[i1].end, gap=i1>=events.length-1||+events[i1+1].start>ce+0.01;
-  const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=gap?(s.animOut||"none"):"none";
+  const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=s.animOut||"none";   /* 2.2.44: Out plays back-to-back too (it used to wait for a gap) */
   const eoc=x=>1-Math.pow(1-x,3), eob=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
   let a=1,sc=1,dy=0;
   let pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
