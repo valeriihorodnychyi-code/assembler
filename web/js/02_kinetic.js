@@ -28,7 +28,8 @@ function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).check
     lyrHero1:v("lyrHero1"),lyrHero2:v("lyrHero2"),lyrMid:v("lyrMid"),lyrSmall:v("lyrSmall"),lyrFontHero:v("lyrFontHero"),lyrFontMid:v("lyrFontMid"),lyrFontText:v("lyrFontText"),lyrShadow:$("lyrShadow")?$("lyrShadow").checked:true,lyrCut:c("lyrCut"),lyrSeed:+v("lyrSeed")||0,lyrTilt:+v("lyrTilt")||0,
     lyrStrokeOn:c("lyrStrokeOn"),lyrStrokeW:+v("lyrStrokeW")||6,lyrStrokeC:v("lyrStrokeC")||"#1a161e",lyrBack:v("lyrBack")||"off",lyrAvoid:c("lyrAvoid"),
     lyrAnimIn:v("lyrAnimIn"),lyrAnimType:v("lyrAnimType"),lyrAnimOut:v("lyrAnimOut"),lyrAnimSpeed:+v("lyrAnimSpeed")||0,lyrFps:+v("lyrFps")||0,
-    lyrHeroFx:v("lyrHeroFx")||"",lyrHeroFxAmt:+v("lyrHeroFxAmt")||100,lyrHeroFxSpd:+v("lyrHeroFxSpd")||1,lyrHeroFxFps:+v("lyrHeroFxFps")||0,lyrHeroFxLoop:$("lyrHeroFxLoop")?$("lyrHeroFxLoop").checked:true};}
+    lyrHeroFx:v("lyrHeroFx")||"",lyrHeroFx2:v("lyrHeroFx2")||"",lyrHeroFxAmt:+v("lyrHeroFxAmt")||100,lyrHeroFxSpd:+v("lyrHeroFxSpd")||1,lyrHeroFxFps:+v("lyrHeroFxFps")||0,lyrHeroFxLoop:$("lyrHeroFxLoop")?$("lyrHeroFxLoop").checked:true,
+    lyrMidFx:v("lyrMidFx")||"",lyrMidFx2:v("lyrMidFx2")||"",lyrMidFxAmt:+v("lyrMidFxAmt")||100,lyrMidFxSpd:+v("lyrMidFxSpd")||1,lyrMidFxFps:+v("lyrMidFxFps")||0,lyrMidFxLoop:$("lyrMidFxLoop")?$("lyrMidFxLoop").checked:true};}
 // ⚡ 2.2.16: Kinetic captions have their OWN animation (Kinetic → Kinetic animation); empty = like the Animation
 // group. So a clip can have plain captions that fade and kinetic ones that slam. Engine + preview read this.
 function animEff(s){if(!s||!s.lyrOn)return s; const o={...s};
@@ -41,7 +42,8 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
     ...(s.lyrStrokeOn?{stroke:{width:+s.lyrStrokeW||6,color:arr(s.lyrStrokeC||"#1a161e")},stroke_custom:true}:{}),
     backdrop:{mode:s.lyrBack||"off"},anim:{in:s.lyrAnimIn||"",type:s.lyrAnimType||"",out:s.lyrAnimOut||"",speed:+s.lyrAnimSpeed||0},fps:+s.lyrFps||0,
-    hero_fx:s.lyrHeroFx?{motion:s.lyrHeroFx,motion_amt:(+s.lyrHeroFxAmt||100)/100,motion_speed:+s.lyrHeroFxSpd||1,motion_fps:+s.lyrHeroFxFps||0,motion_once:s.lyrHeroFxLoop===false}:null,
+    hero_fx:(s.lyrHeroFx||s.lyrHeroFx2)?{motion:s.lyrHeroFx||"",motion2:s.lyrHeroFx2||"",motion_amt:(+s.lyrHeroFxAmt||100)/100,motion_speed:+s.lyrHeroFxSpd||1,motion_fps:+s.lyrHeroFxFps||0,motion_once:s.lyrHeroFxLoop===false}:null,
+    mid_fx:(s.lyrMidFx||s.lyrMidFx2)?{motion:s.lyrMidFx||"",motion2:s.lyrMidFx2||"",motion_amt:(+s.lyrMidFxAmt||100)/100,motion_speed:+s.lyrMidFxSpd||1,motion_fps:+s.lyrMidFxFps||0,motion_once:s.lyrMidFxLoop===false}:null,
     ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
     ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
@@ -52,7 +54,8 @@ function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
     lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces,
     lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0),lyrFps:+(l.fps||0),
-    lyrHeroFx:(l.hero_fx&&l.hero_fx.motion)||"",lyrHeroFxAmt:Math.round(((l.hero_fx&&l.hero_fx.motion_amt)||1)*100),lyrHeroFxSpd:(l.hero_fx&&l.hero_fx.motion_speed)||1,lyrHeroFxFps:(l.hero_fx&&l.hero_fx.motion_fps)||0,lyrHeroFxLoop:!(l.hero_fx&&l.hero_fx.motion_once)};}
+    ...(()=>{const o={}, LK=["marker","pulse","glow","flicker"]; [["Hero",l.hero_fx],["Mid",l.mid_fx]].forEach(([k,f])=>{f=f||{}; const mv=LK.includes(f.motion)?"":(f.motion||"");
+      o["lyr"+k+"Fx"]=mv; o["lyr"+k+"Fx2"]=f.motion2||(LK.includes(f.motion)?f.motion:""); o["lyr"+k+"FxAmt"]=Math.round((f.motion_amt||1)*100); o["lyr"+k+"FxSpd"]=f.motion_speed||1; o["lyr"+k+"FxFps"]=f.motion_fps||0; o["lyr"+k+"FxLoop"]=!f.motion_once;}); return o;})()};}
 // 🙂 BETA · Avoid faces: MediaPipe Face Detector in the browser (this Mac; frames never leave it).
 // Every 0.5 s of the clip → face boxes (0..1) on the clip holder → the layout moves a block off a face.
 let _fd=null, _fdBusy=false;
@@ -296,8 +299,8 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
-setTimeout(()=>{const e=$("lyrHeroFx"); if(e)e.addEventListener("change",()=>document.querySelectorAll(".lyrHeroFxRow").forEach(r=>r.style.display=e.value?"":"none"));},0);
-const LYR_MY_IDS=["lyrFps","lyrHeroFx","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
+setTimeout(()=>{["Hero","Mid"].forEach(k=>{const a=$("lyr"+k+"Fx"), b=$("lyr"+k+"Fx2"), f=()=>document.querySelectorAll(".lyr"+k+"FxRow").forEach(r=>r.style.display=((a&&a.value)||(b&&b.value))?"":"none"); [a,b].forEach(e=>{if(e)e.addEventListener("change",f);}); f();});},0);
+const LYR_MY_IDS=["lyrFps","lyrHeroFx","lyrHeroFx2","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop","lyrMidFx","lyrMidFx2","lyrMidFxAmt","lyrMidFxSpd","lyrMidFxFps","lyrMidFxLoop","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
   const name=(prompt("Look name:",_lyrMine||"")||"").trim().slice(0,40); if(!name)return;
   const v={}; LYR_MY_IDS.forEach(id=>{const e=$(id); if(!e)return; v[id]=e.type==="checkbox"?e.checked:e.value;}); v.lyrLook=base;
@@ -368,7 +371,10 @@ function lyrAnimState(kind,p,w){p=Math.max(0,Math.min(1,p)); const e=1-Math.pow(
   return{a:1,sc:1,dx:0,dy:0,lf:1,mf:1};}
 function lyrK(W,H){return Math.min(W/1080,H/1920)||1;}   // ⚡ 2.2.7 · = engine lyrics.frame_k
 // ✦ 2.2.29 · word effects (= engine lyrics.fx_char): per letter {dx, dy} × the word size and a scale k
-const LYR_FX=["wave","shake","ladder","marker"];
+const LYR_MOVE=["wave","shake","ladder"], LYR_LOOK=["marker","pulse","glow","flicker"], LYR_FX=LYR_MOVE.concat(LYR_LOOK);   // a move (the letters) + a look (the word) can mix
+const lyrFxPulse=(amt,tau,once)=>{const u=1.2*Math.max(0,tau); if(once&&u>0.5)return 1; return 1+0.14*Math.max(0,amt==null?1:+amt)*Math.max(0,Math.sin(2*Math.PI*u));};   // = engine fx_pulse
+const lyrFxFlicker=(amt,tau,once)=>{tau=Math.max(0,tau); if(once&&tau>0.9)return 1; const n=Math.floor(tau*12); return lyrFxRand(n,5,9)<Math.min(0.9,0.2*Math.max(0,amt==null?1:+amt))?0.3:1;};
+const lyrFxGlow=(amt,tau,once)=>{tau=Math.max(0,tau); const a=Math.max(0,Math.min(1.5,amt==null?1:+amt)); return once?a*Math.min(1,tau/0.4):a*(0.55+0.45*Math.sin(2*Math.PI*0.9*tau));};
 const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
@@ -409,10 +415,13 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
       else {let a=prog,k=1,dy=0; if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22; else if(aType==="pulse"){a=1;k=1+0.22*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
+    const LK=p.fx2||(LYR_LOOK.includes(p.fx)?p.fx:""), ftau0=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));
+    if(LK==="pulse")ST={...ST,sc:ST.sc*lyrFxPulse(p.fxa,ftau0,!!p.fxo)};
+    if(LK==="flicker")ST={...ST,a:ST.a*lyrFxFlicker(p.fxa,ftau0,!!p.fxo)};
     if(ST.a<=0.002){ctx.restore();continue;}
     if(ST.a<1||ST.sc!==1||ST.dx||ST.dy){ctx.globalAlpha*=ST.a; ctx.translate(x+wlen/2+ST.dx,y-p.size*0.35+ST.dy); ctx.scale(ST.sc,ST.sc); ctx.translate(-(x+wlen/2),-(y-p.size*0.35));}
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
-    const FX=(LYR_FX.includes(p.fx)&&p.fx!=="marker")?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
+    const FX=LYR_MOVE.includes(p.fx)?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
       if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i,!!p.fxo)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);
@@ -423,13 +432,14 @@ function drawLyric(ev,t,s,W,H,playing,events){
       if(!trk){ctx[fn](txt,xx,yy);return;} for(const ch of txt){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
     const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
     const ftau=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));   // ✦ the word effect's own clock
-    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
+    const mkFx=LK==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.uline){const U=p.uline, th=(+U.th||8)*sc, yb=y+(+U.off||0)*sc, q=U.color||c; ctx.save(); ctx.fillStyle="rgba("+q[0]+","+q[1]+","+q[2]+","+((q[3]!=null?q[3]:255)/255)+")"; rr(x,yb,wlen,th,th>=2?th/2:0); ctx.fill(); ctx.restore();}   // ＿ = engine
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
       rr(x-P.pad_x*sc,y-ga-P.pad_y*sc,pw,ga+gd+P.pad_y*2*sc,Math.min(P.radius*sc,pw/2)); ctx.fill(); ctx.restore();}
       if(mk&&ST.mf<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*ST.mf,H); ctx.clip();}}
+    if(LK==="glow"){const g=lyrFxGlow(p.fxa,ftau,!!p.fxo); if(g>0.01){ctx.save(); ctx.shadowColor="rgba("+c[0]+","+c[1]+","+c[2]+","+Math.min(1,0.7*g)+")"; ctx.shadowBlur=p.size*sc*0.18*Math.max(0.3,g); ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+",1)"; T("fillText",x,y); ctx.restore();}}   // ✨ = engine glow
     if(p.italic){ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0);}
     if(sh.enabled&&!p.noshadow){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
     const ks=mk?{width:0}:(p.astroke||sk);

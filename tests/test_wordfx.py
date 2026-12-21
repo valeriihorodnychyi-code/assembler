@@ -107,3 +107,20 @@ def test_block_in_out_steps_at_the_kinetic_frame_rate():
     io_s = [x for x in smooth if "_io" in x[0]]; io_t = [x for x in stepped if "_io" in x[0]]
     assert len(io_s) >= 10 and len(io_t) == 3 and all(abs(x[1] - 0.1) < 1e-6 for x in io_t)
     assert abs(sum(x[1] for x in stepped) - 1.0) < 1e-6
+
+
+def test_move_and_look_mix():
+    assert lyrics.fx_pulse(1, 0.2) > 1.0 and lyrics.fx_pulse(1, 0.6, once=True) == 1.0
+    assert lyrics.fx_flicker(1, 2.0, once=True) == 1.0 and 0 < lyrics.fx_glow(1, 0.2) <= 1.5
+    sty = dict(STY, lyrics={"enabled": True, "mid_fx": {"motion": "wave", "motion2": "glow"}, "hero_fx": {"motion": "marker"}})
+    w = [{"word": "starts", "start": 0.2, "end": 0.6, "lrole": "mid"}, {"word": "Monday", "start": 0.6, "end": 2.8, "lrole": "hero", "fx": "ladder", "fx2": "pulse"},
+         {"word": "now", "start": 2.8, "end": 3.2, "lrole": "hero"}]
+    by = {x["text"]: x for x in lyrics.build_lyric_events(w, sty)[-1]["lyric"]["words"]}
+    assert (by["starts"].get("fx"), by["starts"].get("fx2")) == ("wave", "glow")          # A motion + look
+    assert (by["Monday"].get("fx"), by["Monday"].get("fx2")) == ("ladder", "pulse")       # its own wins
+    assert (by["now"].get("fx"), by["now"].get("fx2")) == (None, "marker")                # an older «marker» motion → the look
+    ev = lyrics.build_lyric_events(w, sty)[-1]
+    d = tempfile.mkdtemp(); a = os.path.join(d, "a.png"); b = os.path.join(d, "b.png")
+    lyrics.render_png(ev, a, 1080, 1920, sty, fx_t=1.0); lyrics.render_png(ev, b, 1080, 1920, sty, fx_t=1.3)
+    from PIL import Image
+    assert Image.open(a).tobytes() != Image.open(b).tobytes()

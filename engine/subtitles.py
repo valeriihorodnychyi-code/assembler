@@ -227,7 +227,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
-                          **{k_: w[k_] for k_ in ("fx", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None},   # ✦ a word effect (kind, strength, speed, frame rate, once)
+                          **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once)
                           **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
 
     if not clean:
@@ -831,21 +831,26 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
     word_fx = []       # ✦ parallel to word_positions: (kind, amount, tau) of a moving word, or None
     marker_items = []  # 🖍 words with the Marker effect: drawn last, on their own growing stripe
-    from .lyrics import FX_KINDS as _FXK, fx_marker as _fxm, fx_tau as _fxt
+    from .lyrics import MOVE_KINDS as _MVK, LOOK_KINDS as _LKK, fx_marker as _fxm, fx_tau as _fxt
 
     def _wfx(w):   # ✦ the word's effect at fx_t: its own (right-click), else its accent's «Motion»
         if fx_t is None:
             return None
         k_ = _akey(w)
-        kind = w.get("fx") if w.get("fx") is not None else ((_acc_list.get(k_) or {}).get("motion") if k_ else "")
-        if kind not in _FXK:
-            return None
         A = (_acc_list.get(k_) or {}) if k_ else {}
+        kind = w.get("fx") if w.get("fx") is not None else (A.get("motion") or "")
+        look = w.get("fx2") if w.get("fx2") is not None else (A.get("motion2") or "")
+        if kind in _LKK and not look:   # an older «marker» as the motion → the look layer
+            kind, look = "", kind
+        kind = kind if kind in _MVK else ""
+        look = look if look in _LKK else ""
+        if not kind and not look:
+            return None
         amt = w.get("fxa") if w.get("fxa") is not None else A.get("motion_amt", 1.0)
         spd = w.get("fxs") if w.get("fxs") is not None else A.get("motion_speed", 1.0)
         fps = w.get("fxf") if w.get("fxf") is not None else A.get("motion_fps", 0)
         once = w.get("fxo") if w.get("fxo") is not None else A.get("motion_once", False)
-        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps), bool(once))
+        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps), bool(once), look)
     _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
         _pal = {}
@@ -862,7 +867,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             else:
                 _keep = not (typewriter and word_counter > active_idx)
             _fx = _wfx(w) if _keep else None
-            if _keep and _fx and _fx[0] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
+            if _keep and _fx and _fx[4] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
                 _k = _akey(w)
                 _mf = _afont_k(_k, font_size) if _k else font
                 _pp = _pal.get(str(w.get("paint"))) if w.get("paint") else None
@@ -870,8 +875,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                         else (tuple(style_cfg.get("karaoke", {}).get("active_color", [255, 0, 0, 255])) if (style_cfg.get("karaoke", {}).get("enabled") and _is_act)
                               else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
                 _aa = _mf.getmetrics()[0]
-                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2])))
-                _fx = None   # the word itself is drawn as usual; the stripe passes over it at the end
+                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None))
+                _fx = (_fx[:4] + ("",)) if _fx[0] else None   # the word itself is drawn as usual (its move stays); the stripe passes over it at the end
             if _keep:
                 if w.get("accent"):   # same baseline as the caption, its own font
                     _k = _akey(w)
@@ -1049,6 +1054,20 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     so_w = int(int(style_cfg.get("stroke_outer", {}).get("width", 0)) * scale_factor) if stroke_master else 0
     so_c = tuple(style_cfg.get("stroke_outer", {}).get("color", [0, 0, 0, 255]))
 
+    # ✨ Glow: a soft halo in the word's colour under the glyphs (normal and accent words)
+    from .lyrics import fx_glow as _fxg
+    _gl_items = [(x, y, text, font, word_fx[_wi]) for _wi, (x, y, text, _a) in enumerate(word_positions) if word_fx[_wi] and word_fx[_wi][4] == "glow"]
+    _gl_items += [(it[0], it[1], it[2], _afont_k(it[4], font_size), it[6]) for it in acc_items if len(it) > 6 and it[6] and it[6][4] == "glow"]
+    for x, y, text, gfont, gfx in _gl_items:
+        g_ = _fxg(gfx[1], gfx[2], gfx[3])
+        if g_ <= 0.01:
+            continue
+        gl = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        _wtext(ImageDraw.Draw(gl), (x, y), text, gfont, (gfx[0], gfx[1], gfx[2], gfx[3], ""), fill=tuple(style_cfg.get("text_color", [255, 255, 255, 255]))[:3] + (255,))
+        gl = gl.filter(ImageFilter.GaussianBlur(float(getattr(gfont, "size", 60)) * 0.15 * max(0.3, g_)))
+        gl.putalpha(gl.getchannel("A").point(lambda v, _k=min(1.0, 0.9 * g_): int(min(255, v * _k * 2.6))))
+        final_img.alpha_composite(gl)
+
     # TEXT shadow (words) — drawn ABOVE the plate so words under a plate can still cast a shadow.
     # Second shadow first (layered underneath), then the primary shadow on top of it.
     def _draw_word_shadow(off_x, off_y, col, blur):
@@ -1099,8 +1118,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
-    for x, y, text, mfont, trk, col, mf in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
-        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height)
+    for x, y, text, mfont, trk, col, mf, mv in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
+        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv)
     final_img.save(filename)
 
 
@@ -1112,18 +1131,19 @@ MARKER_INK = (17, 18, 22, 255)
 
 def event_has_fx(event, style_cfg):
     """✦ does a plain caption carry a moving word (its own effect, or an accent with Motion)?"""
-    from .lyrics import FX_KINDS
+    from .lyrics import FX_KINDS, LOOK_KINDS
     accs = {"a1": (style_cfg or {}).get("accent") or {}}
     for a in ((style_cfg or {}).get("accents") or []):
         if isinstance(a, dict) and a.get("id"):
             accs[str(a["id"])] = a
     for line in event.get("lines") or []:
         for w in line:
-            k = w.get("fx")
-            if k is None and w.get("accent"):
-                a = w.get("accent")
-                k = (accs.get("a1" if (a is True or str(a) not in accs) else str(a)) or {}).get("motion")
-            if k in FX_KINDS:
+            k, k2 = w.get("fx"), w.get("fx2")
+            if w.get("accent"):
+                a = w.get("accent"); A = accs.get("a1" if (a is True or str(a) not in accs) else str(a)) or {}
+                k = A.get("motion") if k is None else k
+                k2 = A.get("motion2") if k2 is None else k2
+            if k in FX_KINDS or k2 in LOOK_KINDS:
                 return True
     return False
 
@@ -1139,16 +1159,28 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
     """draw.text for a caption word (top-left anchor, like the rest of the caption). With a word
     effect (Wave / Shake / Ladder) it goes letter by letter on the baseline, each letter moved /
     scaled by lyrics.fx_char — the same formulas as the preview."""
-    if not fx or fx[0] == "marker":
+    from .lyrics import fx_char, fx_pulse, fx_flicker
+    kind, amt, tau = (fx[:3] if fx else ("", 1.0, 0.0))
+    once = bool(fx[3]) if fx and len(fx) > 3 else False
+    look = fx[4] if fx and len(fx) > 4 else ""
+    if kind == "marker":
+        kind, look = "", "marker"
+    kp = fx_pulse(amt, tau, once) if look == "pulse" else 1.0
+    fa = fx_flicker(amt, tau, once) if look == "flicker" else 1.0
+    if fa < 0.999:   # 💡 every pass of this word (fill, stroke, shadow, gradient mask) fades the same
+        for key_ in ("fill", "stroke_fill"):
+            v_ = kw.get(key_)
+            if isinstance(v_, tuple):
+                kw[key_] = (v_[:3] + (int((v_[3] if len(v_) > 3 else 255) * fa),)) if len(v_) >= 3 else v_
+            elif isinstance(v_, int):
+                kw[key_] = int(v_ * fa)
+    if not kind and abs(kp - 1) < 0.002:
         _ttext(draw, xy, text, font, trk, **kw)
         return
-    from .lyrics import fx_char
-    kind, amt, tau = fx[:3]
-    once = bool(fx[3]) if len(fx) > 3 else False
     size = float(getattr(font, "size", 40))
     x, y = xy
     yb = y + font.getmetrics()[0]
-    ks = [fx_char(kind, amt, tau, i, len(text), once) for i in range(len(text))]
+    ks = [((lambda d: (d[0], d[1], d[2] * kp))(fx_char(kind, amt, tau, i, len(text), once)) if kind else (0.0, 0.0, kp)) for i in range(len(text))]
     fs = [font if abs(k - 1) < 0.01 else _fx_scaled(font, round(size * k * 50) / 50) for (_dx, _dy, k) in ks]
     base_w = sum(font.getlength(ch) for ch in text)
     x -= (sum(f.getlength(ch) for f, ch in zip(fs, text)) - base_w) / 2
@@ -1157,7 +1189,7 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
         x += f.getlength(ch) + trk
 
 
-def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height):
+def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, mv=None):
     """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1) OVER the word (drawn as
     usual before), the glyphs in dark ink where the stripe already is — like a real highlighter."""
     if mf <= 0.002:
@@ -1173,7 +1205,7 @@ def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height):
     if rect[2] > rect[0] + 1:
         (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(col)) if rad > 0 else dd.rectangle(rect, fill=tuple(col)))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    _ttext(ImageDraw.Draw(ink), (x, y), text, font, trk, fill=MARKER_INK)
+    _wtext(ImageDraw.Draw(ink), (x, y), text, font, mv, trk, fill=MARKER_INK)   # the ink moves with the letters (a move + Marker)
     if mf < 1.0:
         cut = Image.new("L", (width, height), 0)
         ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * sf) * mf), height], fill=255)

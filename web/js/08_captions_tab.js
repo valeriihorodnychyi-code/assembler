@@ -181,15 +181,20 @@ function wordToolOpen(i0,i1,rect,caps){
     +"<span class='stsep'></span>";}
   {const fx=W.length&&W.every(w=>(w.fx||null)===(W[0].fx||null))?(W[0].fx||null):undefined, fs=same("fxs"), ff=same("fxf");   // ✦ word effects — for every selected word
     const SV=d=>"<svg viewBox='0 0 20 20' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>"+d+"</svg>";
-    const IC={wave:SV("<path d='M2 11c2-4 4-4 6 0s4 4 6 0 3-3 4-1'/>"),shake:SV("<path d='M2 10l2-4 2 8 2-8 2 8 2-8 2 8 2-4'/>"),
+    const IC={pulse:SV("<path d='M2 10h4l2-5 3 10 2-5h5'/>"),glow:SV("<circle cx='10' cy='10' r='3.2'/><path d='M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8'/>"),
+      flicker:SV("<path d='M11 2L5 11h4l-1 7 6-9h-4z'/>"),wave:SV("<path d='M2 11c2-4 4-4 6 0s4 4 6 0 3-3 4-1'/>"),shake:SV("<path d='M2 10l2-4 2 8 2-8 2 8 2-8 2 8 2-4'/>"),
       ladder:SV("<path d='M3 16v-3M8 16v-6M13 16v-9M18 16V4'/>"),marker:SV("<path d='M3 15h14'/><path d='M6 12l6-7 3 2.5-6 7H6z'/>")};
-    h+=[["wave","Wave — letters rise and fall"],["shake","Shake — nervous jitter"],["ladder","Ladder — letters grow like steps"],["marker","Marker — a highlighter stripe passes over"]]
-      .map(([k,tt])=>"<button type='button' class='stfx"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("");
+    const fx2=W.length&&W.every(w=>(w.fx2||(w.fx==="marker"?"marker":null))===(W[0].fx2||(W[0].fx==="marker"?"marker":null)))?(W[0].fx2||(W[0].fx==="marker"?"marker":null)):undefined, mv=fx==="marker"?null:fx;
+    h+=[["wave","Wave — letters rise and fall"],["shake","Shake — nervous jitter"],["ladder","Ladder — letters grow like steps"]]
+      .map(([k,tt])=>"<button type='button' class='stfx"+(mv===k?" on":"")+"' data-tfx='"+k+"' title='Move · "+tt+(mv===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("")
+      +"<span class='stsep thin'></span>"
+      +[["marker","Marker — a highlighter stripe passes over"],["pulse","Pulse — the word beats"],["glow","Glow — a soft halo"],["flicker","Flicker — neon drop-outs"]]
+      .map(([k,tt])=>"<button type='button' class='stfx look"+(fx2===k?" on":"")+"' data-tfx2='"+k+"' title='Look (mixes with a move) · "+tt+(fx2===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("");
     h+="<span class='stsep'></span>";
     // the effect's settings: a quiet second line, only once a word has an effect
-    if(fx&&fx!=="none")opt="<div class='stopt'><label>tempo <select class='stsel' data-tfxs title='How fast the effect moves (not how many times)'>"+[[0.5,"slow"],[0.75,"calm"],[1,"normal"],[1.5,"fast"],[2,"faster"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
+    if((mv&&mv!=="none")||(fx2&&fx2!=="none"))opt="<div class='stopt'><label>tempo <select class='stsel' data-tfxs title='How fast the effect moves (not how many times)'>"+[[0.5,"slow"],[0.75,"calm"],[1,"normal"],[1.5,"fast"],[2,"faster"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
       +"<label>frames <select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"default"],[24,"24 fps"],[15,"15 · ×2"],[12,"12 fps"],[8,"8 · choppy"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
-      +(fx!=="marker"?"<span class='stseg'><button type='button' class='"+(same("fxo")?"":"on")+"' data-tfxo='0' title='Keeps going while the word is on screen'>loop</button><button type='button' class='"+(same("fxo")?"on":"")+"' data-tfxo='1' title='Plays once when the word is said, then the word rests'>once</button></span>":"")+"</div>";}
+      +((mv&&mv!=="none")||(fx2&&fx2!=="marker")?"<span class='stseg'><button type='button' class='"+(same("fxo")?"":"on")+"' data-tfxo='0' title='Keeps going while the word is on screen'>loop</button><button type='button' class='"+(same("fxo")?"on":"")+"' data-tfxo='1' title='Plays once when the word is said, then the word rests'>once</button></span>":"")+"</div>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"
@@ -212,8 +217,11 @@ function wordToolOpen(i0,i1,rect,caps){
     for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; const v=f===1?1:Math.max(0.3,Math.min(3,(+w.lsc||1)*f)); if(Math.abs(v-1)<0.02)delete w.lsc; else w.lsc=+v.toFixed(2);}
     if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(f===1?"⤢ Size as the line.":"⤢ «"+txt.slice(0,30)+"» "+(f>1?"bigger":"smaller")+" ("+Math.round(((W2[i0]&&W2[i0].lsc)||1)*100)+"%). Cmd+Z — undo.","ok");
     setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);});
+  t.querySelectorAll("[data-tfx2]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx2, off=W.every(w=>(w.fx2||(w.fx==="marker"?"marker":""))===k);
+    const W2fix=W.some(w=>w.fx==="marker")?{fx:null}:{};
+    setFx(Object.assign(W2fix,{fx2:off?null:k}),off?"✦ Look removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" · ")[1].split(" —")[0]+(mv?" + "+mv:"")+". Tempo, frames, loop — the line below.");});
   t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
-    setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
+    setFx(off?{fx:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
    const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}
    t.querySelectorAll("[data-tfxo]").forEach(lo=>lo.onclick=e=>{e.stopPropagation(); const once=lo.dataset.tfxo==="1"; setFx({fxo:once?true:null},once?"✦ Plays once when the word is said, then the word rests.":"↻ Loops while the word is on screen.");});}

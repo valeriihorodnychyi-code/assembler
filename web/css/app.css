@@ -549,6 +549,10 @@
   .senttool .stfx{background:color-mix(in srgb,#8b5cf6 22%,#262a33);color:#ddd6fe;border-color:color-mix(in srgb,#8b5cf6 35%,transparent)}   /* ✦ motion = its own colour, apart from roles and accents */
   .senttool .stfx:hover{background:color-mix(in srgb,#8b5cf6 34%,#262a33)}
   .senttool .stfx.on{background:color-mix(in srgb,#8b5cf6 55%,#262a33);color:#fff;outline:1px solid color-mix(in srgb,#a78bfa 80%,transparent)}
+  .senttool .stfx.look{background:color-mix(in srgb,#14b8a6 20%,#262a33);color:#ccfbf1;border-color:color-mix(in srgb,#14b8a6 35%,transparent)}   /* look = teal, move = violet */
+  .senttool .stfx.look:hover{background:color-mix(in srgb,#14b8a6 32%,#262a33)}
+  .senttool .stfx.look.on{background:color-mix(in srgb,#14b8a6 55%,#262a33);color:#fff;outline:1px solid color-mix(in srgb,#5eead4 80%,transparent)}
+  .senttool .stsep.thin{margin:0 1px;opacity:.5}
   .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
