@@ -34,11 +34,14 @@ for f in ["engine/compose.py", "engine/subtitles.py", "engine/styles.py",
 print("== parse frontend JS ==")
 if shutil.which("node"):
     html = open(os.path.join(ROOT, "web/index.html"), encoding="utf-8").read()
-    code = "\n;\n".join(re.findall(r"<script[^>]*>(.*?)</script>", html, re.S))
+    code = "\n;\n".join(re.findall(r"<script(?![^>]*src)[^>]*>(.*?)</script>", html, re.S))
+    jd = os.path.join(ROOT, "web", "js")   # 2.3: the app code lives in web/js/, served joined as /app.js
+    for fn in sorted(f for f in os.listdir(jd) if f.endswith(".js")) if os.path.isdir(jd) else []:
+        code += "\n;\n" + open(os.path.join(jd, fn), encoding="utf-8").read()
     tmp = "/tmp/_assembler_js_check.js"
     open(tmp, "w").write(code)
     r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-    mark(r.returncode == 0, "web/index.html JS", r.stderr.strip()[:200])
+    mark(r.returncode == 0, "web JS (index.html + web/js)", r.stderr.strip()[:200])
 else:
     print("  ..   node not found, skipping JS parse")
 

@@ -1,7 +1,7 @@
 // 📅 Date finder — offline. Run from the repo root:   node tests/test_dates.js
 // Extracts findDates() verbatim from web/index.html (between the @@findDates markers).
 const fs = require("fs"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "web", "index.html"), "utf8");
+const html = require("./_webcode")().code;
 const a = html.indexOf("// @@findDates:start"), b = html.indexOf("// @@findDates:end");
 if (a < 0 || b < 0) { console.error("✗ @@findDates markers not found"); process.exit(1); }
 const findDates = new Function(html.slice(a, b) + "\nreturn findDates;")();

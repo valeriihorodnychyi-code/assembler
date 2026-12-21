@@ -5,7 +5,7 @@
 // test always runs the code the app runs. Guards the 1.9.63 bug: an equal word count was mapped
 // BY POSITION, so every word between two edits slid by one slot and the error compounded.
 const fs = require("fs"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "web", "index.html"), "utf8");
+const html = require("./_webcode")().code;
 const a = html.indexOf("// @@remapWords:start"), b = html.indexOf("// @@remapWords:end");
 if (a < 0 || b < 0) { console.error("✗ @@remapWords markers not found in web/index.html"); process.exit(1); }
 const remapWords = new Function(html.slice(a, b) + "\nreturn remapWords;")();

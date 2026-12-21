@@ -469,7 +469,7 @@ async def no_cache_html(request, call_next):
     """Never cache the app shell, so code updates always show after a restart."""
     resp = await call_next(request)
     p = request.url.path
-    if p == "/" or p.endswith(".html") or p.endswith(".js"):
+    if p == "/" or p.endswith((".html", ".js", ".css")):
         resp.headers["Cache-Control"] = "no-store, must-revalidate"
     return resp
 
@@ -4379,6 +4379,25 @@ def session_thumb(file_id: str, name: str, at: float = 0.5):
 # Serve font files so the browser preview can use the EXACT same font as the render.
 if os.path.isdir(st.FONTS_DIR):
     app.mount("/fonts", StaticFiles(directory=st.FONTS_DIR), name="fonts")
+
+# The app code: web/js/NN_*.js joined in file-name order into one script — the same semantics as the
+# old single <script> in index.html (one scope, hoisted functions), while the source stays in modules.
+def _app_js():
+    jd = os.path.join(WEB_DIR, "js")
+    parts = []
+    for fn in sorted(os.listdir(jd)) if os.path.isdir(jd) else []:
+        if fn.endswith(".js"):
+            with open(os.path.join(jd, fn), encoding="utf-8") as f:
+                parts.append(f"// ======== web/js/{fn} ========\n" + f.read())
+    return "\n".join(parts)
+
+
+@app.get("/app.js", include_in_schema=False)
+def app_js():
+    from fastapi.responses import Response
+    return Response(_app_js(), media_type="application/javascript; charset=utf-8",
+                    headers={"Cache-Control": "no-store, must-revalidate"})
+
 
 # The app shell: in the Sub_ profile it is marked before any script runs.
 @app.get("/", include_in_schema=False)

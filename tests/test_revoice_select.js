@@ -1,6 +1,6 @@
 // Phrase re-voice selection — offline test. Run from the repo root:  node tests/test_revoice_select.js
 // Extracts rvPairs / rvSpan / changedSpans / selectionSpan verbatim from web/index.html.
-const fs=require("fs");const h=fs.readFileSync("web/index.html","utf8");
+const fs=require("fs");const h=require("./_webcode")().code;
 const a=h.indexOf("const rvNorm="),b=h.indexOf("function setWordRange");
 let realWords,_wRng,ORIG;const video={duration:12},videoLoaded=true;
 const origWordsNow=()=>ORIG;

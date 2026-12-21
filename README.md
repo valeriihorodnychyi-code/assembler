@@ -22,7 +22,7 @@ engine/
   jira.py         імпорт тасок з Jira + локалізації з ADAM (тільки читання)
   wavespeed.py    Seedance 2.5 video-edit через WaveSpeed (перегенерація кліпу / частини)
 server/app.py     HTTP API для інтерфейсу
-web/index.html    увесь інтерфейс (Edit · LOC · Assemble)
+web/index.html    розмітка інтерфейсу; стилі — web/css/app.css, код — web/js/NN_*.js (сервер склеює їх у /app.js); мапа — docs/ARCHITECTURE.md
 packaging/        збірка Assembler.app, автооновлення, лаунчер
 tests/            офлайн-тести на справжньому відео й звуці (без мережі й кредитів)
 tools/            healthcheck для автооновлення, бенчмарк
