@@ -343,7 +343,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 _lay = event.get("lyric") or {}
                 _fps = int(float(((style.get("lyrics") or {}).get("fps")) or 0)) if event.get("lyric") else 0   # 🎞 «on twos»: the kinetic moves at 8–24 fps
                 _act = int(event.get("active_word_index", 0) or 0)
-                _fxw = [w for w in (_lay.get("words") or []) if w.get("fx") and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
+                _fxw = [w for w in (_lay.get("words") or []) if (w.get("fx") or w.get("fx2")) and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
                 if _fxw and _ev_len > 0.04:
                     # ✦ a word with its own effect is on screen: the whole event frame by frame (the word
                     # being sung still animates in), at the kinetic frame rate (30 when smooth)

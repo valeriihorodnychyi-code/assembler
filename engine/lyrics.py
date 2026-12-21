@@ -494,11 +494,18 @@ def layout_block(block, cfg, palette=None, block_index=0):
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
-            # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ motion for key (hero) words
-            A_ = a if (a and a.get("motion")) else ((cfg.get("hero_fx") or {}) if r == "hero" else {})
+            # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ / A motion for hero / mid words
+            A_ = a if (a and (a.get("motion") or a.get("motion2"))) else \
+                ((cfg.get("hero_fx") or {}) if r == "hero" else ((cfg.get("mid_fx") or {}) if r == "mid" else {}))
             _fx = w.get("fx") if w.get("fx") is not None else (A_.get("motion") or "")
-            if _fx in FX_KINDS:   # ✦ a word effect
-                rec["fx"] = _fx
+            _fx2 = w.get("fx2") if w.get("fx2") is not None else (A_.get("motion2") or "")
+            if _fx in LOOK_KINDS and not _fx2:     # an older «marker» as the motion → the look layer
+                _fx, _fx2 = "", _fx
+            if _fx in MOVE_KINDS or _fx2 in LOOK_KINDS:   # ✦ a word effect: a move + / or a look
+                if _fx in MOVE_KINDS:
+                    rec["fx"] = _fx
+                if _fx2 in LOOK_KINDS:
+                    rec["fx2"] = _fx2
                 rec["fxa"] = round(float(w.get("fxa") if w.get("fxa") is not None else A_.get("motion_amt", 1.0) or 1.0), 2)
                 rec["t0"] = round(float(w.get("start") or 0), 3)
                 _sp = w.get("fxs") if w.get("fxs") is not None else A_.get("motion_speed")
@@ -809,7 +816,37 @@ def build_lyric_events(words, style, cuts=None):
 # ✦ 2.2.29 · word effects — a kinetic word that keeps moving while it is on screen (Wave / Shake / Ladder).
 # Per letter: (dx, dy) in units of the word's size and a scale k from the baseline. Mirror of lyrFxChar()
 # in the web app — same formulas, same pseudo-random numbers, so the preview moves like the render.
-FX_KINDS = ("wave", "shake", "ladder", "marker")
+MOVE_KINDS = ("wave", "shake", "ladder")                 # the letters move
+LOOK_KINDS = ("marker", "pulse", "glow", "flicker")      # the word's look changes — mixes with a move
+FX_KINDS = MOVE_KINDS + LOOK_KINDS
+
+
+def fx_pulse(amt, tau, once=False):
+    """💓 Pulse: the whole word beats (scale from the baseline); once = one beat."""
+    import math as _m
+    u = 1.2 * max(0.0, float(tau))
+    if once and u > 0.5:
+        return 1.0
+    return 1.0 + 0.14 * max(0.0, float(amt if amt is not None else 1)) * max(0.0, _m.sin(2 * _m.pi * u))
+
+
+def fx_flicker(amt, tau, once=False):
+    """💡 Flicker: a neon word that drops out now and then (opacity); once = only right after it starts."""
+    import math as _m
+    tau = max(0.0, float(tau))
+    if once and tau > 0.9:
+        return 1.0
+    n = _m.floor(tau * 12)
+    return 0.3 if _fx_rand(n, 5, 9) < min(0.9, 0.2 * max(0.0, float(amt if amt is not None else 1))) else 1.0
+
+
+def fx_glow(amt, tau, once=False):
+    """✨ Glow: a soft halo in the word's colour, breathing; once = it lights up and stays."""
+    import math as _m
+    tau = max(0.0, float(tau)); a = max(0.0, min(1.5, float(amt if amt is not None else 1)))
+    if once:
+        return a * min(1.0, tau / 0.4)
+    return a * (0.55 + 0.45 * _m.sin(2 * _m.pi * 0.9 * tau))
 MARKER_IN = 0.35   # 🖍 the Marker stripe draws itself in this long (s)
 
 
@@ -953,10 +990,17 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         fill = tuple(p["color"])
         _fxk = p.get("fx") if (fx_t is not None) else None
         mk = marker_look and p.get("role") == "hero" and not p.get("plate")
-        mkfx = p.get("fx") == "marker" and not mk   # 🖍 the word's own Marker: a stripe passes OVER the word after it starts
+        _look = p.get("fx2") or (p.get("fx") if p.get("fx") in LOOK_KINDS else "")
+        mkfx = _look == "marker" and not mk   # 🖍 the word's own Marker: a stripe passes OVER the word after it starts
         _kfps = int(float(((style_cfg or {}).get("lyrics") or {}).get("fps") or 0))
         _tau = fx_tau(float(fx_t) - float(p.get("t0") or 0), p.get("fxs", 1.0), p.get("fxf") or _kfps) if fx_t is not None else None
         mfx = (fx_marker(_tau) if _tau is not None else 1.0) if mkfx else 0.0
+        _once = bool(p.get("fxo"))
+        if _tau is not None and _look == "pulse":     # 💓 the whole word beats
+            sc_ *= fx_pulse(p.get("fxa", 1.0), _tau, _once)
+        if _tau is not None and _look == "flicker":   # 💡 the word drops out now and then
+            a_ *= fx_flicker(p.get("fxa", 1.0), _tau, _once)
+        _glow = fx_glow(p.get("fxa", 1.0), _tau, _once) if (_tau is not None and _look == "glow") else 0.0
         one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
         one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
@@ -977,7 +1021,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             if mk:
                 fill, sw = MARKER_INK, 0
         _fx = None
-        if fx_t is not None and p.get("fx") in FX_KINDS and p.get("fx") != "marker":   # ✦ the word's own effect, at clip time fx_t
+        if fx_t is not None and p.get("fx") in MOVE_KINDS:   # ✦ the word's own move, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
         _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
@@ -987,6 +1031,12 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if p.get("italic"):
             M = (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0)
             one_t = one_t.transform(one_t.size, Image.AFFINE, M, resample=Image.BICUBIC)
+        if _glow > 0.01:   # ✨ a soft halo in the word's colour, under the glyphs
+            gl = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            _draw_word(ImageDraw.Draw(gl), (x, y), text, f, trk, fx=_fx, fill=tuple(p["color"][:3]) + (255,))
+            gl = gl.filter(ImageFilter.GaussianBlur(float(p["size"]) * s * 0.15 * max(0.3, _glow)))
+            gl.putalpha(gl.getchannel("A").point(lambda v, _k=min(1.0, 0.9 * _glow): int(min(255, v * _k * 2.6))))
+            one_p.alpha_composite(gl)
         one_m = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # 🖍 Marker over the word (stripe + dark ink on it)
         if mkfx and mfx > 0.002:
             px_, py_, rad_ = 12 * s, 4 * s, int(6 * s)
@@ -996,7 +1046,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 dm = ImageDraw.Draw(one_m)
                 (dm.rounded_rectangle(rect, radius=min(rad_, int((rect[2] - rect[0]) / 2)), fill=tuple(p["color"])) if rad_ > 0 else dm.rectangle(rect, fill=tuple(p["color"])))
             ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fill=MARKER_INK)
+            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fx=_fx, fill=MARKER_INK)   # the ink moves with the letters
             if mfx < 1.0:
                 cut = Image.new("L", (width, height), 0)
                 ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mfx), height], fill=255)
