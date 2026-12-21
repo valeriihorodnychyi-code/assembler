@@ -72,3 +72,17 @@ def test_play_once_rests_after_one_pass():
     assert lyrics.fx_char("shake", 1, 1.0, 1, 6, once=True) == (0.0, 0.0, 1.0)
     lay = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], fxo=True)], STY)[-1]["lyric"]
     assert [w for w in lay["words"] if w["text"] == "Monday"][0]["fxo"] is True
+
+
+def test_hand_moved_block_lands_where_dropped_and_word_size():
+    sty = dict(STY, lyrics={"enabled": True, "safe": {"l": 0.1, "t": 0.1, "r": 0.1, "b": 0.2}})
+    base = lyrics.build_lyric_events(WORDS, sty)[-1]["lyric"]
+    moved = lyrics.build_lyric_events([dict(WORDS[0], lpos={"dx": 60, "dy": -40}), WORDS[1]], sty)[-1]["lyric"]
+    for a, b in zip(base["words"], moved["words"]):
+        assert abs((b["x"] - a["x"]) - 60) < 0.2 and abs((b["y"] - a["y"]) + 40) < 0.2   # exactly the drag, after Safe
+    far = lyrics.build_lyric_events([dict(WORDS[0], lpos={"dx": 5000, "dy": 0}), WORDS[1]], sty)[-1]["lyric"]
+    xe = lyrics._xext(far["words"], lyrics.REF_W)
+    assert xe[1] <= lyrics.REF_W + 0.5                    # but never off the frame
+    big = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], lsc=1.5)], STY)[-1]["lyric"]
+    b0 = [w for w in base["words"] if w["text"] == "Monday"][0]["size"]
+    assert abs([w for w in big["words"] if w["text"] == "Monday"][0]["size"] / max(1, [w for w in lyrics.build_lyric_events(WORDS, STY)[-1]["lyric"]["words"] if w["text"] == "Monday"][0]["size"]) - 1.5) < 0.05

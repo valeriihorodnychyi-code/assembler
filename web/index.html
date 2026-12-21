@@ -550,12 +550,12 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
-  .senttool{flex-wrap:wrap;max-width:min(620px,96vw)}
+  .senttool{flex-direction:column;align-items:stretch;max-width:96vw}
+  .senttool .strow{display:flex;gap:4px;align-items:center}
   .senttool .stfx{width:30px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
-  .senttool .stfx span{display:block;max-width:24px;overflow:hidden;white-space:nowrap}
-  .senttool .stfx[data-tfx="ladder"] span{font-size:9px;letter-spacing:-1px}
+  .senttool .stfx svg{display:block}
   .senttool .stfx.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.35)}
-  .senttool .stopt{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
+  .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
   .senttool .stseg{display:inline-flex;border:1px solid #3a3e4a;border-radius:6px;overflow:hidden}
@@ -963,7 +963,8 @@
   .groupcol.pstrip .railhead{margin:0;writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px}
   .groupcol.pstrip #filmstrip{flex-wrap:nowrap!important;overflow-x:auto;max-height:none;padding:2px;gap:8px;justify-content:flex-start;max-width:100%}
   .groupcol.pstrip #filmstrip .fgroup{flex-direction:row;align-items:flex-end;gap:4px}
-  .groupcol.pstrip #filmstrip .fsub{flex-direction:row;border-left:0;border-bottom:2px solid var(--accent2);padding:0 0 3px;margin:0}
+  .groupcol.pstrip #filmstrip .fsub{flex-direction:row;border-left:0;padding:0;margin:0}
+  .groupcol.pstrip #filmstrip .fgroup.hasub{padding:3px;border:1.5px solid color-mix(in srgb,var(--accent2) 70%,transparent);border-radius:11px;background:color-mix(in srgb,var(--accent2) 10%,transparent)}   /* 🌍 one project = one frame: the original + its languages */
   .groupcol.pstrip #filmstrip .fcard{width:38px}
   .groupcol.pstrip #filmstrip .fcard canvas{width:38px;height:67px}
   .groupcol.pstrip #filmstrip .fcard.fmini{width:30px}
@@ -2315,7 +2316,7 @@ function speechLocInit(g,mode){
     const hk=makePackHook(d.clip,API+d.url,L);
     if(src){ if(src.ctrl){hk.ctrl=JSON.parse(JSON.stringify(src.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(src.trim)hk.trim=JSON.parse(JSON.stringify(src.trim)); }
     if(d.extended&&hk.trim&&+hk.trim[1]>=(+d.orig_duration-0.1))hk.trim[1]=+(+d.orig_duration+ +d.extended).toFixed(3);   // the held last frame stays in
-    hk.words=d.words; hk.origWords=JSON.parse(JSON.stringify(d.words)); hk.speechOf=clip+"|"+mode; hk.name=d.clip; locLink(hk,src);
+    hk.words=d.words; hk.origWords=JSON.parse(JSON.stringify(d.words)); hk.speechOf=clip+"|"+mode; hk.name=d.clip; locLink(hk,src); locCarryAccents(hk);
     if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;} else {hooks.push(hk); editPack.push(hk);}
     prog[L]={st:"done",msg:d.seconds+" s · "+d.voice+(d.sped_up?" · "+d.sped_up+" line(s) sped up":"")+(d.extended?" · last frame held +"+(+d.extended).toFixed(1)+" s":"")+" · in the pack",url:d.url,lines:d.lines}; draw();}
   async function run(list){
@@ -3782,6 +3783,21 @@ function _batchHintOld(html){let h=$("batchHint");if(!h){h=document.createElemen
 function batchHintHide(){const h=$("batchHint");if(h)h.style.display="none";}
 // Phase 1: just UPLOAD the pack (no transcribe). Names never affect anything — the
 // user then picks a model and hits "Transcribe pack" (Whisper auto-detects language).
+// ✦ 2.2.36 · a localized clip (song / dub / VO) takes the accents, A⁺ and word effects of its original: per
+// accented word — a word with the same digits («25th» → «25.»), else the word sung / said at the same time
+const LOC_CARRY=["accent","fx","fxa","fxs","fxf","fxo"];
+function locCarryAccents(h){
+  if(!h||!h.locOf||!(h.words&&h.words.length))return 0;
+  const par=(editPack||[]).concat(typeof hooks!=="undefined"?hooks:[]).find(x=>x&&x.uid===h.locOf&&x!==h); const src=par&&par.words;
+  if(!src||!src.length)return 0;
+  const marked=src.filter(w=>w.accent||w.fx||w.lrole==="hero"); if(!marked.length)return 0;
+  const dig=t=>String(t||"").replace(/\D/g,""); let n=0; const used=new Set();
+  marked.forEach(sw=>{const d=dig(sw.word||sw.text); let k=-1;
+    if(d)k=h.words.findIndex((w,i)=>!used.has(i)&&dig(w.word||w.text)===d);
+    if(k<0){let best=-1,bo=0; h.words.forEach((w,i)=>{if(used.has(i))return; const o=Math.min(+w.end,+sw.end)-Math.max(+w.start,+sw.start); if(o>bo){bo=o;best=i;}}); k=best;}
+    if(k<0)return; used.add(k); const w=h.words[k];
+    LOC_CARRY.forEach(f=>{if(sw[f]!=null)w[f]=JSON.parse(JSON.stringify(sw[f]));}); if(sw.lrole==="hero")w.lrole="hero"; n++;});
+  return n;}
 // ✍ 2.2.26 · auto-transcribe fresh clips — only those without captions of their own (burned-in / marked)
 function AUTO_TX(){try{const v=localStorage.getItem("cs_autoTx");return v==null?true:v==="1";}catch(_){return true;}}
 function autoTxPack(){if(!AUTO_TX()||!editPack.some(h=>(!h.words||!h.words.length)&&!capBurned(h)))return; setTimeout(()=>transcribePack({auto:true}),400);}
@@ -3979,7 +3995,7 @@ async function transcribePack(opt){
                              script:h.script||(h.jira&&h.jira.script)||"",trim:h.trim||null})});   // Jira text fixes misheard words; only the trim zone is transcribed
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"transcribe failed");
       h.txCover=d.cover||null;
-      h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language;   // origWords = the recogniser's own timings, the rescue for ↺
+      h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language; if(typeof locCarryAccents==="function")locCarryAccents(h);   // ✦ a language version: the original's accents · origWords = the recogniser's own timings, the rescue for ↺
       if(h===editPack[activeHook]){realWords=h.words; if(variants.en){variants.en.words=h.words;variants.en.lang=h.lang;} $("transcript").value=wordsToText(h.words);}   // the open clip shows its words at once (and an autosave can't wipe them)
       h.scriptFixes=(d.script_fixes||[]);fixedTotal+=h.scriptFixes.length;
       if(d.voices&&typeof voicesFor==="function")voicesFor(h,(h.mix&&h.mix.base)||h.clip,true);   // 🗣 free: Scribe diarized in the same call
@@ -4057,7 +4073,7 @@ function renderHookStrip(){
   // open. Purely visual — editPack stays flat, so Transcribe pack / Send pack / music don't change.
   const groups=packGroups();
   groups.forEach(g=>{
-    const col=document.createElement("div");col.className="fgroup";
+    const col=document.createElement("div");col.className="fgroup"+(g.idx.length>1&&g.idx.includes(activeHook)?" hasub":"");
     const open=g.idx.includes(activeHook);
     col.appendChild(mkHookCard(g.idx[0],false,g.idx.length-1));
     if(g.idx.length>1&&open){const sub=document.createElement("div");sub.className="fsub";
@@ -4103,7 +4119,7 @@ function mkHookCard(i,mini,nLoc){
       +(h.jira.burned_in?"background:var(--accent);color:#fff":"background:rgba(0,0,0,.7);color:#cfe3ff");
     card.appendChild(jb);card.title=jb.title;}
   if(!h.jira&&!h.part&&isAppLoc(h)){const lb=document.createElement("div");
-    lb.textContent=(h.songOf?"🎵 ":"🌍 ")+((h.lang||"").toUpperCase()||"LOC"); lb.title=(h.songOf?"Song":"Speech")+" localization · "+(h.lang||"")+" · of project "+(packGroups().findIndex(g=>g.idx.includes(i))+1);
+    lb.textContent=((typeof CT_FLAG!=="undefined"&&CT_FLAG[(h.lang||"").toLowerCase()])||(h.songOf?"🎵":"🌍"))+" "+((h.lang||"").toUpperCase()||"LOC"); lb.title=(h.songOf?"Song":"Speech")+" localization · "+(h.lang||"")+" · of project "+(packGroups().findIndex(g=>g.idx.includes(i))+1);
     lb.style.cssText="position:absolute;left:3px;right:3px;bottom:3px;font:700 8px/1.2 system-ui;padding:2px 3px;border-radius:4px;text-align:center;white-space:nowrap;overflow:hidden;background:rgba(0,0,0,.72);color:#cfe3ff";
     card.appendChild(lb);card.title=lb.title;}
   if(!mini&&!h.jira&&nLoc){const nb=document.createElement("div");nb.textContent="🌍"+nLoc+(editPack.indexOf(h)===activeHook||packGroups().some(g=>g.idx[0]===i&&g.idx.includes(activeHook))?" ▾":" ▸");
@@ -7147,10 +7163,15 @@ function wordToolOpen(i0,i1,rect,caps){
       const p=ev&&ev.lyric.words.find(q=>ev.lines[0][+q.i]&&Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
     const rs=W.map(effRole), lr=rs.every(r=>r===rs[0])?rs[0]:undefined; h+=[["hero","A⁺","Main — large, colored"],["mid","A","Medium"],["small","a","Minor — white, small"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Role — auto'>↺</button>":"")
+    +"<button type='button' class='stx' data-tsz='0.9' title='Smaller — just these words'>A−</button><button type='button' class='stx' data-tsz='1.1' title='Bigger — just these words'>A+</button>"
+    +(W.some(w=>w.lsc)?"<button type='button' class='stx' data-tsz='1' title='Size as the line'>↺</button>":"")
     +"<span class='stsep'></span>";}
   {const fx=W.length&&W.every(w=>(w.fx||null)===(W[0].fx||null))?(W[0].fx||null):undefined, fs=same("fxs"), ff=same("fxf");   // ✦ word effects — for every selected word
-    h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▂▄▆","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
-      .map(([k,l,tt])=>"<button type='button' class='stfx"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'><span>"+l+"</span></button>").join("");
+    const SV=d=>"<svg viewBox='0 0 20 20' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>"+d+"</svg>";
+    const IC={wave:SV("<path d='M2 11c2-4 4-4 6 0s4 4 6 0 3-3 4-1'/>"),shake:SV("<path d='M2 10l2-4 2 8 2-8 2 8 2-8 2 8 2-4'/>"),
+      ladder:SV("<path d='M3 16v-3M8 16v-6M13 16v-9M18 16V4'/>"),marker:SV("<path d='M3 15h14'/><path d='M6 12l6-7 3 2.5-6 7H6z'/>")};
+    h+=[["wave","Wave — letters rise and fall"],["shake","Shake — nervous jitter"],["ladder","Ladder — letters grow like steps"],["marker","Marker — a highlighter stripe passes over"]]
+      .map(([k,tt])=>"<button type='button' class='stfx"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("");
     h+="<span class='stsep'></span>";
     // the effect's settings: a quiet second line, only once a word has an effect
     if(fx&&fx!=="none")opt="<div class='stopt'><label>tempo <select class='stsel' data-tfxs title='How fast the effect moves (not how many times)'>"+[[0.5,"slow"],[0.75,"calm"],[1,"normal"],[1.5,"fast"],[2,"faster"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
@@ -7160,8 +7181,8 @@ function wordToolOpen(i0,i1,rect,caps){
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"
     +(W.some(w=>w.accent||w.paint||w.lrole)?"<button type='button' class='stx' data-tclear title='Clear: remove accent, character and role (words stay). To delete words — Delete / Backspace'>⊘ Clear</button>":"");}
-  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>"+opt;
-  t.innerHTML=h;
+  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  t.innerHTML="<div class='strow'>"+h+"</div>"+opt;
   const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
   const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
   t.querySelectorAll("[data-tch]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const id=b.dataset.tch||null, off=id&&cp===id;
@@ -7173,6 +7194,11 @@ function wordToolOpen(i0,i1,rect,caps){
   const setFx=(patch,msg)=>{if(typeof txtSnap==="function")txtSnap("✦ word effect"); const W2=(realWords||[]).map(w=>({...w}));
     for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; Object.keys(patch).forEach(k=>{if(patch[k]==null)delete w[k]; else w[k]=patch[k];});}
     if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(msg,"ok"); setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);};
+  t.querySelectorAll("[data-tsz]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const f=+b.dataset.tsz;
+    if(typeof txtSnap==="function")txtSnap("⤢ word size"); const W2=(realWords||[]).map(w=>({...w}));
+    for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; const v=f===1?1:Math.max(0.3,Math.min(3,(+w.lsc||1)*f)); if(Math.abs(v-1)<0.02)delete w.lsc; else w.lsc=+v.toFixed(2);}
+    if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(f===1?"⤢ Size as the line.":"⤢ «"+txt.slice(0,30)+"» "+(f>1?"bigger":"smaller")+" ("+Math.round(((W2[i0]&&W2[i0].lsc)||1)*100)+"%). Cmd+Z — undo.","ok");
+    setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);});
   t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
     setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
@@ -7887,6 +7913,7 @@ async function openProjModal(){
     const rows=(d.projects||[]).map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)'>"
       +"<div style='flex:1;min-width:0'><b style='color:var(--txt)'>"+esc(p.name)+"</b>"+(p.file_id===fileId?" <span style='color:var(--ok)'>· open</span>":"")
       +"<div style='color:var(--muted);font-size:11px'>"+new Date((p.saved_at||0)*1000).toLocaleString()+" · "+p.clips+" clip(s) · "+p.mb+" MB</div></div>"
+      +"<button class='tmini ticon' data-pren='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Rename'>✎</button>"
       +"<button class='tmini' data-popen='"+esc(p.file_id)+"'>Open</button>"
       +"<button class='tmini ticon' data-pdel='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Delete'>🗑</button></div>").join("");
     $("projList").innerHTML=rows||"<div style='color:var(--muted)'>No saved projects yet.</div>";
@@ -7899,6 +7926,9 @@ async function openProjModal(){
         box.querySelectorAll("[data-prest]").forEach(b=>b.onclick=async()=>{try{const r=await fetch(API+"/api/project/restore",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.prest})});
           const dd=await r.json(); if(!r.ok)throw new Error(dd.detail||"restore failed"); setStatus("↩ Project restored — it’s back in the list.","ok"); openProjModal();}catch(e){setStatus("Restore: "+e.message,"err");}});}}catch(_){}
     $("projList").querySelectorAll("[data-popen]").forEach(b=>b.onclick=()=>projOpen(b.dataset.popen));
+    $("projList").querySelectorAll("[data-pren]").forEach(b=>b.onclick=async()=>{const nm=(prompt("Project name:",b.dataset.pname||"")||"").trim(); if(!nm)return;
+      try{const r=await fetch(API+"/api/project/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.pren,name:nm})}); const d=await r.json(); if(!r.ok)throw new Error(d.detail||"rename failed");
+        if(b.dataset.pren===fileId)_projName=nm; setStatus("✎ Project renamed: «"+nm+"».","ok"); openProjModal();}catch(e){setStatus("Rename: "+e.message,"err");}});
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>projDelete(b.dataset.pdel,b.dataset.pname));
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>{const k=document.createElement("button"); k.type="button"; k.className=b.className||"tmini"; k.textContent="📦"; k.title="Download project package (.zip)"; k.onclick=()=>projPackage(b.dataset.pdel); b.parentElement.insertBefore(k,b);});
   }catch(e){$("projList").textContent="Couldn’t read the list: "+e.message;}
@@ -10807,7 +10837,7 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
-  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); reOpen(H(r.dataset.ri));});   // right-click a row = open its editor
+  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri); if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
   el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
   // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
   const musMenu=(ev,h,i)=>{const tr=libItems.filter(it=>(it.type||"")==="music"), above=i>0?rowMusic(hooks[i-1]):null;
@@ -11190,7 +11220,7 @@ function renderMacroStage(el){
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
       if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
       const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
-      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumbCap(hv||h)+"' alt=''>":"")+"</i>";}).join("");
+      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
