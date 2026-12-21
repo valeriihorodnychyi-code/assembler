@@ -561,6 +561,10 @@
   .senttool .stfx.look:hover{background:color-mix(in srgb,#14b8a6 32%,#262a33)}
   .senttool .stfx.look.on{background:color-mix(in srgb,#14b8a6 55%,#262a33);color:#fff;outline:1px solid color-mix(in srgb,#5eead4 80%,transparent)}
   .senttool .stsep.thin{margin:0 1px;opacity:.5}
+  .kgrp{margin:10px 0 2px;padding:8px 10px 4px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:11px;background:rgba(255,255,255,.025)}   /* ⚡ Kinetic: sections */
+  .kgrp+.kgrp{margin-top:8px}
+  .kgrp .kgh{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#8b90a0;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .kgrp .row{margin:5px 0}
   .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
@@ -1670,7 +1674,7 @@
         <div class="row"><label title="Soft cloud behind the whole block — readability on bright / busy backgrounds">Backdrop</label><select id="lyrBack" class="stepsel" style="flex:1.4"><option value="off">off</option><option value="dark">soft dark</option><option value="light">soft light</option></select></div>
         <div class="row" id="lyrAvoidRow" style="display:none"><label title="Blocks avoid faces: face detection runs in the browser on this Mac (MediaPipe), frames never leave it">Avoid faces <span class="betaTag">BETA</span></label><label class="switch"><input type="checkbox" id="lyrAvoid"><span class="slider"></span></label><span id="lyrAvoidInfo" class="val" title="Click to detect faces again" style="flex:1;text-align:left;font-size:11px;color:var(--muted);cursor:pointer"></span></div>
         <div class="row"><label title="A sung line usually runs over scene cuts. Turn on to change the block with the shot">New block at a cut</label><label class="switch"><input type="checkbox" id="lyrCut"><span class="slider"></span></label></div>
-        <div class="row" style="margin-top:8px"><label style="font-weight:600">Kinetic animation</label><span class="hint" style="margin:0;font-size:10.5px">its own — «same» = like Animation</span></div>
+        <div class="row kgoldh" style="margin-top:8px"><label style="font-weight:600">Kinetic animation</label><span class="hint" style="margin:0;font-size:10.5px">its own — «same» = like Animation</span></div>
         <div class="row"><label title="How a kinetic block appears">Block in</label><select id="lyrAnimIn" style="flex:1"></select></div>
         <div class="row"><label title="How each kinetic word appears when it is sung / said">Words</label><select id="lyrAnimType" style="flex:1"></select></div>
         <div class="row"><label title="How a kinetic block leaves before a pause">Block out</label><select id="lyrAnimOut" style="flex:1"></select></div>
@@ -3456,6 +3460,20 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
+// ⚡ 2.2.42 · the Kinetic panel in groups — small cards with a header, so it reads as sections, not a list
+(function kinGroups(){const L=$("lyrLook"); if(!L)return; const body=L.closest(".body"); if(!body||body.querySelector(".kgrp"))return;
+  const row=id=>{const e=$(id); return e?e.closest(".row"):null;};
+  const G=[["🎨 Look · colours · fonts",["lyrLook","lyrHero1","lyrMid","lyrFontHero","lyrFontMid","lyrFontText"]],
+    ["📐 Layout",["lyrAlign","lyrZone","lyrBase","lyrTilt"]],
+    ["🖌 Outline · shadow · backdrop",["lyrShadow","lyrStrokeOn","lyrBack"]],
+    ["✂ Blocks",["lyrPause","lyrCut","lyrAvoid"]],
+    ["🎬 Animation",["lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","lyrFps"]],
+    ["✦ A⁺ motion · key words",["lyrHeroFx","lyrHeroFx2","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop"]],
+    ["✦ A motion · medium words",["lyrMidFx","lyrMidFx2","lyrMidFxAmt","lyrMidFxSpd","lyrMidFxFps","lyrMidFxLoop"]]];
+  G.forEach(([t,ids])=>{const rows=[...new Set(ids.map(row).filter(Boolean))]; if(!rows.length)return;
+    const g=document.createElement("div"); g.className="kgrp"; const h=document.createElement("div"); h.className="kgh"; h.textContent=t; g.appendChild(h);
+    rows[0].parentNode.insertBefore(g,rows[0]); rows.forEach(r=>g.appendChild(r));});
+  const old=body.querySelector(".kgoldh"); if(old)old.style.display="none";})();
 setTimeout(()=>{["Hero","Mid"].forEach(k=>{const a=$("lyr"+k+"Fx"), b=$("lyr"+k+"Fx2"), f=()=>document.querySelectorAll(".lyr"+k+"FxRow").forEach(r=>r.style.display=((a&&a.value)||(b&&b.value))?"":"none"); [a,b].forEach(e=>{if(e)e.addEventListener("change",f);}); f();});},0);
 const LYR_MY_IDS=["lyrFps","lyrHeroFx","lyrHeroFx2","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop","lyrMidFx","lyrMidFx2","lyrMidFxAmt","lyrMidFxSpd","lyrMidFxFps","lyrMidFxLoop","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";
