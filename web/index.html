@@ -56,8 +56,8 @@
     <div class="tactions" id="actAsm" style="display:none"></div>
     <button class="ghost" id="settingsBtn" title="Settings (keys, machine ID)" style="margin-left:6px">⚙</button>
     <button class="ghost" id="quitBtn" data-i18n="quit" title="Stop the app">Quit</button>
-    <input type="file" id="videoInput" accept="video/*" multiple hidden>
-    <input type="file" id="addVideoInput" accept="video/*" multiple hidden>
+    <input type="file" id="videoInput" accept="video/*,audio/*" multiple hidden>
+    <input type="file" id="addVideoInput" accept="video/*,audio/*" multiple hidden>
     </div>
   </header>
 
@@ -703,6 +703,7 @@
       <label class="thcustom" title="Custom accent color (button text switches to dark or light automatically)"><input type="color" id="themeAccent" value="#ff3a22"> Accent</label>
     </div>
     <label class="thcustom" style="margin:6px 0 0"><input type="checkbox" id="auraOn" style="width:auto;height:auto"> Animated background</label>
+    <label class="thcustom" style="margin:6px 0 0" title="Every clip you load is transcribed by itself (Scribe credits) — except clips that already have captions (burned-in from Jira, or marked so on the board)"><input type="checkbox" id="autoTxOn" style="width:auto;height:auto"> Auto-transcribe new clips</label>
     <div class="hint" style="margin-top:4px">This computer only. Meaningful colors (cuts, dates, characters) are the same in all themes. The background pauses while video plays and turns off with «Reduce motion» in macOS.</div>
     <div class="mlbl">This machine ID</div>
     <div class="midrow"><span id="machineId" style="font-family:monospace;flex:1">…</span><button id="copyMid" class="ghost" style="font-size:11px;padding:4px 9px">copy</button></div>

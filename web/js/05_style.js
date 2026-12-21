@@ -198,6 +198,7 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
     const on=document.body.classList.toggle("showhints"); try{localStorage.setItem("cs_hints",on?"1":"0");}catch(_){}},true);})();
 (function wireAura(){auraApply();
   const go=()=>{const c=$("auraOn"); if(!c)return setTimeout(go,400); c.checked=auraOn(); c.onchange=()=>{try{localStorage.setItem("cs_aura",c.checked?"1":"0");}catch(_){} auraApply();};
+    {const t=$("autoTxOn"); if(t){t.checked=AUTO_TX(); t.onchange=()=>{try{localStorage.setItem("cs_autoTx",t.checked?"1":"0");}catch(_){} setStatus(t.checked?"✍ New clips are transcribed by themselves (not the ones with captions already).":"✍ Auto-transcribe off — press Transcribe yourself.","ok");};}}
     const v=$("video"); if(v){v.addEventListener("play",()=>document.body.classList.add("vplay")); v.addEventListener("pause",()=>document.body.classList.remove("vplay")); v.addEventListener("ended",()=>document.body.classList.remove("vplay"));}};
   setTimeout(go,0);})();
 (function wireTheme(){ themeApply(themeLoad());

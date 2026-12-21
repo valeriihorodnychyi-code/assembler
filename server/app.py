@@ -439,7 +439,7 @@ SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
-           "/api/ping", "/api/bye")
+           "/api/ping", "/api/bye", "/api/audio_as_video")
 
 
 @app.middleware("http")
@@ -3907,6 +3907,30 @@ async def dictate(file: UploadFile = File(...)):
         raise HTTPException(500, f"Dictation failed: {e}")
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+@app.post("/api/audio_as_video")
+async def audio_as_video(file: UploadFile = File(...)):
+    """🎵 A music / voice file (WAV, MP3, M4A…) → a 9:16 black-frame MP4 with that sound, so it opens
+    like any clip (transcribe, captions, export). Before, an audio file in the video slot squashed the UI."""
+    import subprocess as _sp, tempfile
+    from fastapi.responses import FileResponse
+    from starlette.background import BackgroundTask
+    tmp = tempfile.mkdtemp(prefix="asm_audio_")
+    name = os.path.basename(file.filename or "audio.wav")
+    src = os.path.join(tmp, "in" + (os.path.splitext(name)[1].lower() or ".wav"))
+    with open(src, "wb") as out:
+        shutil.copyfileobj(file.file, out)
+    dst = os.path.join(tmp, os.path.splitext(name)[0] + ".mp4")
+    r = _sp.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=1080x1920:r=30",
+                 "-i", src, "-map", "0:v:0", "-map", "1:a:0", "-shortest", "-c:v", "libx264", "-preset", "ultrafast",
+                 "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                 "-movflags", "+faststart", dst], capture_output=True, text=True, timeout=600)
+    if r.returncode != 0 or not os.path.exists(dst):
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise HTTPException(400, "Couldn’t read this audio file: " + (r.stderr or "")[-200:])
+    return FileResponse(dst, media_type="video/mp4", filename=os.path.basename(dst),
+                        background=BackgroundTask(shutil.rmtree, tmp, ignore_errors=True))
 
 
 @app.post("/api/upload_clip")
