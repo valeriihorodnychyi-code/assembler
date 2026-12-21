@@ -35,6 +35,9 @@ _DEFAULT_TEXT_RULES = {
             "minutes": "min", "minute": "min", "seconds": "sec", "second": "sec",
             "okay": "OK", "versus": "vs",
         },
+        # named workouts / formulas always written ONE way, however the recogniser hears them:
+        # "twelve three thirty", "12 3 30", "12330", "12,330", "12 330" -> "12-3-30"
+        "fixed_numbers": ["12-3-30"],
     }
 }
 
@@ -105,6 +108,9 @@ def _number_run(keys, i, cfg, tails=None):
 
     def eat(k):
         nonlocal total, cur
+        if k in tens and cur in (19, 20):        # the year form (see fits)
+            cur = cur * 100 + tens[k]
+            return
         if k in units:
             cur += units[k]
         elif k in tens:
@@ -117,6 +123,16 @@ def _number_run(keys, i, cfg, tails=None):
                 total += max(cur, 1) * mult
                 cur = 0
 
+    def fits(k):
+        """«twenty» + «eight» = 28, but «twelve» + «thirty» or «twelve» + «three» are two numbers (12 30),
+        never a sum (that turned «twelve three thirty» into 45)."""
+        r = cur % 100
+        if k in units:
+            return r == 0 or (r >= 20 and r % 10 == 0 and units[k] < 10)
+        if k in tens:
+            return r == 0 or (cur in (19, 20))   # years: «nineteen ninety» → 1990, «twenty twenty four» → 2024
+        return True
+
     while j < len(keys):
         k = keys[j]
         if k == "and" and seen and j + 1 < len(keys) and (keys[j + 1] in units or keys[j + 1] in tens
@@ -125,6 +141,8 @@ def _number_run(keys, i, cfg, tails=None):
             n += 1
             continue
         hy = _split_hyphen(k)
+        if hy and seen and not fits(hy[0][0]):
+            break
         if hy:
             for x in hy[0]:
                 eat(x)
@@ -138,6 +156,8 @@ def _number_run(keys, i, cfg, tails=None):
             if tails and tails[j - 1].strip():   # "twenty-six, one hundred" — a comma ends the number
                 break
             continue
+        if _NUMW(k) and seen and not fits(k):
+            break
         if _NUMW(k):
             eat(k)
         else:
@@ -163,6 +183,48 @@ def _number_run(keys, i, cfg, tails=None):
     return val, n, suffix
 
 
+def _piece_digits(key):
+    """One token -> its digits as SPOKEN, without arithmetic: "twelve" -> "12", "thirty" -> "30",
+    "12,330" -> "12330", "twelve-three" -> "123". None = not a plain number token."""
+    if re.fullmatch(r"\d[\d.,/\-]*", key):
+        return re.sub(r"\D", "", key)
+    parts = [x for x in re.split(r"-", key) if x]
+    if not parts:
+        return None
+    out = ""
+    for x in parts:
+        if x in _EN_UNITS:
+            out += str(_EN_UNITS[x])
+        elif x in _EN_TENS:
+            out += str(_EN_TENS[x])
+        elif re.fullmatch(r"\d+", x):
+            out += x
+        else:
+            return None
+    return out
+
+
+def _fixed_run(keys, i, targets):
+    """Tokens from i that spell one of the fixed number phrases -> (phrase, n) or (None, 0)."""
+    for t in targets:
+        want = re.sub(r"\D", "", t)
+        acc = ""
+        for n in range(1, 7):
+            if i + n - 1 >= len(keys):
+                break
+            d = _piece_digits(keys[i + n - 1])
+            if d is None:
+                break
+            acc += d
+            if acc == want:
+                nxt = _piece_digits(keys[i + n]) if i + n < len(keys) else None
+                if nxt is None or not want.startswith(acc + nxt):   # don't stop inside a longer number
+                    return t, n
+            if not want.startswith(acc):
+                break
+    return None, 0
+
+
 def _fmt_num(v):
     return f"{v:,}" if v >= 10000 else str(v)   # 10,000 steps · but years / 5000 stay plain
 
@@ -185,7 +247,15 @@ def clean_words(words, lang="en", rules=None):
 
     out = []
     i = 0
+    fixed = [str(x) for x in (cfg.get("fixed_numbers") or []) if re.search(r"\d", str(x))]
     while i < len(words):
+        if fixed:
+            ph, n = _fixed_run(keys, i, fixed)
+            if ph:
+                first, last = words[i], words[i + n - 1]
+                out.append({**first, "word": ph + (tails[i + n - 1] or ""), "start": first.get("start"), "end": last.get("end")})
+                i += n
+                continue
         val, n, suf = (_number_run(keys, i, cfg, tails) if cfg.get("numbers", True) else (None, 0, ""))
         if val is not None and n > 0:
             first, last = words[i], words[i + n - 1]

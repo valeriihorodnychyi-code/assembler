@@ -42,6 +42,23 @@ def test_timings_span_the_merged_words():
     assert w[0]["word"] == "28" and w[0]["start"] == 1.0 and w[0]["end"] == 1.6 and w[0]["speaker"] == "s1"
 
 
+def test_fixed_workout_name_12_3_30():
+    # however Scribe hears it, the workout is always written 12-3-30
+    for heard in ("twelve three thirty", "12 3 30", "12330", "12,330", "12 330", "twelve-three-thirty", "twelve, three, thirty", "12/3/30"):
+        assert say("try the " + heard + " workout") == "try the 12-3-30 workout", heard
+    assert say("the 12-3-30.") == "the 12-3-30."
+    assert say("123,300 steps") == "123,300 steps"      # a longer number is left alone
+
+
+def test_two_numbers_in_a_row_are_not_summed():
+    assert say("twelve thirty") == "12 30"               # was 42
+    assert say("five six seven") == "5 6 7"
+    assert say("twenty eight days") == "28 days"
+    assert say("one hundred twenty five") == "125"
+    assert say("nineteen ninety nine") == "1999"
+    assert say("twenty twenty four") == "2024"
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
