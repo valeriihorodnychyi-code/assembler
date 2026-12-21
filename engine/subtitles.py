@@ -866,7 +866,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _k = _akey(w)
                 _mf = _afont_k(_k, font_size) if _k else font
                 _pp = _pal.get(str(w.get("paint"))) if w.get("paint") else None
-                _col = (tuple((_acc_list[_k].get("color")) or (255, 90, 44, 255)) if _k
+                _col = ((tuple(style_cfg["text_color"]) if _acc_list[_k].get("keep_color") else tuple((_acc_list[_k].get("color")) or (255, 90, 44, 255))) if _k
                         else (tuple(style_cfg.get("karaoke", {}).get("active_color", [255, 0, 0, 255])) if (style_cfg.get("karaoke", {}).get("enabled") and _is_act)
                               else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
                 _aa = _mf.getmetrics()[0]
@@ -1002,6 +1002,22 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 (kd.rounded_rectangle(r, radius=kp_rad, fill=kp_c) if kp_rad > 0 else kd.rectangle(r, fill=kp_c))
             final_img.alpha_composite(kp_img)
 
+    for _k in sorted({it[4] for it in acc_items}):   # ＿ underline under each accent word (a flat bar under the baseline), per accent
+        acc = _acc_list[_k]; ul = acc.get("underline") or {}
+        if not ul.get("enabled") or text_only:
+            continue
+        afont = _afont_k(_k, font_size); a_ascent = afont.getmetrics()[0]
+        ucol = tuple(ul.get("color") or [255, 255, 255, 255]) if ul.get("same") is False else \
+            (tuple(style_cfg.get("text_color", [255, 255, 255, 255])) if acc.get("keep_color") else tuple(acc.get("color", [255, 90, 44, 255])))
+        th, off = float(ul.get("thickness", 8)) * scale_factor, float(ul.get("offset", 10)) * scale_factor
+        u_img = Image.new("RGBA", (width, height), (0, 0, 0, 0)); ud = ImageDraw.Draw(u_img)
+        for x, y, text, _a, kk, trk, *_r in acc_items:
+            if kk != _k:
+                continue
+            yb = y + a_ascent - box_off + off
+            r = [x, yb, x + afont.getlength(text) + trk * len(text), yb + th]
+            ud.rounded_rectangle(r, radius=int(th / 2), fill=ucol) if th >= 2 else ud.rectangle(r, fill=ucol)
+        final_img.alpha_composite(u_img)
     for _k in sorted({it[4] for it in acc_items}):   # ✦ word plate under each accent word, per accent
         acc = _acc_list[_k]; afont = _afont_k(_k, font_size); a_ascent = afont.getmetrics()[0]
         acc_pl = acc.get("plate") or {}
@@ -1201,6 +1217,9 @@ def _draw_accents(final_img, items, afont, a_ascent, acc, style_cfg, sf, width, 
                         tuple(sh.get("color", [0, 0, 0, 255])), int(int(sh.get("glow_blur", 0)) * sf)))
     color = tuple(acc.get("color", [255, 90, 44, 255]))
     use_grad = bool(acc.get("gradient"))
+    if acc.get("keep_color"):   # ✦ an accent for its font / motion / underline only — the caption's own colour stays
+        color = tuple(style_cfg.get("text_color", [255, 255, 255, 255]))
+        use_grad = bool((style_cfg.get("gradient") or {}).get("on_text"))
     italic = bool(acc.get("italic"))
     for x, y, text, _act, trk, *_r in items:
         fx = _r[0] if _r else None

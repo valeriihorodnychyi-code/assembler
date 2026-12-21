@@ -471,14 +471,17 @@ def layout_block(block, cfg, palette=None, block_index=0):
             sz, wlen, extra = L["size"], None, {}
             if a:   # ✦ accent: its own look, same place in the line
                 fn2, sz, wt, trk = _wlook(i, r, L["size"])
-                wf, c = fn2, (a.get("color") or c)
+                wf, c = fn2, (c if a.get("keep_color") else (a.get("color") or c))   # keep_color: the line's own colour stays
                 st_, sh_, pl_ = a.get("stroke") or {}, a.get("shadow") or {}, a.get("plate") or {}
+                ul_ = a.get("underline") or {}
                 extra = {"acc": 1, "trk": round(trk, 2), "italic": bool(a.get("italic")),
                          "astroke": ({"width": float(st_.get("width", 6)), "color": list(st_.get("color") or [0, 0, 0, 255])} if st_.get("mode") == "own"
                                      else ({"width": 0} if st_.get("mode") == "none" else None)),
                          "noshadow": sh_.get("mode") == "none",
                          "plate": ({"color": list(pl_.get("color") or [255, 255, 255, 255]), "pad_x": float(pl_.get("pad_x", 14)),
-                                    "pad_y": float(pl_.get("pad_y", 6)), "radius": float(pl_.get("border_radius", 10))} if pl_.get("enabled") else None)}
+                                    "pad_y": float(pl_.get("pad_y", 6)), "radius": float(pl_.get("border_radius", 10))} if pl_.get("enabled") else None),
+                         "uline": ({"color": list(ul_.get("color") or [255, 255, 255, 255]) if ul_.get("same") is False else list(c),
+                                    "th": float(ul_.get("thickness", 8)), "off": float(ul_.get("offset", 10))} if ul_.get("enabled") else None)}
                 wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
             rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
@@ -922,6 +925,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
         wlen = f.getlength(p["text"]) + trk * max(0, len(p["text"]) - 1)
+        if p.get("uline"):   # ＿ a flat bar under the word's baseline (accent underline)
+            U = p["uline"]; th_ = float(U.get("th", 8)) * s; yb_ = y + float(U.get("off", 10)) * s
+            du = ImageDraw.Draw(one_p); r_ = [x, yb_, x + wlen, yb_ + th_]
+            du.rounded_rectangle(r_, radius=int(th_ / 2), fill=tuple(U["color"])) if th_ >= 2 else du.rectangle(r_, fill=tuple(U["color"]))
         if p.get("plate") or mk:
             P = p.get("plate") or {"color": list(p["color"]), "pad_x": 12, "pad_y": 4, "radius": 6}
             xr = (-t_) * ITALIC_K * 0.5 if p.get("italic") else 0
