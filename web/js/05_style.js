@@ -33,7 +33,7 @@ video.addEventListener("seeking",()=>{if(exactOn)hideExact();});
 video.addEventListener("seeked",scheduleExact);
 video.addEventListener("pause",scheduleExact);
 $("panelContent").addEventListener("input",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();});
-$("panelContent").addEventListener("change",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();});
+$("panelContent").addEventListener("change",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();presetBarSync();});
 
 // ---------- fonts ----------
 // register a font file from the server so the canvas preview uses the SAME file the engine renders with
@@ -160,6 +160,10 @@ let IS_MAINTAINER=false;       // true only in the git-clone dev run (run.comman
 function markPreset(b){document.querySelectorAll(".preset").forEach(p=>p.classList.remove("active"));if(b)b.classList.add("active");
   window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0); presetBarSync();}
 function presetBarSync(){const t=$("pbNameT"); if(!t)return; const n=window._activePreset;
+  // 2.2.28 · a small «Aa» in the look that is on now (font, colour, plate, stroke) — the bar says WHAT the preset is
+  try{let th=$("pbThumb"); if(!th){th=document.createElement("span"); th.id="pbThumb"; t.parentElement.insertBefore(th,t);}
+    const c=readControls(), e=toEngineStyle(c), up=(c.textCase||"")==="uppercase";
+    th.innerHTML="<span style='"+styleSampleCSS(e)+"font-family:\""+String(c.fontFamily||"").replace(/["<>]/g,"")+"\",\"Arial Black\",sans-serif'>"+(up?"AA":"Aa")+"</span>";}catch(_){}
   t.textContent=n?(n+(presetDirty(n)?" •":"")):"Custom"; t.parentElement.title=n?("Preset: "+n+(presetDirty(n)?" (changed)":"")):"No preset — your own style";}
 function presetPopToggle(on){const p=$("presetPop"); if(!p)return; on=on==null?!p.classList.contains("open"):on; p.classList.toggle("open",on);
   const b=$("pbName"); if(b)b.classList.toggle("on",on);
