@@ -494,6 +494,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
+            # 🌈 2.2.46: A⁺ with two colours can be ONE gradient (top → bottom or left → right) instead of alternating
+            _hg = str(cfg.get("hero_grad") or "")
+            if r == "hero" and _hg in ("v", "h") and len(hero_cols) > 1 and any(list(c) == list(hc_) for hc_ in hero_cols):
+                rec["color"] = list(hero_cols[0])
+                rec["grad"] = [list(hero_cols[0]), list(hero_cols[1]), _hg]
             # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ / A motion for hero / mid words
             A_ = a if (a and (a.get("motion") or a.get("motion2"))) else \
                 ((cfg.get("hero_fx") or {}) if r == "hero" else ((cfg.get("mid_fx") or {}) if r == "mid" else {}))
@@ -896,6 +901,35 @@ def fx_char(kind, amt, tau, i, n, once=False):
     return 0.0, 0.0, 1.0
 
 
+def _grad_fill(one_t, mask_draw, box, G):
+    """🌈 Replace the word's fill (the mask) by a linear gradient c0 → c1 over its glyph box; the outline stays."""
+    x0, y0, x1, y1 = [int(round(v)) for v in box]
+    W, H = one_t.size
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, max(x0 + 1, x1)), min(H, max(y0 + 1, y1))
+    if x1 - x0 < 1 or y1 - y0 < 1:
+        return
+    m = Image.new("L", (W, H), 0)
+    mask_draw(ImageDraw.Draw(m))
+    g = Image.linear_gradient("L")                          # black at the top → white at the bottom
+    if G[2] == "h":
+        g = g.transpose(Image.Transpose.ROTATE_90)   # black left → white right
+    g = g.resize((x1 - x0, y1 - y0))
+    c0, c1 = tuple(int(v) for v in (list(G[0]) + [255])[:4]), tuple(int(v) for v in (list(G[1]) + [255])[:4])
+    tile = Image.composite(Image.new("RGBA", g.size, c1), Image.new("RGBA", g.size, c0), g)
+    full = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    full.paste(tile, (x0, y0))
+    # outside the box (a letter that moved out of it) keeps the nearest end colour
+    if y0 > 0 or x0 > 0 or y1 < H or x1 < W:
+        bg = Image.new("RGBA", (W, H), c0)
+        if G[2] == "h":
+            ImageDraw.Draw(bg).rectangle([x1, 0, W, H], fill=c1)
+        else:
+            ImageDraw.Draw(bg).rectangle([0, y1, W, H], fill=c1)
+        bg.paste(tile, (x0, y0))
+        full = bg
+    one_t.paste(full, (0, 0), m)
+
+
 def _draw_word(d, xy, text, font, trk, fx=None, **kw):
     if fx:   # (kind, amount, tau, font name, size px[, once]): letter by letter, each with its own move
         kind, amt, tau, fname, size = fx[:5]
@@ -1024,6 +1058,9 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if fx_t is not None and p.get("fx") in MOVE_KINDS:   # ✦ the word's own move, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
         _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
+        if p.get("grad") and not mk:   # 🌈 A⁺ in a two-colour gradient
+            _gb = (x + min(0, l_), y + t_, x + wlen, y + b_) if p["grad"][2] == "h" else (x, y + t_, x + wlen, y + b_)
+            _grad_fill(one_t, lambda dm, _x=x, _y=y, _t=text, _f=f, _k=trk, _q=_fx: _draw_word(dm, (_x, _y), _t, _f, _k, fx=_q, fill=255), _gb, p["grad"])
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
             cut = Image.new("L", (width, height), 0)
             ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mf_), height], fill=255)

@@ -124,3 +124,25 @@ def test_move_and_look_mix():
     lyrics.render_png(ev, a, 1080, 1920, sty, fx_t=1.0); lyrics.render_png(ev, b, 1080, 1920, sty, fx_t=1.3)
     from PIL import Image
     assert Image.open(a).tobytes() != Image.open(b).tobytes()
+
+
+def test_hero_gradient_two_colours():
+    """🌈 2.2.47: A⁺ «gradient ↓» — every key word goes from colour 1 (top) to colour 2 (bottom)."""
+    import tempfile
+    from engine import compose, lyrics, styles as st
+    from PIL import Image
+    ws = [{"word": w, "start": 0.2 + i * 0.3, "end": 0.45 + i * 0.3} for i, w in enumerate("lose 25 pounds by Christmas".split())]
+    style = st.normalize({"lyrics": {"enabled": True, "look": "bold_sans", "hero_grad": "v", "shadow": {"enabled": False},
+                                     "stroke": {"width": 0}, "stroke_custom": True,
+                                     "colors": {"hero": [[255, 0, 0, 255], [0, 0, 255, 255]]}}})
+    ev = [e for e, _ in compose.build_timeline(ws, [{"start": 0, "end": None, "style": style}])][-1]
+    hero = [p for p in ev["lyric"]["words"] if p["role"] == "hero"]
+    assert hero and all(p.get("grad") and p["grad"][2] == "v" for p in hero)
+    out = tempfile.mktemp(suffix=".png")
+    lyrics.render_png(ev, out, 1080, 1920, style)
+    im = Image.open(out).convert("RGBA")
+    px = [im.getpixel((x, y)) for x in range(0, 1080, 3) for y in range(0, 1920, 3)]
+    reds = [p for p in px if p[3] > 250 and p[0] > 200 and p[2] < 60]
+    blues = [p for p in px if p[3] > 250 and p[2] > 200 and p[0] < 60]
+    mixed = [p for p in px if p[3] > 250 and 90 < p[0] < 170 and 90 < p[2] < 170]
+    assert reds and blues and mixed, "red tops, blue bottoms and the blend in between"
