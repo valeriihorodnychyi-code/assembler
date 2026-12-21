@@ -365,6 +365,7 @@ function lyrAnimState(kind,p,w){p=Math.max(0,Math.min(1,p)); const e=1-Math.pow(
 function lyrK(W,H){return Math.min(W/1080,H/1920)||1;}   // ⚡ 2.2.7 · = engine lyrics.frame_k
 // ✦ 2.2.29 · word effects (= engine lyrics.fx_char): per letter {dx, dy} × the word size and a scale k
 const LYR_FX=["wave","shake","ladder","marker"];
+const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
 function lyrFxChar(kind,amt,tau,i){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau);
@@ -409,7 +410,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
     const FX=(LYR_FX.includes(p.fx)&&p.fx!=="marker")?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
-      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,tq-(+p.t0||0),i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
+      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);
         const nw=ch.reduce((a,c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; return a+ctx.measureText(c).width;},0);
         xx-=(nw-bw)/2;
@@ -417,7 +418,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
         ctx.font=f0; return;}
       if(!trk){ctx[fn](txt,xx,yy);return;} for(const ch of txt){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
     const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
-    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(tq-(+p.t0||0)):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
+    const ftau=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));   // ✦ the word effect's own clock
+    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";

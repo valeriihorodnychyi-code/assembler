@@ -542,6 +542,7 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
+  .senttool .stsel{font-size:11px;padding:2px 4px;border-radius:6px;max-width:74px}
   .senttool button:focus,.senttool button:focus-visible{outline:none;box-shadow:none}
   .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
   .senttool .pchip{padding:4px 7px}

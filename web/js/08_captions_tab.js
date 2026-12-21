@@ -176,8 +176,13 @@ function wordToolOpen(i0,i1,rect,caps){
       const p=ev&&ev.lyric.words.find(q=>ev.lines[0][+q.i]&&Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
     const rs=W.map(effRole), lr=rs.every(r=>r===rs[0])?rs[0]:undefined; h+=[["hero","A⁺","Main — large, colored"],["mid","A","Medium"],["small","a","Minor — white, small"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Role — auto'>↺</button>":"")
-    +"<button type='button' class='stx' data-trot='-2' title='Tilt line counterclockwise (−2°)'>↶</button><button type='button' class='stx' data-trot='2' title='Tilt line clockwise (+2°)'>↷</button><button type='button' class='stx' data-trot='0' title='Line straight (0°)'>⟂</button>"
     +"<span class='stsep'></span>";}
+  {const fx=W.length&&W.every(w=>(w.fx||null)===(W[0].fx||null))?(W[0].fx||null):undefined, fs=same("fxs"), ff=same("fxf");   // ✦ word effects — for every selected word
+    h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▁▃▅","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
+      .map(([k,l,tt])=>"<button type='button' class='stacc"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+l+"</button>").join("");
+    if(fx&&fx!=="none")h+="<select class='stsel' data-tfxs title='Effect speed'>"+[[0.5,"½×"],[0.75,"¾×"],[1,"1×"],[1.5,"1½×"],[2,"2×"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select>"
+      +"<select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select>";
+    h+="<span class='stsep'></span>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"+(i0===i1?"<button type='button' class='stx' data-tedit title='Edit word (or double-click)'>✎</button>":"")
@@ -192,7 +197,13 @@ function wordToolOpen(i0,i1,rect,caps){
   t.querySelectorAll("[data-tacc]").forEach(b=>b.onclick=e=>{e.stopPropagation(); let id=b.dataset.tacc;
     if(id==="+"){accAdd(); const L=accList(); id=L[L.length-1].id; if(typeof insTab==="function"){/* stay here; the look is set in Style */}}
     const off=ak===id&&b.dataset.tacc!=="+"; sentAccent(i0,i1,off?null:id,caps);});
-  t.querySelectorAll("[data-trot]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrTiltLine(i0,i1,+b.dataset.trot);});
+  const setFx=(patch,msg)=>{if(typeof txtSnap==="function")txtSnap("✦ word effect"); const W2=(realWords||[]).map(w=>({...w}));
+    for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; Object.keys(patch).forEach(k=>{if(patch[k]==null)delete w[k]; else w[k]=patch[k];});}
+    if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(msg,"ok"); setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);};
+  t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
+    setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
+  {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
+   const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}}
   t.querySelectorAll("[data-trole]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrRole(i0,i1,b.dataset.trole||null);
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
@@ -327,7 +338,8 @@ function capContext(e,kForce){
     return;}
   const S=sentSelWords(), sel=S&&S.cap&&S.k===k?S:null, ws=realWords||[];
   const wEl=e.target.closest&&e.target.closest("[data-wi]"), wi=wEl?+wEl.dataset.wi:-1;
-  const i0=sel?sel.i0:wi, i1=sel?sel.i1:wi;
+  const inR=_capWR&&wi>=_capWR[0]&&wi<=_capWR[1];   // a Shift / drag selection in this caption counts too
+  const i0=sel?sel.i0:(inR?_capWR[0]:wi), i1=sel?sel.i1:(inR?_capWR[1]:wi);
   const m=capRec(k), lastI=c.words.length?c.words[c.words.length-1].i:-1;
   const acc=i0>=0&&ws.slice(i0,i1+1).every(w=>w.accent);
   ctxMenu(e,[{head:"Caption "+(k+1)+" · «"+capText(k).slice(0,32)+"»"},

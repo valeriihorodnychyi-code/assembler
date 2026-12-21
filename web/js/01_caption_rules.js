@@ -473,13 +473,14 @@ function drawCaptions(t,dur,ctx,W,H){
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
-    const _fxk=(w.fx!=null)?w.fx:(w.ak?(AC(w.ak).accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+AC(w.ak).accMotionAmt||100)/100):1);
-    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa});x+=ww+spaceW;gi++;}}
+    const _A=w.ak?AC(w.ak):{}, _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
+    const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0);
+    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa,fxs:_fxs,fxf:_fxf});x+=ww+spaceW;gi++;}}
   const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
-    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,t-(+p.start||0),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
+    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,lyrFxTau(t-(+p.start||0),p.fxs,p.fxf),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
     const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0); let nw=0; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); nw+=ctx.measureText(c).width;});
     xx-=(nw-bw)/2; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); ctx[fn](c,xx+ks[i].dx*sz,yb+ks[i].dy*sz); xx+=ctx.measureText(c).width+tr;}); ctx.font=f0;};
   const PAL=Object.fromEntries((s.charsOn===false?[]:(s.palette||[])).map(q=>[q.id,q]));   // 🎨 the video palette
@@ -565,7 +566,7 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.restore();}
     ctx.font=bFont();}
   for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
-    const mf=lyrFxMarker(t-(+p.start||0)); if(mf<=0.002)continue;
+    const mf=lyrFxMarker(lyrFxTau(t-(+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;

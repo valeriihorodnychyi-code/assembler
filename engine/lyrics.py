@@ -489,6 +489,12 @@ def layout_block(block, cfg, palette=None, block_index=0):
                 rec["fx"] = _fx
                 rec["fxa"] = round(float(w.get("fxa") if w.get("fxa") is not None else (a or {}).get("motion_amt", 1.0) or 1.0), 2)
                 rec["t0"] = round(float(w.get("start") or 0), 3)
+                _sp = w.get("fxs") if w.get("fxs") is not None else (a or {}).get("motion_speed")
+                _fp = w.get("fxf") if w.get("fxf") is not None else (a or {}).get("motion_fps")
+                if _sp is not None and abs(float(_sp) - 1) > 1e-3:
+                    rec["fxs"] = round(float(_sp), 3)
+                if _fp:
+                    rec["fxf"] = int(float(_fp))
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
             if wlen is None:
@@ -765,6 +771,17 @@ FX_KINDS = ("wave", "shake", "ladder", "marker")
 MARKER_IN = 0.35   # 🖍 the Marker stripe draws itself in this long (s)
 
 
+def fx_tau(tau, speed=1.0, fps=0):
+    """✦ the effect's own clock: stepped at `fps` (0 = smooth — «on twos» like Posterize Time), then sped up /
+    slowed down by `speed` (1 = normal). Same in the web app (lyrFxTau)."""
+    import math as _m
+    tau = max(0.0, float(tau))
+    fps = float(fps or 0)
+    if fps > 0:
+        tau = _m.floor(tau * fps + 1e-6) / fps
+    return tau * max(0.05, float(speed if speed is not None else 1.0))
+
+
 def fx_marker(tau):
     """🖍 how far the Marker stripe is drawn, 0..1 (ease-out), tau seconds after the word starts."""
     return _eoc(max(0.0, min(1.0, float(tau) / MARKER_IN)))
@@ -885,7 +902,9 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         _fxk = p.get("fx") if (fx_t is not None) else None
         mk = marker_look and p.get("role") == "hero" and not p.get("plate")
         mkfx = p.get("fx") == "marker" and not mk   # 🖍 the word's own Marker: a stripe passes OVER the word after it starts
-        mfx = (fx_marker(float(fx_t) - float(p.get("t0") or 0)) if fx_t is not None else 1.0) if mkfx else 0.0
+        _kfps = int(float(((style_cfg or {}).get("lyrics") or {}).get("fps") or 0))
+        _tau = fx_tau(float(fx_t) - float(p.get("t0") or 0), p.get("fxs", 1.0), p.get("fxf") or _kfps) if fx_t is not None else None
+        mfx = (fx_marker(_tau) if _tau is not None else 1.0) if mkfx else 0.0
         one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
         one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
@@ -903,7 +922,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 fill, sw = MARKER_INK, 0
         _fx = None
         if fx_t is not None and p.get("fx") in FX_KINDS and p.get("fx") != "marker":   # ✦ the word's own effect, at clip time fx_t
-            _fx = (p["fx"], p.get("fxa", 1.0), float(fx_t) - float(p.get("t0") or 0), p["font"], float(p["size"]) * s)
+            _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s)
         _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
             cut = Image.new("L", (width, height), 0)
