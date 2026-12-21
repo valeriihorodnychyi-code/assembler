@@ -540,7 +540,12 @@ dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");}
 dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;
   if(/\.zip$/i.test(fs[0].name)){e.preventDefault(); projImport(fs[0]); return;}   // 📦 a project package
   if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
-$("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){video.play();$("playBtn").textContent="❚❚";}else{video.pause();$("playBtn").textContent="▶";}};
+$("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){
+    if(video.ended||(video.duration&&video.currentTime>=video.duration-0.02))video.currentTime=0;   // at the very end → from the start
+    const pr=video.play(); $("playBtn").textContent="❚❚";
+    if(pr&&pr.catch)pr.catch(e=>{$("playBtn").textContent="▶"; console.error("play",e, video.error);
+      setStatus("⚠ The video didn’t start: "+String((video.error&&("media error "+video.error.code))||e&&e.message||e).slice(0,120)+" — click ▶ again; if it stays, reopen the clip.","err");});}
+  else{video.pause();$("playBtn").textContent="▶";}};
 const FPS=30;   // render fps — the fallback grid when the source fps isn't known yet
 // The TRUE fps of the clip being edited. A 24 fps source on a 30 fps grid is off by up to a
 // frame, which is exactly why "frame-accurate" never landed. Fetched per clip from the server.

@@ -614,7 +614,10 @@ function loop(ts){let t,dur;
     if(_onTl&&$("laneHead"))$("laneHead").style.left="calc(var(--lh) + var(--zw, calc(100% - var(--lh))) * "+Math.max(0,Math.min(1,t/dur)).toFixed(5)+")";
     if(_onTl&&_tlZoom>1)tlFollow(t,dur);}
   else{const dt=(ts-lastTs)/1000||0;demoT=(demoT+dt)%4;t=demoT;dur=4;}
-  lastTs=ts;render(t,dur);
+  lastTs=ts;
+  // 2.2.46: one bad frame must never kill the preview loop (it used to stop for good: «завис превʼю,
+  // не грає») — the error goes to the log once, the next frame tries again
+  try{render(t,dur);}catch(e){if(!loop._err||Date.now()-loop._err>5000){loop._err=Date.now(); console.error("preview frame",e); try{setStatus("⚠ Preview frame error: "+String(e&&e.message||e).slice(0,140)+" — the preview keeps going; tell Val what you changed last.","err");}catch(_){}}}
   // headline sits on top of the captions and only inside its own [in,out] window
   if(typeof drawTitles==="function")try{drawTitles(t);}catch(e){}
   // overlays (PNG/.mov stickers) must appear/disappear on their in/out in the PREVIEW too —
@@ -626,7 +629,8 @@ function loop(ts){let t,dur;
      const shown=!((lo!=null&&t<lo)||(hi!=null&&t>hi));
      el.style.visibility=shown?"visible":"hidden";   // visibility (not display) keeps drag handles stable
    });}
-  if(typeof updateWordHighlight==="function")updateWordHighlight();requestAnimationFrame(loop);}
+  try{if(typeof updateWordHighlight==="function")updateWordHighlight();}catch(_){}
+  requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // #3 — drag the caption up/down on the preview to set the Bottom margin (vertical only).

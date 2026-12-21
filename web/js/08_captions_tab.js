@@ -233,7 +233,8 @@ function wordToolOpen(i0,i1,rect,caps){
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
   const cl=t.querySelector("[data-tclear]"); if(cl)cl.onclick=e=>{e.stopPropagation(); capClearFormat(i0,i1);};
   const cu=t.querySelector("[data-tcustom]"); if(cu)cu.onclick=e=>{e.stopPropagation(); const k=(_caps||[]).findIndex(c=>c.words.some(w=>w.i===i0)), c=_caps[k]; if(!c)return;
-    sentToolHide(); _capWR=null; sentEditStart(k,undefined,[c.a,c.next]);};
+    sentToolHide(); _capWR=null; try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_){}   // out of the caption text — Space plays again
+    sentEditStart(k,undefined,[c.a,c.next]);};
   t.style.display="flex";
   const r=rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
