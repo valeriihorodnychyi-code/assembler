@@ -169,7 +169,7 @@ function wordToolOpen(i0,i1,rect,caps){
   const CH=charsOn()?readPalette():[], same=k=>W.length&&W.every(w=>(w[k]||null)===(W[0][k]||null))?(W[0][k]||null):undefined;
   const cp=same("paint"), AK=w=>!w.accent?null:((w.accent===true||!accList().some(a=>a.id===w.accent))?"a1":w.accent);
   const ak=W.length&&W.every(w=>AK(w)===AK(W[0]))?AK(W[0]):undefined;
-  let h="";
+  let h="", opt="";
   if(CH.length)h+=CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-tch='"+p.id+"' title='"+esc(p.name)+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")
     +(W.some(w=>w.paint)?"<button type='button' class='stx' data-tch='' title='No character'>⊘</button>":"")+"<span class='stsep'></span>";
   if(lyricsOn()){const effRole=w=>{if(w.lrole)return w.lrole; const ev=(serverLayout||[]).find(e=>e.lyric&&e.lyric.words&&e.lines[0].some(q=>Math.abs(+q.start-(+w.start))<0.005));
@@ -178,17 +178,18 @@ function wordToolOpen(i0,i1,rect,caps){
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Role — auto'>↺</button>":"")
     +"<span class='stsep'></span>";}
   {const fx=W.length&&W.every(w=>(w.fx||null)===(W[0].fx||null))?(W[0].fx||null):undefined, fs=same("fxs"), ff=same("fxf");   // ✦ word effects — for every selected word
-    h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▁▃▅","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
-      .map(([k,l,tt])=>"<button type='button' class='stacc"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+l+"</button>").join("");
-    if(fx&&fx!=="none")h+="<select class='stsel' data-tfxs title='Effect speed'>"+[[0.5,"½×"],[0.75,"¾×"],[1,"1×"],[1.5,"1½×"],[2,"2×"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select>"
-      +"<select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select>"
-      +(fx!=="marker"?"<button type='button' class='stx"+(same("fxo")?"":" on")+"' data-tfxo title='"+(same("fxo")?"Plays once when the word is said — click: loop":"Loops while the word is on screen — click: play once")+"'>"+(same("fxo")?"1×":"↻")+"</button>":"");
-    h+="<span class='stsep'></span>";}
+    h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▂▄▆","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
+      .map(([k,l,tt])=>"<button type='button' class='stfx"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'><span>"+l+"</span></button>").join("");
+    h+="<span class='stsep'></span>";
+    // the effect's settings: a quiet second line, only once a word has an effect
+    if(fx&&fx!=="none")opt="<div class='stopt'><label>speed <select class='stsel' data-tfxs title='Effect speed'>"+[0.5,0.75,1,1.5,2].map(v=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+v+"×</option>").join("")+"</select></label>"
+      +"<label>frames <select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select></label>"
+      +(fx!=="marker"?"<span class='stseg'><button type='button' class='"+(same("fxo")?"":"on")+"' data-tfxo='0' title='Keeps going while the word is on screen'>loop</button><button type='button' class='"+(same("fxo")?"on":"")+"' data-tfxo='1' title='Plays once when the word is said, then the word rests'>once</button></span>":"")+"</div>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
-  if(caps){h+="<span class='stsep'></span>"+(i0===i1?"<button type='button' class='stx' data-tedit title='Edit word (or double-click)'>✎</button>":"")
+  if(caps){h+="<span class='stsep'></span>"
     +(W.some(w=>w.accent||w.paint||w.lrole)?"<button type='button' class='stx' data-tclear title='Clear: remove accent, character and role (words stay). To delete words — Delete / Backspace'>⊘ Clear</button>":"");}
-  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>"+opt;
   t.innerHTML=h;
   const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
   const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
@@ -205,7 +206,7 @@ function wordToolOpen(i0,i1,rect,caps){
     setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
    const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}
-   const lo=t.querySelector("[data-tfxo]"); if(lo)lo.onclick=e=>{e.stopPropagation(); const once=!W.every(w=>w.fxo); setFx({fxo:once?true:null},once?"✦ Plays once when the word is said.":"↻ Loops while the word is on screen.");};}
+   t.querySelectorAll("[data-tfxo]").forEach(lo=>lo.onclick=e=>{e.stopPropagation(); const once=lo.dataset.tfxo==="1"; setFx({fxo:once?true:null},once?"✦ Plays once when the word is said, then the word rests.":"↻ Loops while the word is on screen.");});}
   t.querySelectorAll("[data-trole]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrRole(i0,i1,b.dataset.trole||null);
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};

@@ -542,7 +542,17 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
-  .senttool .stsel{font-size:11px;padding:2px 4px;border-radius:6px;max-width:74px}
+  .senttool{flex-wrap:wrap;max-width:min(620px,96vw)}
+  .senttool .stfx{width:30px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+  .senttool .stfx span{display:block;max-width:24px;overflow:hidden;white-space:nowrap}
+  .senttool .stfx[data-tfx="ladder"] span{font-size:9px;letter-spacing:-1px}
+  .senttool .stfx.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.35)}
+  .senttool .stopt{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
+  .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
+  .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
+  .senttool .stseg{display:inline-flex;border:1px solid #3a3e4a;border-radius:6px;overflow:hidden}
+  .senttool .stseg button{font-size:10.5px;padding:2px 8px;border:0;border-radius:0;background:transparent}
+  .senttool .stseg button.on{background:rgba(255,255,255,.16);color:#fff}
   .senttool button:focus,.senttool button:focus-visible{outline:none;box-shadow:none}
   .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
   .senttool .pchip{padding:4px 7px}
