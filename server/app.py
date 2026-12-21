@@ -3406,6 +3406,7 @@ class RenderReq(BaseModel):
     headline: Optional[dict] = None     # static TEXT overlay {text,size,color,y,in,out,...} — localizable per language
     suffix: str = ""                    # 🌐 a caption language («es») → its own output file, never over the EN one
     card: Optional[dict] = None         # ▭ card on a background (a vertical clip in 16:9 / 1:1)
+    alpha: bool = False                 # 🎞 captions only on a transparent frame + the sound → ProRes 4444 .mov
 
 
 @app.post("/api/render")
@@ -3462,7 +3463,7 @@ def api_render(req: RenderReq):
             bodies=bodies, default_body=default_body, smart_trim=req.smart_trim,
             out_prefix=out_prefix, cuts=req.cuts, headline=req.headline,
             trim=((float(req.trim[0]), float(req.trim[1])) if (req.trim and len(req.trim) == 2) else None),
-            card=_card_resolve(req.card, sdir),
+            card=_card_resolve(req.card, sdir), alpha=bool(req.alpha),
         )
     except Exception as e:
         raise HTTPException(500, f"Render failed: {e}")
@@ -4285,7 +4286,7 @@ def download(fid: str, name: str, save_as: str = ""):
     if not os.path.exists(path):
         raise HTTPException(404, "File not found")
     nice = os.path.basename(save_as) if save_as else name     # the delivery name (_nSub removed, _EN_ → _ES_…)
-    return FileResponse(path, media_type="video/mp4", filename=nice)
+    return FileResponse(path, media_type=("video/quicktime" if path.lower().endswith(".mov") else "video/mp4"), filename=nice)
 
 
 @app.get("/api/reveal")

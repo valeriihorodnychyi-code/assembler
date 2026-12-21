@@ -546,10 +546,12 @@ async function exportCaptionsJson(){
   document.body.appendChild(a); a.click(); a.remove(); setStatus("🧩 «"+nm+"» — captions with timings and positions, in Downloads.","ok");}
 function exportMenu(ev){
   const o=mixHolder(), hasWords=!!(realWords&&realWords.length)&&!capsOffNow();
-  if(SUB){ctxMenu(ev,[{head:"Export"},{label:"🎬 Video",title:"Video with captions",on:()=>doExport()},
+  const ALPHA={label:"🎞 Captions on alpha · .mov",title:"Only the captions and titles on a transparent frame, with the clip’s sound (voice + music) — ProRes 4444 .mov to lay over the video in After Effects / Premiere",disabled:!hasWords,on:()=>doExport({alpha:true})};
+  if(SUB){ctxMenu(ev,[{head:"Export"},{label:"🎬 Video",title:"Video with captions",on:()=>doExport()},ALPHA,
     {label:"📝 SRT",title:"Captions as .srt file",disabled:!hasWords,on:()=>downloadSrt()}]);return;}
   ctxMenu(ev,[{head:"Export"},
     {label:"🎬 Video",title:"Video with captions, titles and track audio",on:()=>doExport()},
+    ALPHA,
     {label:"🔊 Audio only",title:"Audio as in the video: voice + music + SFX (trim area). FFmpeg, no credits",on:()=>audioAsIs(o&&o.clip,trimZoneNow(),"audio")},
     {label:"🎚 Stems — voice · music · SFX",title:"Separate full-length clip WAVs for AE",disabled:!(o&&o.mix),on:()=>laneStems()},
     {label:"📝 SRT",title:"Captions as .srt file",disabled:!hasWords,on:()=>downloadSrt()},

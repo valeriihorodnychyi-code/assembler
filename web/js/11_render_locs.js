@@ -178,24 +178,24 @@ async function doExport(opt){ opt=opt||{};
   const regions=buildStyleRegions(baseEng,(typeof effOverrides==="function")?effOverrides(v):(v.phraseStyles||[]))||[{start:0,end:null,style:baseEng}];
   const words=capsOffNow()?[]:(opt.words||((v.words&&v.words.length)?v.words:null));   // [] = no captions at all (OFF); same single source as the preview/layout (incl. Words-tab edits + breaks) → render matches
   const eb=$("exportBtn"); if(eb)eb.disabled=true;
-  setStatus("Exporting "+ratio+" … (ffmpeg)","",true);busyStart("Exporting video…");
+  setStatus("Exporting "+ratio+(opt.alpha?" · captions on alpha":"")+" … (ffmpeg)","",true);busyStart(opt.alpha?"Exporting captions on alpha (.mov)…":"Exporting video…");
   try{const r=await fetch(API+"/api/render",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,clip:v.clip||"source.mp4",regions,words,formats:[ratio],
-        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang()),card:cardPayload(),
+        smart_trim:false,use_body:false,trim:v.trim||null,cuts:v.cuts||null,headline:hlCfg(tLang()),card:opt.alpha?null:cardPayload(),alpha:!!opt.alpha,
         suffix:(()=>{const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur)||""; return cl&&cl!=="en"?cl:"";})()})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
     // MarTech flow: the _nSub clip comes INTO Assembler for captioning; the subtitled version
     // must be delivered as <name>.mp4 — i.e. the same name with the _nSub suffix removed.
     const srcName=((videoFile&&videoFile.name)||v.clip||"creative.mp4").replace(/\.[^.]+$/,"");
-    let outBase=srcName.replace(/_nSub$/i,"");
+    let outBase=srcName.replace(/_nSub$/i,"")+(opt.alpha?"_captions_alpha":""); const EXT=opt.alpha?".mov":".mp4";
     {const ho=(typeof cutHolder==="function")?cutHolder():null, cl=opt.lang||(ho&&ho.capCur); if(cl&&cl!=="en"){const U=cl.toUpperCase(); outBase=/_EN_/i.test(outBase)?outBase.replace(/_EN_/i,"_"+U+"_"):(outBase+"_"+U);}}   // 🌐 a translated caption version
-    (d.outputs||[]).forEach((o,i)=>{const a=document.createElement("a");a.href=API+o.url;a.download=outBase+(i?("_"+i):"")+".mp4";document.body.appendChild(a);a.click();a.remove();});
+    (d.outputs||[]).forEach((o,i)=>{const a=document.createElement("a");a.href=API+o.url;a.download=outBase+(i?("_"+i):"")+EXT;document.body.appendChild(a);a.click();a.remove();});
     (d.outputs||[]).forEach(o=>exportedNames.add(o.name));   // remember these so the board doesn't re-add them as duplicate hooks
     // Chrome blocks AUTOMATIC downloads after a few in a row («this site tried to download multiple
     // files») — the file is rendered, only the save was stopped. A click on a real link always works.
-    const o0=(d.outputs||[])[0], fname=o0?o0.url.split("/").pop():"", nice=outBase+".mp4";
+    const o0=(d.outputs||[])[0], fname=o0?o0.url.split("/").pop():"", nice=outBase+EXT;
     window._lastExport={url:o0?o0.url:"",name:nice,file:fname};
-    setStatus("Exported: "+outBase+".mp4  (_nSub suffix removed) 🎬"+(o0?"  · <a href='"+API+o0.url+"?save_as="+encodeURIComponent(nice)+"' download='"+nice.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>⬇ didn’t save? Save</a> · <a href='#' data-reveal='"+fname.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>📂 in Finder</a>":""),"ok");busyDone("Done");
+    setStatus("Exported: "+outBase+EXT+(opt.alpha?"  (ProRes 4444 with alpha + the clip’s sound — for AE / Premiere) 🎞":"  (_nSub suffix removed) 🎬")+(o0?"  · <a href='"+API+o0.url+"?save_as="+encodeURIComponent(nice)+"' download='"+nice.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>⬇ didn’t save? Save</a> · <a href='#' data-reveal='"+fname.replace(/'/g,"")+"' style='color:inherit;text-decoration:underline'>📂 in Finder</a>":""),"ok");busyDone("Done");
   }catch(e){setStatus("Export error: "+e.message,"err");busyStop();}
   if(eb)eb.disabled=false;
 }

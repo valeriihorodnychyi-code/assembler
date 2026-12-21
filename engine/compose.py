@@ -189,8 +189,11 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
 
 def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                   body_path=None, scale_factors=None, bitrates=None, smart_trim=False,
-                  hold_last=False, headline=None, src_trim=None):
+                  hold_last=False, headline=None, src_trim=None, alpha=False):
     """Render a single aspect ratio to output_path.
+
+    alpha=True (2.2.27): captions + titles ONLY on a transparent frame, with the clip's sound —
+    a ProRes 4444 .mov for After Effects / Premiere (the picture of the clip is not in it).
 
     src_trim=(in, out): read only that part of the source (input-seek, frame-accurate because we
     re-encode anyway). Lets the assemble do trim + captions in ONE encode instead of two."""
@@ -259,7 +262,10 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
     cmd = ["ffmpeg"] + (["-ss", f"{src_ss:.6f}"] if src_ss > 0 else []) + ["-t", f"{render_duration}", "-i", video_path]
 
     # Background composition (letterbox + blurred bg + drop shadow for vertical-in-wide).
-    if fmt in ("16:9", "1:1") and not is_wide:
+    if alpha:   # transparent frame: only the captions go on it (the clip stays input 0 for its sound)
+        fc = f"color=c=black@0.0:s={TARGET_W}x{TARGET_H}:r=30:d={render_duration + 0.5:.3f},format=rgba[bg]; "
+        sub_idx = 1
+    elif fmt in ("16:9", "1:1") and not is_wide:
         vid_w = int(TARGET_H * 9 / 16)
         x_off = int((TARGET_W - vid_w) / 2)
         generate_shadow_asset(vid_w, TARGET_H, TARGET_W, TARGET_H, temp_shadow)
@@ -441,16 +447,24 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
         last_v = f"[hl{_ti}]"
         sub_idx += 1
 
-    has_body = bool(body_path and os.path.exists(body_path))
+    has_body = bool(body_path and os.path.exists(body_path)) and not alpha
     hook_bitrate = bitrates["temp_hook"] if has_body else bitrates["final_export"]
 
     # frame-exact: N whole frames at 30 fps (the last one cloned if the source is a hair short)
     # and the audio padded / cut to exactly N/30 — no extra black or frozen frame at the end
     _N = ff.frames_out(render_duration)
-    fc = fc.strip().strip(";") + f"; {last_v}tpad=stop_mode=clone:stop_duration=0.2[vexact]"
+    fc = fc.strip().strip(";") + f"; {last_v}tpad=stop_mode=clone:stop_duration=0.2" + (",format=yuva444p10le" if alpha else "") + "[vexact]"
     cmd += ["-filter_complex", fc, "-map", "[vexact]", "-map", "0:a?", "-frames:v", str(_N)]
     if ff.has_audio_stream(video_path):
         cmd += ["-af", f"apad,atrim=0:{_N / ff.FPS_OUT:.6f}"]
+    if alpha:   # ProRes 4444 with alpha + 48 kHz PCM — what AE / Premiere expect for an overlay
+        cmd += ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16",
+                "-vendor", "apl0", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", output_path, "-y"]
+        ff.run(cmd)
+        shutil.rmtree(sub_dir, ignore_errors=True)
+        if os.path.exists(temp_shadow):
+            os.remove(temp_shadow)
+        return output_path
     cmd += ff.encoder_quality_args(hook_bitrate)
     # Force the AUDIO to the concat target too (44.1k stereo AAC). Video was already conformant,
     # but audio kept the source's rate/channels — so a 48 kHz or mono hook came out of the bake
@@ -1511,7 +1525,7 @@ def assemble(hook_path, body_path, fmt, output_path, work_dir=None, bitrates=Non
 
 def render(video_path, words, regions, formats, output_dir, work_dir=None,
            bodies=None, default_body=None, scale_factors=None, bitrates=None,
-           smart_trim=False, out_prefix="caption", cuts=None, headline=None, trim=None, card=None):
+           smart_trim=False, out_prefix="caption", cuts=None, headline=None, trim=None, card=None, alpha=False):
     """Top-level render. Returns list of output file paths (one per format).
 
     `regions`: list of {"start","end","style"} OR pass a single style via
@@ -1528,10 +1542,10 @@ def render(video_path, words, regions, formats, output_dir, work_dir=None,
             headline = shift_titles(headline, float(trim[0]), float(trim[1]) - float(trim[0]))
         for fmt in formats:
             body = bodies.get(fmt, default_body)
-            out = os.path.join(output_dir, f"{fmt.replace(':', 'x')}_{out_prefix}.mp4")
+            out = os.path.join(output_dir, f"{fmt.replace(':', 'x')}_{out_prefix}" + ("_alpha.mov" if alpha else ".mp4"))
             # the layout per format: kinetic blocks use the whole frame width (16:9 / 1:1)
             src_f, regions_f = video_path, regions
-            if card:   # ▭ a vertical clip as a card on its background; captions in the side panels
+            if card and not alpha:   # ▭ a vertical clip as a card on its background; captions in the side panels
                 sw, sh = ff.get_video_size(video_path)
                 if card_active(card, fmt, sw, sh):
                     src_f = card_frame(video_path, fmt, card, bitrates)
@@ -1542,7 +1556,7 @@ def render(video_path, words, regions, formats, output_dir, work_dir=None,
             per_fmt = [(dict(e), s) for e, s in tagged]
             render_format(src_f, per_fmt, fmt, out, work_dir,
                           body_path=body, scale_factors=scale_factors,
-                          bitrates=bitrates, smart_trim=smart_trim, headline=headline)
+                          bitrates=bitrates, smart_trim=smart_trim, headline=headline, alpha=alpha)
             outputs.append(out)
     finally:
         if own_work:
