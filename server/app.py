@@ -439,7 +439,7 @@ SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
-           "/api/ping", "/api/bye", "/api/audio_as_video")
+           "/api/ping", "/api/bye", "/api/audio_as_video", "/api/clip_as_video")
 
 
 @app.middleware("http")
@@ -3933,6 +3933,36 @@ async def audio_as_video(file: UploadFile = File(...)):
         raise HTTPException(400, "Couldn’t read this audio file: " + (r.stderr or "")[-200:])
     return FileResponse(dst, media_type="video/mp4", filename=os.path.basename(dst),
                         background=BackgroundTask(shutil.rmtree, tmp, ignore_errors=True))
+
+
+class ClipAsVideoReq(BaseModel):
+    file_id: str
+    clip: str
+
+
+@app.post("/api/clip_as_video")
+def clip_as_video(req: ClipAsVideoReq):
+    """🎵 2.2.31 · a clip in the session that is only sound (a WAV / MP3 from an older project, before
+    2.2.26 wrapped them) → a black 9:16 MP4 with that sound next to it, so it opens, takes captions and
+    renders like any clip. The original file stays."""
+    import subprocess as _sp
+    sdir = _session_dir(req.file_id)
+    src = os.path.join(sdir, os.path.basename(req.clip or ""))
+    if not req.clip or not os.path.exists(src):
+        raise HTTPException(404, "Clip not found")
+    stem = os.path.splitext(os.path.basename(src))[0]
+    name = stem + ".mp4"
+    if os.path.abspath(os.path.join(sdir, name)) == os.path.abspath(src):
+        name = stem + "_video.mp4"
+    dst = os.path.join(sdir, name)
+    if not os.path.exists(dst):
+        r = _sp.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=1080x1920:r=30",
+                     "-i", src, "-map", "0:v:0", "-map", "1:a:0", "-shortest", "-c:v", "libx264", "-preset", "ultrafast",
+                     "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                     "-movflags", "+faststart", dst], capture_output=True, text=True, timeout=600)
+        if r.returncode != 0 or not os.path.exists(dst):
+            raise HTTPException(400, "Couldn’t read the sound of this clip: " + (r.stderr or "")[-200:])
+    return {"clip": name, "url": f"/clip/{req.file_id}/{name}"}
 
 
 @app.post("/api/upload_clip")

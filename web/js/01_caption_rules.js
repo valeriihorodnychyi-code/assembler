@@ -475,7 +475,7 @@ function drawCaptions(t,dur,ctx,W,H){
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
     const _fxk=(w.fx!=null)?w.fx:(w.ak?(AC(w.ak).accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+AC(w.ak).accMotionAmt||100)/100):1);
     pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa});x+=ww+spaceW;gi++;}}
-  const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent&&p.fx!=="marker"), posA=pos.filter(p=>p.accent&&p.fx!=="marker");
+  const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
@@ -564,7 +564,7 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
       ctx.restore();}
     ctx.font=bFont();}
-  for(const p of posM){   // 🖍 Marker: a stripe in the word's colour, drawn in after the word starts; dark ink only on it (= engine _draw_marker)
+  for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
     const mf=lyrFxMarker(t-(+p.start||0)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));

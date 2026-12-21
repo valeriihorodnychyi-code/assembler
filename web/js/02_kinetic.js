@@ -416,8 +416,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
         ch.forEach((c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; ctx[fn](c,xx+ks[i].dx*fsz,yy+ks[i].dy*fsz); xx+=ctx.measureText(c).width+trk;});
         ctx.font=f0; return;}
       if(!trk){ctx[fn](txt,xx,yy);return;} for(const ch of txt){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
-    const mkFx=p.fx==="marker"&&!p.plate, mk=(s.animType==="marker"&&p.role==="hero"&&!p.plate)||mkFx;   // 🖍 Marker look: key words sit on a marker stripe (or the word's own Marker effect)
-    if(mkFx)ST.mf=lyrFxMarker(tq-(+p.t0||0));
+    const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
+    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(tq-(+p.t0||0)):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
@@ -429,6 +429,11 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(+ks.width>0){ctx.lineJoin="round"; ctx.lineWidth=ks.width*2*sc; const q=ks.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; T("strokeText",x,y);}
     const fc=mk?[17,18,22,255]:c;
     ctx.fillStyle="rgba("+fc[0]+","+fc[1]+","+fc[2]+","+((fc[3]!=null?fc[3]:255)/255)+")"; T("fillText",x,y);
+    if(mkFx&&mfx>0.002){ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
+      const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;
+      if(w2>1){ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
+      ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}
+      ctx.fillStyle="rgba(17,18,22,1)"; const FX0=FX; T("fillText",x,y); ctx.restore();}
     ctx.restore();}
   if(!playing&&s.lyrAvoid){const fl=faceList(); if(fl.length){let best=null,bd=1e9; fl.forEach(f=>{const d=Math.abs(f.t-t); if(d<bd){bd=d;best=f;}});
     if(best&&bd<0.6){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([12,8]); ctx.lineWidth=3; ctx.strokeStyle="rgba(94,234,212,.85)";

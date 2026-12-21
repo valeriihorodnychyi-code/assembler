@@ -215,6 +215,24 @@ $("trimReset").onclick=()=>{if(variants[activeVar])variants[activeVar].trim=null
   if(typeof scopeHooks==="function")scopeHooks().forEach(o=>{o.trim=null;});
   syncTrim();};
 video.addEventListener("loadedmetadata",syncTrim);
+// 🎵 2.2.31 · a clip that is only sound (an older project kept the WAV / MP3 itself) has no picture → the
+// player collapses and the layout squashes. Wrap it once on the server (black 9:16 + its sound) and swap it in.
+let _aoBusy=null;
+video.addEventListener("loadedmetadata",async()=>{
+  if(video.videoWidth>0||!fileId)return;
+  const v=variants[activeVar], h=(typeof openHookRef==="function")?openHookRef():null, clip=(h&&h.clip)||(v&&v.clip);
+  if(!clip||_aoBusy===clip)return; _aoBusy=clip;
+  try{setStatus("🎵 This clip is only sound — giving it a black 9:16 picture so it works like a video…","",true);
+    const r=await fetch(API+"/api/clip_as_video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,clip})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed");
+    const url=API+d.url, fix=o=>{if(!o)return; if(o.clip===clip){o.clip=d.clip; o.videoUrl=url; if(o.name===clip)o.name=d.clip;} if(o.mix&&o.mix.base===clip){o.mix.base=d.clip; o.mix.baseUrl=url;}};
+    Object.values(variants||{}).forEach(fix); (editPack||[]).forEach(fix); (typeof hooks!=="undefined"?hooks:[]).forEach(fix); fix(h);
+    if(enVideoUrl&&v&&v.videoUrl===url)enVideoUrl=url;
+    const t=video.currentTime||0; video.src=url; video.addEventListener("loadedmetadata",()=>{try{video.currentTime=t;}catch(_){}},{once:true});
+    if(typeof renderHookStrip==="function")renderHookStrip(); if(typeof projSave==="function")setTimeout(()=>{try{projSave(false);}catch(_){}},800);
+    setStatus("🎵 Sound-only clip → «"+d.clip+"» (black 9:16 + its sound). The original file stays in the session.","ok");}
+  catch(e){setStatus("🎵 "+e.message,"err");}
+  finally{_aoBusy=null;}});
 
 // ---------- exact preview: engine-rendered frame, OPTIONAL toggle (default off) ----------
 let exactTimer=null, exactOn=false;

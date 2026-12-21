@@ -883,9 +883,9 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         sc = tuple((ast if ast is not None else sk).get("color") or (0, 0, 0, 255))
         fill = tuple(p["color"])
         _fxk = p.get("fx") if (fx_t is not None) else None
-        mk = (marker_look and p.get("role") == "hero" and not p.get("plate")) or (p.get("fx") == "marker" and not p.get("plate"))
-        if p.get("fx") == "marker" and not p.get("plate"):   # 🖍 the word's own Marker: drawn in after its start
-            mf_ = fx_marker(float(fx_t) - float(p.get("t0") or 0)) if fx_t is not None else 1.0
+        mk = marker_look and p.get("role") == "hero" and not p.get("plate")
+        mkfx = p.get("fx") == "marker" and not mk   # 🖍 the word's own Marker: a stripe passes OVER the word after it starts
+        mfx = (fx_marker(float(fx_t) - float(p.get("t0") or 0)) if fx_t is not None else 1.0) if mkfx else 0.0
         one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
         one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
@@ -912,7 +912,22 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if p.get("italic"):
             M = (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0)
             one_t = one_t.transform(one_t.size, Image.AFFINE, M, resample=Image.BICUBIC)
-        layers = [one_p, one_t]
+        one_m = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # 🖍 Marker over the word (stripe + dark ink on it)
+        if mkfx and mfx > 0.002:
+            px_, py_, rad_ = 12 * s, 4 * s, int(6 * s)
+            x0 = x + min(0, l_) - px_
+            rect = [x0, y + t_ - py_, x0 + (wlen + 2 * px_) * mfx, y + b_ + py_]
+            if rect[2] > rect[0] + 1:
+                dm = ImageDraw.Draw(one_m)
+                (dm.rounded_rectangle(rect, radius=min(rad_, int((rect[2] - rect[0]) / 2)), fill=tuple(p["color"])) if rad_ > 0 else dm.rectangle(rect, fill=tuple(p["color"])))
+            ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fill=MARKER_INK)
+            if mfx < 1.0:
+                cut = Image.new("L", (width, height), 0)
+                ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mfx), height], fill=255)
+                a = ink.getchannel("A"); ink.putalpha(Image.composite(a, Image.new("L", a.size, 0), cut))
+            one_m.alpha_composite(ink)
+        layers = [one_p, one_t, one_m]
         if abs(sc_ - 1) > 0.002 or abs(dx_) > 0.4 or abs(dy_) > 0.4 or a_ < 0.999:
             out_l = []
             for L in layers:
@@ -942,6 +957,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             layers = [L.rotate(-rot, resample=Image.BICUBIC, center=pv) for L in layers]
         plates.alpha_composite(layers[0])
         (txt_ns if p.get("noshadow") else txt).alpha_composite(layers[1])
+        if mkfx:
+            txt_ns.alpha_composite(layers[2])   # on top, casts no shadow
     out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     # ▒ backdrop: a soft dark / light cloud behind the WHOLE block (all its words, sung or not —
     # so it does not grow word by word or flicker), for readability on busy / bright footage
