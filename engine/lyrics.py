@@ -494,18 +494,20 @@ def layout_block(block, cfg, palette=None, block_index=0):
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
-            _fx = w.get("fx") if w.get("fx") is not None else ((a or {}).get("motion") or "")
-            if _fx in FX_KINDS:   # ✦ a word effect: its own (right-click) or its accent's «Motion»
+            # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ motion for key (hero) words
+            A_ = a if (a and a.get("motion")) else ((cfg.get("hero_fx") or {}) if r == "hero" else {})
+            _fx = w.get("fx") if w.get("fx") is not None else (A_.get("motion") or "")
+            if _fx in FX_KINDS:   # ✦ a word effect
                 rec["fx"] = _fx
-                rec["fxa"] = round(float(w.get("fxa") if w.get("fxa") is not None else (a or {}).get("motion_amt", 1.0) or 1.0), 2)
+                rec["fxa"] = round(float(w.get("fxa") if w.get("fxa") is not None else A_.get("motion_amt", 1.0) or 1.0), 2)
                 rec["t0"] = round(float(w.get("start") or 0), 3)
-                _sp = w.get("fxs") if w.get("fxs") is not None else (a or {}).get("motion_speed")
-                _fp = w.get("fxf") if w.get("fxf") is not None else (a or {}).get("motion_fps")
+                _sp = w.get("fxs") if w.get("fxs") is not None else A_.get("motion_speed")
+                _fp = w.get("fxf") if w.get("fxf") is not None else A_.get("motion_fps")
                 if _sp is not None and abs(float(_sp) - 1) > 1e-3:
                     rec["fxs"] = round(float(_sp), 3)
                 if _fp:
                     rec["fxf"] = int(float(_fp))
-                _on = w.get("fxo") if w.get("fxo") is not None else (a or {}).get("motion_once")
+                _on = w.get("fxo") if w.get("fxo") is not None else A_.get("motion_once")
                 if _on:
                     rec["fxo"] = True   # ▶ play once (default: loop)
             placed.append(rec)

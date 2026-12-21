@@ -1385,5 +1385,8 @@ window.I18N_UA={
 "Smaller — just these words": "Менше — тільки ці слова",
 "Bigger — just these words": "Більше — тільки ці слова",
 "Size as the line": "Розмір як у рядка",
-"Rename": "Перейменувати"
+"Rename": "Перейменувати",
+"Every A⁺ (key) word of the kinetic captions moves like this — no accent needed. A word with its own effect or an accent Motion keeps its own": "Кожне A⁺ (ключове) слово кінетичних титрів рухається так — акцент не потрібен. Слово з власним ефектом чи Motion акценту лишає свій",
+"On: keeps going while the word is on screen. Off: plays once when it is sung": "Увімкнено: іде, поки слово на екрані. Вимкнено: грає один раз, коли його співають",
+"«On twos»: the effect steps at this frame rate": "«На двійках»: ефект іде з цією частотою кадрів"
 };
