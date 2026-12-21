@@ -867,7 +867,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                               else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
                 _aa = _mf.getmetrics()[0]
                 marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2])))
-            elif _keep:
+                _fx = None   # the word itself is drawn as usual; the stripe passes over it at the end
+            if _keep:
                 if w.get("accent"):   # same baseline as the caption, its own font
                     _k = _akey(w)
                     _aa = _afont_k(_k, font_size).getmetrics()[0]
@@ -1136,8 +1137,8 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
 
 
 def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height):
-    """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1), the glyphs in dark ink
-    only where the stripe already is — the kinetic Marker look, for one caption word."""
+    """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1) OVER the word (drawn as
+    usual before), the glyphs in dark ink where the stripe already is — like a real highlighter."""
     if mf <= 0.002:
         return
     d0 = ImageDraw.Draw(final_img)

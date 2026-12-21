@@ -2988,7 +2988,7 @@ function drawCaptions(t,dur,ctx,W,H){
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
     const _fxk=(w.fx!=null)?w.fx:(w.ak?(AC(w.ak).accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+AC(w.ak).accMotionAmt||100)/100):1);
     pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa});x+=ww+spaceW;gi++;}}
-  const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent&&p.fx!=="marker"), posA=pos.filter(p=>p.accent&&p.fx!=="marker");
+  const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
@@ -3077,7 +3077,7 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
       ctx.restore();}
     ctx.font=bFont();}
-  for(const p of posM){   // 🖍 Marker: a stripe in the word's colour, drawn in after the word starts; dark ink only on it (= engine _draw_marker)
+  for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
     const mf=lyrFxMarker(t-(+p.start||0)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
@@ -3522,8 +3522,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
         ch.forEach((c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; ctx[fn](c,xx+ks[i].dx*fsz,yy+ks[i].dy*fsz); xx+=ctx.measureText(c).width+trk;});
         ctx.font=f0; return;}
       if(!trk){ctx[fn](txt,xx,yy);return;} for(const ch of txt){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
-    const mkFx=p.fx==="marker"&&!p.plate, mk=(s.animType==="marker"&&p.role==="hero"&&!p.plate)||mkFx;   // 🖍 Marker look: key words sit on a marker stripe (or the word's own Marker effect)
-    if(mkFx)ST.mf=lyrFxMarker(tq-(+p.t0||0));
+    const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
+    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(tq-(+p.t0||0)):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
@@ -3535,6 +3535,11 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(+ks.width>0){ctx.lineJoin="round"; ctx.lineWidth=ks.width*2*sc; const q=ks.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; T("strokeText",x,y);}
     const fc=mk?[17,18,22,255]:c;
     ctx.fillStyle="rgba("+fc[0]+","+fc[1]+","+fc[2]+","+((fc[3]!=null?fc[3]:255)/255)+")"; T("fillText",x,y);
+    if(mkFx&&mfx>0.002){ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
+      const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;
+      if(w2>1){ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
+      ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}
+      ctx.fillStyle="rgba(17,18,22,1)"; const FX0=FX; T("fillText",x,y); ctx.restore();}
     ctx.restore();}
   if(!playing&&s.lyrAvoid){const fl=faceList(); if(fl.length){let best=null,bd=1e9; fl.forEach(f=>{const d=Math.abs(f.t-t); if(d<bd){bd=d;best=f;}});
     if(best&&bd<0.6){ctx.save(); ctx.globalAlpha=1; ctx.setLineDash([12,8]); ctx.lineWidth=3; ctx.strokeStyle="rgba(94,234,212,.85)";
@@ -4542,6 +4547,24 @@ $("trimReset").onclick=()=>{if(variants[activeVar])variants[activeVar].trim=null
   if(typeof scopeHooks==="function")scopeHooks().forEach(o=>{o.trim=null;});
   syncTrim();};
 video.addEventListener("loadedmetadata",syncTrim);
+// 🎵 2.2.31 · a clip that is only sound (an older project kept the WAV / MP3 itself) has no picture → the
+// player collapses and the layout squashes. Wrap it once on the server (black 9:16 + its sound) and swap it in.
+let _aoBusy=null;
+video.addEventListener("loadedmetadata",async()=>{
+  if(video.videoWidth>0||!fileId)return;
+  const v=variants[activeVar], h=(typeof openHookRef==="function")?openHookRef():null, clip=(h&&h.clip)||(v&&v.clip);
+  if(!clip||_aoBusy===clip)return; _aoBusy=clip;
+  try{setStatus("🎵 This clip is only sound — giving it a black 9:16 picture so it works like a video…","",true);
+    const r=await fetch(API+"/api/clip_as_video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,clip})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed");
+    const url=API+d.url, fix=o=>{if(!o)return; if(o.clip===clip){o.clip=d.clip; o.videoUrl=url; if(o.name===clip)o.name=d.clip;} if(o.mix&&o.mix.base===clip){o.mix.base=d.clip; o.mix.baseUrl=url;}};
+    Object.values(variants||{}).forEach(fix); (editPack||[]).forEach(fix); (typeof hooks!=="undefined"?hooks:[]).forEach(fix); fix(h);
+    if(enVideoUrl&&v&&v.videoUrl===url)enVideoUrl=url;
+    const t=video.currentTime||0; video.src=url; video.addEventListener("loadedmetadata",()=>{try{video.currentTime=t;}catch(_){}},{once:true});
+    if(typeof renderHookStrip==="function")renderHookStrip(); if(typeof projSave==="function")setTimeout(()=>{try{projSave(false);}catch(_){}},800);
+    setStatus("🎵 Sound-only clip → «"+d.clip+"» (black 9:16 + its sound). The original file stays in the session.","ok");}
+  catch(e){setStatus("🎵 "+e.message,"err");}
+  finally{_aoBusy=null;}});
 
 // ---------- exact preview: engine-rendered frame, OPTIONAL toggle (default off) ----------
 let exactTimer=null, exactOn=false;
