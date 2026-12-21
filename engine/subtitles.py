@@ -667,7 +667,7 @@ def caption_column(width, height, style_cfg, event=None):
 
 
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
-                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None):
+                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None, fx_t=None):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
 
     `word_filter(idx, is_active) -> bool` picks WHICH words are drawn (positions are always
@@ -681,7 +681,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             Image.new("RGBA", (width, height), (0, 0, 0, 0)).save(filename)
             return filename
         from . import lyrics as _ly
-        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim)
+        return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim, fx_t=fx_t)
     col = caption_column(width, height, style_cfg, event)
     if col is not None:
         # ▯ 2.2.7 · 16:9 / 1:1: the caption is laid out in a real 9:16 frame (same wrap, size, plates,
@@ -692,7 +692,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         inner = dict(style_cfg, cap_col="full")
         vw_in = max(200, int(round(cw * 1920.0 / height)))   # a narrower panel = a narrower 9:16-scale frame (it wraps more)
         render_subtitle_png(event, tmp, vw_in, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
-                            scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim)
+                            scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim, fx_t=fx_t)
         with Image.open(tmp) as _im:
             colimg = _im.convert("RGBA").resize((cw, height), Image.LANCZOS)
         out = Image.new("RGBA", (width, height), (0, 0, 0, 0))

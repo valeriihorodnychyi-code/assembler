@@ -3282,7 +3282,7 @@ def api_preview_frame(req: PreviewFrameReq):
     font = st.resolve_font(style.get("font_name"))
     if ev is not None:
         es = ev_style.get(id(ev)) or style   # the style of THIS caption's region
-        subtitles.render_subtitle_png(ev, tmp, TW, TH, st.resolve_font(es.get("font_name")), es, scale)
+        subtitles.render_subtitle_png(ev, tmp, TW, TH, st.resolve_font(es.get("font_name")), es, scale, fx_t=req.time)   # ✦ word effects at this frame
     else:
         _Img.new("RGBA", (TW, TH), (0, 0, 0, 0)).save(tmp)
     if act_titles:                                   # composite each title over the caption layer

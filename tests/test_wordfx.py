@@ -1,0 +1,39 @@
+"""✦ Kinetic word effects (Wave / Shake / Ladder) and the 🎞 kinetic frame rate (engine/lyrics.py, compose)."""
+import glob, json, os, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from engine import lyrics, compose  # noqa: E402
+
+STY = json.load(open(sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "styles", "*.json")))[0]))
+STY["lyrics"] = {"enabled": True}
+WORDS = [{"word": "starts", "start": 0.2, "end": 0.6}, {"word": "Monday", "start": 0.6, "end": 2.8, "fx": "wave"}]
+
+
+def test_fx_formulas():
+    assert lyrics.fx_char("none", 1, 0.5, 0, 6) == (0.0, 0.0, 1.0)
+    dx, dy, k = lyrics.fx_char("wave", 1, 0.2, 1, 6); assert dx == 0 and abs(dy) <= 0.14 and k == 1
+    assert lyrics.fx_char("shake", 1, 0.3, 2, 6) == lyrics.fx_char("shake", 1, 0.31, 2, 6)   # holds 1/14 s
+    assert 1.0 <= lyrics.fx_char("ladder", 1, 0.1, 0, 6)[2] <= 1.32
+
+
+def test_layout_marks_the_word_and_accent_motion():
+    lay = lyrics.build_lyric_events(WORDS, STY)[-1]["lyric"]
+    m = [w for w in lay["words"] if w["text"] == "Monday"][0]
+    assert m["fx"] == "wave" and m["t0"] == 0.6
+    st2 = dict(STY, accent={"motion": "shake", "motion_amt": 1.5})
+    w2 = [dict(WORDS[0], accent=True), {"word": "Monday", "start": 0.6, "end": 2.8}]
+    lay2 = lyrics.build_lyric_events(w2, st2)[-1]["lyric"]
+    assert [w.get("fx") for w in lay2["words"]] == ["shake", None] and lay2["words"][0]["fxa"] == 1.5
+
+
+def test_render_moves_and_fps_steps():
+    d = tempfile.mkdtemp()
+    src = os.path.join(d, "b.mp4")
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=1080x1920:r=30:d=3",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", src], check=True)
+    for fps, want in ((12, 12), (0, 20)):
+        sty = dict(STY, lyrics={"enabled": True, "fps": fps})
+        out = compose.render(src, WORDS, [{"start": 0, "end": None, "style": sty}], ["9:16"], os.path.join(d, str(fps)), alpha=True)[0]
+        md5 = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", "1", "-t", "1", "-i", out, "-an", "-vf", "scale=270:-1,format=rgba",
+                              "-f", "framemd5", "-"], capture_output=True, text=True).stdout
+        n = len(set(l.split(",")[-1] for l in md5.splitlines() if l and not l.startswith("#")))
+        assert (n == want) if fps else (n >= want), (fps, n)

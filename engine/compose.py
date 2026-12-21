@@ -333,11 +333,31 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 if not event.get("lyric") and _atype in ("slam", "slide", "marker", "letters"):
                     _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}[_atype]
                     style = dict(style, animation=dict(_an, type=_atype))
-                if _lyr_kind and _ev_len > 0.04:
+                _lay = event.get("lyric") or {}
+                _fps = int(float(((style.get("lyrics") or {}).get("fps")) or 0)) if event.get("lyric") else 0   # 🎞 «on twos»: the kinetic moves at 8–24 fps
+                _act = int(event.get("active_word_index", 0) or 0)
+                _fxw = [w for w in (_lay.get("words") or []) if w.get("fx") and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
+                if _fxw and _ev_len > 0.04:
+                    # ✦ a word with its own effect is on screen: the whole event frame by frame (the word
+                    # being sung still animates in), at the kinetic frame rate (30 when smooth)
+                    _F = _fps if _fps > 0 else 30
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _n = max(1, int(math.ceil(_ev_len * _F - 1e-6)))
+                    for _k in range(_n):
+                        _tk = float(event["start"]) + _k / _F
+                        _p = (_k / _F) / _d
+                        _fr = f"sub_{i}_{_k}.png"
+                        render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                                            draw_scrim=not use_scrim, anim=({"kind": _atype, "p": _p} if (_lyr_kind and _p < 1) else None), fx_t=_tk)
+                        _a0, _a1 = round(_k / _F, 3), round(min(_ev_len, (_k + 1) / _F), 3)   # cumulative, so 3-decimal durations don't drift
+                        segs.append((_fr, max(0.001, _a1 - _a0)))
+                    render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                                        draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)   # the last-frame repeat (hold_last)
+                elif _lyr_kind and _ev_len > 0.04:
                     # Lyrics engine draws the moving word itself (scale / slide / letters / marker
                     # growing) — a few step frames, then the settled block for the rest
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
-                    _steps = max(1, min(12, int(round(_d * 30))))
+                    _steps = max(1, min(24, int(round(_d * _fps)))) if _fps > 0 else max(1, min(12, int(round(_d * 30))))
                     _step_d = _d / _steps
                     for _k in range(_steps):
                         _fr = f"sub_{i}_{_k}.png"
