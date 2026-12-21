@@ -565,6 +565,8 @@
   .kgrp+.kgrp{margin-top:8px}
   .kgrp .kgh{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#8b90a0;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
   .kgrp .row{margin:5px 0}
+  .kgrp.ucard.nohead{padding-top:6px}
+  .kgrp > .hint{margin:4px 0 6px}
   .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
@@ -3460,6 +3462,30 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
+// ▦ 2.2.43 · every panel group (Style · Extras · Sound) in small cards, like Kinetic: a group is split at the
+// rows named below (a card with a header each); a short group becomes one card. Purely visual — the rows,
+// their ids and handlers stay the same; groups that rebuild their own content later just lose the cards.
+const UI_CARDS={grpBaseText:[["Text","Case"],["Font","Font"],["Position","Bottom margin"]],
+  "Stroke":[["Inner","Inner"],["Outer","Outer"]], "Shadow / glow":[["Shadow","Offset X"],["Second shadow","Second shadow"]],
+  "Plate (text background)":[["Plate","Per-line"],["Plate shadow","Plate shadow"]], "Gradients":[["Colours","Color A"],["Where","On plate"]],
+  grpAccent:[["Look","Look from"],["Motion","Motion"],["Stroke · shadow","Stroke"],["Underline","Underline"],["Word plate","Word plate"]],
+  "Karaoke (word highlight)":[["Highlight","Color"],["Word plate","Word plate"]],
+  grpCard:[["Format · background","Format"],["Card","Card size"]]};
+function uiCards(){
+  document.querySelectorAll(".ipane[data-ip='style'] details.grp, .ipane[data-ip='titles'] details.grp, .ipane[data-ip='sound'] details.grp").forEach(d=>{
+    if(d.id==="grpLyrics")return; const body=d.querySelector(":scope > .body"); if(!body||body.querySelector(":scope > .kgrp"))return;
+    const sum=((d.querySelector("summary")||{}).textContent||"").replace(/[›•]/g,"").trim();
+    const spec=UI_CARDS[d.id]||UI_CARDS[Object.keys(UI_CARDS).find(k=>sum.replace(/^[^A-Za-z]+/,"").startsWith(k))||"__"];
+    const kids=[...body.children]; if(!kids.length)return;
+    const lab=c=>{const l=c.classList&&c.classList.contains("row")&&c.querySelector("label"); return l?l.textContent.trim():"";};
+    const card=t=>{const g=document.createElement("div"); g.className="kgrp ucard"+(t?"":" nohead"); if(t){const h=document.createElement("div"); h.className="kgh"; h.textContent=t; g.appendChild(h);} return g;};
+    if(!spec){const g=card(""); body.insertBefore(g,kids[0]); kids.forEach(k=>g.appendChild(k)); return;}
+    let cur=null, si=0;
+    kids.forEach(k=>{const m=spec[si]&&lab(k).startsWith(spec[si][1]);
+      if(m){cur=card(spec[si][0]); body.insertBefore(cur,k); si++;}
+      if(cur)cur.appendChild(k);});   // rows before the first named one (tabs, notes) stay above the cards
+  });}
+setTimeout(uiCards,1200); setTimeout(uiCards,4000);   // after the panels are built (and the Sound localize groups filled in)
 // ⚡ 2.2.42 · the Kinetic panel in groups — small cards with a header, so it reads as sections, not a list
 (function kinGroups(){const L=$("lyrLook"); if(!L)return; const body=L.closest(".body"); if(!body||body.querySelector(".kgrp"))return;
   const row=id=>{const e=$(id); return e?e.closest(".row"):null;};
@@ -7267,7 +7293,7 @@ function wordToolOpen(i0,i1,rect,caps){
     setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);});
   t.querySelectorAll("[data-tfx2]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx2, off=W.every(w=>(w.fx2||(w.fx==="marker"?"marker":""))===k);
     const W2fix=W.some(w=>w.fx==="marker")?{fx:null}:{};
-    setFx(Object.assign(W2fix,{fx2:off?null:k}),off?"✦ Look removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" · ")[1].split(" —")[0]+(mv?" + "+mv:"")+". Tempo, frames, loop — the line below.");});
+    setFx(Object.assign(W2fix,{fx2:off?null:k}),off?"✦ Look removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" · ")[1].split(" —")[0]+((W[0]&&W[0].fx&&W[0].fx!=="marker")?" + "+W[0].fx:"")+". Tempo, frames, loop — the line below.");});
   t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
     setFx(off?{fx:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
