@@ -3797,7 +3797,10 @@ function loop(ts){let t,dur;
     if(_onTl&&$("laneHead"))$("laneHead").style.left="calc(var(--lh) + var(--zw, calc(100% - var(--lh))) * "+Math.max(0,Math.min(1,t/dur)).toFixed(5)+")";
     if(_onTl&&_tlZoom>1)tlFollow(t,dur);}
   else{const dt=(ts-lastTs)/1000||0;demoT=(demoT+dt)%4;t=demoT;dur=4;}
-  lastTs=ts;render(t,dur);
+  lastTs=ts;
+  // 2.2.46: one bad frame must never kill the preview loop (it used to stop for good: «завис превʼю,
+  // не грає») — the error goes to the log once, the next frame tries again
+  try{render(t,dur);}catch(e){if(!loop._err||Date.now()-loop._err>5000){loop._err=Date.now(); console.error("preview frame",e); try{setStatus("⚠ Preview frame error: "+String(e&&e.message||e).slice(0,140)+" — the preview keeps going; tell Val what you changed last.","err");}catch(_){}}}
   // headline sits on top of the captions and only inside its own [in,out] window
   if(typeof drawTitles==="function")try{drawTitles(t);}catch(e){}
   // overlays (PNG/.mov stickers) must appear/disappear on their in/out in the PREVIEW too —
@@ -3809,7 +3812,8 @@ function loop(ts){let t,dur;
      const shown=!((lo!=null&&t<lo)||(hi!=null&&t>hi));
      el.style.visibility=shown?"visible":"hidden";   // visibility (not display) keeps drag handles stable
    });}
-  if(typeof updateWordHighlight==="function")updateWordHighlight();requestAnimationFrame(loop);}
+  try{if(typeof updateWordHighlight==="function")updateWordHighlight();}catch(_){}
+  requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // #3 — drag the caption up/down on the preview to set the Bottom margin (vertical only).
@@ -4380,7 +4384,12 @@ dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");}
 dz.addEventListener("drop",e=>{const fs=e.dataTransfer.files;if(!fs||!fs.length)return;
   if(/\.zip$/i.test(fs[0].name)){e.preventDefault(); projImport(fs[0]); return;}   // 📦 a project package
   if(fs.length>1)batchOriginals(Array.from(fs));else loadVideo(fs[0]);});
-$("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){video.play();$("playBtn").textContent="❚❚";}else{video.pause();$("playBtn").textContent="▶";}};
+$("playBtn").onclick=()=>{if(!videoLoaded)return;if(video.paused){
+    if(video.ended||(video.duration&&video.currentTime>=video.duration-0.02))video.currentTime=0;   // at the very end → from the start
+    const pr=video.play(); $("playBtn").textContent="❚❚";
+    if(pr&&pr.catch)pr.catch(e=>{$("playBtn").textContent="▶"; console.error("play",e, video.error);
+      setStatus("⚠ The video didn’t start: "+String((video.error&&("media error "+video.error.code))||e&&e.message||e).slice(0,120)+" — click ▶ again; if it stays, reopen the clip.","err");});}
+  else{video.pause();$("playBtn").textContent="▶";}};
 const FPS=30;   // render fps — the fallback grid when the source fps isn't known yet
 // The TRUE fps of the clip being edited. A 24 fps source on a 30 fps grid is off by up to a
 // frame, which is exactly why "frame-accurate" never landed. Fetched per clip from the server.
@@ -7392,7 +7401,8 @@ function wordToolOpen(i0,i1,rect,caps){
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
   const cl=t.querySelector("[data-tclear]"); if(cl)cl.onclick=e=>{e.stopPropagation(); capClearFormat(i0,i1);};
   const cu=t.querySelector("[data-tcustom]"); if(cu)cu.onclick=e=>{e.stopPropagation(); const k=(_caps||[]).findIndex(c=>c.words.some(w=>w.i===i0)), c=_caps[k]; if(!c)return;
-    sentToolHide(); _capWR=null; sentEditStart(k,undefined,[c.a,c.next]);};
+    sentToolHide(); _capWR=null; try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_){}   // out of the caption text — Space plays again
+    sentEditStart(k,undefined,[c.a,c.next]);};
   t.style.display="flex";
   const r=rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
