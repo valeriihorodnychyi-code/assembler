@@ -150,7 +150,7 @@ function renderRowsStage(el){
     const fadeOv=items.reduce((a,it,j)=>a+((it.role==="pack"&&j>0&&L[j]&&$("packFade")&&$("packFade").checked)?Math.min(0.5,L[j]):0),0);   // ⚡ fade: a packshot lies over the part before it by 0.5 s
     const tot=L.reduce((a,x)=>a+(x||0),0)-fadeOv, miss=L.some(x=>x==null);
     const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
-    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumb(h);
+    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumbCap(h);
     return "<div class='rrow"+(own?" own":"")+(h._rowBusy?" busy":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
       +"<div class='rhead'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
@@ -601,7 +601,7 @@ function renderMacroStage(el){
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
       if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
       const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
-      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
+      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumbCap(hv||h)+"' alt=''>":"")+"</i>";}).join("");
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")

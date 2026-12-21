@@ -495,6 +495,9 @@ def layout_block(block, cfg, palette=None, block_index=0):
                     rec["fxs"] = round(float(_sp), 3)
                 if _fp:
                     rec["fxf"] = int(float(_fp))
+                _on = w.get("fxo") if w.get("fxo") is not None else (a or {}).get("motion_once")
+                if _on:
+                    rec["fxo"] = True   # ▶ play once (default: loop)
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
             if wlen is None:
@@ -793,26 +796,36 @@ def _fx_rand(a, b, c):
     return v - _m.floor(v)
 
 
-def fx_char(kind, amt, tau, i, n):
+def fx_char(kind, amt, tau, i, n, once=False):
+    """once=True: the effect plays ONE pass over the word (each letter moves once), then the word rests."""
     import math as _m
     amt = max(0.0, float(amt if amt is not None else 1.0))
     tau = max(0.0, float(tau))
     if kind == "wave":     # letters rise and fall one after another
-        return 0.0, -0.14 * amt * _m.sin(2 * _m.pi * (1.4 * tau - i * 0.11)), 1.0
+        u = 1.4 * tau - i * 0.11
+        if once and not (0.0 <= u <= 1.0):
+            return 0.0, 0.0, 1.0
+        return 0.0, -0.14 * amt * _m.sin(2 * _m.pi * u), 1.0
     if kind == "shake":    # nervous jitter, a new position 14 times a second
+        if once and tau > 0.6:
+            return 0.0, 0.0, 1.0
         k = _m.floor(tau * 14)
         return 0.07 * amt * (_fx_rand(k, i, 1) - 0.5) * 2, 0.07 * amt * (_fx_rand(k, i, 2) - 0.5) * 2, 1.0
     if kind == "ladder":   # letters grow one after another, like steps
-        v = max(0.0, _m.sin(2 * _m.pi * (1.2 * tau - i * 0.13)))
+        u = 1.2 * tau - i * 0.13
+        if once and not (0.0 <= u <= 0.5):
+            return 0.0, 0.0, 1.0
+        v = max(0.0, _m.sin(2 * _m.pi * u))
         return 0.0, 0.0, 1.0 + 0.32 * amt * v
     return 0.0, 0.0, 1.0
 
 
 def _draw_word(d, xy, text, font, trk, fx=None, **kw):
-    if fx:   # (kind, amount, tau, font name, size px): letter by letter, each with its own move
-        kind, amt, tau, fname, size = fx
+    if fx:   # (kind, amount, tau, font name, size px[, once]): letter by letter, each with its own move
+        kind, amt, tau, fname, size = fx[:5]
+        once = bool(fx[5]) if len(fx) > 5 else False
         x, y = xy
-        ks = [fx_char(kind, amt, tau, i, len(text)) for i in range(len(text))]
+        ks = [fx_char(kind, amt, tau, i, len(text), once) for i in range(len(text))]
         fs = [font if abs(k - 1) < 0.01 else _font(fname, round(size * k * 50) / 50) for (_dx, _dy, k) in ks]
         base_w = sum(font.getlength(ch) for ch in text)
         new_w = sum(f.getlength(ch) for f, ch in zip(fs, text))
@@ -922,7 +935,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 fill, sw = MARKER_INK, 0
         _fx = None
         if fx_t is not None and p.get("fx") in FX_KINDS and p.get("fx") != "marker":   # ✦ the word's own effect, at clip time fx_t
-            _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s)
+            _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
         _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
             cut = Image.new("L", (width, height), 0)

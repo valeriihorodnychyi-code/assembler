@@ -226,6 +226,28 @@ const CAP_BADGE={ours:["Aa captions","ok","Our captions — drawn at render from
   burned:["⚠ burned-in","warn","The file already has captions burned in — don’t add ours on top"],clean:["clean","muted","No captions in the file — add ours in Edit"],
   unknown:["? check","q","Not known yet — look at the frame (hover it) and click to mark"]};
 function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?at=0.5"):"";}
+// 🖼 2.2.33 · the frame + a sketch of its captions (the board shows WHICH captions a hook has: plain or kinetic,
+// font, colour) — drawn once per look in the browser, then every <img> of that frame on the board is swapped
+const _capThumbs={}, _capThumbBusy=new Set();
+function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&h.words.length))return url;
+  const c=h.ctrl||{}, kin=!!c.lyrOn, key=url+"|"+JSON.stringify([kin,c.fontFamily,c.fontSize,c.textColor,c.textCase,c.strokeOuterW,c.strokeOuterColor,c.karaokeOn,c.lyrLook,c.lyrFontHero,c.lyrHero1,h.words.length,h.words[0]&&h.words[0].word]);
+  if(_capThumbs[key])return _capThumbs[key];
+  if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
+    const im=new Image(); im.crossOrigin="anonymous";
+    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=180, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+        x.drawImage(im,0,0,W,H);
+        let st=c;
+        if(kin){const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0];
+          let fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,""); try{if(typeof registerServerFont==="function")fam=await registerServerFont(ff);}catch(_){}
+          st={...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
+        const w0=h.words[0], t=(w0&&+w0.start||0)+0.25; x._dur=Math.max(t+1,(h.words[h.words.length-1].end||4));
+        drawThumbCaption(x,W,H,st,h.words,t);
+        if(kin){x.font="700 22px system-ui"; x.fillStyle="rgba(0,0,0,.55)"; x.fillRect(6,6,30,26); x.fillStyle="#ffd84a"; x.fillText("⚡",11,27);}
+        const data=cv.toDataURL("image/jpeg",0.82); _capThumbs[key]=data;
+        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
+      _capThumbBusy.delete(key);};
+    im.onerror=()=>_capThumbBusy.delete(key); im.src=url;}
+  return url;}
 async function packAdoptOpen(){   // a single open clip becomes pack item 1 (words, style, trim, cuts, titles kept)
   if(editPack.length||!videoLoaded)return true;
   try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}

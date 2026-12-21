@@ -368,11 +368,11 @@ const LYR_FX=["wave","shake","ladder","marker"];
 const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
-function lyrFxChar(kind,amt,tau,i){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau);
-  if(kind==="wave")return{dx:0,dy:-0.14*amt*Math.sin(2*Math.PI*(1.4*tau-i*0.11)),k:1};
-  if(kind==="shake"){const n=Math.floor(tau*14); return{dx:0.07*amt*(lyrFxRand(n,i,1)-0.5)*2,dy:0.07*amt*(lyrFxRand(n,i,2)-0.5)*2,k:1};}
-  if(kind==="ladder")return{dx:0,dy:0,k:1+0.32*amt*Math.max(0,Math.sin(2*Math.PI*(1.2*tau-i*0.13)))};
-  return{dx:0,dy:0,k:1};}
+function lyrFxChar(kind,amt,tau,i,once){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau); const Z={dx:0,dy:0,k:1};   // once: one pass, then the word rests (= engine)
+  if(kind==="wave"){const u=1.4*tau-i*0.11; if(once&&!(u>=0&&u<=1))return Z; return{dx:0,dy:-0.14*amt*Math.sin(2*Math.PI*u),k:1};}
+  if(kind==="shake"){if(once&&tau>0.6)return Z; const n=Math.floor(tau*14); return{dx:0.07*amt*(lyrFxRand(n,i,1)-0.5)*2,dy:0.07*amt*(lyrFxRand(n,i,2)-0.5)*2,k:1};}
+  if(kind==="ladder"){const u=1.2*tau-i*0.13; if(once&&!(u>=0&&u<=0.5))return Z; return{dx:0,dy:0,k:1+0.32*amt*Math.max(0,Math.sin(2*Math.PI*u))};}
+  return Z;}
 function drawLyric(ev,t,s,W,H,playing,events){
   s=animEff(s);   // ⚡ the Kinetic group's own animation
   ctx.save();
@@ -410,7 +410,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
     const FX=(LYR_FX.includes(p.fx)&&p.fx!=="marker")?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
-      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
+      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i,!!p.fxo)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);
         const nw=ch.reduce((a,c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; return a+ctx.measureText(c).width;},0);
         xx-=(nw-bw)/2;

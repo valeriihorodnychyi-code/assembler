@@ -1371,5 +1371,8 @@ window.I18N_UA={
 "How fast the effect moves (100 = normal; Marker: how fast the stripe draws in)": "Як швидко рухається ефект (100 = звичайно; Marker: як швидко малюється смуга)",
 "«On twos»: the effect steps at this frame rate, like Posterize Time in After Effects": "«На двійках»: ефект іде з цією частотою кадрів, як Posterize Time в After Effects",
 "Effect speed": "Швидкість ефекту",
-"Effect frame rate («on twos»)": "Частота кадрів ефекту («на двійках»)"
+"Effect frame rate («on twos»)": "Частота кадрів ефекту («на двійках»)",
+"On: the effect keeps going while the word is on screen. Off: it plays once when the word is said, then the word rests (Marker always draws once)": "Увімкнено: ефект іде, поки слово на екрані. Вимкнено: грає один раз, коли слово звучить, і слово зупиняється (Marker завжди малюється один раз)",
+"Plays once when the word is said — click: loop": "Грає один раз, коли слово звучить — клік: по колу",
+"Loops while the word is on screen — click: play once": "Іде по колу, поки слово на екрані — клік: один раз"
 };

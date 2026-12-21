@@ -227,7 +227,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
-                          **{k_: w[k_] for k_ in ("fx", "fxa", "fxs", "fxf") if w.get(k_) is not None},   # ✦ a word effect (kind, strength, speed, frame rate)
+                          **{k_: w[k_] for k_ in ("fx", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None},   # ✦ a word effect (kind, strength, speed, frame rate, once)
                           **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
 
     if not clean:
@@ -844,7 +844,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         amt = w.get("fxa") if w.get("fxa") is not None else A.get("motion_amt", 1.0)
         spd = w.get("fxs") if w.get("fxs") is not None else A.get("motion_speed", 1.0)
         fps = w.get("fxf") if w.get("fxf") is not None else A.get("motion_fps", 0)
-        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps))
+        once = w.get("fxo") if w.get("fxo") is not None else A.get("motion_once", False)
+        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps), bool(once))
     _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
         _pal = {}
@@ -1126,11 +1127,12 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
         _ttext(draw, xy, text, font, trk, **kw)
         return
     from .lyrics import fx_char
-    kind, amt, tau = fx
+    kind, amt, tau = fx[:3]
+    once = bool(fx[3]) if len(fx) > 3 else False
     size = float(getattr(font, "size", 40))
     x, y = xy
     yb = y + font.getmetrics()[0]
-    ks = [fx_char(kind, amt, tau, i, len(text)) for i in range(len(text))]
+    ks = [fx_char(kind, amt, tau, i, len(text), once) for i in range(len(text))]
     fs = [font if abs(k - 1) < 0.01 else _fx_scaled(font, round(size * k * 50) / 50) for (_dx, _dy, k) in ks]
     base_w = sum(font.getlength(ch) for ch in text)
     x -= (sum(f.getlength(ch) for f, ch in zip(fs, text)) - base_w) / 2

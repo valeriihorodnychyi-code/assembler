@@ -2,6 +2,7 @@
 // Three modes: edit (single-clip studio), loc (localizations only), asm (the board).
 let currentMode="edit";
 function setMode(m){
+  if(typeof sentToolHide==="function")sentToolHide();   // the word bar of Captions stays in Edit
   if(m==="loc")m="asm";   // 2.1.29: the LOC tab is gone (dubbing → MarTech); old calls land on Assemble
   if(m!=="edit"&&m!=="asm")m="edit";
   currentMode=m;
