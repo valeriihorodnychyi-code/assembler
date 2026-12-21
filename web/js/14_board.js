@@ -219,7 +219,7 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
-  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); reOpen(H(r.dataset.ri));});   // right-click a row = open its editor
+  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri); if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
   el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
   // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
   const musMenu=(ev,h,i)=>{const tr=libItems.filter(it=>(it.type||"")==="music"), above=i>0?rowMusic(hooks[i-1]):null;
@@ -601,7 +601,7 @@ function renderMacroStage(el){
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
       if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
       const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
-      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumbCap(hv||h)+"' alt=''>":"")+"</i>";}).join("");
+      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")

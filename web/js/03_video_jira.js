@@ -49,6 +49,21 @@ function _batchHintOld(html){let h=$("batchHint");if(!h){h=document.createElemen
 function batchHintHide(){const h=$("batchHint");if(h)h.style.display="none";}
 // Phase 1: just UPLOAD the pack (no transcribe). Names never affect anything — the
 // user then picks a model and hits "Transcribe pack" (Whisper auto-detects language).
+// ✦ 2.2.36 · a localized clip (song / dub / VO) takes the accents, A⁺ and word effects of its original: per
+// accented word — a word with the same digits («25th» → «25.»), else the word sung / said at the same time
+const LOC_CARRY=["accent","fx","fxa","fxs","fxf","fxo"];
+function locCarryAccents(h){
+  if(!h||!h.locOf||!(h.words&&h.words.length))return 0;
+  const par=(editPack||[]).concat(typeof hooks!=="undefined"?hooks:[]).find(x=>x&&x.uid===h.locOf&&x!==h); const src=par&&par.words;
+  if(!src||!src.length)return 0;
+  const marked=src.filter(w=>w.accent||w.fx||w.lrole==="hero"); if(!marked.length)return 0;
+  const dig=t=>String(t||"").replace(/\D/g,""); let n=0; const used=new Set();
+  marked.forEach(sw=>{const d=dig(sw.word||sw.text); let k=-1;
+    if(d)k=h.words.findIndex((w,i)=>!used.has(i)&&dig(w.word||w.text)===d);
+    if(k<0){let best=-1,bo=0; h.words.forEach((w,i)=>{if(used.has(i))return; const o=Math.min(+w.end,+sw.end)-Math.max(+w.start,+sw.start); if(o>bo){bo=o;best=i;}}); k=best;}
+    if(k<0)return; used.add(k); const w=h.words[k];
+    LOC_CARRY.forEach(f=>{if(sw[f]!=null)w[f]=JSON.parse(JSON.stringify(sw[f]));}); if(sw.lrole==="hero")w.lrole="hero"; n++;});
+  return n;}
 // ✍ 2.2.26 · auto-transcribe fresh clips — only those without captions of their own (burned-in / marked)
 function AUTO_TX(){try{const v=localStorage.getItem("cs_autoTx");return v==null?true:v==="1";}catch(_){return true;}}
 function autoTxPack(){if(!AUTO_TX()||!editPack.some(h=>(!h.words||!h.words.length)&&!capBurned(h)))return; setTimeout(()=>transcribePack({auto:true}),400);}
@@ -246,7 +261,7 @@ async function transcribePack(opt){
                              script:h.script||(h.jira&&h.jira.script)||"",trim:h.trim||null})});   // Jira text fixes misheard words; only the trim zone is transcribed
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"transcribe failed");
       h.txCover=d.cover||null;
-      h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language;   // origWords = the recogniser's own timings, the rescue for ↺
+      h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language; if(typeof locCarryAccents==="function")locCarryAccents(h);   // ✦ a language version: the original's accents · origWords = the recogniser's own timings, the rescue for ↺
       if(h===editPack[activeHook]){realWords=h.words; if(variants.en){variants.en.words=h.words;variants.en.lang=h.lang;} $("transcript").value=wordsToText(h.words);}   // the open clip shows its words at once (and an autosave can't wipe them)
       h.scriptFixes=(d.script_fixes||[]);fixedTotal+=h.scriptFixes.length;
       if(d.voices&&typeof voicesFor==="function")voicesFor(h,(h.mix&&h.mix.base)||h.clip,true);   // 🗣 free: Scribe diarized in the same call
@@ -324,7 +339,7 @@ function renderHookStrip(){
   // open. Purely visual — editPack stays flat, so Transcribe pack / Send pack / music don't change.
   const groups=packGroups();
   groups.forEach(g=>{
-    const col=document.createElement("div");col.className="fgroup";
+    const col=document.createElement("div");col.className="fgroup"+(g.idx.length>1&&g.idx.includes(activeHook)?" hasub":"");
     const open=g.idx.includes(activeHook);
     col.appendChild(mkHookCard(g.idx[0],false,g.idx.length-1));
     if(g.idx.length>1&&open){const sub=document.createElement("div");sub.className="fsub";
@@ -370,7 +385,7 @@ function mkHookCard(i,mini,nLoc){
       +(h.jira.burned_in?"background:var(--accent);color:#fff":"background:rgba(0,0,0,.7);color:#cfe3ff");
     card.appendChild(jb);card.title=jb.title;}
   if(!h.jira&&!h.part&&isAppLoc(h)){const lb=document.createElement("div");
-    lb.textContent=(h.songOf?"🎵 ":"🌍 ")+((h.lang||"").toUpperCase()||"LOC"); lb.title=(h.songOf?"Song":"Speech")+" localization · "+(h.lang||"")+" · of project "+(packGroups().findIndex(g=>g.idx.includes(i))+1);
+    lb.textContent=((typeof CT_FLAG!=="undefined"&&CT_FLAG[(h.lang||"").toLowerCase()])||(h.songOf?"🎵":"🌍"))+" "+((h.lang||"").toUpperCase()||"LOC"); lb.title=(h.songOf?"Song":"Speech")+" localization · "+(h.lang||"")+" · of project "+(packGroups().findIndex(g=>g.idx.includes(i))+1);
     lb.style.cssText="position:absolute;left:3px;right:3px;bottom:3px;font:700 8px/1.2 system-ui;padding:2px 3px;border-radius:4px;text-align:center;white-space:nowrap;overflow:hidden;background:rgba(0,0,0,.72);color:#cfe3ff";
     card.appendChild(lb);card.title=lb.title;}
   if(!mini&&!h.jira&&nLoc){const nb=document.createElement("div");nb.textContent="🌍"+nLoc+(editPack.indexOf(h)===activeHook||packGroups().some(g=>g.idx[0]===i&&g.idx.includes(activeHook))?" ▾":" ▸");

@@ -367,6 +367,10 @@ def layout_block(block, cfg, palette=None, block_index=0):
             cs = a.get("case") or ""
             t = t.upper() if cs == "uppercase" else (t.lower() if cs == "lowercase" else t)
             trk = float(a.get("tracking", 0) or 0) * (sz / max(1.0, base))
+        ls = float(w.get("lsc") or 1.0)   # ⤢ the word's own size (word bar − / +)
+        if abs(ls - 1) > 1e-3:
+            sz *= max(0.3, min(3.0, ls))
+            trk *= max(0.3, min(3.0, ls))
         return fn, sz, t, trk
 
     def _wlen(i, r, size):
@@ -434,11 +438,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(fname, L["size"])
         txt = " ".join(_T(block[i]) for i in L["items"])
         l, t, rr, b = f.getbbox(txt, anchor="ls")
-        for i in L["items"]:   # an accent can be taller (own font / scale / plate) — the line makes room
-            if _acc(block[i]):
+        for i in L["items"]:   # an accent (or a resized word) can be taller — the line makes room
+            if _acc(block[i]) or block[i].get("lsc"):
                 fn2, sz2, t2, _k = _wlook(i, r, L["size"])
                 _l, _t, _r, _b = _font(fn2, sz2).getbbox(t2, anchor="ls")
-                pl = (_acc(block[i]).get("plate") or {})
+                pl = ((_acc(block[i]) or {}).get("plate") or {})
                 pad = float(pl.get("pad_y", 6)) if pl.get("enabled") else 0.0
                 t, b = min(t, _t - pad), max(b, _b + pad)
         y = 0.0 if prev_b is None else y + prev_b + float(cfg["line_gap"]) * L["size"] + (-t)
@@ -483,6 +487,9 @@ def layout_block(block, cfg, palette=None, block_index=0):
                          "uline": ({"color": list(ul_.get("color") or [255, 255, 255, 255]) if ul_.get("same") is False else list(c),
                                     "th": float(ul_.get("thickness", 8)), "off": float(ul_.get("offset", 10))} if ul_.get("enabled") else None)}
                 wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
+            elif w.get("lsc"):   # ⤢ a resized word, same place in the line
+                _f2, sz, wt, _tk = _wlook(i, r, L["size"])
+                wlen = _font(wf, sz).getlength(wt)
             rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
@@ -509,17 +516,42 @@ def layout_block(block, cfg, palette=None, block_index=0):
         L["base"] = y
     bottom = y + (prev_b or 0)
     mid = (top0 + bottom) / 2
-    pos = block[0].get("lpos") or {}
-    for p in placed:
-        p["y"] = round(p["y"] - mid + float(pos.get("dy") or 0), 1)
-        p["x"] = round(p["x"] + float(pos.get("dx") or 0), 1)
-        p["pvy"] = round(p["pvy"] - mid + float(pos.get("dy") or 0), 1)
-        p["pvx"] = round(p["pvx"] + float(pos.get("dx") or 0), 1)
+    for p in placed:   # ✋ the block's hand move (lpos) is added AFTER the Safe fit — see _apply_lpos
+        p["y"] = round(p["y"] - mid, 1)
+        p["pvy"] = round(p["pvy"] - mid, 1)
     z0, z1 = cfg["zone"]
     yc = float(z0) + (float(z1) - float(z0)) * rnd.random()
-    return {"yc": round(yc, 4), "words": placed,
+    return {"yc": round(yc, 4), "words": placed, "lpos": block[0].get("lpos") or None,
             "shadow": cfg.get("shadow") or {}, "stroke": cfg.get("stroke") or {},
             "backdrop": cfg.get("backdrop") or {}}
+
+
+def _apply_lpos(lay, vw=None):
+    """✋ 2.2.36 · Alt + drag on the picture moves a whole block. The move is applied to the FINAL layout
+    (after ⧉ Safe has fitted the block), so the block lands exactly where it was dropped — before, the
+    Safe fit pulled a moved block back (it «jumped back» or needed two drags). It only stays inside the frame."""
+    pos = lay.get("lpos") or {}
+    dx, dy = float(pos.get("dx") or 0), float(pos.get("dy") or 0)
+    words = [p for p in lay.get("words", []) if not p.get("held")]
+    if not words or (not dx and not dy):
+        return
+    vw = float(vw or lay.get("vw") or REF_W)
+    for p in words:
+        p["x"] = round(float(p["x"]) + dx, 1); p["y"] = round(float(p["y"]) + dy, 1)
+        if "pvx" in p:
+            p["pvx"] = round(float(p["pvx"]) + dx, 1); p["pvy"] = round(float(p["pvy"]) + dy, 1)
+    xe, ye = _xext(words, vw), _extent(words, lay["yc"])   # never off the frame
+    if xe:
+        ox = (0 - xe[0]) if xe[0] < 0 else ((vw - xe[1]) if xe[1] > vw else 0.0)
+        if ox:
+            for p in words:
+                p["x"] = round(float(p["x"]) + ox, 1)
+                if "pvx" in p:
+                    p["pvx"] = round(float(p["pvx"]) + ox, 1)
+    if ye:
+        oy = (0 - ye[0]) if ye[0] < 0 else ((REF_H - ye[1]) if ye[1] > REF_H else 0.0)
+        if oy:
+            lay["yc"] = round(float(lay["yc"]) + oy / REF_H, 4)
 
 
 REF_H = 1920
@@ -735,6 +767,8 @@ def build_lyric_events(words, style, cuts=None):
             _fit_safe(lay, safe, vw)
     if cfg.get("faces"):
         _avoid_faces(blocks, lays, cfg["faces"], safe, vw)
+    for lay in lays:
+        _apply_lpos(lay, vw)
     _place_held(blocks, lays)
     for bi, block in enumerate(blocks):
         lay = lays[bi]

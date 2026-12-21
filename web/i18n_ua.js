@@ -1381,5 +1381,9 @@ window.I18N_UA={
 "A flat bar under the word — the TikTok underline": "Пласка смуга під словом — підкреслення як у TikTok",
 "Off: its own colour": "Вимкнено: свій колір",
 "How far under the baseline (minus = up, through the letters)": "Наскільки нижче базової лінії (мінус = вище, крізь літери)",
-"How fast the effect moves (not how many times)": "Як швидко рухається ефект (а не скільки разів)"
+"How fast the effect moves (not how many times)": "Як швидко рухається ефект (а не скільки разів)",
+"Smaller — just these words": "Менше — тільки ці слова",
+"Bigger — just these words": "Більше — тільки ці слова",
+"Size as the line": "Розмір як у рядка",
+"Rename": "Перейменувати"
 };

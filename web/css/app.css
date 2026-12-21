@@ -542,12 +542,12 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
-  .senttool{flex-wrap:wrap;max-width:min(620px,96vw)}
+  .senttool{flex-direction:column;align-items:stretch;max-width:96vw}
+  .senttool .strow{display:flex;gap:4px;align-items:center}
   .senttool .stfx{width:30px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
-  .senttool .stfx span{display:block;max-width:24px;overflow:hidden;white-space:nowrap}
-  .senttool .stfx[data-tfx="ladder"] span{font-size:9px;letter-spacing:-1px}
+  .senttool .stfx svg{display:block}
   .senttool .stfx.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.35)}
-  .senttool .stopt{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
+  .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}
   .senttool .stseg{display:inline-flex;border:1px solid #3a3e4a;border-radius:6px;overflow:hidden}
@@ -955,7 +955,8 @@
   .groupcol.pstrip .railhead{margin:0;writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px}
   .groupcol.pstrip #filmstrip{flex-wrap:nowrap!important;overflow-x:auto;max-height:none;padding:2px;gap:8px;justify-content:flex-start;max-width:100%}
   .groupcol.pstrip #filmstrip .fgroup{flex-direction:row;align-items:flex-end;gap:4px}
-  .groupcol.pstrip #filmstrip .fsub{flex-direction:row;border-left:0;border-bottom:2px solid var(--accent2);padding:0 0 3px;margin:0}
+  .groupcol.pstrip #filmstrip .fsub{flex-direction:row;border-left:0;padding:0;margin:0}
+  .groupcol.pstrip #filmstrip .fgroup.hasub{padding:3px;border:1.5px solid color-mix(in srgb,var(--accent2) 70%,transparent);border-radius:11px;background:color-mix(in srgb,var(--accent2) 10%,transparent)}   /* 🌍 one project = one frame: the original + its languages */
   .groupcol.pstrip #filmstrip .fcard{width:38px}
   .groupcol.pstrip #filmstrip .fcard canvas{width:38px;height:67px}
   .groupcol.pstrip #filmstrip .fcard.fmini{width:30px}

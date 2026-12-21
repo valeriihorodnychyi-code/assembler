@@ -361,6 +361,7 @@ async function openProjModal(){
     const rows=(d.projects||[]).map(p=>"<div style='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)'>"
       +"<div style='flex:1;min-width:0'><b style='color:var(--txt)'>"+esc(p.name)+"</b>"+(p.file_id===fileId?" <span style='color:var(--ok)'>· open</span>":"")
       +"<div style='color:var(--muted);font-size:11px'>"+new Date((p.saved_at||0)*1000).toLocaleString()+" · "+p.clips+" clip(s) · "+p.mb+" MB</div></div>"
+      +"<button class='tmini ticon' data-pren='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Rename'>✎</button>"
       +"<button class='tmini' data-popen='"+esc(p.file_id)+"'>Open</button>"
       +"<button class='tmini ticon' data-pdel='"+esc(p.file_id)+"' data-pname='"+esc(p.name)+"' title='Delete'>🗑</button></div>").join("");
     $("projList").innerHTML=rows||"<div style='color:var(--muted)'>No saved projects yet.</div>";
@@ -373,6 +374,9 @@ async function openProjModal(){
         box.querySelectorAll("[data-prest]").forEach(b=>b.onclick=async()=>{try{const r=await fetch(API+"/api/project/restore",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.prest})});
           const dd=await r.json(); if(!r.ok)throw new Error(dd.detail||"restore failed"); setStatus("↩ Project restored — it’s back in the list.","ok"); openProjModal();}catch(e){setStatus("Restore: "+e.message,"err");}});}}catch(_){}
     $("projList").querySelectorAll("[data-popen]").forEach(b=>b.onclick=()=>projOpen(b.dataset.popen));
+    $("projList").querySelectorAll("[data-pren]").forEach(b=>b.onclick=async()=>{const nm=(prompt("Project name:",b.dataset.pname||"")||"").trim(); if(!nm)return;
+      try{const r=await fetch(API+"/api/project/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:b.dataset.pren,name:nm})}); const d=await r.json(); if(!r.ok)throw new Error(d.detail||"rename failed");
+        if(b.dataset.pren===fileId)_projName=nm; setStatus("✎ Project renamed: «"+nm+"».","ok"); openProjModal();}catch(e){setStatus("Rename: "+e.message,"err");}});
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>projDelete(b.dataset.pdel,b.dataset.pname));
     $("projList").querySelectorAll("[data-pdel]").forEach(b=>{const k=document.createElement("button"); k.type="button"; k.className=b.className||"tmini"; k.textContent="📦"; k.title="Download project package (.zip)"; k.onclick=()=>projPackage(b.dataset.pdel); b.parentElement.insertBefore(k,b);});
   }catch(e){$("projList").textContent="Couldn’t read the list: "+e.message;}

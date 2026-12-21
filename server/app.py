@@ -439,7 +439,7 @@ SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
-           "/api/ping", "/api/bye", "/api/audio_as_video", "/api/clip_as_video")
+           "/api/ping", "/api/bye", "/api/audio_as_video", "/api/clip_as_video", "/api/project/rename")
 
 
 @app.middleware("http")
@@ -2408,6 +2408,29 @@ def project_save(req: ProjectSaveReq):
         _json.dump(doc, f, ensure_ascii=False)
     os.replace(tmp, os.path.join(sdir, "project.json"))      # never a half-written project
     return {"ok": True, "saved_at": doc["saved_at"]}
+
+
+class ProjectRenameReq(BaseModel):
+    file_id: str
+    name: str
+
+
+@app.post("/api/project/rename")
+def project_rename(req: ProjectRenameReq):
+    """✎ 2.2.36 · a project's name in Projects (the same clip opened several times got the same name)."""
+    import json as _json
+    sdir = _session_dir(req.file_id)
+    pj = os.path.join(sdir, "project.json")
+    if not os.path.exists(pj):
+        raise HTTPException(404, "Project not found")
+    with open(pj, encoding="utf-8") as f:
+        doc = _json.load(f)
+    doc["name"] = (req.name or "").strip()[:120] or doc.get("name") or "Untitled"
+    tmp = pj + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        _json.dump(doc, f, ensure_ascii=False)
+    os.replace(tmp, pj)
+    return {"ok": True, "name": doc["name"]}
 
 
 @app.get("/api/projects")
