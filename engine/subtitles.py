@@ -227,6 +227,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
+                          **({"fx": w.get("fx")} if w.get("fx") is not None else {}), **({"fxa": w.get("fxa")} if w.get("fxa") is not None else {}),   # ✦ a word effect
                           **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
 
     if not clean:
@@ -248,6 +249,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             merged[-1]["brk"] = w.get("brk")
             merged[-1]["accent"] = merged[-1].get("accent") or w.get("accent") or False
             merged[-1]["paint"] = merged[-1].get("paint") or w.get("paint")
+            if merged[-1].get("fx") is None and w.get("fx") is not None:
+                merged[-1]["fx"] = w.get("fx")
         else:
             merged.append(w)
     clean = merged
@@ -826,6 +829,19 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     word_accent = []   # parallel to word_positions (accent words live in acc_items instead)
     acc_items = []     # ✦ (x, y, text, is_active) — drawn in their own pass, karaoke never repaints them
     word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
+    word_fx = []       # ✦ parallel to word_positions: (kind, amount, tau) of a moving word, or None
+    marker_items = []  # 🖍 words with the Marker effect: drawn last, on their own growing stripe
+    from .lyrics import FX_KINDS as _FXK, fx_marker as _fxm
+
+    def _wfx(w):   # ✦ the word's effect at fx_t: its own (right-click), else its accent's «Motion»
+        if fx_t is None:
+            return None
+        k_ = _akey(w)
+        kind = w.get("fx") if w.get("fx") is not None else ((_acc_list.get(k_) or {}).get("motion") if k_ else "")
+        if kind not in _FXK:
+            return None
+        amt = w.get("fxa") if w.get("fxa") is not None else ((_acc_list.get(k_) or {}).get("motion_amt", 1.0) if k_ else 1.0)
+        return (kind, float(amt if amt is not None else 1.0), float(fx_t) - float(w.get("start") or 0))
     _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
         _pal = {}
@@ -841,15 +857,26 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _keep = bool(word_filter(word_counter, _is_act))
             else:
                 _keep = not (typewriter and word_counter > active_idx)
-            if _keep:
+            _fx = _wfx(w) if _keep else None
+            if _keep and _fx and _fx[0] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
+                _k = _akey(w)
+                _mf = _afont_k(_k, font_size) if _k else font
+                _pp = _pal.get(str(w.get("paint"))) if w.get("paint") else None
+                _col = (tuple((_acc_list[_k].get("color")) or (255, 90, 44, 255)) if _k
+                        else (tuple(style_cfg.get("karaoke", {}).get("active_color", [255, 0, 0, 255])) if (style_cfg.get("karaoke", {}).get("enabled") and _is_act)
+                              else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
+                _aa = _mf.getmetrics()[0]
+                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2])))
+            elif _keep:
                 if w.get("accent"):   # same baseline as the caption, its own font
                     _k = _akey(w)
                     _aa = _afont_k(_k, font_size).getmetrics()[0]
-                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k, _trk(w)))
+                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k, _trk(w), _fx))
                 else:
                     word_positions.append((current_x, current_y, w["text"], _is_act))
                     word_accent.append(False)
                     word_paint.append(w.get("paint"))
+                    word_fx.append(_fx)
             current_x += _wlen(w, font, font_size) + space_width
             word_counter += 1
         current_y = start_y + (line_tops[i + 1] if i + 1 < len(lines) else total_height + line_spacing)
@@ -981,7 +1008,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         ap_rad = int(int(acc_pl.get("border_radius", 10)) * scale_factor)
         ap_img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         apd = ImageDraw.Draw(ap_img)
-        for x, y, text, _a, kk, trk in acc_items:
+        for x, y, text, _a, kk, trk, *_r in acc_items:
             if kk != _k:
                 continue
             bb = list(draw.textbbox((x, y), text, font=afont))
@@ -1006,12 +1033,12 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     def _draw_word_shadow(off_x, off_y, col, blur):
         st = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         sd = ImageDraw.Draw(st)
-        for x, y, text, _ in word_positions:
+        for _wi, (x, y, text, _) in enumerate(word_positions):
             sw = so_w if so_w > 0 else s_w
             if sw > 0:
-                sd.text((x + off_x, y + off_y), text, font=font, fill=col, stroke_width=sw, stroke_fill=col)
+                _wtext(sd, (x + off_x, y + off_y), text, font, word_fx[_wi], fill=col, stroke_width=sw, stroke_fill=col)
             else:
-                sd.text((x + off_x, y + off_y), text, font=font, fill=col)
+                _wtext(sd, (x + off_x, y + off_y), text, font, word_fx[_wi], fill=col)
         if blur > 0:
             st = st.filter(ImageFilter.GaussianBlur(blur))
         final_img.alpha_composite(st)
@@ -1021,8 +1048,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         _draw_word_shadow(sh_x, sh_y, sh_c, sh_blur)
 
     if so_w > 0:
-        for x, y, text, _ in word_positions:
-            td.text((x, y), text, font=font, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
+        for _wi, (x, y, text, _) in enumerate(word_positions):
+            _wtext(td, (x, y), text, font, word_fx[_wi], fill=so_c, stroke_width=so_w, stroke_fill=so_c)
     grad_glyphs = []
     for _wi, (x, y, text, is_active) in enumerate(word_positions):
         _pp = _pal.get(str(word_paint[_wi])) if word_paint[_wi] else None
@@ -1030,31 +1057,107 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         use_grad = (g_on_text and not _pp) or (g_on_active and is_active)
         if use_grad:
             if s_w > 0:   # keep the inner stroke ring; the glyph body is filled by the gradient below
-                td.text((x, y), text, font=font, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
-            grad_glyphs.append((x, y, text))
+                _wtext(td, (x, y), text, font, word_fx[_wi], fill=s_c, stroke_width=s_w, stroke_fill=s_c)
+            grad_glyphs.append((x, y, text, word_fx[_wi]))
         else:
             fill = karaoke_c if (karaoke_on and is_active) else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else text_c)
             if s_w > 0:
-                td.text((x, y), text, font=font, fill=fill, stroke_width=s_w, stroke_fill=_sc)
+                _wtext(td, (x, y), text, font, word_fx[_wi], fill=fill, stroke_width=s_w, stroke_fill=_sc)
             else:
-                td.text((x, y), text, font=font, fill=fill)
+                _wtext(td, (x, y), text, font, word_fx[_wi], fill=fill)
     if grad_glyphs:
         gmask = Image.new("L", (width, height), 0)
         gmd = ImageDraw.Draw(gmask)
-        for x, y, text in grad_glyphs:
-            gmd.text((x, y), text, font=font, fill=255)
+        for x, y, text, _gfx in grad_glyphs:
+            _wtext(gmd, (x, y), text, font, _gfx, fill=255)
         text_img.alpha_composite(_grad_layer(gmask))
     final_img.alpha_composite(text_img)
     for _k in sorted({it[4] for it in acc_items}):
         afont = _afont_k(_k, font_size)
-        _draw_accents(final_img, [it[:4] + (it[5],) for it in acc_items if it[4] == _k], afont, afont.getmetrics()[0], _acc_list[_k],
+        _draw_accents(final_img, [it[:4] + (it[5], it[6]) for it in acc_items if it[4] == _k], afont, afont.getmetrics()[0], _acc_list[_k],
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
+    for x, y, text, mfont, trk, col, mf in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
+        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height)
     final_img.save(filename)
 
 
 ACCENT_ITALIC = 0.21   # faux-italic slant (x shift per px above the baseline) — preview uses the same
+
+
+MARKER_INK = (17, 18, 22, 255)
+
+
+def event_has_fx(event, style_cfg):
+    """✦ does a plain caption carry a moving word (its own effect, or an accent with Motion)?"""
+    from .lyrics import FX_KINDS
+    accs = {"a1": (style_cfg or {}).get("accent") or {}}
+    for a in ((style_cfg or {}).get("accents") or []):
+        if isinstance(a, dict) and a.get("id"):
+            accs[str(a["id"])] = a
+    for line in event.get("lines") or []:
+        for w in line:
+            k = w.get("fx")
+            if k is None and w.get("accent"):
+                a = w.get("accent")
+                k = (accs.get("a1" if (a is True or str(a) not in accs) else str(a)) or {}).get("motion")
+            if k in FX_KINDS:
+                return True
+    return False
+
+
+def _fx_scaled(font, size):
+    try:
+        return font.font_variant(size=size)
+    except Exception:  # noqa: BLE001
+        return font
+
+
+def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
+    """draw.text for a caption word (top-left anchor, like the rest of the caption). With a word
+    effect (Wave / Shake / Ladder) it goes letter by letter on the baseline, each letter moved /
+    scaled by lyrics.fx_char — the same formulas as the preview."""
+    if not fx or fx[0] == "marker":
+        _ttext(draw, xy, text, font, trk, **kw)
+        return
+    from .lyrics import fx_char
+    kind, amt, tau = fx
+    size = float(getattr(font, "size", 40))
+    x, y = xy
+    yb = y + font.getmetrics()[0]
+    ks = [fx_char(kind, amt, tau, i, len(text)) for i in range(len(text))]
+    fs = [font if abs(k - 1) < 0.01 else _fx_scaled(font, round(size * k * 50) / 50) for (_dx, _dy, k) in ks]
+    base_w = sum(font.getlength(ch) for ch in text)
+    x -= (sum(f.getlength(ch) for f, ch in zip(fs, text)) - base_w) / 2
+    for ch, f, (dx, dy, _k) in zip(text, fs, ks):
+        draw.text((x + dx * size, yb + dy * size), ch, font=f, anchor="ls", **kw)
+        x += f.getlength(ch) + trk
+
+
+def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height):
+    """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1), the glyphs in dark ink
+    only where the stripe already is — the kinetic Marker look, for one caption word."""
+    if mf <= 0.002:
+        return
+    d0 = ImageDraw.Draw(final_img)
+    l_, t_, r_, b_ = d0.textbbox((x, y), text, font=font)
+    wlen = font.getlength(text) + trk * max(0, len(text) - 1)
+    px, py, rad = 12 * sf, 4 * sf, int(6 * sf)
+    x0 = min(x, l_) - px
+    rect = [x0, t_ - py, x0 + (wlen + 2 * px) * mf, b_ + py]
+    lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(lay)
+    if rect[2] > rect[0] + 1:
+        (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(col)) if rad > 0 else dd.rectangle(rect, fill=tuple(col)))
+    ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    _ttext(ImageDraw.Draw(ink), (x, y), text, font, trk, fill=MARKER_INK)
+    if mf < 1.0:
+        cut = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * sf) * mf), height], fill=255)
+        a = ink.getchannel("A"); ink.putalpha(Image.composite(a, Image.new("L", a.size, 0), cut))
+    lay.alpha_composite(ink)
+    final_img.alpha_composite(lay)
 
 
 def _ttext(draw, xy, text, font, trk=0.0, **kw):
@@ -1093,29 +1196,30 @@ def _draw_accents(final_img, items, afont, a_ascent, acc, style_cfg, sf, width, 
     color = tuple(acc.get("color", [255, 90, 44, 255]))
     use_grad = bool(acc.get("gradient"))
     italic = bool(acc.get("italic"))
-    for x, y, text, _act, trk in items:
+    for x, y, text, _act, trk, *_r in items:
+        fx = _r[0] if _r else None
+        _T = lambda d_, xy_, f_, **kw_: _wtext(d_, xy_, text, f_, fx, trk, **kw_)
         lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         for ox, oy, col, blur in shadows:
             sl = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             sw = so_w if so_w > 0 else s_w
-            _ttext(ImageDraw.Draw(sl), (x + ox, y + oy), text, afont, trk, fill=col,
-                                    stroke_width=sw, stroke_fill=col)
+            _T(ImageDraw.Draw(sl), (x + ox, y + oy), afont, fill=col, stroke_width=sw, stroke_fill=col)
             if blur > 0:
                 sl = sl.filter(ImageFilter.GaussianBlur(blur))
             lay.alpha_composite(sl)
         d = ImageDraw.Draw(lay)
         if so_w > 0:
-            _ttext(d, (x, y), text, afont, trk, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
+            _T(d, (x, y), afont, fill=so_c, stroke_width=so_w, stroke_fill=so_c)
         if use_grad:
             if s_w > 0:
-                _ttext(d, (x, y), text, afont, trk, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
+                _T(d, (x, y), afont, fill=s_c, stroke_width=s_w, stroke_fill=s_c)
             m = Image.new("L", (width, height), 0)
-            _ttext(ImageDraw.Draw(m), (x, y), text, afont, trk, fill=255)
+            _T(ImageDraw.Draw(m), (x, y), afont, fill=255)
             lay.alpha_composite(grad_layer(m))
         elif s_w > 0:
-            _ttext(d, (x, y), text, afont, trk, fill=color, stroke_width=s_w, stroke_fill=s_c)
+            _T(d, (x, y), afont, fill=color, stroke_width=s_w, stroke_fill=s_c)
         else:
-            _ttext(d, (x, y), text, afont, trk, fill=color)
+            _T(d, (x, y), afont, fill=color)
         if italic:   # lean the glyphs right around their own baseline
             yb = y + a_ascent
             k = ACCENT_ITALIC

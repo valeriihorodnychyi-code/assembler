@@ -37,3 +37,20 @@ def test_render_moves_and_fps_steps():
                               "-f", "framemd5", "-"], capture_output=True, text=True).stdout
         n = len(set(l.split(",")[-1] for l in md5.splitlines() if l and not l.startswith("#")))
         assert (n == want) if fps else (n >= want), (fps, n)
+
+
+def test_plain_caption_effects_and_marker():
+    from engine import subtitles, styles as st
+    from PIL import Image
+    sty = json.load(open(os.path.join(os.path.dirname(__file__), "..", "styles", "Clean White.json")))
+    w = [{"word": "your", "start": 0.2, "end": 0.5}, {"word": "plan", "start": 0.5, "end": 0.9, "fx": "wave"},
+         {"word": "Monday", "start": 1.3, "end": 2.8, "fx": "marker"}]
+    e, s = compose.build_timeline(w, [{"start": 0, "end": None, "style": sty}], fmt="9:16")[-1]
+    assert subtitles.event_has_fx(e, s)
+    d = tempfile.mkdtemp(); f = st.resolve_font(s.get("font_name"))
+    px = []
+    for t in (1.32, 1.5, 2.0):
+        p = os.path.join(d, f"{t}.png"); subtitles.render_subtitle_png(e, p, 1080, 1920, f, s, 1.0, fx_t=t)
+        px.append(Image.open(p).tobytes())
+    assert px[0] != px[1] != px[2]          # the wave moves, the marker grows
+    assert lyrics.fx_marker(0) == 0 and lyrics.fx_marker(1) == 1

@@ -473,8 +473,15 @@ function drawCaptions(t,dur,ctx,W,H){
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
-    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start});x+=ww+spaceW;gi++;}}
-  const posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);
+    const _fxk=(w.fx!=null)?w.fx:(w.ak?(AC(w.ak).accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+AC(w.ak).accMotionAmt||100)/100):1);
+    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa});x+=ww+spaceW;gi++;}}
+  const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent&&p.fx!=="marker"), posA=pos.filter(p=>p.accent&&p.fx!=="marker");
+  // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
+  const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
+    const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
+    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,t-(+p.start||0),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
+    const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0); let nw=0; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); nw+=ctx.measureText(c).width;});
+    xx-=(nw-bw)/2; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); ctx[fn](c,xx+ks[i].dx*sz,yb+ks[i].dy*sz); xx+=ctx.measureText(c).width+tr;}); ctx.font=f0;};
   const PAL=Object.fromEntries((s.charsOn===false?[]:(s.palette||[])).map(q=>[q.id,q]));   // 🎨 the video palette
   const boff=(s.boxOffsetY||0)*scale;
   // --- Animated captions (BETA, preview only): each word eases in around its own spoken time ---
@@ -532,14 +539,14 @@ function drawCaptions(t,dur,ctx,W,H){
     const top=(p.y+aasc)-ga, xr=a.accItalic?ga*ACCENT_ITALIC*0.5:0;
     rr(p.x-a.accPlatePadX*scale,top-a.accPlatePadY*scale-boff,p.wide+xr+a.accPlatePadX*2*scale,ga+gd+a.accPlatePadY*2*scale,a.accPlateRadius*scale);ctx.fill();
     ctx.font=bFont();ctx.restore();}
-  if(s.shadowOn&&s.shadow2On){ctx.save();ctx.shadowColor=rgba(s.sh2Color,255);ctx.shadowBlur=s.sh2Blur*scale;ctx.shadowOffsetX=s.sh2X*scale;ctx.shadowOffsetY=s.sh2Y*scale;ctx.fillStyle=rgba(s.sh2Color,255);for(const p of posB)awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));ctx.restore();}   // #11 second word shadow — gated by the master Shadow toggle, drawn UNDER the first
-  if(s.shadowOn){ctx.save();ctx.shadowColor=rgba(s.shColor,255);ctx.shadowBlur=s.shBlur*scale;ctx.shadowOffsetX=s.shX*scale;ctx.shadowOffsetY=s.shY*scale;ctx.fillStyle=rgba(s.shColor,255);for(const p of posB)awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));ctx.restore();}   // word shadow — over the plate too
+  if(s.shadowOn&&s.shadow2On){ctx.save();ctx.shadowColor=rgba(s.sh2Color,255);ctx.shadowBlur=s.sh2Blur*scale;ctx.shadowOffsetX=s.sh2X*scale;ctx.shadowOffsetY=s.sh2Y*scale;ctx.fillStyle=rgba(s.sh2Color,255);for(const p of posB)awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));ctx.restore();}   // #11 second word shadow — gated by the master Shadow toggle, drawn UNDER the first
+  if(s.shadowOn){ctx.save();ctx.shadowColor=rgba(s.shColor,255);ctx.shadowBlur=s.shBlur*scale;ctx.shadowOffsetX=s.shX*scale;ctx.shadowOffsetY=s.shY*scale;ctx.fillStyle=rgba(s.shColor,255);for(const p of posB)awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));ctx.restore();}   // word shadow — over the plate too
   if(s.strokeOn!==false){
-    if(s.strokeOuterW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=s.strokeOuterW*2*scale;for(const p of posB)awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}
-    if(s.strokeW>0){ctx.lineJoin="round";ctx.lineWidth=s.strokeW*2*scale;for(const p of posB){const pp=p.paint&&PAL[p.paint];ctx.strokeStyle=rgba((pp&&pp.stroke)||s.strokeColor,255);awrap(p,()=>ctx.strokeText(p.disp,p.x,p.y+asc));}}
+    if(s.strokeOuterW>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=s.strokeOuterW*2*scale;for(const p of posB)awrap(p,()=>FXT("strokeText",p,p.x,p.y+asc));}
+    if(s.strokeW>0){ctx.lineJoin="round";ctx.lineWidth=s.strokeW*2*scale;for(const p of posB){const pp=p.paint&&PAL[p.paint];ctx.strokeStyle=rgba((pp&&pp.stroke)||s.strokeColor,255);awrap(p,()=>FXT("strokeText",p,p.x,p.y+asc));}}
   }
   for(const p of posB){const pp=p.paint&&PAL[p.paint];
-    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||s.textColor,255));awrap(p,()=>ctx.fillText(p.disp,p.x,p.y+asc));}
+    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||s.textColor,255));awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));}
   if(posA.length){   // ✦ accent pass: own stroke / shadow / colour / italic; karaoke never repaints it
     const so=(s.strokeOn!==false)?s.strokeOuterW:0, si=(s.strokeOn!==false)?s.strokeW:0;
     for(const p of posA){const a=AC(p.ak), aasc=aascOf(p.ak);
@@ -551,12 +558,21 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.save();
       if(a.accItalic){const yb=p.y+aasc, k=ACCENT_ITALIC; ctx.transform(1,0,-k,1,k*yb,0);}
       for(const [x,y2,b,c] of shs){ctx.save();ctx.shadowColor=rgba(c,255);ctx.shadowBlur=b*scale;ctx.shadowOffsetX=x*scale;ctx.shadowOffsetY=y2*scale;ctx.fillStyle=rgba(c,255);
-        awrap(p,()=>tTxt("fillText",p.disp,p.x,p.y+aasc,p.trk));ctx.restore();}
-      if(stOuter>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=stOuter*2*scale;awrap(p,()=>tTxt("strokeText",p.disp,p.x,p.y+aasc,p.trk));}
-      if(stInner>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(stInC,255);ctx.lineWidth=stInner*2*scale;awrap(p,()=>tTxt("strokeText",p.disp,p.x,p.y+aasc,p.trk));}
-      ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>tTxt("fillText",p.disp,p.x,p.y+aasc,p.trk));
+        awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));ctx.restore();}
+      if(stOuter>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=stOuter*2*scale;awrap(p,()=>FXT("strokeText",p,p.x,p.y+aasc,p.trk));}
+      if(stInner>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(stInC,255);ctx.lineWidth=stInner*2*scale;awrap(p,()=>FXT("strokeText",p,p.x,p.y+aasc,p.trk));}
+      ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
       ctx.restore();}
     ctx.font=bFont();}
+  for(const p of posM){   // 🖍 Marker: a stripe in the word's colour, drawn in after the word starts; dark ink only on it (= engine _draw_marker)
+    const mf=lyrFxMarker(t-(+p.start||0)); if(mf<=0.002)continue;
+    const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
+    const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
+    ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;
+    const wl=ctx.measureText(p.disp).width+(p.trk||0)*Math.max(0,p.disp.length-1), px=12*scale, py=4*scale, w2=(wl+2*px)*mf;
+    if(w2>1){ctx.fillStyle=rgba(col,255); rr(p.x-px,base-ga-py,w2,ga+gd+2*py,Math.min(6*scale,w2/2)); ctx.fill();}
+    if(mf<1){ctx.beginPath(); ctx.rect(0,0,p.x+(wl+24*scale)*mf,H); ctx.clip();}
+    ctx.fillStyle="rgba(17,18,22,1)"; FXT("fillText",{...p,fx:""},p.x,base,p.trk); ctx.restore();}
   ctx.restore();
 }
 // 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
