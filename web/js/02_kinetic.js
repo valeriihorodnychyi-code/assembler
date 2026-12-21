@@ -299,6 +299,20 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
+// ⚡ 2.2.42 · the Kinetic panel in groups — small cards with a header, so it reads as sections, not a list
+(function kinGroups(){const L=$("lyrLook"); if(!L)return; const body=L.closest(".body"); if(!body||body.querySelector(".kgrp"))return;
+  const row=id=>{const e=$(id); return e?e.closest(".row"):null;};
+  const G=[["🎨 Look · colours · fonts",["lyrLook","lyrHero1","lyrMid","lyrFontHero","lyrFontMid","lyrFontText"]],
+    ["📐 Layout",["lyrAlign","lyrZone","lyrBase","lyrTilt"]],
+    ["🖌 Outline · shadow · backdrop",["lyrShadow","lyrStrokeOn","lyrBack"]],
+    ["✂ Blocks",["lyrPause","lyrCut","lyrAvoid"]],
+    ["🎬 Animation",["lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","lyrFps"]],
+    ["✦ A⁺ motion · key words",["lyrHeroFx","lyrHeroFx2","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop"]],
+    ["✦ A motion · medium words",["lyrMidFx","lyrMidFx2","lyrMidFxAmt","lyrMidFxSpd","lyrMidFxFps","lyrMidFxLoop"]]];
+  G.forEach(([t,ids])=>{const rows=[...new Set(ids.map(row).filter(Boolean))]; if(!rows.length)return;
+    const g=document.createElement("div"); g.className="kgrp"; const h=document.createElement("div"); h.className="kgh"; h.textContent=t; g.appendChild(h);
+    rows[0].parentNode.insertBefore(g,rows[0]); rows.forEach(r=>g.appendChild(r));});
+  const old=body.querySelector(".kgoldh"); if(old)old.style.display="none";})();
 setTimeout(()=>{["Hero","Mid"].forEach(k=>{const a=$("lyr"+k+"Fx"), b=$("lyr"+k+"Fx2"), f=()=>document.querySelectorAll(".lyr"+k+"FxRow").forEach(r=>r.style.display=((a&&a.value)||(b&&b.value))?"":"none"); [a,b].forEach(e=>{if(e)e.addEventListener("change",f);}); f();});},0);
 const LYR_MY_IDS=["lyrFps","lyrHeroFx","lyrHeroFx2","lyrHeroFxAmt","lyrHeroFxSpd","lyrHeroFxFps","lyrHeroFxLoop","lyrMidFx","lyrMidFx2","lyrMidFxAmt","lyrMidFxSpd","lyrMidFxFps","lyrMidFxLoop","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","animType","animSpeed","animIn","animOut","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed"];
 function lyrMySave(){let base=$("lyrLook").value; if(base.startsWith("u:"))base=(lyrMyLooks().find(q=>"u:"+q.name===base)||{v:{}}).v.lyrLook||"serif_bold";

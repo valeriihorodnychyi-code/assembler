@@ -1393,5 +1393,12 @@ window.I18N_UA={
 "Only for these accent words — so they stand out from the rest. Default = the Kinetic Frame rate (plain captions: smooth)": "Тільки для слів цього акценту — щоб вони вирізнялись. Default = Frame rate кінетики (у звичайних титрах — плавно)",
 "A second layer that mixes with the Motion: the word's look — Marker stripe, Pulse (it beats), Glow (a halo), Flicker (neon drop-outs)": "Другий шар, що міксується з Motion: вигляд слова — смуга Marker, Pulse (б'ється), Glow (ореол), Flicker (неонове мерехтіння)",
 "A second layer that mixes with the motion: Marker stripe, Pulse, Glow, Flicker": "Другий шар, що міксується з рухом: Marker, Pulse, Glow, Flicker",
-"Every A (medium) word moves like this — take it quieter than A⁺ so the key words still lead (e.g. a light Wave at 40–60 %)": "Кожне A (середнє) слово рухається так — бери тихіше за A⁺, щоб ключові слова лишались головними (напр. легкий Wave на 40–60 %)"
+"Every A (medium) word moves like this — take it quieter than A⁺ so the key words still lead (e.g. a light Wave at 40–60 %)": "Кожне A (середнє) слово рухається так — бери тихіше за A⁺, щоб ключові слова лишались головними (напр. легкий Wave на 40–60 %)",
+"🎨 Look · colours · fonts": "🎨 Вигляд · кольори · шрифти",
+"📐 Layout": "📐 Розкладка",
+"🖌 Outline · shadow · backdrop": "🖌 Обводка · тінь · фон",
+"✂ Blocks": "✂ Блоки",
+"🎬 Animation": "🎬 Анімація",
+"✦ A⁺ motion · key words": "✦ Рух A⁺ · ключові слова",
+"✦ A motion · medium words": "✦ Рух A · середні слова"
 };
