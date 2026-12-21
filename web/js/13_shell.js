@@ -657,7 +657,7 @@ function buildInspector(){
   const qp=$("quickPanel"); if(!qp||$("insTabs"))return;
   const mk=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
   const bar=mk("div","itabs"); bar.id="insTabs";
-  setTimeout(()=>{const q=document.createElement("button"); q.type="button"; q.className="hintq"; q.textContent="?"; q.title="Show / hide hints"; q.style.margin="auto 4px"; const rc=bar.querySelector(".ircol"); bar.insertBefore(q,rc||null);},0);
+  /* 2.2.48: the hints «?» lives next to UA and «how it works?» at the top right, not in the panels */
   bar.innerHTML=INS_TABS.map(([k,l])=>"<button type='button' data-it='"+k+"'>"+l+"<i class='idot'></i></button>").join("");
   const panes={}; INS_TABS.concat([["text","Text"]]).forEach(([k])=>{panes[k]=mk("div","ipane");panes[k].dataset.ip=k;});
   // Text
@@ -714,7 +714,7 @@ function buildInspector(){
   if(ez)ez.style.display="none";
   // ---- LEFT: what is said — Projects (a pack) on top, then Text. Collapses IN PLACE to a thin rail ----
   const L=mk("div","insleft"); L.id="insLeft";
-  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='hintq' title='Show / hide hints'>?</button><button type='button' class='ilcol' id='ilCol' title='Collapse / expand text panel'>‹</button></div>";
+  L.innerHTML="<div class='ilhead'><b>Text</b><span class='ilsub'></span><button type='button' class='ilcol' id='ilCol' title='Collapse / expand text panel'>‹</button></div>";
   const lb=mk("div","ilbody"); panes.text.style.display=""; lb.appendChild(panes.text); L.appendChild(lb);
   {const cr=panes.text.querySelector("#capsRow"), hd=L.querySelector(".ilhead"); if(cr&&hd){const sub=hd.querySelector(".ilsub"); hd.insertBefore(cr,sub?sub.nextSibling:hd.firstChild.nextSibling);}}   // «Captions in the render» → the header
   {const gc=$("groupCol"), pcx=$("previewCol"); if(gc&&pcx){gc.classList.add("pstrip"); pcx.insertBefore(gc,pcx.firstChild); if(typeof renderHookStrip==="function")renderHookStrip();}}   // Projects: a strip over the video, only when there is more than one clip

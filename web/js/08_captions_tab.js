@@ -201,8 +201,7 @@ function wordToolOpen(i0,i1,rect,caps){
   if(caps){h+="<span class='stsep'></span>"
     +(W.some(w=>w.accent||w.paint||w.lrole)?"<button type='button' class='stx' data-tclear title='Clear: remove accent, character and role (words stay). To delete words — Delete / Backspace'>⊘ Clear</button>":"");}
   // 2.2.45: no echo of the chosen word (it is right there) — instead ✎ Custom = right-click → «This caption’s style…»
-  if(caps)h+="<span class='stsep'></span><button type='button' class='stx stcustom' data-tcustom title='Custom — this caption’s own style (size, position, look): the Style tabs on the right edit only this caption (= right-click → This caption’s style…)'>🎨 Custom</button>";
-  else h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  if(!caps)h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";   // 2.2.48: no 🎨 Custom here — it is a caption action (right-click → This caption’s style…)
   t.innerHTML="<div class='strow'>"+h+"</div>"+opt;
   const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
   const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
@@ -217,7 +216,7 @@ function wordToolOpen(i0,i1,rect,caps){
     if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(msg,"ok"); setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);};
   t.querySelectorAll("[data-tsz]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const f=+b.dataset.tsz;
     if(typeof txtSnap==="function")txtSnap("⤢ word size"); const W2=(realWords||[]).map(w=>({...w}));
-    for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; const v=f===1?1:Math.max(0.3,Math.min(3,(+w.lsc||1)*f)); if(Math.abs(v-1)<0.02)delete w.lsc; else w.lsc=+v.toFixed(2);}
+    for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; const v=f===1?1:Math.max(0.2,Math.min(6,(+w.lsc||1)*f)); if(Math.abs(v-1)<0.02)delete w.lsc; else w.lsc=+v.toFixed(2);}
     if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(f===1?"⤢ Size as the line.":"⤢ «"+txt.slice(0,30)+"» "+(f>1?"bigger":"smaller")+" ("+Math.round(((W2[i0]&&W2[i0].lsc)||1)*100)+"%). Cmd+Z — undo.","ok");
     setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);});
   t.querySelectorAll("[data-tfx2]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx2, off=W.every(w=>(w.fx2||(w.fx==="marker"?"marker":""))===k);

@@ -436,7 +436,7 @@ function drawCaptions(t,dur,ctx,W,H){
   const AK=w=>!w.accent?null:((w.accent===true||!AXS[w.accent])?"a1":w.accent);
   const AC=k=>AXS[k]||s;
   const aFam=k=>{const a=AC(k);return a.accFont?a.accFont.replace(/\.(ttf|otf|ttc)$/i,""):s.fontFamily;};
-  const aSc=k=>Math.max(0.5,Math.min(2,(+AC(k).accScale||100)/100));
+  const aSc=k=>Math.max(0.3,Math.min(3,(+AC(k).accScale||100)/100));
   const aCase=(w,k)=>{const c=AC(k).accCase;return c==="uppercase"?w.toUpperCase():(c==="lowercase"?w.toLowerCase():w);};
   const lines=ev.lines.map(l=>l.map(w=>{const d=applyCase(w.text,s.textCase), k=AK(w);return {...w,ak:k,disp:k?aCase(d,k):d};}));
   let fs=s.fontSize*scale;

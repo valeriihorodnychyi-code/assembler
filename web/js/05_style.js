@@ -375,7 +375,7 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
 })();
 // 🧾 log window: mini (default — what Assembler is doing now, with a timer) · full column · off
 var _logMode="mini", _lgT0=0, _lgMsg="", _lgTick=null;
-try{_logMode=localStorage.getItem("cs_logMode")||"mini";}catch(_){}
+_logMode="off";   // 2.2.48: Assembler always starts with the log closed (open it with the pill on the right)
 setTimeout(()=>{if($("logCol"))logSetMode(_logMode);},0);
 function logSetMode(m){m=m||"mini"; _logMode=m; try{localStorage.setItem("cs_logMode",m);}catch(_){}
   ["full","mini","off"].forEach(k=>document.body.classList.toggle("log-"+k,k===m)); logMiniRender();}

@@ -348,7 +348,7 @@
     body.log-mini .lgtitle{font-family:'Caveat',cursive;font-size:18px;color:#22c55e;text-transform:none;letter-spacing:0;font-weight:700}
     body.logon.log-off #logPill{display:block;position:fixed;right:0;top:140px;z-index:5;font-family:'Caveat',cursive;font-size:17px;color:var(--tutInk,#22c55e);
       background:rgba(34,197,94,.10);border:1.5px solid #22c55e;border-right:0;border-radius:12px 0 0 12px;padding:4px 10px}
-    body.logon:not(.log-off) #status{display:none}   /* the log card shows it — and the empty line no longer adds a scroll */
+    body.logon:not(.log-off) #status{visibility:hidden}   /* 2.2.48: keeps its height — opening / closing the log no longer resizes the preview */   /* the log card shows it — and the empty line no longer adds a scroll */
   }
   #logCol .lgbtns{display:flex;gap:3px} #logCol .lgbtns button{font-size:10px;padding:1px 6px;background:transparent;border:1px solid #2f5a48;color:#86efac;border-radius:6px}
   body.log-full #logBig,body.log-mini #logSmall{display:none}
@@ -586,6 +586,10 @@
   body:not(.showhints) .ipane .grp .body>.hint:not(.keep),body:not(.showhints) .ipane>.hint:not(.keep),body:not(.showhints) .insleft .ipane .hint:not(.keep),
   body:not(.showhints) #transcriptCaps .chelp,body:not(.showhints) #voicesCard .vhint{display:none!important}
   .hintq{font-size:11px;font-weight:700;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;flex:none}
+  body.kinpanel details.grp[data-kin=off]{opacity:.42;transition:opacity .2s} body.kinpanel details.grp[data-kin=off]:hover{opacity:.8}
+  details.grp .kinno{display:none;margin-left:8px;font-size:10px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+  body.kinpanel details.grp[data-kin=off] .kinno{display:inline-block}
+  .tut-wrap .tutq{width:30px;height:30px;font-size:14px;border-radius:50%;background:rgba(20,22,28,.7)}
   .hintq:hover{color:var(--txt);border-color:#5a5f6e} body.showhints .hintq{color:var(--accentInk,#fff);background:var(--accent);border-color:transparent}
   .tcaps .chelp{font-size:10.5px;line-height:1.5;color:var(--muted);padding:2px 4px 4px} .tcaps .chelp b{color:#b9bdc8;font-weight:600}
   #capsHelp b{color:var(--txt)} #capsHelp ul{margin:6px 0 0;padding-left:16px} #capsHelp li{margin:3px 0}

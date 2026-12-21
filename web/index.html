@@ -291,7 +291,7 @@
             <button type="button" data-v="chars" class="active">Chars</button>
             <button type="button" data-v="words">Words</button>
           </div></div>
-        <div class="row"><label id="wrapLbl">Chars per line</label><input type="number" id="maxChars" value="15" min="1" max="40"></div>
+        <div class="row"><label id="wrapLbl">Chars per line</label><input type="number" id="maxChars" value="15" min="1" max="80"></div>
         <div class="row"><label data-i18n="lblLines">Lines on screen</label>
           <input type="hidden" id="maxLines" value="2">
           <div class="seg" id="linesSeg" style="flex:1.3">
@@ -301,13 +301,13 @@
         <div class="row"><label data-i18n="lblFont">Font</label><select id="fontSelect"><option>loading…</option></select></div>
         <div class="row"><label data-i18n="lblNewFont">Upload new font</label><input type="file" id="fontInput" accept=".ttf,.otf" style="flex:1.3;font-size:11px"></div>
         <input type="hidden" id="fontFamily" value="Poppins-Bold">
-        <div class="row"><label data-i18n="lblSize">Size</label><input type="range" id="fontSize" min="20" max="160" value="80"><span class="val" id="fontSizeV">80</span></div>
+        <div class="row"><label data-i18n="lblSize">Size</label><input type="range" id="fontSize" min="10" max="400" value="80"><span class="val" id="fontSizeV">80</span></div>
         <div class="row"><label data-i18n="lblColor">Text color</label><input type="color" id="textColor" value="#ffffff"><button type="button" class="tmini" data-match="base" title="🎨 Match colors to the frame: text color, word highlight and outline — readable on this video">🎨 Match video</button></div>
         <div class="row"><label data-i18n="lblMargin">Bottom margin</label><input type="range" id="marginBottom" min="0" max="1700" value="320"><span class="val" id="marginBottomV">320</span></div>
         <div class="row capcolrow" id="capColRow" style="display:none"><label>Column</label><input type="hidden" id="capCol" value="center">
           <div class="capcolb"><button type="button" data-cc="left" title="Captions in the LEFT third — laid out exactly like a 9:16 video">◧ Left</button><button type="button" data-cc="center" title="Captions in the middle third (over a vertical video)">▣ Center</button><button type="button" data-cc="right" title="Captions in the RIGHT third">◨ Right</button><button type="button" data-cc="alt" title="Captions take turns: left, right, left… (with a card: the panels next to it)">⇄ Alt</button><button type="button" data-cc="full" title="The old way: the whole frame width">↔ Full</button></div></div>
         <div class="row capcolrow" id="capXRow" style="display:none"><label>Column ↔</label><input type="range" id="capX" min="0" max="100" value="50"><span class="val" id="capXV">50</span></div>
-        <div class="row"><label data-i18n="lblSpacing">Line spacing</label><input type="range" id="lineSpacing" min="-20" max="60" value="10"><span class="val" id="lineSpacingV">10</span></div>
+        <div class="row"><label data-i18n="lblSpacing">Line spacing</label><input type="range" id="lineSpacing" min="-80" max="200" value="10"><span class="val" id="lineSpacingV">10</span></div>
       </div>
     </details>
 
@@ -355,9 +355,9 @@
     <details class="grp">
       <summary><span data-i18n="secStroke">Stroke</span> <label class="switch hdrsw" title="Enable Stroke" onclick="hdrTgl(event,this)"><input type="checkbox" id="strokeOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
-        <div class="row"><label>Inner</label><input type="range" id="strokeW" min="0" max="20" value="0"><span class="val" id="strokeWV">0</span></div>
+        <div class="row"><label>Inner</label><input type="range" id="strokeW" min="0" max="60" value="0"><span class="val" id="strokeWV">0</span></div>
         <div class="row"><label>Color</label><input type="color" id="strokeColor" value="#000000"></div>
-        <div class="row"><label>Outer</label><input type="range" id="strokeOuterW" min="0" max="30" value="0"><span class="val" id="strokeOuterWV">0</span></div>
+        <div class="row"><label>Outer</label><input type="range" id="strokeOuterW" min="0" max="80" value="0"><span class="val" id="strokeOuterWV">0</span></div>
         <div class="row"><label>Color</label><input type="color" id="strokeOuterColor" value="#000000"></div>
         <div class="hint">Inner + Outer together = a double outline. The Enable switch turns the whole outline off/on.</div>
       </div>
@@ -368,7 +368,7 @@
       <div class="body">
         <div class="row"><label>Offset X</label><input type="range" id="shX" min="-40" max="40" value="0"><span class="val" id="shXV">0</span></div>
         <div class="row"><label>Offset Y</label><input type="range" id="shY" min="-40" max="40" value="8"><span class="val" id="shYV">8</span></div>
-        <div class="row"><label>Blur</label><input type="range" id="shBlur" min="0" max="60" value="0"><span class="val" id="shBlurV">0</span></div>
+        <div class="row"><label>Blur</label><input type="range" id="shBlur" min="0" max="150" value="0"><span class="val" id="shBlurV">0</span></div>
         <div class="row"><label>Color</label><input type="color" id="shColor" value="#000000"></div>
         <div class="row" style="border-top:1px solid var(--line);margin-top:9px;padding-top:11px"><label title="A second shadow under the word — for a double effect (e.g. soft glow + hard shadow)">Second shadow</label><label class="switch"><input type="checkbox" id="shadow2On"><span class="slider"></span></label></div>
         <div class="row"><label>Offset X</label><input type="range" id="sh2X" min="-40" max="40" value="0"><span class="val" id="sh2XV">0</span></div>
@@ -395,9 +395,9 @@
         <div class="row"><label>Full-width (edge to edge)</label><label class="switch"><input type="checkbox" id="plateFull"><span class="slider"></span></label></div>
         <div class="row"><label>Color</label><input type="color" id="plateColor" value="#000000"></div>
         <div class="row"><label>Opacity</label><input type="range" id="plateAlpha" min="0" max="255" value="160"><span class="val" id="plateAlphaV">160</span></div>
-        <div class="row"><label>Padding X</label><input type="range" id="platePadX" min="0" max="80" value="30"><span class="val" id="platePadXV">30</span></div>
+        <div class="row"><label>Padding X</label><input type="range" id="platePadX" min="0" max="200" value="30"><span class="val" id="platePadXV">30</span></div>
         <div class="row"><label>Padding Y</label><input type="range" id="platePadY" min="-80" max="80" value="15"><span class="val" id="platePadYV">15</span></div>
-        <div class="row"><label>Corner radius</label><input type="range" id="plateRadius" min="0" max="60" value="15"><span class="val" id="plateRadiusV">15</span></div>
+        <div class="row"><label>Corner radius</label><input type="range" id="plateRadius" min="0" max="200" value="15"><span class="val" id="plateRadiusV">15</span></div>
         <div class="row"><label>Box vertical nudge ↑/↓</label><input type="range" id="boxOffsetY" min="-120" max="120" value="0"><span class="val" id="boxOffsetYV">0</span></div>
         <div class="hint">Moves the plate &amp; highlight box up (+) / down (−) without moving the text. Bottom margin still moves the whole caption.</div>
         <div style="border-top:1px solid var(--line);margin:10px 0 4px"></div>
@@ -438,8 +438,8 @@
           <button type="button" id="lyrLookDel" class="tmini" style="display:none" title="Delete this saved look">🗑</button></div>
         <div class="row"><label>Layout</label><select id="lyrAlign" class="stepsel" style="flex:1.4"><option value="auto">🎲 different per block</option><option value="left">left</option><option value="right">right</option><option value="center">center</option><option value="stairs">stairs</option><option value="zigzag">zigzag</option></select></div>
         <div class="row"><label>Position</label><select id="lyrZone" style="flex:1.4"><option value="0.3,0.62">middle (varies)</option><option value="0.2,0.4">top</option><option value="0.42,0.5">dead center</option><option value="0.58,0.74">bottom</option><option value="0.2,0.75">anywhere</option></select></div>
-        <div class="row"><label>Size</label><input type="range" id="lyrBase" min="80" max="240" value="150"><span class="val" id="lyrBaseV">150</span></div>
-        <div class="row"><label title="Each line leans a little (random within ± this). A line can also be turned by hand: select a word in Captions → ↶ ↷">Tilt (±°)</label><input type="range" id="lyrTilt" min="0" max="8" step="0.5" value="0"><span class="val" id="lyrTiltV">0</span></div>
+        <div class="row"><label>Size</label><input type="range" id="lyrBase" min="40" max="400" value="150"><span class="val" id="lyrBaseV">150</span></div>
+        <div class="row"><label title="Each line leans a little (random within ± this). A line can also be turned by hand: select a word in Captions → ↶ ↷">Tilt (±°)</label><input type="range" id="lyrTilt" min="0" max="20" step="0.5" value="0"><span class="val" id="lyrTiltV">0</span></div>
         <div class="row"><label title="A pause in the singing that starts a new block">New block after pause (s)</label><input type="range" id="lyrPause" min="0.25" max="1.6" step="0.05" value="0.6"><span class="val" id="lyrPauseV">0.6</span></div>
         <div class="row"><label>Key words</label><input type="color" id="lyrHero1" value="#4aa3ff"><input type="color" id="lyrHero2" value="#f7c948"><select id="lyrHeroGrad" style="flex:0 0 auto;width:auto;font-size:11px" title="Two key-word colours: alternate line by line, or one gradient inside every A⁺ word"><option value="">⇄ alternate</option><option value="v">▤ gradient ↓</option><option value="h">▥ gradient →</option></select><button type="button" class="tmini" data-match="kin" title="🎨 Match colors to the frame: key words use the creative’s own colors, the rest stays readable; outline if the background is mid-tone">🎨 Match video</button></div>
         <div class="row"><label>Mid · small</label><input type="color" id="lyrMid" value="#f7c948"><input type="color" id="lyrSmall" value="#ffffff"></div>
@@ -500,9 +500,9 @@
         <div class="row"><label title="The Gradients group instead of a colour">Gradient</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
         <div class="row"><label>Font</label><select id="accFont"><option value="">as caption</option></select></div>
         <div class="row"><label title="Slant (italic). Without an italic face the word is slanted">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
-        <div class="row"><label>Size</label><input type="range" id="accScale" min="80" max="160" value="100"><span class="val" id="accScaleV">100</span></div>
-        <div class="row"><label title="Letter spacing of the accent word">Letter spacing</label><input type="range" id="accTracking" min="-10" max="40" value="0"><span class="val" id="accTrackingV">0</span></div>
-        <div class="row"><label title="More (or less) space above and below the accent line — when a big word overlaps neighboring lines">Line spacing</label><input type="range" id="accLineGap" min="-40" max="120" value="0"><span class="val" id="accLineGapV">0</span></div>
+        <div class="row"><label>Size</label><input type="range" id="accScale" min="40" max="300" value="100"><span class="val" id="accScaleV">100</span></div>
+        <div class="row"><label title="Letter spacing of the accent word">Letter spacing</label><input type="range" id="accTracking" min="-30" max="100" value="0"><span class="val" id="accTrackingV">0</span></div>
+        <div class="row"><label title="More (or less) space above and below the accent line — when a big word overlaps neighboring lines">Line spacing</label><input type="range" id="accLineGap" min="-100" max="300" value="0"><span class="val" id="accLineGapV">0</span></div>
         <div class="row"><label>Case</label><input type="hidden" id="accCase" value="">
           <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">as caption</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
         <div class="row"><label title="The accent word keeps moving while it is on screen (Kinetic and plain captions); Marker draws a highlighter stripe under it. One word only: right-click it in Captions → 〰 Word effect">Motion <span class="betaTag">NEW</span></label><select id="accMotion" style="flex:1"><option value="">none</option><option value="wave">〰 Wave</option><option value="shake">≋ Shake</option><option value="ladder">▁▃▅ Ladder</option></select></div>
@@ -512,7 +512,7 @@
         <div class="row accMotionRow"><label title="Only for these accent words — so they stand out from the rest. Default = the Kinetic Frame rate (plain captions: smooth)">· frame rate</label><select id="accMotionFps" style="flex:1"><option value="0">default</option><option value="24">24 fps</option><option value="15">15 fps · each frame ×2</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
         <div class="row accMotionRow"><label title="On: the effect keeps going while the word is on screen. Off: it plays once when the word is said, then the word rests (Marker always draws once)">· loop</label><label class="switch"><input type="checkbox" id="accMotionLoop" checked><span class="slider"></span></label></div>
         <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
-        <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
+        <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="60" value="6"><span class="val" id="accStrokeWV">6</span></div>
         <div class="row accOwnStroke"><label>· colour</label><input type="color" id="accStrokeColor" value="#000000"></div>
         <div class="row"><label>Shadow</label><select id="accShadow"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnShadow"><label>· X / Y</label><input type="range" id="accShX" min="-30" max="30" value="0"><span class="val" id="accShXV">0</span><input type="range" id="accShY" min="-30" max="30" value="6"><span class="val" id="accShYV">6</span></div>
@@ -535,7 +535,7 @@
         <div class="row"><label>Color</label><input type="color" id="karaokeColor" value="#ffd400"></div>
         <div class="row"><label>Word plate</label><label class="switch"><input type="checkbox" id="kpOn"><span class="slider"></span></label></div>
         <div class="row"><label>Plate color</label><input type="color" id="kpColor" value="#ff3a22"></div>
-        <div class="row"><label>Padding X</label><input type="range" id="kpPadX" min="0" max="40" value="14"><span class="val" id="kpPadXV">14</span></div>
+        <div class="row"><label>Padding X</label><input type="range" id="kpPadX" min="0" max="100" value="14"><span class="val" id="kpPadXV">14</span></div>
         <div class="row"><label>Padding Y</label><input type="range" id="kpPadY" min="0" max="30" value="6"><span class="val" id="kpPadYV">6</span></div>
         <div class="row"><label>Corner radius</label><input type="range" id="kpRadius" min="0" max="40" value="10"><span class="val" id="kpRadiusV">10</span></div>
       </div>
@@ -806,6 +806,7 @@
   <div class="midrow" style="max-width:320px"><span id="lockMid" style="font-family:monospace;flex:1">…</span></div>
 </div>
 <div class="tut-wrap" id="tutWrap">
+  <button type="button" class="hintq tutq" title="Show / hide hints — one switch for the whole app">?</button>
   <button id="tutLangBtn" class="tut-lang" onclick="tutLangToggle()" title="Tips language: EN / UA (UA translates tooltips, hints and the tutorial; buttons stay English)">UA</button>
   <button id="tutBtn" class="tut-toggle" onclick="tutToggle()">✎ how does it work?</button>
 </div>

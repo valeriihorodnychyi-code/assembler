@@ -409,6 +409,13 @@ document.addEventListener("keydown",e=>{const t=e.target, typing=t&&(t.tagName==
   if(e.key==="Escape"&&document.body.classList.contains("pvfull")){e.preventDefault(); pvFull(false); return;}
   if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==="f"||e.key==="F")&&currentMode==="edit"&&videoLoaded){e.preventDefault(); pvFull();}});
 addEventListener("resize",()=>{if(document.body.classList.contains("pvfull")){pvFull(false); pvFull(true);}});
+// ⚡ 2.2.48 · Kinetic on → the Style groups Kinetic doesn't use are dimmed (still open-able); what works
+// with it (Scrim, Kinetic, Characters, Accent, Animation) stays bright
+const KIN_OFF=["grpBaseText","Stroke","Shadow / glow","Plate (text background)","Gradients","Karaoke (word highlight)"];
+function kinDim(){const on=!!($("lyrOn")&&$("lyrOn").checked); document.body.classList.toggle("kinpanel",on);
+  document.querySelectorAll("details.grp").forEach(d=>{if(d._kd!=null)return; const sm=d.querySelector(":scope>summary"); const ts=sm?[...sm.querySelectorAll("span")].map(x=>x.textContent.trim()):[];
+    d._kd=(KIN_OFF.includes(d.id)||ts.some(t=>KIN_OFF.includes(t)))?1:0; if(d._kd){d.dataset.kin="off"; if(sm&&!sm.querySelector(".kinno")){const n=document.createElement("span"); n.className="kinno"; n.textContent="not in Kinetic"; n.title="Kinetic captions use their own fonts, colours, outline and shadow (⚡ Kinetic). These settings apply to plain captions."; const ch=sm.querySelector(".hdrsw,.chev"); sm.insertBefore(n,ch||null);}}});}
+setInterval(kinDim,600); setTimeout(kinDim,500);
 function fitVideo(){
   const col=$("previewCol"), vp=$("viewport"); if(!col||!vp)return;
   let ctl=0;
