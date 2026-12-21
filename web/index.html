@@ -11022,7 +11022,21 @@ function reTick(){if(!rowEd||!rowEd.playing)return; const Q=rowEd.Q, p=Q.seq[row
   if(rowEd.stopAt!=null&&rowEd.t>=rowEd.stopAt){rowEd.stopAt=null; rePlay(false);}
   reCTI(); if(rowEd.playing)requestAnimationFrame(reTick);}
 const reFmt=t=>{t=Math.max(0,t||0); const F=Math.round(t*RE_FPS), m=Math.floor(F/(60*RE_FPS)), s=Math.floor(F/RE_FPS)%60, fr=F%RE_FPS; return m+":"+String(s).padStart(2,"0")+":"+String(fr).padStart(2,"0");};   // timecode m:ss:ff (30 fps)
-function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%";
+// 🖼 2.2.37 · the row editor's picture shows the captions of the hook that is playing (sketch, like the board)
+function reCapDraw(){if(!rowEd)return; const pr=$("rowEdPrev"); if(!pr)return; let cv=$("reCapCv");
+  if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv);}
+  const D=DIMS[ratio]||[1080,1920], W=360, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H;}
+  const x=cv.getContext("2d"); x.clearRect(0,0,W,H);
+  const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p)return;
+  const h=p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null);
+  if(!h||h.capsOff||!(h.words&&h.words.length))return;
+  const ts=p.in+(rowEd.t-p.t0)*p.sp, st=capThumbStyle(h); x._dur=Math.max(ts+1,+(h.words[h.words.length-1].end||4));
+  try{drawThumbCaption(x,W,H,st,h.words,ts);}catch(_){}}
+function capThumbStyle(h){const c=h.ctrl||{}; if(!c.lyrOn)return c;   // kinetic → its hero font / colour, big, mid-frame (a sketch)
+  const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0], fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,"");
+  if(typeof registerServerFont==="function"&&!_loadedFonts.has(fam))registerServerFont(ff).then(()=>{try{reCapDraw();}catch(_){}});
+  return {...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
+function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%"; reCapDraw();
   const k=rowEd.Q.seq.length?reAt(rowEd.t):-1, p=rowEd.Q.seq[k];
   if($("reTime"))$("reTime").textContent=reFmt(rowEd.t)+" / "+reFmt(rowEd.Q.T);
   if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+(p.sp!==1?" · "+p.sp+"×":"")+" · "+reFmt(p.in+(rowEd.t-p.t0)*p.sp)+" in the file"):"";}
@@ -11198,7 +11212,10 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
 let macroOpen=new Set(), macroAllLangs=false;
 const MACRO_LANGS=["en","es","fr","de","it","pt"];
 function hookStem(x){return String(x.clip||x.name||"").replace(/\.[^.]+$/,"").replace(/^dub_/i,"").replace(/_(en|es|fr|de|it|pt|pl|tr|ja|ko|zh|nl|sv|uk)(?=_|$)/ig,"_").replace(/_(dub|vo)$/i,"").toLowerCase();}
-function hookInLang(h,L){if((h.lang||"en").toLowerCase()===L)return h; const st=hookStem(h); return hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&hookStem(x)===st)||null;}
+function hookInLang(h,L){if((h.lang||"en").toLowerCase()===L)return h;
+  const lk=hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&((h.uid&&x.locOf===h.uid)||(h.locOf&&(x.uid===h.locOf||x.locOf===h.locOf))));   // 🌍 linked (Localize: song / dub / VO)
+  if(lk)return lk; const st=hookStem(h); return hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&hookStem(x)===st)||null;}
+function macroIsLoc(h){return !!(h&&h.locOf&&hooks.some(x=>x!==h&&x.uid===h.locOf));}   // shown in its creative's language stack, not as a creative
 function libHasLang(base,type,L){return (libAssets(type)[base]||[]).some(it=>(it.lang||"").toLowerCase()===L);}
 function macroLangs(){const S=new Set(); hooks.forEach(h=>S.add((h.lang||"en").toLowerCase()));
   hooks.forEach(h=>{rowBody(h).filter(Boolean).forEach(b=>{if(!isSessionRef(b))(libAssets("body")[b]||[]).forEach(it=>it.lang&&S.add(String(it.lang).toLowerCase()));});
@@ -11211,10 +11228,10 @@ function macroSectors(h){const Q=reSeq(h); const out=[]; Q.seq.forEach(p=>{const
 function renderMacroStage(el){
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
   const f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String(Math.round(x%60)).padStart(2,"0"));
-  const M=hooks.map(h=>({h,...macroSectors(h)})), maxT=Math.max(5,...M.map(m=>m.T||0)), PX=380/maxT, langs=macroLangs();
+  const HM=hooks.filter(h=>!macroIsLoc(h)), M=HM.map(h=>({h,...macroSectors(h)})), maxT=Math.max(5,...M.map(m=>m.T||0)), PX=380/maxT, langs=macroLangs();
   const keys=[...new Set(hooks.map(h=>h.jira&&h.jira.key).filter(Boolean))];
   const title=(typeof _projName!=="undefined"&&_projName)||(typeof projDefaultName==="function"?projDefaultName():"Pack");
-  const Ts=M.map(m=>m.T).filter(x=>x>0), rendered=hooks.filter(h=>batchFinals[clipKey(h)]).length;
+  const Ts=M.map(m=>m.T).filter(x=>x>0), rendered=HM.filter(h=>batchFinals[clipKey(h)]).length;
   const stick=(m,L,mini)=>{const h=m.h, base=(h.lang||"en").toLowerCase(), hv=L?hookInLang(h,L):h;
     let tops="";
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
@@ -11224,7 +11241,7 @@ function renderMacroStage(el){
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
-      +"<span class='mcstat'>"+hooks.length+" creative"+(hooks.length===1?"":"s")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · "+rendered+"/"+hooks.length+" rendered</span><span style='flex:1'></span>"
+      +"<span class='mcstat'>"+HM.length+" creative"+(HM.length===1?"":"s")+(hooks.length>HM.length?" + "+(hooks.length-HM.length)+" language version"+(hooks.length-HM.length===1?"":"s"):"")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · "+rendered+"/"+HM.length+" rendered</span><span style='flex:1'></span>"
       +"<button type='button' id='mcLangs' class='"+(macroAllLangs?"on":"")+"' title='Show the language versions of every creative'>🌍 Languages · "+langs.map(l=>l.toUpperCase()).join(" ")+"</button>"
       +"<button type='button' id='mcRender' class='primary'>🎬 Render pack</button></div>"
     +"<div class='mcboard' style='height:"+(380+118)+"px'>"
@@ -11242,7 +11259,7 @@ function renderMacroStage(el){
     +"</div></div>";
   el.innerHTML=html;
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
-  el.querySelectorAll(".mcst").forEach(c=>{const h=hooks[+c.dataset.mi]; let tm=null;
+  el.querySelectorAll(".mcst").forEach(c=>{const h=M[+c.dataset.mi].h; let tm=null;
     c.querySelector(".mcstick").onclick=()=>{clearTimeout(tm); tm=setTimeout(()=>{if(macroOpen.has(h))macroOpen.delete(h); else macroOpen.add(h); c.classList.toggle("open");},220);};
     c.querySelector(".mcstick").ondblclick=()=>{clearTimeout(tm); asmViewSet("rows"); setTimeout(()=>reOpen(h),60);};});
   if($("mcLangs"))$("mcLangs").onclick=()=>{macroAllLangs=!macroAllLangs; renderBatchStage();};
