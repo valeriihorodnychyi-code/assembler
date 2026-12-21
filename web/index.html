@@ -550,6 +550,7 @@
   .senttool .stacc i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .senttool .stacc.on{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.4)}
   .senttool .stx{padding:3px 7px;font-size:12px}
+  .senttool .stsel{font-size:11px;padding:2px 4px;border-radius:6px;max-width:74px}
   .senttool button:focus,.senttool button:focus-visible{outline:none;box-shadow:none}
   .senttool .stsep{width:1px;align-self:stretch;background:#3a3e4a;margin:0 2px}
   .senttool .pchip{padding:4px 7px}
@@ -1695,6 +1696,8 @@
           <div class="seg" id="accCaseSeg" style="flex:1.3"><button type="button" data-v="" class="active">as caption</button><button type="button" data-v="uppercase">AA</button><button type="button" data-v="lowercase">aa</button></div></div>
         <div class="row"><label title="The accent word keeps moving while it is on screen (Kinetic and plain captions); Marker draws a highlighter stripe under it. One word only: right-click it in Captions → 〰 Word effect">Motion <span class="betaTag">NEW</span></label><select id="accMotion" style="flex:1"><option value="">none</option><option value="wave">〰 Wave</option><option value="shake">≋ Shake</option><option value="ladder">▁▃▅ Ladder</option><option value="marker">🖍 Marker</option></select></div>
         <div class="row accMotionRow"><label>· strength</label><input type="range" id="accMotionAmt" min="20" max="250" value="100"><span class="val" id="accMotionAmtV">100</span></div>
+        <div class="row accMotionRow"><label title="How fast the effect moves (100 = normal; Marker: how fast the stripe draws in)">· speed</label><input type="range" id="accMotionSpeed" min="25" max="300" value="100"><span class="val" id="accMotionSpeedV">100</span></div>
+        <div class="row accMotionRow"><label title="«On twos»: the effect steps at this frame rate, like Posterize Time in After Effects">· frame rate</label><select id="accMotionFps" style="flex:1"><option value="0">smooth</option><option value="24">24 fps</option><option value="15">15 fps · on twos</option><option value="12">12 fps</option><option value="8">8 fps · choppy</option></select></div>
         <div class="row"><label>Stroke</label><select id="accStroke"><option value="inherit">as caption</option><option value="own">own</option><option value="none">none</option></select></div>
         <div class="row accOwnStroke"><label>· width</label><input type="range" id="accStrokeW" min="0" max="20" value="6"><span class="val" id="accStrokeWV">6</span></div>
         <div class="row accOwnStroke"><label>· colour</label><input type="color" id="accStrokeColor" value="#000000"></div>
@@ -2003,7 +2006,7 @@ let editingHook=null, packMode="orig";               // packMode: "orig" = origi
 let _packFormats=new Set();                          // formats seen in the current pack → warn if mixed
 let lastOutputs=[], lastRenderLang="en";             // most recent render (for library/assemble)
 const DIMS={"9:16":[1080,1920],"1:1":[1080,1080],"16:9":[1920,1080]};
-const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","accMotion","accMotionAmt","lyrFps"];
+const STYLE_IDS=["fontFamily","fontSize","textColor","textCase","wrapMode","maxChars","maxLines","marginBottom","capCol","capX","lineSpacing","strokeW","strokeColor","strokeOuterW","strokeOuterColor","shadowOn","shX","shY","shBlur","shColor","shadow2On","sh2X","sh2Y","sh2Blur","sh2Color","strokeOn","plateShadowOn","pshX","pshY","pshBlur","pshColor","plateOn","plateLine","plateFull","plateColor","plateAlpha","platePadX","platePadY","plateRadius","boxOffsetY","karaokeOn","karaokeColor","kpOn","kpColor","kpPadX","kpPadY","kpRadius","gradC0","gradC1","gradDir","gradText","gradActive","gradPlate","scrimOn","scrimColor","scrimAlpha","scrimFeather","scrimFade","animType","animSpeed","animIn","animOut","animIO","holdLast","punct","charsOn","lyrOn","lyrLook","lyrAlign","lyrZone","lyrBase","lyrPause","lyrHero1","lyrHero2","lyrMid","lyrSmall","lyrFontHero","lyrFontMid","lyrFontText","lyrShadow","lyrCut","lyrSeed","lyrTilt","lyrStrokeOn","lyrStrokeW","lyrStrokeC","lyrBack","lyrAvoid","accentColor","accGrad","accFont","accItalic","accScale","accTracking","accLineGap","accCase","accStroke","accStrokeW","accStrokeColor","accShadow","accShX","accShY","accShBlur","accShColor","accPlateOn","accPlateColor","accPlatePadX","accPlatePadY","accPlateRadius","lyrAnimIn","lyrAnimType","lyrAnimOut","lyrAnimSpeed","accMotion","accMotionAmt","accMotionSpeed","accMotionFps","lyrFps"];
 
 // Defaults now live as .json in the repo styles/ folder (official, no ★) + team customs (★).
 // This single hardcoded preset is only a SAFETY NET: shown when the styles folder is empty, so
@@ -2986,13 +2989,14 @@ function drawCaptions(t,dur,ctx,W,H){
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;
   for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
-    const _fxk=(w.fx!=null)?w.fx:(w.ak?(AC(w.ak).accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+AC(w.ak).accMotionAmt||100)/100):1);
-    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa});x+=ww+spaceW;gi++;}}
+    const _A=w.ak?AC(w.ak):{}, _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
+    const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0);
+    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_FX.includes(_fxk)?_fxk:"",fxa:_fxa,fxs:_fxs,fxf:_fxf});x+=ww+spaceW;gi++;}}
   const posM=pos.filter(p=>p.fx==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(!p.fx||p.fx==="marker"){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
-    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,t-(+p.start||0),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
+    const ks=ch.map((_,i)=>lyrFxChar(p.fx,p.fxa,lyrFxTau(t-(+p.start||0),p.fxs,p.fxf),i)), fnt=k=>(Math.abs(k-1)<0.01?sz:Math.round(sz*k*50)/50)+"px "+fam;
     const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0); let nw=0; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); nw+=ctx.measureText(c).width;});
     xx-=(nw-bw)/2; ch.forEach((c,i)=>{ctx.font=fnt(ks[i].k); ctx[fn](c,xx+ks[i].dx*sz,yb+ks[i].dy*sz); xx+=ctx.measureText(c).width+tr;}); ctx.font=f0;};
   const PAL=Object.fromEntries((s.charsOn===false?[]:(s.palette||[])).map(q=>[q.id,q]));   // 🎨 the video palette
@@ -3078,7 +3082,7 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.restore();}
     ctx.font=bFont();}
   for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
-    const mf=lyrFxMarker(t-(+p.start||0)); if(mf<=0.002)continue;
+    const mf=lyrFxMarker(lyrFxTau(t-(+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;
@@ -3471,6 +3475,7 @@ function lyrAnimState(kind,p,w){p=Math.max(0,Math.min(1,p)); const e=1-Math.pow(
 function lyrK(W,H){return Math.min(W/1080,H/1920)||1;}   // ⚡ 2.2.7 · = engine lyrics.frame_k
 // ✦ 2.2.29 · word effects (= engine lyrics.fx_char): per letter {dx, dy} × the word size and a scale k
 const LYR_FX=["wave","shake","ladder","marker"];
+const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
 function lyrFxChar(kind,amt,tau,i){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau);
@@ -3515,7 +3520,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
     const FX=(LYR_FX.includes(p.fx)&&p.fx!=="marker")?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
-      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,tq-(+p.t0||0),i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
+      if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);
         const nw=ch.reduce((a,c,i)=>{ctx.font=(Math.abs(ks[i].k-1)<0.01?Math.round(fsz):Math.round(fsz*ks[i].k*50)/50)+fam0; return a+ctx.measureText(c).width;},0);
         xx-=(nw-bw)/2;
@@ -3523,7 +3528,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
         ctx.font=f0; return;}
       if(!trk){ctx[fn](txt,xx,yy);return;} for(const ch of txt){ctx[fn](ch,xx,yy); xx+=ctx.measureText(ch).width+trk;}};
     const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
-    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(tq-(+p.t0||0)):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
+    const ftau=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));   // ✦ the word effect's own clock
+    const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
@@ -5546,7 +5552,7 @@ $("styleFileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd
 // Punctuation: "off" · "qe" (? ! stay — default) · "all". Old presets stored a bool: true = all, false = qe.
 // ---------- ✦ Accent: its own look inside the caption (engine key "accent") ----------
 const ACC_DEF={accGrad:false,accFont:"",accItalic:false,accScale:100,accTracking:0,accLineGap:0,accCase:"",accStroke:"inherit",accStrokeW:6,accStrokeColor:"#000000",
-  accShadow:"inherit",accShX:0,accShY:6,accShBlur:0,accShColor:"#000000",accPlateOn:false,accPlateColor:"#ffffff",accPlatePadX:14,accPlatePadY:6,accPlateRadius:10,accMotion:"",accMotionAmt:100};
+  accShadow:"inherit",accShX:0,accShY:6,accShBlur:0,accShColor:"#000000",accPlateOn:false,accPlateColor:"#ffffff",accPlatePadX:14,accPlatePadY:6,accPlateRadius:10,accMotion:"",accMotionAmt:100,accMotionSpeed:100,accMotionFps:0};
 function readAccent(){const o={};Object.keys(ACC_DEF).forEach(k=>{const e=$(k),d=ACC_DEF[k];
   o[k]=!e?d:(e.type==="checkbox"?e.checked:(typeof d==="number"?+e.value:e.value));});return o;}
 function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
@@ -5554,13 +5560,13 @@ function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
     case:g("accCase")||"",stroke:{mode:g("accStroke"),width:+g("accStrokeW"),color:arr(g("accStrokeColor"))},
     shadow:{mode:g("accShadow"),offset_x:+g("accShX"),offset_y:+g("accShY"),glow_blur:+g("accShBlur"),color:arr(g("accShColor"))},
     plate:{enabled:!!g("accPlateOn"),color:arr(g("accPlateColor")),pad_x:+g("accPlatePadX"),pad_y:+g("accPlatePadY"),border_radius:+g("accPlateRadius")},
-    motion:g("accMotion")||"",motion_amt:(+g("accMotionAmt")||100)/100};}
+    motion:g("accMotion")||"",motion_amt:(+g("accMotionAmt")||100)/100,motion_speed:(+g("accMotionSpeed")||100)/100,motion_fps:+g("accMotionFps")||0};}
 function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate||{},n=(v,d)=>(v==null?d:+v);
   return {accGrad:!!a.gradient,accFont:a.font_name||"",accItalic:!!a.italic,accScale:Math.round(n(a.scale,1)*100),accTracking:n(a.tracking,0),accLineGap:n(a.line_gap,0),accCase:a.case||"",
     accStroke:st.mode||"inherit",accStrokeW:n(st.width,6),accStrokeColor:hx(st.color||[0,0,0,255]),
     accShadow:sh.mode||"inherit",accShX:n(sh.offset_x,0),accShY:n(sh.offset_y,6),accShBlur:n(sh.glow_blur,0),accShColor:hx(sh.color||[0,0,0,255]),
     accPlateOn:!!pl.enabled,accPlateColor:hx(pl.color||[255,255,255,255]),accPlatePadX:n(pl.pad_x,14),accPlatePadY:n(pl.pad_y,6),accPlateRadius:n(pl.border_radius,10),
-    accMotion:a.motion||"",accMotionAmt:Math.round(n(a.motion_amt,1)*100)};}
+    accMotion:a.motion||"",accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0)};}
 function fillAccFont(){const sel=$("accFont"),src=$("fontSelect"); if(!sel||!src)return; const cur=sel.value;
   if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
@@ -7116,8 +7122,13 @@ function wordToolOpen(i0,i1,rect,caps){
       const p=ev&&ev.lyric.words.find(q=>ev.lines[0][+q.i]&&Math.abs(+ev.lines[0][+q.i].start-(+w.start))<0.005); return p?p.role:null;};
     const rs=W.map(effRole), lr=rs.every(r=>r===rs[0])?rs[0]:undefined; h+=[["hero","A⁺","Main — large, colored"],["mid","A","Medium"],["small","a","Minor — white, small"]].map(([k,l,tt])=>"<button type='button' class='stacc"+(lr===k?" on":"")+"' data-trole='"+k+"' title='"+tt+"'>"+l+"</button>").join("")
     +(W.some(w=>w.lrole)?"<button type='button' class='stx' data-trole='' title='Role — auto'>↺</button>":"")
-    +"<button type='button' class='stx' data-trot='-2' title='Tilt line counterclockwise (−2°)'>↶</button><button type='button' class='stx' data-trot='2' title='Tilt line clockwise (+2°)'>↷</button><button type='button' class='stx' data-trot='0' title='Line straight (0°)'>⟂</button>"
     +"<span class='stsep'></span>";}
+  {const fx=W.length&&W.every(w=>(w.fx||null)===(W[0].fx||null))?(W[0].fx||null):undefined, fs=same("fxs"), ff=same("fxf");   // ✦ word effects — for every selected word
+    h+=[["wave","〰","Wave — letters rise and fall"],["shake","≋","Shake — nervous jitter"],["ladder","▁▃▅","Ladder — letters grow like steps"],["marker","🖍","Marker — a highlighter stripe passes over"]]
+      .map(([k,l,tt])=>"<button type='button' class='stacc"+(fx===k?" on":"")+"' data-tfx='"+k+"' title='"+tt+(fx===k?" — click again to remove":"")+"'>"+l+"</button>").join("");
+    if(fx&&fx!=="none")h+="<select class='stsel' data-tfxs title='Effect speed'>"+[[0.5,"½×"],[0.75,"¾×"],[1,"1×"],[1.5,"1½×"],[2,"2×"]].map(([v,l])=>"<option value='"+v+"'"+(Math.abs((+fs||1)-v)<1e-3?" selected":"")+">"+l+"</option>").join("")+"</select>"
+      +"<select class='stsel' data-tfxf title='Effect frame rate («on twos»)'>"+[[0,"smooth"],[24,"24 fps"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>"<option value='"+v+"'"+((+ff||0)===v?" selected":"")+">"+l+"</option>").join("")+"</select>";
+    h+="<span class='stsep'></span>";}
   h+=accList().map((a,i)=>"<button type='button' class='stacc"+(ak===a.id?" on":"")+"' data-tacc='"+a.id+"' title='"+esc(accName(a,i))+(ak===a.id?" — click again to remove":"")+" (look: Style → ✦ Accents)'><i style='background:"+esc(a.accentColor||"#ff5a2c")+"'></i>✦ "+(i+1)+"</button>").join("")
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"+(i0===i1?"<button type='button' class='stx' data-tedit title='Edit word (or double-click)'>✎</button>":"")
@@ -7132,7 +7143,13 @@ function wordToolOpen(i0,i1,rect,caps){
   t.querySelectorAll("[data-tacc]").forEach(b=>b.onclick=e=>{e.stopPropagation(); let id=b.dataset.tacc;
     if(id==="+"){accAdd(); const L=accList(); id=L[L.length-1].id; if(typeof insTab==="function"){/* stay here; the look is set in Style */}}
     const off=ak===id&&b.dataset.tacc!=="+"; sentAccent(i0,i1,off?null:id,caps);});
-  t.querySelectorAll("[data-trot]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrTiltLine(i0,i1,+b.dataset.trot);});
+  const setFx=(patch,msg)=>{if(typeof txtSnap==="function")txtSnap("✦ word effect"); const W2=(realWords||[]).map(w=>({...w}));
+    for(let j=i0;j<=i1;j++){const w=W2[j]; if(!w)continue; Object.keys(patch).forEach(k=>{if(patch[k]==null)delete w[k]; else w[k]=patch[k];});}
+    if(caps)_capWR=[i0,i1]; commitWords(W2); setStatus(msg,"ok"); setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);};
+  t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
+    setFx(off?{fx:null,fxs:null,fxf:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
+  {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
+   const fp=t.querySelector("[data-tfxf]"); if(fp){fp.onmousedown=e=>e.stopPropagation(); fp.onchange=e=>{e.stopPropagation(); const v=+fp.value; setFx({fxf:v||null},"✦ Effect frame rate: "+fp.options[fp.selectedIndex].text+".");};}}
   t.querySelectorAll("[data-trole]").forEach(b=>b.onclick=e=>{e.stopPropagation(); lyrRole(i0,i1,b.dataset.trole||null);
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
@@ -7267,7 +7284,8 @@ function capContext(e,kForce){
     return;}
   const S=sentSelWords(), sel=S&&S.cap&&S.k===k?S:null, ws=realWords||[];
   const wEl=e.target.closest&&e.target.closest("[data-wi]"), wi=wEl?+wEl.dataset.wi:-1;
-  const i0=sel?sel.i0:wi, i1=sel?sel.i1:wi;
+  const inR=_capWR&&wi>=_capWR[0]&&wi<=_capWR[1];   // a Shift / drag selection in this caption counts too
+  const i0=sel?sel.i0:(inR?_capWR[0]:wi), i1=sel?sel.i1:(inR?_capWR[1]:wi);
   const m=capRec(k), lastI=c.words.length?c.words[c.words.length-1].i:-1;
   const acc=i0>=0&&ws.slice(i0,i1+1).every(w=>w.accent);
   ctxMenu(e,[{head:"Caption "+(k+1)+" · «"+capText(k).slice(0,32)+"»"},

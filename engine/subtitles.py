@@ -227,7 +227,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
-                          **({"fx": w.get("fx")} if w.get("fx") is not None else {}), **({"fxa": w.get("fxa")} if w.get("fxa") is not None else {}),   # ✦ a word effect
+                          **{k_: w[k_] for k_ in ("fx", "fxa", "fxs", "fxf") if w.get(k_) is not None},   # ✦ a word effect (kind, strength, speed, frame rate)
                           **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
 
     if not clean:
@@ -831,7 +831,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
     word_fx = []       # ✦ parallel to word_positions: (kind, amount, tau) of a moving word, or None
     marker_items = []  # 🖍 words with the Marker effect: drawn last, on their own growing stripe
-    from .lyrics import FX_KINDS as _FXK, fx_marker as _fxm
+    from .lyrics import FX_KINDS as _FXK, fx_marker as _fxm, fx_tau as _fxt
 
     def _wfx(w):   # ✦ the word's effect at fx_t: its own (right-click), else its accent's «Motion»
         if fx_t is None:
@@ -840,8 +840,11 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         kind = w.get("fx") if w.get("fx") is not None else ((_acc_list.get(k_) or {}).get("motion") if k_ else "")
         if kind not in _FXK:
             return None
-        amt = w.get("fxa") if w.get("fxa") is not None else ((_acc_list.get(k_) or {}).get("motion_amt", 1.0) if k_ else 1.0)
-        return (kind, float(amt if amt is not None else 1.0), float(fx_t) - float(w.get("start") or 0))
+        A = (_acc_list.get(k_) or {}) if k_ else {}
+        amt = w.get("fxa") if w.get("fxa") is not None else A.get("motion_amt", 1.0)
+        spd = w.get("fxs") if w.get("fxs") is not None else A.get("motion_speed", 1.0)
+        fps = w.get("fxf") if w.get("fxf") is not None else A.get("motion_fps", 0)
+        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps))
     _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
         _pal = {}

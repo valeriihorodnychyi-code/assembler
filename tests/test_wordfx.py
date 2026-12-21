@@ -54,3 +54,12 @@ def test_plain_caption_effects_and_marker():
         px.append(Image.open(p).tobytes())
     assert px[0] != px[1] != px[2]          # the wave moves, the marker grows
     assert lyrics.fx_marker(0) == 0 and lyrics.fx_marker(1) == 1
+
+
+def test_effect_speed_and_frame_rate():
+    assert lyrics.fx_tau(0.30, 1, 0) == 0.30
+    assert abs(lyrics.fx_tau(0.30, 2, 0) - 0.60) < 1e-9
+    assert abs(lyrics.fx_tau(0.30, 1, 12) - 3 / 12) < 1e-9      # stepped «on twos»
+    lay = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], fxs=1.5, fxf=12)], STY)[-1]["lyric"]
+    m = [w for w in lay["words"] if w["text"] == "Monday"][0]
+    assert m["fxs"] == 1.5 and m["fxf"] == 12
