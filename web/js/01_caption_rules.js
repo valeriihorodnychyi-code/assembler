@@ -534,6 +534,9 @@ function drawCaptions(t,dur,ctx,W,H){
   if(s.kpOn){ctx.save();pshadow();
     for(const p of posB)if(p.active){const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:asc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;const top=(p.y+asc)-ga;const h=ga+gd;ctx.fillStyle=s.gradPlate?capGrad():rgba(s.kpColor,255);rr(p.x-s.kpPadX*scale,top-s.kpPadY*scale-boff,p.wide+s.kpPadX*2*scale,h+s.kpPadY*2*scale,s.kpRadius*scale);ctx.fill();}
     ctx.restore();}
+  for(const p of posA){const a=AC(p.ak); if(!a.accUlOn)continue;   // ＿ underline (= engine): a flat bar under the baseline, before the glyphs
+    const th=(+a.accUlTh||8)*scale, yb=p.y+aascOf(p.ak)-boff+(+a.accUlOff||0)*scale, col=a.accUlSame===false?(a.accUlColor||"#ffffff"):(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c"));
+    ctx.save(); ctx.fillStyle=rgba(col,255); rr(p.x,yb,p.wide,th,th>=2?th/2:0); ctx.fill(); ctx.restore();}
   for(const p of posA){const a=AC(p.ak); if(!a.accPlateOn)continue; const aasc=aascOf(p.ak);
     ctx.save();ctx.font=aFont(p.ak);ctx.fillStyle=rgba(a.accPlateColor||"#ffffff",255);
     const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:aasc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;
@@ -562,13 +565,13 @@ function drawCaptions(t,dur,ctx,W,H){
         awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));ctx.restore();}
       if(stOuter>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(s.strokeOuterColor,255);ctx.lineWidth=stOuter*2*scale;awrap(p,()=>FXT("strokeText",p,p.x,p.y+aasc,p.trk));}
       if(stInner>0){ctx.lineJoin="round";ctx.strokeStyle=rgba(stInC,255);ctx.lineWidth=stInner*2*scale;awrap(p,()=>FXT("strokeText",p,p.x,p.y+aasc,p.trk));}
-      ctx.fillStyle=a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
+      ctx.fillStyle=(a.accColorOn===false)?(s.gradText?capGrad():rgba(s.textColor,255)):(a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255)); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
       ctx.restore();}
     ctx.font=bFont();}
   for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
     const mf=lyrFxMarker(lyrFxTau(t-(+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
-    const col=a?(a.accentColor||"#ff5a2c"):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
+    const col=a?(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c")):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;
     const wl=ctx.measureText(p.disp).width+(p.trk||0)*Math.max(0,p.disp.length-1), px=12*scale, py=4*scale, w2=(wl+2*px)*mf;
     if(w2>1){ctx.fillStyle=rgba(col,255); rr(p.x-px,base-ga-py,w2,ga+gd+2*py,Math.min(6*scale,w2/2)); ctx.fill();}

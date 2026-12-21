@@ -1376,5 +1376,10 @@ window.I18N_UA={
 "Plays once when the word is said — click: loop": "Грає один раз, коли слово звучить — клік: по колу",
 "Loops while the word is on screen — click: play once": "Іде по колу, поки слово на екрані — клік: один раз",
 "Keeps going while the word is on screen": "Іде по колу, поки слово на екрані",
-"Plays once when the word is said, then the word rests": "Грає один раз, коли слово звучить, потім слово стоїть"
+"Plays once when the word is said, then the word rests": "Грає один раз, коли слово звучить, потім слово стоїть",
+"Off: the accent keeps the caption’s own colour — for a word that only moves, gets an underline or another font": "Вимкнено: акцент лишає колір титру — для слова, яке тільки рухається, підкреслене чи іншим шрифтом",
+"A flat bar under the word — the TikTok underline": "Пласка смуга під словом — підкреслення як у TikTok",
+"Off: its own colour": "Вимкнено: свій колір",
+"How far under the baseline (minus = up, through the letters)": "Наскільки нижче базової лінії (мінус = вище, крізь літери)",
+"How fast the effect moves (not how many times)": "Як швидко рухається ефект (а не скільки разів)"
 };

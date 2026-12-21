@@ -483,7 +483,7 @@
         <input type="hidden" id="accentsJson" value="[]">
         <div class="acctabs" id="accTabs"></div>
         <div class="row"><label title="Take the font, colours, stroke, shadow and plate from another preset. The caption's size, position, wrap and case stay">Look from…</label><select id="accFrom"><option value="">— preset —</option></select></div>
-        <div class="row"><label>Colour</label><input type="color" id="accentColor" value="#ff5a2c"></div>
+        <div class="row"><label title="Off: the accent keeps the caption’s own colour — for a word that only moves, gets an underline or another font">Colour</label><label class="switch"><input type="checkbox" id="accColorOn" checked><span class="slider"></span></label><input type="color" id="accentColor" value="#ff5a2c"></div>
         <div class="row"><label title="The Gradients group instead of a colour">Gradient</label><label class="switch"><input type="checkbox" id="accGrad"><span class="slider"></span></label></div>
         <div class="row"><label>Font</label><select id="accFont"><option value="">as caption</option></select></div>
         <div class="row"><label title="Slant (italic). Without an italic face the word is slanted">Italic</label><label class="switch"><input type="checkbox" id="accItalic"><span class="slider"></span></label></div>
@@ -504,6 +504,10 @@
         <div class="row accOwnShadow"><label>· X / Y</label><input type="range" id="accShX" min="-30" max="30" value="0"><span class="val" id="accShXV">0</span><input type="range" id="accShY" min="-30" max="30" value="6"><span class="val" id="accShYV">6</span></div>
         <div class="row accOwnShadow"><label>· blur</label><input type="range" id="accShBlur" min="0" max="30" value="0"><span class="val" id="accShBlurV">0</span></div>
         <div class="row accOwnShadow"><label>· colour</label><input type="color" id="accShColor" value="#000000"></div>
+        <div class="row"><label title="A flat bar under the word — the TikTok underline">Underline <span class="betaTag">NEW</span></label><label class="switch"><input type="checkbox" id="accUlOn"><span class="slider"></span></label></div>
+        <div class="row accUl"><label title="Off: its own colour">· word colour</label><label class="switch"><input type="checkbox" id="accUlSame" checked><span class="slider"></span></label><input type="color" id="accUlColor" value="#ffffff"></div>
+        <div class="row accUl"><label>· thickness</label><input type="range" id="accUlTh" min="2" max="40" value="8"><span class="val" id="accUlThV">8</span></div>
+        <div class="row accUl"><label title="How far under the baseline (minus = up, through the letters)">· offset</label><input type="range" id="accUlOff" min="-40" max="60" value="10"><span class="val" id="accUlOffV">10</span></div>
         <div class="row"><label>Word plate</label><label class="switch"><input type="checkbox" id="accPlateOn"><span class="slider"></span></label></div>
         <div class="row accPlate"><label>· colour</label><input type="color" id="accPlateColor" value="#ffffff"></div>
         <div class="row accPlate"><label>· padding X / Y</label><input type="range" id="accPlatePadX" min="0" max="40" value="14"><span class="val" id="accPlatePadXV">14</span><input type="range" id="accPlatePadY" min="0" max="30" value="6"><span class="val" id="accPlatePadYV">6</span></div>

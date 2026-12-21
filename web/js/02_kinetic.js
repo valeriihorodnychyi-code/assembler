@@ -420,6 +420,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const mk=s.animType==="marker"&&p.role==="hero"&&!p.plate;   // 🖍 Marker look: key words sit on a marker stripe
     const ftau=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));   // ✦ the word effect's own clock
     const mkFx=p.fx==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
+    if(p.uline){const U=p.uline, th=(+U.th||8)*sc, yb=y+(+U.off||0)*sc, q=U.color||c; ctx.save(); ctx.fillStyle="rgba("+q[0]+","+q[1]+","+q[2]+","+((q[3]!=null?q[3]:255)/255)+")"; rr(x,yb,wlen,th,th>=2?th/2:0); ctx.fill(); ctx.restore();}   // ＿ = engine
     if(p.plate||mk){const P=p.plate||{color:c,pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
