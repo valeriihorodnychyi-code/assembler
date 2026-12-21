@@ -1388,5 +1388,7 @@ window.I18N_UA={
 "Rename": "Перейменувати",
 "Every A⁺ (key) word of the kinetic captions moves like this — no accent needed. A word with its own effect or an accent Motion keeps its own": "Кожне A⁺ (ключове) слово кінетичних титрів рухається так — акцент не потрібен. Слово з власним ефектом чи Motion акценту лишає свій",
 "On: keeps going while the word is on screen. Off: plays once when it is sung": "Увімкнено: іде, поки слово на екрані. Вимкнено: грає один раз, коли його співають",
-"«On twos»: the effect steps at this frame rate": "«На двійках»: ефект іде з цією частотою кадрів"
+"«On twos»: the effect steps at this frame rate": "«На двійках»: ефект іде з цією частотою кадрів",
+"How often ALL kinetic movement updates — words appearing (Words), the block in / out and word effects. The video stays 30 fps; 15 = each drawing shown on 2 video frames (animators call it «on twos») — a hand-made, paper feel, like Posterize Time in After Effects. A word or an accent with its own frame rate keeps it": "Як часто оновлюється ВЕСЬ рух кінетики — поява слів (Words), поява / зникнення блоку і ефекти слів. Відео лишається 30 fps; 15 = кожен кадр анімації тримається 2 кадри відео (аніматори кажуть «на двійках») — ручне, паперове відчуття, як Posterize Time в After Effects. Слово чи акцент зі своєю частотою лишає її",
+"Only for these accent words — so they stand out from the rest. Default = the Kinetic Frame rate (plain captions: smooth)": "Тільки для слів цього акценту — щоб вони вирізнялись. Default = Frame rate кінетики (у звичайних титрах — плавно)"
 };

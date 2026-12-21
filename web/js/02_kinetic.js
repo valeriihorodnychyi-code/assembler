@@ -383,7 +383,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
   {const K=lyrK(W,H); if(Math.abs(K-1)>1e-3){ctx.scale(K,K); W=W/K; H=H/K;}}   // draw in reference px (1920 tall) — 16:9 / 1:1 = the 9:16 look, scaled
   const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
   const sh=L.shadow||{}, sk=L.stroke||{};
-  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s);
+  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s,+s.lyrFps||0);
     if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(cx,cy+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-cy);}}
   {const bd=L.backdrop||{};   // ▒ backdrop: a soft cloud behind the whole block (= engine render_png)
     if((bd.mode==="dark"||bd.mode==="light")&&L.words&&L.words.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;

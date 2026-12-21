@@ -581,7 +581,7 @@ function drawCaptions(t,dur,ctx,W,H){
 }
 // 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
 const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
-function capIO(t,events,ev,s){
+function capIO(t,events,ev,s,F){
   let i=events.indexOf(ev); if(i<0)return {a:1,sc:1,dy:0};
   const k=_capKey(ev); let i0=i,i1=i;
   while(i0>0&&_capKey(events[i0-1])===k&&Math.abs(events[i0-1].end-events[i0].start)<0.02)i0--;
@@ -590,7 +590,10 @@ function capIO(t,events,ev,s){
   const d=Math.max(0.05,Math.min(1,+s.animIO||0.2)), kin=s.animIn||"none", kout=gap?(s.animOut||"none"):"none";
   const eoc=x=>1-Math.pow(1-x,3), eob=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
   let a=1,sc=1,dy=0;
-  const pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  let pin=Math.max(0,Math.min(1,(t-cs)/d)), pout=Math.max(0,Math.min(1,(ce-t)/d));
+  if(F>0){const n=Math.max(1,Math.round(d*F)), h=d/n;   // 🎞 stepped like the render: In = the value at the step's end, Out = at its start
+    if(t<cs+d)pin=Math.min(1,(Math.floor((t-cs)/h+1e-6)+1)*h/d);
+    if(t>ce-d){const lo=ce-d, k=Math.floor((t-lo)/h+1e-6); pout=Math.max(0,Math.min(1,(ce-(lo+k*h))/d));}}
   if(kin!=="none"&&pin<1){a*=kin==="pop"?pin:eoc(pin); if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
   if(kout!=="none"&&pout<1){a*=pout; if(kout==="shrink")sc*=0.8+0.2*pout; else if(kout==="sink")dy+=(1-pout)*30;}
   return {a,sc,dy};
