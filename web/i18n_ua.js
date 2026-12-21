@@ -1361,5 +1361,6 @@ window.I18N_UA={
 "Assembler listens to the clips first: those with the same song get the stretch of ONE song sung per language (fewer songs, same music everywhere). A clip with another song is sung on its own": "Assembler спершу слухає кліпи: ті, де та сама пісня, отримують свій шматок ОДНІЄЇ пісні, проспіваної на кожну мову (менше пісень, та сама музика скрізь). Кліп з іншою піснею співається окремо",
 "Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again": "Кінетичні титри оминають обличчя (BETA): детекція облич працює в браузері на цьому Mac, кадри нікуди не йдуть. Shift+клік — знайти обличчя ще раз",
 "Every clip you load is transcribed by itself (Scribe credits) — except clips that already have captions (burned-in from Jira, or marked so on the board)": "Кожен завантажений кліп транскрибується сам (кредити Scribe) — крім кліпів, де титри вже є (вшиті з Jira або позначені на борді)",
-"Auto-transcribe new clips": "Автотранскрипція нових кліпів"
+"Auto-transcribe new clips": "Автотранскрипція нових кліпів",
+"Only the captions and titles on a transparent frame, with the clip’s sound (voice + music) — ProRes 4444 .mov to lay over the video in After Effects / Premiere": "Тільки титри й тайтли на прозорому кадрі, зі звуком кліпу (голос + музика) — ProRes 4444 .mov, щоб покласти поверх відео в After Effects / Premiere"
 };
