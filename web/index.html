@@ -1255,8 +1255,8 @@
     <div class="tactions" id="actAsm" style="display:none"></div>
     <button class="ghost" id="settingsBtn" title="Settings (keys, machine ID)" style="margin-left:6px">⚙</button>
     <button class="ghost" id="quitBtn" data-i18n="quit" title="Stop the app">Quit</button>
-    <input type="file" id="videoInput" accept="video/*" multiple hidden>
-    <input type="file" id="addVideoInput" accept="video/*" multiple hidden>
+    <input type="file" id="videoInput" accept="video/*,audio/*" multiple hidden>
+    <input type="file" id="addVideoInput" accept="video/*,audio/*" multiple hidden>
     </div>
   </header>
 
@@ -1902,6 +1902,7 @@
       <label class="thcustom" title="Custom accent color (button text switches to dark or light automatically)"><input type="color" id="themeAccent" value="#ff3a22"> Accent</label>
     </div>
     <label class="thcustom" style="margin:6px 0 0"><input type="checkbox" id="auraOn" style="width:auto;height:auto"> Animated background</label>
+    <label class="thcustom" style="margin:6px 0 0" title="Every clip you load is transcribed by itself (Scribe credits) — except clips that already have captions (burned-in from Jira, or marked so on the board)"><input type="checkbox" id="autoTxOn" style="width:auto;height:auto"> Auto-transcribe new clips</label>
     <div class="hint" style="margin-top:4px">This computer only. Meaningful colors (cuts, dates, characters) are the same in all themes. The background pauses while video plays and turns off with «Reduce motion» in macOS.</div>
     <div class="mlbl">This machine ID</div>
     <div class="midrow"><span id="machineId" style="font-family:monospace;flex:1">…</span><button id="copyMid" class="ghost" style="font-size:11px;padding:4px 9px">copy</button></div>
@@ -3661,13 +3662,28 @@ requestAnimationFrame(loop);
 })();
 
 // ---------- video ----------
-function loadVideo(file){editPack=[];activeHook=-1;editingHook=null;packMode="orig";updateEditButtons();if($("capIn")){$("capIn").value="";$("capOut").value="";}if($("language"))$("language").value="";if(typeof setLangSticker==="function")setLangSticker(null);
+// 🎵 2.2.26 · a music / voice file (WAV, MP3…) dropped where a video goes → the server wraps it in a
+// black 9:16 clip first, so it behaves like any clip (transcribe, captions, export) and the layout holds.
+const AUDIO_RX=/\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff|wma)$/i;
+function isAudioFile(f){return !!f&&(AUDIO_RX.test(f.name||"")||/^audio\//.test(f.type||""));}
+async function asVideoFiles(files){const out=[];
+  for(const f of files){if(!isAudioFile(f)){out.push(f);continue;}
+    busyStart("🎵 "+f.name+" → a clip with a black frame…");
+    try{const fd=new FormData(); fd.append("file",f); const r=await fetch(API+"/api/audio_as_video",{method:"POST",body:fd});
+      if(!r.ok){let d={}; try{d=await r.json();}catch(_){} throw new Error(d.detail||"audio failed");}
+      const b=await r.blob(); out.push(new File([b],f.name.replace(/\.[^.]+$/,"")+".mp4",{type:"video/mp4"})); busyDone("🎵 "+f.name+" ready");}
+    catch(e){busyStop(); setStatus("🎵 "+f.name+": "+e.message,"err");}}
+  return out;}
+function loadVideo(file){
+  if(isAudioFile(file)){asVideoFiles([file]).then(a=>{if(a[0])loadVideo(a[0]);});return;}editPack=[];activeHook=-1;editingHook=null;packMode="orig";updateEditButtons();if($("capIn")){$("capIn").value="";$("capOut").value="";}if($("language"))$("language").value="";if(typeof setLangSticker==="function")setLangSticker(null);
   videoFile=file;const url=URL.createObjectURL(file);enVideoUrl=url;video.src=url;video.hidden=false;canvas.hidden=false;$("dropzone").style.display="none";
   video.onloadedmetadata=()=>{videoLoaded=true;if($("musicPreview")&&(!musicAudio||musicAudio.paused))$("musicPreview").textContent=musicLabel();updateEditButtons();
     // the clip's REAL fps decides the frame grid (trim, ⟨ ⟩, I / O). Until 2.0.0-b15 a freshly dropped
     // clip used 30 fps until it was uploaded → on a 24 / 25 fps clip In landed one frame EARLY
     // (the render then started on the frame before the one you saw). Upload now, then probe.
-    setTimeout(()=>{if(typeof ensureSessionClip==="function")ensureSessionClip().then(()=>{if(typeof loadClipFps==="function"){_fpsKey="";loadClipFps();}}).catch(()=>{});},50);
+    setTimeout(()=>{if(typeof ensureSessionClip==="function")ensureSessionClip().then(()=>{if(typeof loadClipFps==="function"){_fpsKey="";loadClipFps();}
+      // ✍ auto-transcribe once the clip is in the session (so Transcribe re-uses it, no second upload)
+      if(AUTO_TX()&&!editPack.length&&!realWords&&$("transcribeBtn")&&!$("transcribeBtn").disabled){setStatus("✍ Auto-transcribe… (⚙ Settings to switch off)","",true);$("transcribeBtn").click();}}).catch(()=>{});},50);
     if(typeof AUTO!=="undefined"&&AUTO.cuts&&!editPack.length)setTimeout(()=>autoAnalyze(),400);};$("transcribeBtn").disabled=false;$("renderBtn").disabled=false;realWords=null;fileId=null;
   variants={en:{clip:null,videoUrl:url,words:null,style:readControls(),trim:null}};activeVar="en";$("varTabs").style.display="none";if(typeof renderCaps==="function")renderCaps();$("locResults").innerHTML="";if(typeof updateCutsLabel==="function")updateCutsLabel();
   if(typeof invalidateLayout==="function")invalidateLayout();
@@ -3696,7 +3712,12 @@ function _batchHintOld(html){let h=$("batchHint");if(!h){h=document.createElemen
 function batchHintHide(){const h=$("batchHint");if(h)h.style.display="none";}
 // Phase 1: just UPLOAD the pack (no transcribe). Names never affect anything — the
 // user then picks a model and hits "Transcribe pack" (Whisper auto-detects language).
+// ✍ 2.2.26 · auto-transcribe fresh clips — only those without captions of their own (burned-in / marked)
+function AUTO_TX(){try{const v=localStorage.getItem("cs_autoTx");return v==null?true:v==="1";}catch(_){return true;}}
+function autoTxPack(){if(!AUTO_TX()||!editPack.some(h=>(!h.words||!h.words.length)&&!capBurned(h)))return; setTimeout(()=>transcribePack({auto:true}),400);}
+function capBurned(h){return !!h&&(h.capsOff===true||h.capMark==="burned"||!!(h.jira&&h.jira.burned_in));}
 async function batchOriginals(files){
+  if(files.some(isAudioFile)){files=await asVideoFiles(files); if(!files.length)return;}
   editingHook=null;packMode="orig";_packFormats=new Set();
   sharedCtrl=readControls();
   busyStart("Loading pack: "+files.length+"…");editPack=[];let ok=0;
@@ -3718,11 +3739,12 @@ async function batchOriginals(files){
     }catch(e){setStatus("Hook "+(i+1)+" error: "+e.message,"err");}
   }
   batchHintHide();
-  finishPack(ok,0);
+  finishPack(ok,0); autoTxPack();
 }
 // ＋ Add videos (2.1.31): grow the pack instead of starting over. A single open clip first becomes
 // pack item 1 (words, style, trim, cuts, titles kept), then the new files join after it.
 async function addToPack(files){
+  if(files.some(isAudioFile)){files=await asVideoFiles(files); if(!files.length)return;}
   if(!files||!files.length)return;
   if(!editPack.length&&videoLoaded){
     try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
@@ -3863,7 +3885,7 @@ async function jiraImport(){
     const nErr=(d.errors||[]).length+((d.unrecognized||[]).length?1:0);
     if(!nErr)window._jiraLastText="";   // all good — next time the box starts empty
     if(nErr)setTimeout(()=>setStatus("Jira: "+(d.errors||[]).length+" not found"+((d.unrecognized||[]).length?" · some lines don’t look like a task":"")+" — open ⇩ JIRA for details.","err"),ok?2500:0);
-    if(ok){finishPack(editPack.length,first);
+    if(ok){finishPack(editPack.length,first); autoTxPack();
       setStatus("From Jira: +"+ok+" clip(s)"+(burned?(" — in "+burned+" captions already burned in, marked ⚠"):"")+". Next, «① Transcribe pack» — text from the tasks will fix misheard words.","ok");}
     else busyStop();
   }catch(e){busyStop();window._jiraLastOut="<div style='color:var(--accent)'>✗ "+String(e.message).replace(/</g,"&lt;")+"</div>";put("jiraOut","innerHTML",window._jiraLastOut);
@@ -3873,10 +3895,10 @@ if($("jiraBtn"))$("jiraBtn").onclick=openJiraPop;
 if($("dzJira"))$("dzJira").onclick=e=>{e.stopPropagation();openJiraPop();};
 // Phase 2: transcribe every not-yet-transcribed hook, on demand, with the chosen
 // model. Language is AUTO-DETECTED per clip (reliable on Medium) — no filename guessing.
-async function transcribePack(){
-  const eng=$("engine").value, ms=$("modelSize").value;
-  const todo=editPack.filter(h=>!h.words||!h.words.length);
-  if(!todo.length){setStatus("All hooks are already transcribed.","");return;}
+async function transcribePack(opt){
+  const eng=$("engine").value, ms=$("modelSize").value, auto=!!(opt&&opt.auto);
+  const todo=editPack.filter(h=>(!h.words||!h.words.length)&&!(auto&&capBurned(h)));   // auto: clips with their own captions are skipped
+  if(!todo.length){if(!auto)setStatus("All hooks are already transcribed.","");return;}
   busyStart("Pack transcription: "+todo.length+" ("+ms+")…");let ok=0,fixedTotal=0;
   for(let i=0;i<todo.length;i++){const h=todo[i];
     try{
@@ -5112,6 +5134,7 @@ function auraApply(){document.body.classList.toggle("aura",auraOn()); const c=$(
     const on=document.body.classList.toggle("showhints"); try{localStorage.setItem("cs_hints",on?"1":"0");}catch(_){}},true);})();
 (function wireAura(){auraApply();
   const go=()=>{const c=$("auraOn"); if(!c)return setTimeout(go,400); c.checked=auraOn(); c.onchange=()=>{try{localStorage.setItem("cs_aura",c.checked?"1":"0");}catch(_){} auraApply();};
+    {const t=$("autoTxOn"); if(t){t.checked=AUTO_TX(); t.onchange=()=>{try{localStorage.setItem("cs_autoTx",t.checked?"1":"0");}catch(_){} setStatus(t.checked?"✍ New clips are transcribed by themselves (not the ones with captions already).":"✍ Auto-transcribe off — press Transcribe yourself.","ok");};}}
     const v=$("video"); if(v){v.addEventListener("play",()=>document.body.classList.add("vplay")); v.addEventListener("pause",()=>document.body.classList.remove("vplay")); v.addEventListener("ended",()=>document.body.classList.remove("vplay"));}};
   setTimeout(go,0);})();
 (function wireTheme(){ themeApply(themeLoad());
