@@ -761,7 +761,13 @@ def build_lyric_events(words, style, cuts=None):
 # ✦ 2.2.29 · word effects — a kinetic word that keeps moving while it is on screen (Wave / Shake / Ladder).
 # Per letter: (dx, dy) in units of the word's size and a scale k from the baseline. Mirror of lyrFxChar()
 # in the web app — same formulas, same pseudo-random numbers, so the preview moves like the render.
-FX_KINDS = ("wave", "shake", "ladder")
+FX_KINDS = ("wave", "shake", "ladder", "marker")
+MARKER_IN = 0.35   # 🖍 the Marker stripe draws itself in this long (s)
+
+
+def fx_marker(tau):
+    """🖍 how far the Marker stripe is drawn, 0..1 (ease-out), tau seconds after the word starts."""
+    return _eoc(max(0.0, min(1.0, float(tau) / MARKER_IN)))
 
 
 def _fx_rand(a, b, c):
@@ -876,7 +882,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         sw = int(round(float((ast if ast is not None else sk).get("width") or 0) * s))
         sc = tuple((ast if ast is not None else sk).get("color") or (0, 0, 0, 255))
         fill = tuple(p["color"])
-        mk = marker_look and p.get("role") == "hero" and not p.get("plate")
+        _fxk = p.get("fx") if (fx_t is not None) else None
+        mk = (marker_look and p.get("role") == "hero" and not p.get("plate")) or (p.get("fx") == "marker" and not p.get("plate"))
+        if p.get("fx") == "marker" and not p.get("plate"):   # 🖍 the word's own Marker: drawn in after its start
+            mf_ = fx_marker(float(fx_t) - float(p.get("t0") or 0)) if fx_t is not None else 1.0
         one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
         one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
@@ -893,7 +902,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             if mk:
                 fill, sw = MARKER_INK, 0
         _fx = None
-        if fx_t is not None and p.get("fx") in FX_KINDS:   # ✦ the word's own effect, at clip time fx_t
+        if fx_t is not None and p.get("fx") in FX_KINDS and p.get("fx") != "marker":   # ✦ the word's own effect, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), float(fx_t) - float(p.get("t0") or 0), p["font"], float(p["size"]) * s)
         _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is

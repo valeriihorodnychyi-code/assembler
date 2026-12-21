@@ -376,6 +376,32 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
                 # step by step (same easing as the preview), then the settled caption for the
                 # rest. One 0.25s animation at 30fps is ~7 frames, so it stays cheap.
+                elif (not event.get("lyric")) and _ev_len > 0.04 and subtitles_mod.event_has_fx(event, style):
+                    # ✦ a plain caption with a moving word (Wave / Shake / Ladder / Marker): frame by frame at
+                    # 30 fps; the new word's Pop / Rise / Pulse still plays over its first frames
+                    _F = 30
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _ai = int(event.get("active_word_index", 0) or 0)
+                    _pulse = _atype == "pulse"
+                    _n = max(1, int(math.ceil(_ev_len * _F - 1e-6)))
+                    for _k in range(_n):
+                        _tk = float(event["start"]) + _k / _F
+                        _fr = f"sub_{i}_{_k}.png"
+                        if _atype in ("pop", "rise", "pulse") and (_k / _F) < _d:
+                            _base = os.path.join(sub_dir, f"sub_{i}_{_k}_b.png"); _wp = os.path.join(sub_dir, f"sub_{i}_{_k}_w.png")
+                            render_subtitle_png(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk,
+                                                word_filter=(lambda idx, act: not act) if _pulse else (lambda idx, act, _a=_ai: idx < _a))
+                            render_subtitle_png(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
+                                                word_filter=lambda idx, act: act)
+                            subtitles_mod.compose_anim_frame(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
+                                                             prog=min(1.0, (_k + 1) / max(1, round(_d * _F))), scale_factor=scale)
+                        else:
+                            render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                                                draw_scrim=not use_scrim, fx_t=_tk)
+                        _a0, _a1 = round(_k / _F, 3), round(min(_ev_len, (_k + 1) / _F), 3)
+                        segs.append((_fr, max(0.001, _a1 - _a0)))
+                    render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                                        draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
                 elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
                     _steps = max(1, min(9, int(round(_d * 30))))
