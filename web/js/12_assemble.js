@@ -420,19 +420,7 @@ $("packAsset").onchange=(...a)=>renderBatchStage(...a);
 // will be rendered" (a length check, a preview of the board) reads it from here, not from a guess.
 // ☰ Rows (2.2.0): every creative may have its OWN body part(s) / packshot; without them it follows the
 // shared ones (the matrix: many hooks × one body). h.row = {body:[…]} / {pack:"…"} = this row's own.
-function rowBody(h){return (h&&h.row&&Array.isArray(h.row.body))?h.row.body:bodyParts;}
-function rowPack(h){return (h&&h.row&&typeof h.row.pack==="string")?h.row.pack:($("packAsset")?$("packAsset").value:"");}
-function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.body)||typeof h.row.pack==="string"));}
-// ⇄ reorder this row's body parts (2.2.12): the piece at `from` goes to position `to` (indices of the
-// non-empty parts). The row's own hook stays first and the packshot last; trims follow their piece.
-function rowMoveBody(h,from,to){const b=rowBody(h).filter(Boolean).slice(); if(from<0||from>=b.length)return false; to=Math.max(0,Math.min(b.length-1,to)); if(to===from)return false;
-  const order=b.map((_,j)=>j); const [m]=order.splice(from,1); order.splice(to,0,m);   // order[newIdx] = oldIdx
-  h.row=h.row||{}; h.row.body=order.map(j=>b[j]);
-  if(h.row.cut){const nc={}; Object.keys(h.row.cut).forEach(key=>{const mm=/^b(\d+):(.*)$/.exec(key); if(!mm){nc[key]=h.row.cut[key];return;} const ni=order.indexOf(+mm[1]); if(ni>=0)nc["b"+ni+":"+mm[2]]=h.row.cut[key];}); h.row.cut=nc;}
-  return true;}
-function rowSetBody(h,slot,base){h.row=h.row||{}; const b=(Array.isArray(h.row.body)?h.row.body:bodyParts).filter(Boolean).slice(); if(slot>=b.length)b.push(base); else b[slot]=base; h.row.body=b.filter((x,i)=>x||i<b.length);}
-function rowSetPack(h,base){h.row=h.row||{}; h.row.pack=base||"";}
-function rowReset(h){if(h&&h.row){const m=h.row.music, c=h.row.cut&&h.row.cut.hook?{hook:h.row.cut.hook}:null; delete h.row; if(m||c)h.row=Object.assign({},m?{music:m}:{},c?{cut:c}:{});}}   // ↺ shared: the body / packshot (and their trims) go back to shared; the hook's trim and the music stay
+// rowSeq / rowBody / rowPack / rowOwn / rowItem* / rowReset: web/js/12_rows.js (v3 step 1 · a row = a free sequence of parts)
 function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.music:null;}
 async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
   let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
@@ -458,17 +446,19 @@ function buildRecipes(){
     const cut=k=>(h.row&&h.row.cut&&Array.isArray(h.row.cut[k])&&h.row.cut[k].length)?h.row.cut[k]:null;
     const hc=reHookCut(h);
     const sp=r=>(r&&r[2]>0&&Math.abs(r[2]-1)>1e-3)?{speed:+r[2]}:{};   // a piece played faster / slower
-    const segs=hc?hc.map(r=>Object.assign(segFromHook(h),{trim:[r[0],r[1]]},sp(r))):[segFromHook(h)];
-    rowBody(h).filter(Boolean).forEach((bp,k)=>{const rs=cut("b"+k+":"+bp);
-      if(isSessionRef(bp)){                                       // a hook reused as a body part (hook + hook + hook)
-        const nm=sessionRefName(bp);
-        const src=hooks.find(x=>(x.clip||x.name)===nm);
+    const segs=[]; let packN=0;
+    // ☰ v3: the row's parts in their own order — hook / body / packshot, any order, any number
+    rowSeq(h).forEach(it=>{
+      if(it.ref==="self"){(hc?hc.map(r=>Object.assign(segFromHook(h),{trim:[r[0],r[1]]},sp(r))):[segFromHook(h)]).forEach(x=>segs.push(x)); return;}
+      const rs=cut(it.key);
+      if(isSessionRef(it.ref)){                                    // another hook of the board (hook + hook + hook)
+        const nm=sessionRefName(it.ref), src=hooks.find(x=>(x.clip||x.name)===nm);
         const mk=()=>src?segFromHook(src,nm):{type:"session",ref:nm};
         if(rs)rs.forEach(r=>segs.push(Object.assign(mk(),{trim:[r[0],r[1]]},sp(r)))); else segs.push(mk()); return;}
-      const b=libItemFor(bp,h.lang,"body");if(!b)return;          // each body part, in order, per-language
+      if(it.role==="pack"){const p=libItemFor(it.ref,h.lang,"packshot"); if(!p)return; const prs=rs||[null];
+        prs.forEach((r,j)=>{const ps=Object.assign({type:"library",ref:p.id},sp(r)); if(r)ps.trim=[r[0],r[1]]; if(!j&&segs.length&&$("packFade")&&$("packFade").checked)ps.fade_in=0.5; segs.push(ps);}); packN++; return;}
+      const b=libItemFor(it.ref,h.lang,"body"); if(!b)return;         // a body part, per language
       if(rs)rs.forEach(r=>segs.push(Object.assign({type:"library",ref:b.id,trim:[r[0],r[1]]},sp(r)))); else segs.push({type:"library",ref:b.id});});
-    {const packBase=rowPack(h); if(packBase){const p=libItemFor(packBase,h.lang,"packshot");if(p){const rs=cut("p:"+packBase)||[null];
-      rs.forEach((r,j)=>{const ps=Object.assign({type:"library",ref:p.id},sp(r)); if(r)ps.trim=[r[0],r[1]]; if(!j&&$("packFade")&&$("packFade").checked)ps.fade_in=0.5; segs.push(ps);});}}}
     const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};
     const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.dur?(+m.dur):1e6,volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false}]};
     return rec;});

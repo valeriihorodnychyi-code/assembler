@@ -800,7 +800,7 @@
   .resnapg{position:absolute;top:14px;bottom:0;width:2px;margin-left:-1px;background:#facc15;box-shadow:0 0 8px #facc15;z-index:4;pointer-events:none;display:none}
   #reMag.on{border-color:#facc15;color:#facc15}
   .rins{position:absolute;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);z-index:6;pointer-events:none}
-  .rlane{position:relative} .rblk.body{cursor:grab}
+  .rlane{position:relative} .rblk.body,.rblk.hook,.rblk.pack{cursor:grab}   /* ☰ v3: every part can be dragged to a new place */
   .rblk.sh.none{background:transparent;border-style:dashed}
   .rblk.sh em{background:rgba(0,0,0,.35);padding:0 5px;border-radius:4px;opacity:.9}   /* 2.2.11: «default» = the body / packshot set in ▦ Matrix for every row — hatched, not dashed */
   .rblk.none{color:var(--muted)} .rblk.addb{flex:0 0 30px;min-width:30px;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:14px}

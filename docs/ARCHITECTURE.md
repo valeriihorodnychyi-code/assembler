@@ -69,7 +69,9 @@ serializes them.
   part: { of: uid, n, range:[a,b], from },      // ⧉ a part of a project
   locOf: uid, songOf, songFrom, speechOf,       // 🌍 a localization made here, and of what
   jira: { key, loc, asset, burned_in, … },      // came from Jira (loc = language version)
-  row: { body:[…], pack, music, cut:{…} } }     // ☰ Rows: this creative's own assembly
+  row: { seq:[{role, ref, key, dflt}],          // ☰ Rows (v3): this creative's parts, in ANY order (web/js/12_rows.js)
+         body:[…], pack,                         //   mirror of seq for older builds / the older form of a row
+         music, cut:{ key: [[in, out, speed?]…] } } }   // music = a layer; cut = trims per part (by its key)
 ```
 
 * **Projects strip** groups `editPack` by `packGroups()`: a project, then its Jira languages, parts
@@ -93,10 +95,13 @@ ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/batch_as
 
 ## 5. Next steps (v3)
 
-1. **Row = a free sequence of parts with roles** (hook / body / packshot / any), instead of the fixed
-   hook + body[] + pack. Old projects migrate on open. This is what the Clip / Pack / Board naming
-   and the coloured assets on the Board build on.
-2. Only then: split `server/app.py` by area the same way, and move the web code to real modules
+1. ✅ **Row = a free sequence of parts with roles** (hook / body / packshot) — `web/js/12_rows.js`.
+   `rowSeq(h)` is the one reader (board, row editor, running time, render recipe); `rowItemSet / Add /
+   Del / Move` the writers. Rows without `seq` (old projects, default rows) are read as
+   hook → body → packshot with their old cut keys, so nothing migrates until a row is edited.
+   Music, captions and headlines are layers on top, not parts.
+2. Next: the Clip / Pack / Board naming and coloured assets on the Board, built on `rowSeq`.
+3. Then: split `server/app.py` by area the same way, and move the web code to real modules
    if it still pays off.
 
 Rule for every step: v3 merges into v2/main only after Val has tested it.
