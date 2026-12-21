@@ -666,6 +666,7 @@
   body.vplay #transcriptCaps .ccard:not(.cur){opacity:.32!important;filter:blur(.7px)}
   #transcriptCaps .ccard.cur{transform:scale(1.025);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--panel2));box-shadow:0 8px 24px rgba(0,0,0,.28)}
   #transcriptCaps .ccard:hover{opacity:1;filter:none}
+  #transcriptCaps .ccard.cur.csel{box-shadow:0 0 0 2px #60a5fa,0 8px 24px rgba(0,0,0,.28)}   /* 2.2.45: on screen AND selected — red card with the blue ring */
   /* Sub_ (v3 look): a soft glow behind the video instead of blobs over the whole background */
   body.sub .preview-row{position:relative;isolation:isolate}
   body.sub.aura .preview-row::before{content:"";position:absolute;left:50%;top:50%;width:min(95vh,900px);height:min(95vh,980px);transform:translate(-50%,-50%);z-index:-1;pointer-events:none;border-radius:50%;
@@ -885,6 +886,21 @@
   .senttool{position:fixed;z-index:60;display:none;gap:4px;align-items:center;padding:4px;background:#1d2029;border:1px solid #3a3e4a;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
   .senttool button{font-size:11.5px;padding:5px 9px;border-radius:7px;background:#2a2d36;border:1px solid var(--line);color:var(--txt);white-space:nowrap}
   .senttool button:hover{border-color:var(--accent)}
+  /* 🔤 font picker (2.2.45) */
+  .fpick{flex:1.3;min-width:0;display:flex;align-items:center;gap:6px;justify-content:space-between;text-align:left;padding:6px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);cursor:pointer}
+  .fpick .fpn{font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .fpick i{font-style:normal;color:var(--muted);font-size:10px}
+  .fppop{position:fixed;z-index:400;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.55);overflow:hidden}
+  .fppop .fpq{margin:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:12px}
+  .fppop .fplist{overflow-y:auto;padding:0 6px 8px}
+  .fppop .fpgh{font:600 10px system-ui;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 3px}
+  .fppop .fpo{font-size:19px;line-height:1.25;padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}
+  .fppop .fpo.hov,.fppop .fpo:hover{background:var(--panel2)} .fppop .fpo.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+  .senttool .stcustom{white-space:nowrap}
+  /* ⛶ full-screen preview (2.2.45) */
+  #pvBack{display:none} body.pvfull #pvBack{display:block;position:fixed;inset:0;z-index:880;background:rgba(6,7,10,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:zoom-out}
+  body.pvfull #viewport{position:relative;z-index:890;transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  #viewport{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  #fullToggle.on{background:var(--accent);color:var(--accentInk,#fff);border-color:var(--accent)}
   .senttool .stnote{font-size:11px;color:var(--muted);padding:0 6px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
   .srow .sacts button{font-size:11px;padding:4px 7px}
   .srow .smeta{grid-column:2/4;font-size:10.5px;color:var(--muted);padding:0 4px}
@@ -1340,7 +1356,8 @@
       <span class="val" id="timeLbl" title="Playhead · frame">0.0s</span>
       <span class="vtools" style="display:inline-flex;gap:8px;flex:0 0 auto;margin-left:auto"><button id="exactToggle" title="Show the exact final render for this frame" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">✓ exact</button>
       <button id="safeToggle" title="Safe zones for social (TikTok / Reels / Shorts) — keeps captions clear of the platform UI. Guide only, not exported." style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">⧉ Safe</button>
-      <button id="facesToggle" title="Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">🙂 Faces</button></span>
+      <button id="facesToggle" title="Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">🙂 Faces</button>
+      <button id="fullToggle" title="Full-screen preview — the page dims, the video fills the screen height (Space plays · F or Esc closes)" style="font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:7px">⛶ Full</button></span>
     </div>
     <div id="trimRow" class="tlDock" style="display:none">
      <div class="lanes" id="lanes">
@@ -1417,7 +1434,7 @@
     <div class="panel-content" id="panelContent">
 
     <section class="sec active" data-sec="text">
-    <div id="capsRow" class="capsRow"><span class="cname">Captions</span><span id="capsNote" class="cnote">in the render</span>
+    <div id="capsRow" class="capsRow"><span class="cname" title="Captions on the video — in the preview and in every render">On video</span><span id="capsNote" class="cnote">in the render</span>
       <label class="switch" title="OFF — the clip already has captions (or doesn’t need them): we don’t draw anything in preview or in Export / Assemble. Transcribe isn’t needed then — cuts, music, SFX and parts work without it."><input type="checkbox" id="capsOn" checked><span class="slider"></span></label></div>
     <details class="grp" open id="grpTranscribe">
       <summary><span data-i18n="grpTranscription">Transcription</span> <span class="chev">›</span></summary>
@@ -5210,6 +5227,49 @@ async function populateFonts(fonts){
   sel.value=pref;await setFont(pref);
 }
 $("fontSelect").onchange=e=>setFont(e.target.value);
+// 🔤 2.2.45 · font lists show every font IN its own face (a native <select> can't): a button with the
+// current font + a list drawn in each typeface. The real <select> stays (hidden) — every reader / preset /
+// undo keeps using it; picking here sets its value and fires «change». ↑ / ↓ step through fonts (live preview).
+const FP_FAM=v=>String(v||"").replace(/\.(ttf|otf|ttc)$/i,"");
+function fontPicker(sel){ if(!sel||sel._fp)return; sel._fp=true;
+  const b=document.createElement("button"); b.type="button"; b.className="fpick"; b.title=sel.title||"Font — every name is shown in its own typeface (↑ / ↓ step)";
+  sel.style.display="none"; sel.parentNode.insertBefore(b,sel.nextSibling); if(sel.style.flex)b.style.flex=sel.style.flex;
+  const opts=()=>[...sel.options];
+  const label=()=>{const o=sel.options[sel.selectedIndex]; const g=o&&o.parentElement&&o.parentElement.tagName==="OPTGROUP"?o.parentElement.label+" ":"";
+    const k=(o?o.value:"")+"|"+(o?o.textContent:""); if(b._k===k)return; b._k=k;
+    b.innerHTML="<span class='fpn' style=\"font-family:'"+FP_FAM(o&&o.value).replace(/'/g,"")+"',system-ui\">"+String(o?g+o.textContent:"—").replace(/</g,"&lt;")+"</span><i>▾</i>";};
+  const pick=v=>{if(sel.value===v)return; sel.value=v; sel.dispatchEvent(new Event("change",{bubbles:true})); sel.dispatchEvent(new Event("input",{bubbles:true})); label();};
+  const step=d=>{const O=opts().filter(o=>o.value||sel.options[0]===o), i=O.findIndex(o=>o.value===sel.value); const n=O[Math.max(0,Math.min(O.length-1,(i<0?0:i)+d))]; if(n)pick(n.value); return n;};
+  b.onclick=e=>{e.stopPropagation(); fpOpen(sel,b,pick);};
+  b.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); e.stopPropagation(); step(e.key==="ArrowDown"?1:-1);}};
+  try{new MutationObserver(()=>{b._k=""; label();}).observe(sel,{childList:true,subtree:true});}catch(_){}
+  sel._fpLabel=label; label(); setInterval(label,600);}   // a preset / undo sets sel.value without an event
+function fpOpen(sel,b,pick){let P=$("fpPop"); if(P&&P._sel===sel){P.remove();return;} if(P)P.remove();
+  P=document.createElement("div"); P.id="fpPop"; P.className="fppop"; P._sel=sel; document.body.appendChild(P);
+  const esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  let html="<input class='fpq' placeholder='Search fonts…' spellcheck='false'><div class='fplist'>";
+  [...sel.children].forEach(ch=>{
+    const item=o=>"<div class='fpo"+(o.value===sel.value?" on":"")+"' data-v='"+esc(o.value).replace(/'/g,"&#39;")+"' style=\"font-family:'"+FP_FAM(o.value).replace(/'/g,"")+"',system-ui\">"+esc(o.textContent)+"</div>";
+    if(ch.tagName==="OPTGROUP")html+="<div class='fpg' data-g='"+esc(ch.label).replace(/'/g,"&#39;")+"'><div class='fpgh'>"+esc(ch.label)+"</div>"+[...ch.children].map(item).join("")+"</div>";
+    else if(ch.tagName==="OPTION")html+="<div class='fpg' data-g='"+esc(ch.textContent).replace(/'/g,"&#39;")+"'>"+item(ch)+"</div>";});
+  P.innerHTML=html+"</div>";
+  const r=b.getBoundingClientRect(), H=Math.min(420,innerHeight-40); P.style.width=Math.max(240,r.width)+"px"; P.style.left=Math.min(r.left,innerWidth-Math.max(240,r.width)-8)+"px";
+  P.style.top=(r.bottom+H+8<innerHeight?r.bottom+4:Math.max(8,r.top-H-4))+"px"; P.style.maxHeight=H+"px";
+  const on=P.querySelector(".fpo.on"); if(on)on.scrollIntoView({block:"center"});
+  P.addEventListener("click",e=>{const o=e.target.closest(".fpo"); if(!o)return; pick(o.dataset.v); P.remove();});
+  P.addEventListener("mouseover",e=>{const o=e.target.closest(".fpo"); if(o){P.querySelectorAll(".fpo.hov").forEach(x=>x.classList.remove("hov")); o.classList.add("hov");}});
+  const q=P.querySelector(".fpq"); q.oninput=()=>{const t=q.value.trim().toLowerCase();
+    P.querySelectorAll(".fpg").forEach(g=>{const gm=(g.dataset.g||"").toLowerCase().includes(t); let any=false;
+      g.querySelectorAll(".fpo").forEach(o=>{const m=!t||gm||o.textContent.toLowerCase().includes(t); o.style.display=m?"":"none"; any=any||m;}); g.style.display=any?"":"none";});};
+  q.onkeydown=e=>{const vis=[...P.querySelectorAll(".fpo")].filter(o=>o.offsetParent); let i=vis.findIndex(o=>o.classList.contains("hov"));
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); i=Math.max(0,Math.min(vis.length-1,i+(e.key==="ArrowDown"?1:-1))); vis.forEach(o=>o.classList.remove("hov")); if(vis[i]){vis[i].classList.add("hov"); vis[i].scrollIntoView({block:"nearest"}); pick(vis[i].dataset.v);}}
+    else if(e.key==="Enter"){e.preventDefault(); const o=vis[i>=0?i:0]; if(o)pick(o.dataset.v); P.remove();}
+    else if(e.key==="Escape"){P.remove();}};
+  setTimeout(()=>q.focus(),0);
+  const off=e=>{if(!P.isConnected){document.removeEventListener("pointerdown",off,true);return;} if(!P.contains(e.target)&&e.target!==b&&!b.contains(e.target)){P.remove(); document.removeEventListener("pointerdown",off,true);}};
+  document.addEventListener("pointerdown",off,true);}
+function fontPickers(){["fontSelect","accFont","lyrFontHero","lyrFontMid","lyrFontText"].forEach(id=>fontPicker($(id)));}
+setTimeout(fontPickers,800); setTimeout(fontPickers,3000);
 // uploading a font adds it to the picker too
 $("fontInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;const family=f.name.replace(/\.(ttf|otf|ttc)$/i,"");
   const buf=await f.arrayBuffer();const face=new FontFace(family,buf);await face.load();document.fonts.add(face);_loadedFonts.add(family);
@@ -5866,6 +5926,8 @@ $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   else if(txtView==="words"){ if(ta)ta.style.display="none"; if(box){box.style.display="block";renderWordsView();} }
   else if(txtView!=="caps"){ if(ta){ if(realWords&&realWords.length)ta.value=wordsToText(realWords); ta.style.display=""; if(typeof autoGrow==="function")autoGrow(); } if(box)box.style.display="none"; }   // switching to Text → show the latest words (incl. Words-tab edits)
 });
+// 2.2.45: the Text panel opens on Captions (nobody starts in Text)
+setTimeout(()=>{const b=document.querySelector("#txtViewSeg button[data-v='caps']"); if(b&&txtView==="text")b.click();},0);
 function renderWordsView(){
   const box=$("transcriptWords"); if(!box)return; box.innerHTML="";
   (realWords||[]).forEach((w,i)=>{
@@ -7297,7 +7359,9 @@ function wordToolOpen(i0,i1,rect,caps){
     +"<button type='button' class='stx' data-tacc='+' title='New accent (Style → ✦ Accents)'>＋</button>";
   if(caps){h+="<span class='stsep'></span>"
     +(W.some(w=>w.accent||w.paint||w.lrole)?"<button type='button' class='stx' data-tclear title='Clear: remove accent, character and role (words stay). To delete words — Delete / Backspace'>⊘ Clear</button>":"");}
-  h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
+  // 2.2.45: no echo of the chosen word (it is right there) — instead ✎ Custom = right-click → «This caption’s style…»
+  if(caps)h+="<span class='stsep'></span><button type='button' class='stx stcustom' data-tcustom title='Custom — this caption’s own style (size, position, look): the Style tabs on the right edit only this caption (= right-click → This caption’s style…)'>🎨 Custom</button>";
+  else h+="<span class='stnote'>«"+esc(txt.slice(0,26))+"»</span>";
   t.innerHTML="<div class='strow'>"+h+"</div>"+opt;
   const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
   const after=()=>{if(!caps){sentToolHide(); window.getSelection().removeAllRanges();}};
@@ -7327,6 +7391,8 @@ function wordToolOpen(i0,i1,rect,caps){
     setStatus(b.dataset.trole?"🎵 «"+txt.slice(0,30)+"» — "+({hero:"main",mid:"medium",small:"small"})[b.dataset.trole]+".":"🎵 Role — automatic.","ok");});
   const ed=t.querySelector("[data-tedit]"); if(ed)ed.onclick=e=>{e.stopPropagation(); const sp=$("transcriptCaps").querySelector(".ctext [data-wi='"+i0+"']"); sentToolHide(); _capWR=null; if(sp)capEditWord(sp);};
   const cl=t.querySelector("[data-tclear]"); if(cl)cl.onclick=e=>{e.stopPropagation(); capClearFormat(i0,i1);};
+  const cu=t.querySelector("[data-tcustom]"); if(cu)cu.onclick=e=>{e.stopPropagation(); const k=(_caps||[]).findIndex(c=>c.words.some(w=>w.i===i0)), c=_caps[k]; if(!c)return;
+    sentToolHide(); _capWR=null; sentEditStart(k,undefined,[c.a,c.next]);};
   t.style.display="flex";
   const r=rect||{left:0,top:0,width:0}; const w=t.offsetWidth||260;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+"px";
@@ -7466,8 +7532,8 @@ function capContext(e,kForce){
     i0>=0?{label:"〰 Word effect ▸",title:"The word keeps moving while it is on screen (Wave / Shake / Ladder) or gets a highlighter stripe (Marker) — Kinetic and plain captions. The strength and the default per accent: Style → Accent → Motion",on:()=>setTimeout(()=>{const cur=ws[i0]&&ws[i0].fx, setFx=v=>{const W2=ws.map(w=>({...w})); for(let j=i0;j<=i1;j++){if(v==null)delete W2[j].fx; else W2[j].fx=v;} commitWords(W2);};
       ctxMenu(e,[{head:"〰 «"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat([["wave","〰 Wave"],["shake","≋ Shake"],["ladder","▁▃▅ Ladder"],["marker","🖍 Marker"],["none","— none (even with an accent)"]].map(([v,l])=>({label:(cur===v?"● ":"")+l,on:()=>setFx(v)})),
         ["-",{label:(cur==null?"● ":"")+"↺ As its accent (Motion)",on:()=>setFx(null)}]));},0)}:null,
-    {label:"🎭 Caption character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Caption character "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ No character",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ New character…",on:()=>{const nm=(prompt("Character name:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
-    i0>=0?{label:"🎭 Word character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ No character",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
+    !charsOn()?null:{label:"🎭 Caption character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Caption character "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ No character",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ New character…",on:()=>{const nm=(prompt("Character name:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
+    (i0>=0&&charsOn())?{label:"🎭 Word character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ No character",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
     "-",
     (()=>{const cur=(m?phraseCtrl(m):readControls()), on=!!cur.lyrOn;
       return {label:on?"Aa Plain · this caption":"⚡ Kinetic · this caption",title:on?"This caption in regular style, the rest as is":"Only this caption as kinetic (look and settings from Style → ⚡ Kinetic), the rest as is",on:()=>capKineticOne(k,!on)};})(),
@@ -8066,6 +8132,20 @@ if($("setupFile"))$("setupFile").onchange=async e=>{const f=e.target.files[0]; i
 // Keep the video ON SCREEN: the controls under it (transport, timeline, Cuts/Body, Apply to, Cut,
 // History, status) grew over time and pushed the preview column past the window — the whole
 // centre scrolled and the video slid away. Measure them and give the video exactly what's left.
+// ⛶ 2.2.45 · full-screen preview: the page dims and blurs, the viewport is scaled up to the screen height
+// (a transform — the same video, canvas, exact frame and overlays, so preview = render keeps holding)
+function pvFull(on){const vp=$("viewport"); if(!vp)return; if(on==null)on=!document.body.classList.contains("pvfull");
+  if(on&&!videoLoaded){setStatus("Open a clip first.","err");return;}
+  let bd=$("pvBack"); if(!bd){bd=document.createElement("div"); bd.id="pvBack"; bd.title="Click — close the full-screen preview"; bd.onclick=()=>pvFull(false); document.body.appendChild(bd);}
+  document.body.classList.toggle("pvfull",on); if($("fullToggle"))$("fullToggle").classList.toggle("on",on);
+  vp.style.transform=""; if(!on){vp.style.transformOrigin=""; return;}
+  const r=vp.getBoundingClientRect(), k=Math.max(1,Math.min((innerHeight-48)/r.height,(innerWidth-48)/r.width));
+  vp.style.transformOrigin="0 0"; vp.style.transform="translate("+Math.round(innerWidth/2-r.width*k/2-r.left)+"px,"+Math.round(innerHeight/2-r.height*k/2-r.top)+"px) scale("+k.toFixed(4)+")";}
+if($("fullToggle"))$("fullToggle").onclick=()=>pvFull();
+document.addEventListener("keydown",e=>{const t=e.target, typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable);
+  if(e.key==="Escape"&&document.body.classList.contains("pvfull")){e.preventDefault(); pvFull(false); return;}
+  if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==="f"||e.key==="F")&&currentMode==="edit"&&videoLoaded){e.preventDefault(); pvFull();}});
+addEventListener("resize",()=>{if(document.body.classList.contains("pvfull")){pvFull(false); pvFull(true);}});
 function fitVideo(){
   const col=$("previewCol"), vp=$("viewport"); if(!col||!vp)return;
   let ctl=0;
@@ -9278,7 +9358,8 @@ function drawThumb(cv,v,lang){
   if(!hv){hv=document.createElement("video");hv.muted=true;filmVideos[lang]=hv;}
   const paint=()=>{ctx.fillStyle="#0a0b0f";ctx.fillRect(0,0,cv.width,cv.height);
     try{ctx.drawImage(hv,0,0,cv.width,cv.height);}catch(e){}
-    ctx._dur=hv.duration||4;drawThumbCaption(ctx,cv.width,cv.height,v.style||readControls(),v.words,Math.min(1,(hv.duration||2)/2));};
+    const t=Math.min(1,(hv.duration||2)/2), seq=cv._capSeq=(cv._capSeq||0)+1;   // 2.2.45: the engine's exact captions, not a sketch
+    if(v.words&&v.words.length)hookCapFrame({words:v.words,ctrl:v.style||readControls()},t).then(im=>{if(im&&cv._capSeq===seq)try{ctx.drawImage(im,0,0,cv.width,cv.height);}catch(_){}});};
   hv.onseeked=paint;
   const seek=()=>{try{hv.currentTime=Math.min(1,(hv.duration||2)/2);}catch(e){paint();}};
   if(hv.dataset.src!==v.videoUrl){hv.dataset.src=v.videoUrl;hv.src=v.videoUrl;hv.onloadeddata=seek;}
@@ -9542,22 +9623,36 @@ function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComp
 // 🖼 2.2.33 · the frame + a sketch of its captions (the board shows WHICH captions a hook has: plain or kinetic,
 // font, colour) — drawn once per look in the browser, then every <img> of that frame on the board is swapped
 const _capThumbs={}, _capThumbBusy=new Set();
+// 🖼 2.2.45 · Rows / Macro show the hook's captions EXACTLY as Edit (the engine's own frame from
+// /api/preview_frame: font, colours, plates, kinetic layout) — not a sketch. Cached per look + moment.
+function hookCapPayload(h){const R=[h.words,h.style,h.ctrl,h.regions,h.cuts,ratio];
+  if(!h._capRef||h._capRef.some((x,i)=>x!==R[i])){h._capRef=R;
+    const st=h.style||toEngineStyle(h.ctrl||readControls()), ws=h.words||[], last=ws.length?+ws[ws.length-1].end||0:0;
+    h._capPay={style:st,words:ws,format:ratio,dur:last+1,regions:h.regions||null,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null};
+    h._capSig=_crc32(JSON.stringify(h._capPay));}
+  return h._capPay;}
+const _hcf=new Map();   // key → Promise<img|null>
+function hookCapFrame(h,t){if(!h||h.capsOff||!(h.words&&h.words.length))return Promise.resolve(null);
+  const pay=hookCapPayload(h), tq=Math.round(t*10)/10, key=h._capSig+"|"+tq;
+  if(_hcf.has(key))return _hcf.get(key);
+  const pr=(async()=>{try{const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...pay,time:tq})});
+      if(r.status===204||!r.ok)return null; const b=await r.blob(), u=URL.createObjectURL(b);
+      return await new Promise(res=>{const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=u;});}catch(_){_hcf.delete(key); return null;}})();
+  _hcf.set(key,pr); if(_hcf.size>400){const k0=_hcf.keys().next().value; _hcf.delete(k0);}
+  return pr;}
+function hookCapMid(h){const ws=h.words||[]; if(!ws.length)return 0;   // a moment with a caption on screen, near the middle
+  const w=ws[Math.floor(ws.length/2)]; return (+w.start+(+w.end))/2;}
 function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&h.words.length))return url;
-  const c=h.ctrl||{}, kin=!!c.lyrOn, key=url+"|"+JSON.stringify([kin,c.fontFamily,c.fontSize,c.textColor,c.textCase,c.strokeOuterW,c.strokeOuterColor,c.karaokeOn,c.lyrLook,c.lyrFontHero,c.lyrHero1,h.words.length,h.words[0]&&h.words[0].word]);
+  hookCapPayload(h); const key=url+"|"+h._capSig;
   if(_capThumbs[key])return _capThumbs[key];
   if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
     const im=new Image(); im.crossOrigin="anonymous";
-    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=180, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=240, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
         x.drawImage(im,0,0,W,H);
-        let st=c;
-        if(kin){const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0];
-          let fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,""); try{if(typeof registerServerFont==="function")fam=await registerServerFont(ff);}catch(_){}
-          st={...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
-        const w0=h.words[0], t=(w0&&+w0.start||0)+0.25; x._dur=Math.max(t+1,(h.words[h.words.length-1].end||4));
-        drawThumbCaption(x,W,H,st,h.words,t);
-        if(kin){x.font="700 22px system-ui"; x.fillStyle="rgba(0,0,0,.55)"; x.fillRect(6,6,30,26); x.fillStyle="#ffd84a"; x.fillText("⚡",11,27);}
-        const data=cv.toDataURL("image/jpeg",0.82); _capThumbs[key]=data;
-        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
+        const ov=await hookCapFrame(h,hookCapMid(h)); if(ov)x.drawImage(ov,0,0,W,H);   // the engine's exact captions over the frame
+        const data=cv.toDataURL("image/jpeg",0.85); _capThumbs[key]=data;
+        document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});
+        document.querySelectorAll("img[data-capthumb='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
       _capThumbBusy.delete(key);};
     im.onerror=()=>_capThumbBusy.delete(key); im.src=url;}
   return url;}
@@ -11161,14 +11256,18 @@ function reTick(){if(!rowEd||!rowEd.playing)return; const Q=rowEd.Q, p=Q.seq[row
 const reFmt=t=>{t=Math.max(0,t||0); const F=Math.round(t*RE_FPS), m=Math.floor(F/(60*RE_FPS)), s=Math.floor(F/RE_FPS)%60, fr=F%RE_FPS; return m+":"+String(s).padStart(2,"0")+":"+String(fr).padStart(2,"0");};   // timecode m:ss:ff (30 fps)
 // 🖼 2.2.37 · the row editor's picture shows the captions of the hook that is playing (sketch, like the board)
 function reCapDraw(){if(!rowEd)return; const pr=$("rowEdPrev"); if(!pr)return; let cv=$("reCapCv");
-  if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv);}
-  const D=DIMS[ratio]||[1080,1920], W=360, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H;}
-  const x=cv.getContext("2d"); x.clearRect(0,0,W,H);
-  const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p)return;
+  if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv); reCapDraw._wk=null;}
+  const D=DIMS[ratio]||[1080,1920], W=540, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H; reCapDraw._wk=null;}
+  const R=reCapDraw, paint=im=>{const x=cv.getContext("2d"); x.clearRect(0,0,W,H); if(im)x.drawImage(im,0,0,W,H); R._img=im;};
+  const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p){paint(null); R._want=null; return;}
   const h=p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null);
-  if(!h||h.capsOff||!(h.words&&h.words.length))return;
-  const ts=p.in+(rowEd.t-p.t0)*p.sp, st=capThumbStyle(h); x._dur=Math.max(ts+1,+(h.words[h.words.length-1].end||4));
-  try{drawThumbCaption(x,W,H,st,h.words,ts);}catch(_){}}
+  if(!h||h.capsOff||!(h.words&&h.words.length)){if(R._img)paint(null); R._want=null; return;}
+  // 2.2.45: the engine's exact frame (= Edit's ✓ exact), one request at a time; while playing it follows at ~10 fps
+  const ts=p.in+(rowEd.t-p.t0)*p.sp, want=Math.round(ts*10)/10; hookCapPayload(h);
+  const wk=h._capSig+"|"+want; if(R._wk===wk)return; R._wk=wk; R._want=[h,want,wk];
+  const go=()=>{if(R._busy||!R._want)return; const [hh,tt,kk]=R._want; R._busy=true;
+    hookCapFrame(hh,tt).then(im=>{R._busy=false; if(!rowEd||!$("reCapCv"))return; paint(im); if(R._want&&R._want[2]!==kk)go();});};
+  go();}
 function capThumbStyle(h){const c=h.ctrl||{}; if(!c.lyrOn)return c;   // kinetic → its hero font / colour, big, mid-frame (a sketch)
   const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0], fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,"");
   if(typeof registerServerFont==="function"&&!_loadedFonts.has(fam))registerServerFont(ff).then(()=>{try{reCapDraw();}catch(_){}});

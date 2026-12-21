@@ -1,6 +1,12 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Captions on the video — in the preview and in every render": "Титри на відео — у прев'ю і в кожному рендері",
+"Custom — this caption’s own style (size, position, look): the Style tabs on the right edit only this caption (= right-click → This caption’s style…)": "Custom — власний стиль цього титру (розмір, позиція, вигляд): вкладки Style праворуч змінюють лише цей титр (= ПКМ → This caption’s style…)",
+"Full-screen preview — the page dims, the video fills the screen height (Space plays · F or Esc closes)": "Прев'ю на весь екран — сторінка темніє, відео на всю висоту екрана (Space — програти · F або Esc — закрити)",
+"Font — every name is shown in its own typeface (↑ / ↓ step)": "Шрифт — кожна назва показана своїм шрифтом (↑ / ↓ — гортати)",
+"Click — close the full-screen preview": "Клік — закрити прев'ю на весь екран",
+
 "Many hooks × the same body and packshot":"Багато хуків × те саме боді й пекшот",
 "One row per creative — its own body / packshot when it needs one; build and render the pack in parallel":"Рядок на кожен креатив — своє боді / пекшот, коли треба; збирай і рендери пак паралельно",
 "Back to the shared body / packshot":"Повернути спільне боді / пекшот",
