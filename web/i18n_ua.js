@@ -1358,5 +1358,6 @@ window.I18N_UA={
 "Put this take on the timeline of the open hook": "Поставити цей дубль на таймлайн відкритого хука",
 "— not on the timeline —": "— не на таймлайні —",
 "Same song in several clips → sing once per language": "Одна пісня в кількох кліпах → співати раз на мову",
-"Assembler listens to the clips first: those with the same song get the stretch of ONE song sung per language (fewer songs, same music everywhere). A clip with another song is sung on its own": "Assembler спершу слухає кліпи: ті, де та сама пісня, отримують свій шматок ОДНІЄЇ пісні, проспіваної на кожну мову (менше пісень, та сама музика скрізь). Кліп з іншою піснею співається окремо"
+"Assembler listens to the clips first: those with the same song get the stretch of ONE song sung per language (fewer songs, same music everywhere). A clip with another song is sung on its own": "Assembler спершу слухає кліпи: ті, де та сама пісня, отримують свій шматок ОДНІЄЇ пісні, проспіваної на кожну мову (менше пісень, та сама музика скрізь). Кліп з іншою піснею співається окремо",
+"Kinetic captions avoid faces (BETA): face detection runs in the browser on this Mac, frames never leave it. Shift+click — detect faces again": "Кінетичні титри оминають обличчя (BETA): детекція облич працює в браузері на цьому Mac, кадри нікуди не йдуть. Shift+клік — знайти обличчя ще раз"
 };
