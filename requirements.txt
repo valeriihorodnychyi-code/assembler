@@ -4,3 +4,4 @@ python-multipart>=0.0.9
 Pillow>=10.0
 requests>=2.31
 certifi>=2024.2.2      # CA bundle so the frozen-app auto-updater can verify HTTPS to GitHub
+numpy>=1.24            # 🎵 same-song detection (engine/songmatch.py); without it every clip is sung on its own

@@ -644,19 +644,83 @@ def song_generate(req: SongGenerateReq):
         f.write(audio)
     _log_timing("song_localize", _t.time() - t0, f"lang={lang} mode={mode} strength={req.strength} seed={req.seed} chunks={len(plan['chunks'])}")
     out = {"audio": mp3, "audio_url": f"/clip/{req.file_id}/{mp3}", "seconds": round(_t.time() - t0, 1), "mode": mode}
-    cp = os.path.join(sdir, os.path.basename(req.clip or ""))
-    if req.clip and os.path.exists(cp):
-        stem = re.sub(r"_mix_[0-9a-f]{10}$", "", os.path.splitext(os.path.basename(req.clip))[0])
-        L = lang.upper()
-        vid = (re.sub(r"_EN_", f"_{L}_", stem, count=1, flags=re.I) if re.search(r"_EN_", stem, re.I) else f"{stem}_{L}") \
-            + (f"_v{n}" if n > 1 else "") + ".mp4"   # WF_…_WO_EN_… → WF_…_WO_ES_… (the same rule as Export)
-        vd = ffmpeg_utils.get_video_duration(cp)
-        _sp.run(["ffmpeg", "-y", "-i", cp, "-i", os.path.join(sdir, mp3), "-map", "0:v:0", "-map", "1:a:0",
-                 "-c:v", "copy", "-af", "apad", "-t", f"{vd:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-                 "-ac", "2", os.path.join(sdir, vid)], capture_output=True, timeout=300)
-        if os.path.exists(os.path.join(sdir, vid)):
-            out.update(clip=vid, url=f"/clip/{req.file_id}/{vid}")
+    vid = _song_onto_clip(sdir, req.clip, mp3, lang, n)
+    if vid:
+        out.update(clip=vid, url=f"/clip/{req.file_id}/{vid}")
     return out
+
+
+def _song_onto_clip(sdir, clip, mp3, lang, n=None, offset=0.0):
+    """The clip with `mp3` as its sound (picture untouched, same length). `offset` = where the clip's
+    t=0 sits in the song (another stretch of the same song); < 0 = the clip starts before the song."""
+    import subprocess as _sp
+    cp = os.path.join(sdir, os.path.basename(clip or ""))
+    if not clip or not os.path.exists(cp):
+        return None
+    stem = re.sub(r"_mix_[0-9a-f]{10}$", "", os.path.splitext(os.path.basename(clip))[0])
+    L = lang.upper()
+    base = re.sub(r"_EN_", f"_{L}_", stem, count=1, flags=re.I) if re.search(r"_EN_", stem, re.I) else f"{stem}_{L}"
+    if n is None:                       # first free name
+        n = 1
+        while os.path.exists(os.path.join(sdir, base + (f"_v{n}" if n > 1 else "") + ".mp4")):
+            n += 1
+    vid = base + (f"_v{n}" if n > 1 else "") + ".mp4"   # WF_…_WO_EN_… → WF_…_WO_ES_… (the same rule as Export)
+    vd = ffmpeg_utils.get_video_duration(cp)
+    off = float(offset or 0)
+    ain = (["-ss", f"{off:.3f}"] if off > 0 else []) + ["-i", os.path.join(sdir, mp3)]
+    af = (f"adelay={int(round(-off * 1000))}:all=1," if off < 0 else "") + "apad"
+    _sp.run(["ffmpeg", "-nostdin", "-y", "-i", cp] + ain + ["-map", "0:v:0", "-map", "1:a:0",
+             "-c:v", "copy", "-af", af, "-t", f"{vd:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
+             "-ac", "2", os.path.join(sdir, vid)], capture_output=True, timeout=300)
+    return vid if os.path.exists(os.path.join(sdir, vid)) else None
+
+
+class SongSameReq(BaseModel):
+    file_id: str
+    clips: List[str] = []
+
+
+@app.post("/api/song/same")
+def song_same(req: SongSameReq):
+    """🎵 Which clips of the pack carry the SAME song (2.2.23): the longest clip is the master, every
+    other clip → where it sits in the master's audio + how sure. Local only (ffmpeg + numpy), free."""
+    from engine import songmatch
+    sdir = _session_dir(req.file_id)
+    paths = {}
+    for c in req.clips:
+        cp = os.path.join(sdir, os.path.basename(c or ""))
+        if c and os.path.exists(cp):
+            paths[c] = cp
+    if len(paths) < 2:
+        return {"master": None, "clips": {}}
+    dur = {c: ffmpeg_utils.get_video_duration(p) or 0 for c, p in paths.items()}
+    master = max(dur, key=lambda c: dur[c])
+    others = [c for c in paths if c != master]
+    m = songmatch.match(paths[master], [paths[c] for c in others])
+    return {"master": master, "master_dur": dur[master],
+            "clips": {c: dict(m[paths[c]], dur=dur[c]) for c in others}}
+
+
+class SongApplyReq(BaseModel):
+    file_id: str
+    audio: str                  # the master's localized song (mp3 in the session)
+    clip: str
+    offset: float = 0.0
+    lang: str = "es"
+
+
+@app.post("/api/song/apply")
+def song_apply(req: SongApplyReq):
+    """The master's localized song onto another clip of the same song, at that clip's stretch."""
+    sdir = _session_dir(req.file_id)
+    mp3 = os.path.basename(req.audio or "")
+    if not mp3 or not os.path.exists(os.path.join(sdir, mp3)):
+        raise HTTPException(404, "Localized song not found.")
+    lang = re.sub(r"[^a-z]", "", (req.lang or "xx").lower())[:3] or "xx"
+    vid = _song_onto_clip(sdir, req.clip, mp3, lang, None, req.offset)
+    if not vid:
+        raise HTTPException(400, "Couldn’t put the song onto the clip.")
+    return {"clip": vid, "url": f"/clip/{req.file_id}/{vid}"}
 
 
 # ----- 🎙 Dub / 📢 Voice-over (2.1.47): speech localization without lips, ElevenLabs only ------

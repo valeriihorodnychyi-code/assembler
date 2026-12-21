@@ -1356,5 +1356,7 @@ window.I18N_UA={
 "Take the music off this hook’s timeline (the track stays here)": "Прибрати музику з таймлайну хука (трек лишається тут)",
 "Download this track (mp3)": "Скачати цей трек (mp3)",
 "Put this take on the timeline of the open hook": "Поставити цей дубль на таймлайн відкритого хука",
-"— not on the timeline —": "— не на таймлайні —"
+"— not on the timeline —": "— не на таймлайні —",
+"Same song in several clips → sing once per language": "Одна пісня в кількох кліпах → співати раз на мову",
+"Assembler listens to the clips first: those with the same song get the stretch of ONE song sung per language (fewer songs, same music everywhere). A clip with another song is sung on its own": "Assembler спершу слухає кліпи: ті, де та сама пісня, отримують свій шматок ОДНІЄЇ пісні, проспіваної на кожну мову (менше пісень, та сама музика скрізь). Кліп з іншою піснею співається окремо"
 };

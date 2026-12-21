@@ -2123,6 +2123,7 @@ function songLocInit(g){
     +"<div class='songlangs' id='songLangs'>"+SONG_LANGS.map(([c,f])=>"<button type='button' class='on' data-sl='"+c+"'>"+f+" "+c.toUpperCase()+"</button>").join("")+"</div>"
     +"<button type='button' id='songGo' class='songgo'>🌍 Localize song <span id='songGoN'>→ 5 languages</span></button>"
     +"<button type='button' id='songPackGo' class='songgo pack' title='Every song clip in the pack, in every language picked — one click'>🌍 Whole pack <span id='songPackN'></span></button>"
+    +"<label id='songSameL' class='hint' style='display:flex;gap:6px;align-items:center;margin:2px 0 4px;cursor:pointer' title='Assembler listens to the clips first: those with the same song get the stretch of ONE song sung per language (fewer songs, same music everywhere). A clip with another song is sung on its own'><input type='checkbox' id='songSame' checked> Same song in several clips → sing once per language</label>"
     +"<div id='songProg'></div>"
     +"<details class='songmore'><summary>Lyrics &amp; another source</summary>"
     +"<div class='row'><label title='Leave empty — the open clip’s sound is used'>Other audio</label><input type='file' id='songFile' accept='audio/*' style='flex:1.3;font-size:11px'></div>"
@@ -2132,7 +2133,7 @@ function songLocInit(g){
   const langsOn=()=>[...g.querySelectorAll("[data-sl].on")].map(b=>b.dataset.sl);
   const packSrc=()=>editPack.filter(h=>h&&h.clip&&!h.songOf&&!h.speechOf&&!/^dub_/i.test(h.clip));   // the original songs (not their localizations)
   const upN=()=>{const n=langsOn().length; $("songGoN").textContent="→ "+n+" language"+(n===1?"":"s"); $("songGo").disabled=!n;
-    const m=packSrc().length, pb=$("songPackGo"); if(pb){pb.style.display=m>1?"":"none"; $("songPackN").textContent="· "+m+" clips × "+n+" = "+(m*n)+" songs"; pb.disabled=!n||m<2;}};
+    const m=packSrc().length, pb=$("songPackGo"); if(pb){pb.style.display=m>1?"":"none"; if($("songSameL"))$("songSameL").style.display=m>1?"flex":"none"; $("songPackN").textContent="· "+m+" clips × "+n+" = "+(m*n)+" songs"; pb.disabled=!n||m<2;}};
   g.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");upN();});
   const curClip=()=>{const h=(typeof openHookRef==="function")?openHookRef():null, v=variants[activeVar]||variants.en; const c=(h&&h.clip)||(v&&v.clip)||"";
     return (typeof mixBaseClip==="function")?mixBaseClip(c):c;};
@@ -2191,37 +2192,60 @@ function songLocInit(g){
   // its source (same picture, caption style and trim), then Transcribe pack lays the captions.
   async function runPack(){
     const langs=langsOn(), src=packSrc(); if(!langs.length||src.length<2)return;
-    const jobs=[]; src.forEach(h=>langs.forEach(L=>{if((h.lang||"").toLowerCase()!==L)jobs.push({h,L});}));
-    if(!jobs.length){setStatus("🎵 Nothing to do — every clip is already in those languages.","");return;}
-    if(!confirm("🎵 "+jobs.length+" songs will be generated with ElevenLabs Music ("+src.length+" clips × "+langs.length+" languages) — this uses ElevenLabs credits. Go?"))return;
     try{if(typeof ensureSessionClip==="function")await ensureSessionClip();}catch(_){}
     if(!fileId){setStatus("No session.","err");return;}
-    const S={}, tag=j=>(j.h.name||j.h.clip).replace(/\.[^.]+$/,"").slice(0,22)+" · "+j.L.toUpperCase();
-    const box=$("songProg"), st={}; const draw=()=>{box.innerHTML="<div class='hint' style='margin:4px 0'>Whole pack · "+jobs.filter(j=>st[tag(j)]&&st[tag(j)].st==="done").length+" / "+jobs.length+" ready</div>"
-      +jobs.map(j=>{const x=st[tag(j)]||{st:"wait",msg:"waiting…"}; return "<div class='songp "+x.st+"'><b>"+esc(tag(j))+"</b><span>"+esc(x.msg)+"</span><i></i>"+(x.audio?"<audio controls preload='none' src='"+API+x.audio+"'></audio>":"")+"</div>";}).join("");};
-    draw(); $("songGo").disabled=true; $("songPackGo").disabled=true; busyStart("🎵 Localizing "+src.length+" songs → "+langs.map(x=>x.toUpperCase()).join(" · ")+"…");
-    const analyzeClip=h=>{const c=(typeof mixBaseClip==="function")?mixBaseClip(h.clip):h.clip; if(S[c])return S[c];   // one analysis per clip, even with two workers
+    const base=h=>(typeof mixBaseClip==="function")?mixBaseClip(h.clip):h.clip;
+    // 🎵 2.2.23 · one song in every clip? → the longest clip is sung once per language, the others get
+    // their own stretch of that new song (found by ear, locally and free). Off = every clip on its own.
+    const follow=new Map();   // follower hook → {m: master hook, off, dur}
+    if($("songSame")&&$("songSame").checked){busyStart("🎵 Listening: is it one song in every clip?…");
+      try{const r=await fetch(API+"/api/song/same",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,clips:src.map(base)})});
+        const d=await r.json(); const mh=r.ok&&d.master?src.find(h=>base(h)===d.master):null;
+        if(mh)src.forEach(h=>{const x=d.clips[base(h)]; if(h!==mh&&x&&x.same)follow.set(h,{m:mh,off:+x.offset||0,dur:+x.dur||0});});}
+      catch(_){} busyStop();}
+    const lead=src.filter(h=>!follow.has(h)), fol=m=>src.filter(h=>follow.has(h)&&follow.get(h).m===m);
+    const jobs=[]; lead.forEach(h=>langs.forEach(L=>{const fs=fol(h).filter(f=>(f.lang||"").toLowerCase()!==L);
+      if((h.lang||"").toLowerCase()!==L||fs.length)jobs.push({h,L,fs,self:(h.lang||"").toLowerCase()!==L});}));
+    if(!jobs.length){setStatus("🎵 Nothing to do — every clip is already in those languages.","");return;}
+    const clipsOut=jobs.reduce((n,j)=>n+(j.self?1:0)+j.fs.length,0);
+    if(!confirm((follow.size?"🎵 "+(follow.size+1)+" clips carry the same song → it is sung once per language: "+jobs.length+" songs instead of "+(src.length*langs.length)+", each clip gets its own stretch.\n\n"
+        :"🎵 "+jobs.length+" songs will be generated with ElevenLabs Music ("+src.length+" clips × "+langs.length+" languages).\n\n")
+      +clipsOut+" localized clips in the pack · this uses ElevenLabs credits. Go?"))return;
+    const S={}, nm=h=>(h.name||h.clip).replace(/\.[^.]+$/,"").slice(0,22), tag=(h,L)=>nm(h)+" · "+L.toUpperCase();
+    const rowsList=[]; jobs.forEach(j=>{if(j.self)rowsList.push([j.h,j.L]); j.fs.forEach(f=>rowsList.push([f,j.L]));});
+    const box=$("songProg"), st={}; const draw=()=>{box.innerHTML="<div class='hint' style='margin:4px 0'>Whole pack · "+rowsList.filter(([h,L])=>st[tag(h,L)]&&st[tag(h,L)].st==="done").length+" / "+rowsList.length+" ready"+(follow.size?" · one song, "+jobs.length+" sung":"")+"</div>"
+      +rowsList.map(([h,L])=>{const x=st[tag(h,L)]||{st:"wait",msg:follow.has(h)?"waits for the song…":"waiting…"}; return "<div class='songp "+x.st+"'><b>"+esc(tag(h,L))+"</b><span>"+esc(x.msg)+"</span><i></i>"+(x.audio?"<audio controls preload='none' src='"+API+x.audio+"'></audio>":"")+"</div>";}).join("");};
+    draw(); $("songGo").disabled=true; $("songPackGo").disabled=true; busyStart("🎵 Localizing "+src.length+" song clips → "+langs.map(x=>x.toUpperCase()).join(" · ")+"…");
+    const analyzeClip=h=>{const c=base(h); if(S[c])return S[c];   // one analysis per clip, even with two workers
       return (S[c]=(async()=>{const fd=new FormData(); fd.append("file_id",fileId); fd.append("clip",c); const r=await fetch(API+"/api/song/analyze",{method:"POST",body:fd}); const d=await r.json(); if(!r.ok){delete S[c]; throw new Error(apiErr(r,d,"analyze failed"));}
         return {key:d.key,rows:d.rows,texts:{},clip:c};})());};
+    // into the pack next to its source: same picture, caption style and trim; the sung lines of ITS stretch as the script
+    const place=(srcH,d,L,so,lines,from)=>{const old=hooks.find(x=>x.songOf===so.key&&x.lang===L&&(x.songFrom||so.clip)===from), hk=makePackHook(d.clip,API+d.url,L);
+      if(srcH.ctrl){hk.ctrl=JSON.parse(JSON.stringify(srcH.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(srcH.trim)hk.trim=JSON.parse(JSON.stringify(srcH.trim));
+      hk.songOf=so.key; hk.songFrom=from; hk.script=lines.map(x=>(x||[]).join("\n")).filter(Boolean).join("\n"); hk.name=d.clip; locLink(hk,srcH);
+      if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;}
+      else {const pi=editPack.indexOf(srcH); let at=pi>=0?pi+1:editPack.length; while(at<editPack.length&&editPack[at].locOf&&editPack[at].locOf===srcH.uid)at++; editPack.splice(at,0,hk); hooks.push(hk);}};
+    const stretch=(so,L,off,dur)=>so.rows.map((r,i)=>{const a=r.start_ms/1000-off, b=a+r.dur_ms/1000; return (b>0.3&&(!dur||a<dur-0.3))?so.texts[L][i]:null;}).filter(Boolean);
     let ok=0; const q=jobs.slice();
-    const worker=async()=>{while(q.length){const j=q.shift(), k=tag(j);
-      try{st[k]={st:"run",msg:"listening…"}; draw(); const so=await analyzeClip(j.h);
-        st[k]={st:"run",msg:"translating…"}; draw();
+    const worker=async()=>{while(q.length){const j=q.shift(), k=tag(j.h,j.L), mark=(x)=>{if(j.self)st[k]=x; j.fs.forEach(f=>{if(!st[tag(f,j.L)]||st[tag(f,j.L)].st!=="done")st[tag(f,j.L)]=Object.assign({},x,{audio:null});}); draw();};
+      try{mark({st:"run",msg:"listening…"}); const so=await analyzeClip(j.h);
+        mark({st:"run",msg:"translating…"});
         if(!so.texts[j.L]){const r=await fetch(API+"/api/song/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:so.key,lang:j.L})});
           const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"translate failed")); so.texts[j.L]=d.texts;}
-        st[k]={st:"run",msg:"singing…"}; draw();
-        const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:so.key,lang:j.L,texts:so.texts[j.L],strength:"xhigh",keep_instrumental:true,clip:so.clip,mode:"mix"})});
+        mark({st:"run",msg:"singing…"});
+        const r=await fetch(API+"/api/song/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,key:so.key,lang:j.L,texts:so.texts[j.L],strength:"xhigh",keep_instrumental:true,clip:j.self?so.clip:"",mode:"mix"})});
         const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"generate failed"));
-        if(d.clip){const old=hooks.find(x=>x.songOf===so.key&&x.lang===j.L), hk=makePackHook(d.clip,API+d.url,j.L);
-          if(j.h.ctrl){hk.ctrl=JSON.parse(JSON.stringify(j.h.ctrl)); hk.style=toEngineStyle(hk.ctrl);} if(j.h.trim)hk.trim=JSON.parse(JSON.stringify(j.h.trim));
-          hk.songOf=so.key; hk.script=so.texts[j.L].map(x=>(x||[]).join("\n")).filter(Boolean).join("\n"); hk.name=d.clip; locLink(hk,j.h);
-          if(old){const pi=editPack.indexOf(old), bi=hooks.indexOf(old); if(pi>=0)editPack[pi]=hk; if(bi>=0)hooks[bi]=hk;}
-          else {const pi=editPack.indexOf(j.h); editPack.splice(pi>=0?pi+1:editPack.length,0,hk); hooks.push(hk);}}
-        st[k]={st:"done",msg:d.seconds+" s · in the pack",audio:d.audio_url}; ok++; draw();}
-      catch(e){st[k]={st:"err",msg:e.message}; draw();}}};
+        if(j.self){if(d.clip)place(j.h,d,j.L,so,so.texts[j.L],so.clip); st[k]={st:"done",msg:d.seconds+" s · in the pack",audio:d.audio_url}; ok++; draw();}
+        for(const f of j.fs){const fk=tag(f,j.L), F=follow.get(f);
+          try{st[fk]={st:"run",msg:"its stretch "+tc(Math.max(0,F.off))+"…"}; draw();
+            const r2=await fetch(API+"/api/song/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,audio:d.audio,clip:base(f),offset:F.off,lang:j.L})});
+            const d2=await r2.json(); if(!r2.ok)throw new Error(apiErr(r2,d2,"apply failed"));
+            place(f,d2,j.L,so,stretch(so,j.L,F.off,F.dur),base(f)); st[fk]={st:"done",msg:"same song · from "+tc(Math.max(0,F.off))+" · in the pack"}; ok++; draw();}
+          catch(e){st[fk]={st:"err",msg:e.message}; draw();}}}
+      catch(e){if(j.self)st[k]={st:"err",msg:e.message}; j.fs.forEach(f=>st[tag(f,j.L)]={st:"err",msg:e.message}); draw();}}};
     await Promise.all([worker(),worker()]);   // two at a time — fast and kind to the API
     renderHookTiles(); if(typeof renderHookStrip==="function")renderHookStrip(); updateEditButtons(); upN();
-    if(ok){busyDone("🎵 "+ok+" / "+jobs.length+" songs ready"); setStatus("🎵 "+ok+" localized song clip(s) in the pack"+(ok<jobs.length?" · "+(jobs.length-ok)+" failed (see the list — ↻ per clip in its own Localize)":"")+" — captions are being laid from the sung lyrics…","ok");
+    if(ok){busyDone("🎵 "+ok+" / "+rowsList.length+" song clips ready"); setStatus("🎵 "+ok+" localized song clip(s) in the pack"+(follow.size?" from "+jobs.length+" sung songs":"")+(ok<rowsList.length?" · "+(rowsList.length-ok)+" failed (see the list — ↻ per clip in its own Localize)":"")+" — captions are being laid from the sung lyrics…","ok");
       if(typeof transcribePack==="function")setTimeout(()=>transcribePack(),300);}
     else busyStop();}
   $("songPackGo").onclick=runPack;
