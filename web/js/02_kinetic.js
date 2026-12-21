@@ -299,6 +299,30 @@ function lyrMyApply(name){const x=lyrMyLooks().find(q=>q.name===name); if(!x)ret
 (function lyrAnimFill(){const mk=(src,dst)=>{const a=$(src), b=$(dst); if(!a||!b||b.options.length)return; b.innerHTML="<option value=''>same as Animation</option>"+[...a.options].map(o=>"<option value='"+o.value+"'>"+o.textContent+"</option>").join("");};
   mk("animIn","lyrAnimIn"); mk("animType","lyrAnimType"); mk("animOut","lyrAnimOut");
   const sp=$("lyrAnimSpeed"); if(sp)sp.addEventListener("input",()=>{const l=$("lyrAnimSpeedV"); if(l)l.textContent=(+sp.value)>0?sp.value:"same";});})();
+// ▦ 2.2.43 · every panel group (Style · Extras · Sound) in small cards, like Kinetic: a group is split at the
+// rows named below (a card with a header each); a short group becomes one card. Purely visual — the rows,
+// their ids and handlers stay the same; groups that rebuild their own content later just lose the cards.
+const UI_CARDS={grpBaseText:[["Text","Case"],["Font","Font"],["Position","Bottom margin"]],
+  "Stroke":[["Inner","Inner"],["Outer","Outer"]], "Shadow / glow":[["Shadow","Offset X"],["Second shadow","Second shadow"]],
+  "Plate (text background)":[["Plate","Per-line"],["Plate shadow","Plate shadow"]], "Gradients":[["Colours","Color A"],["Where","On plate"]],
+  grpAccent:[["Look","Look from"],["Motion","Motion"],["Stroke · shadow","Stroke"],["Underline","Underline"],["Word plate","Word plate"]],
+  "Karaoke (word highlight)":[["Highlight","Color"],["Word plate","Word plate"]],
+  grpCard:[["Format · background","Format"],["Card","Card size"]]};
+function uiCards(){
+  document.querySelectorAll(".ipane[data-ip='style'] details.grp, .ipane[data-ip='titles'] details.grp, .ipane[data-ip='sound'] details.grp").forEach(d=>{
+    if(d.id==="grpLyrics")return; const body=d.querySelector(":scope > .body"); if(!body||body.querySelector(":scope > .kgrp"))return;
+    const sum=((d.querySelector("summary")||{}).textContent||"").replace(/[›•]/g,"").trim();
+    const spec=UI_CARDS[d.id]||UI_CARDS[Object.keys(UI_CARDS).find(k=>sum.replace(/^[^A-Za-z]+/,"").startsWith(k))||"__"];
+    const kids=[...body.children]; if(!kids.length)return;
+    const lab=c=>{const l=c.classList&&c.classList.contains("row")&&c.querySelector("label"); return l?l.textContent.trim():"";};
+    const card=t=>{const g=document.createElement("div"); g.className="kgrp ucard"+(t?"":" nohead"); if(t){const h=document.createElement("div"); h.className="kgh"; h.textContent=t; g.appendChild(h);} return g;};
+    if(!spec){const g=card(""); body.insertBefore(g,kids[0]); kids.forEach(k=>g.appendChild(k)); return;}
+    let cur=null, si=0;
+    kids.forEach(k=>{const m=spec[si]&&lab(k).startsWith(spec[si][1]);
+      if(m){cur=card(spec[si][0]); body.insertBefore(cur,k); si++;}
+      if(cur)cur.appendChild(k);});   // rows before the first named one (tabs, notes) stay above the cards
+  });}
+setTimeout(uiCards,1200); setTimeout(uiCards,4000);   // after the panels are built (and the Sound localize groups filled in)
 // ⚡ 2.2.42 · the Kinetic panel in groups — small cards with a header, so it reads as sections, not a list
 (function kinGroups(){const L=$("lyrLook"); if(!L)return; const body=L.closest(".body"); if(!body||body.querySelector(".kgrp"))return;
   const row=id=>{const e=$(id); return e?e.closest(".row"):null;};

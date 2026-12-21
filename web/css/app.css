@@ -557,6 +557,8 @@
   .kgrp+.kgrp{margin-top:8px}
   .kgrp .kgh{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#8b90a0;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
   .kgrp .row{margin:5px 0}
+  .kgrp.ucard.nohead{padding-top:6px}
+  .kgrp > .hint{margin:4px 0 6px}
   .senttool .stopt{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 4px 2px;margin-top:2px;border-top:1px solid #2c3039;font-size:10.5px;color:#9aa0ad}
   .senttool .stopt label{display:inline-flex;align-items:center;gap:4px}
   .senttool .stsel{font-size:11px;padding:1px 3px;border-radius:6px;max-width:78px}

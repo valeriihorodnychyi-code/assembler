@@ -219,7 +219,7 @@ function wordToolOpen(i0,i1,rect,caps){
     setTimeout(()=>{try{const r2=t.getBoundingClientRect(); wordToolOpen(i0,i1,{left:r2.left,top:r2.bottom+8,width:r2.width},caps);}catch(_){}},60);});
   t.querySelectorAll("[data-tfx2]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx2, off=W.every(w=>(w.fx2||(w.fx==="marker"?"marker":""))===k);
     const W2fix=W.some(w=>w.fx==="marker")?{fx:null}:{};
-    setFx(Object.assign(W2fix,{fx2:off?null:k}),off?"✦ Look removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" · ")[1].split(" —")[0]+(mv?" + "+mv:"")+". Tempo, frames, loop — the line below.");});
+    setFx(Object.assign(W2fix,{fx2:off?null:k}),off?"✦ Look removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" · ")[1].split(" —")[0]+((W[0]&&W[0].fx&&W[0].fx!=="marker")?" + "+W[0].fx:"")+". Tempo, frames, loop — the line below.");});
   t.querySelectorAll("[data-tfx]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const k=b.dataset.tfx, off=W.every(w=>w.fx===k);
     setFx(off?{fx:null}:{fx:k},off?"✦ Effect removed from «"+txt.slice(0,30)+"».":"✦ «"+txt.slice(0,30)+"» — "+b.title.split(" —")[0]+" ("+W.length+" word"+(W.length>1?"s":"")+"). Speed and frame rate — right here.");});
   {const sp=t.querySelector("[data-tfxs]"); if(sp){sp.onmousedown=e=>e.stopPropagation(); sp.onchange=e=>{e.stopPropagation(); const v=+sp.value; setFx({fxs:Math.abs(v-1)<1e-3?null:v},"✦ Effect speed "+sp.options[sp.selectedIndex].text+".");};}
