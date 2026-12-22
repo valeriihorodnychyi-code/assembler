@@ -47,7 +47,6 @@ It holds the working rules and the state of the project, so nothing is lost betw
 
 ## Open threads
 - **Settings clean-up** (Val, 2.3.2): the ⚙ window is a long mix — split into separate cards / zones like the Style tab.
-- **Double-tap a word on the frame** = cycle its role A⁺ → A → a (proposed to Val, waiting for his OK).
 - **Headlines** (next big topic): plate presets (white line / colour accent line / smaller sub-line),
   upper-case with outline, key word in another colour; Pulse / Glow / Flicker can come back here
   (the engine still renders them).

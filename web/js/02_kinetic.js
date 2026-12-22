@@ -597,6 +597,12 @@ var _lyrGuide=null;
       :M.mode==="free"?"✋ Word «"+M.w.text+"» moved separately from the line. Cmd+Z — undo."
       :(M.mode==="line"?"✋ Line moved. Cmd+Z to undo.":"✋ Block moved. Cmd+Z to undo."),"ok");};
   vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
+  // 2.3.3: double-click a word on the frame = the next role, A⁺ → A → a → A⁺ (no trip to Captions)
+  vp.addEventListener("dblclick",e=>{ if(rKey||sKey||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||!lyrHere()||!videoLoaded||!video.paused)return;
+    const ev=evAt(video.currentTime||0), w=ev&&wordAt(ev,pt(e)); if(!w)return; const gi=gIdx(ev,+w.i); if(gi<0)return;
+    e.preventDefault(); e.stopPropagation();
+    const next={hero:"mid",mid:"small",small:"hero"}[w.role]||"hero"; lyrRole(gi,gi,next);
+    setStatus("✦ «"+w.text+"» → "+{hero:"A⁺",mid:"A",small:"a"}[next]+". Double-click again — next, Cmd+Z — undo.","ok");},true);
   vp.addEventListener("click",e=>{if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
 })();
 // ↺ reset the moves of one block (Captions card menu / 🎲 keeps them)

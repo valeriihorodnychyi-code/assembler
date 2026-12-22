@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-22** — ✦ Kinetic: double-click a word on the paused frame to switch it A⁺ → A → a (2.3.3)
 - **2026-12-22** — 🔊 Quiet sounds when a step is done or a feature is switched (⚙ → Sounds: tongue click / finger snap / wood, volume, off). 🖍 Marker no longer shows a dark edge of the text under it. ⤢ S + drag grows around the middle. ✋ A block moved by hand stays where you dropped it (2.3.2)
 - **2026-12-22** — ⤢ Kinetic: hold S and drag up / down on the paused frame to resize a word; S + Shift — the line, S + Option — the whole block. ↺ on the caption card resets it (2.3.1)
 - **2026-12-21** — 🔀 2.3.0: v3 merged into v2 (v2 = the working branch again, v3 retired). In: the split web code (`web/index.html` markup · `web/css/app.css` · `web/js/NN_*.js` → `/app.js`) and ☰ rows as a free order of parts (hook / body / packshot anywhere). All 2.2.x work is in. Backups: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48` + a full git bundle outside the repo. New `docs/HANDOFF.md`: rules and state for a new chat (2.3.0)

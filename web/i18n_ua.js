@@ -330,6 +330,8 @@ window.I18N_UA={
 "+drag — tilt the whole line.": "+тягни — нахилити весь рядок.",
 "+drag — move one word anywhere;": "+тягни — одне слово куди завгодно;",
 "+drag — rotate the word;": "+тягни — повернути слово;",
+"double-click": "дабл-клік",
+"a word — next size A⁺ → A → a;": "по слову — наступний розмір A⁺ → A → a;",
 "Sounds": "Звуки",
 "Tongue click": "Клац язиком",
 "Finger snap": "Клац пальцями",
