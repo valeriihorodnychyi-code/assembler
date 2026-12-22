@@ -3,14 +3,15 @@
 What is going on now. The working rules are in `/CLAUDE.md`, the file map in `ARCHITECTURE.md`.
 
 ## Branches
-- **v2** — working branch. **main** — the team build (auto-update); it is at 2.2.48 until Val says «в main».
+- **v2** — working branch. **main** — the team build (auto-update); 2.5.1 since 2026-12-22 (Val's OK). Roll back: tag
+  `backup/main-2.2.48`.
 - **v3** — retired since 2.3.0; the push script still sends it, nothing is developed there.
 - Backups of the pre-merge state: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48`
   and `../assembler_backups/` (a full git bundle + zips).
 
 ## Plan (agreed with Val 2026-12-22)
-1. **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. Then Val tests and it goes to main.
-2. **2.6 render queue** — every row is its own job: status, cancel, retry, the file appears when it is ready; Val keeps
+1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
+2. **NEXT: 2.6.0 render queue** (Val runs it in a new chat on High effort) — every row is its own job: status, cancel, retry, the file appears when it is ready; Val keeps
    editing meanwhile. How many at once: measure on Val's Mac (VideoToolbox). `/api/batch_assemble` does the whole pack in
    one request today; `OP_TIMES` / `CONCAT_STATS` in `compose.py` are global and will mix up between parallel jobs.
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
