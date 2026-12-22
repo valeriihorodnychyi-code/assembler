@@ -13,13 +13,16 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
 2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — in main. How it works: `ARCHITECTURE.md` §5.
    2.6.2: packshot fade cached. 2.6.3: Val's three UI ideas.
-   **NEXT: faster captions bake** (if Val agrees): draw only the area around a word, keep drawn captions; then 2.7.
+   **NEXT: 2.7.**
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
    with a preview of what will change.
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
 ## Open threads
+- **Faster captions bake: put off by Val (2026-12-22), fast enough for him.** If it comes back: more than half of a kinetic bake is
+  drawing (~0.5 s per picture in the VM, every word on a full-frame canvas). Step 1: draw only the area around the word, checked pixel
+  for pixel against the old way. Step 2, only if still needed: cache drawn captions.
 - **How many renders at once**: 2 by default. Val's Mac, 5 creatives of ~4 min with a cached body: 13.2 s at 2 at once (22.8 / min).
   Other numbers not tried yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. Default: `_queue_at_once` (`server/app.py`).
 - **Caption language stays per clip** (`capCur`): a pack can go out with mixed languages. Rows shows it («⚡ Kinetic · PT») for live
