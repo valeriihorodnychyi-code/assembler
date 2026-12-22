@@ -18,6 +18,14 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
+## UI / UX ideas from Val (2026-12-22): do them right after 2.6.0
+1. **Titles: align to the centre.** A quick way to put a title / headline back in the middle of the frame.
+2. **Double-click any slider = its default value.** For every setting, one shared handler, not one per slider. Includes sliders
+   built in JS (title cards). Undo and the preset «changed» mark must work as after a normal drag.
+3. **Logo finale plays the background.** When the logo clicks reach the final melody (`sfxLogo`, the 6th click in a row now;
+   Val expects the 4th–5th), the app background plays a light animation in the brand colours (red / blue / green of the logo
+   bars). Short, doesn't cover the video, respects reduced motion, works with sounds off too.
+
 ## Open threads
 - **New .app needed** for the 2.5.1 updater fix: `packaging/update.py` is baked into the .app, `main` alone doesn't deliver it.
 - **Headlines**: moves on the ▤ track have no Cmd+Z yet. Disclaimer text is a placeholder: wording from Legal Desk.
