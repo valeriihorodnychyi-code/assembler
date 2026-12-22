@@ -29,8 +29,6 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 ## Open threads
 - **How many renders at once**: 2 by default. Val's Mac, 5 creatives of ~4 min with a cached body: 13.2 s at 2 at once (22.8 / min).
   Other numbers not tried yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. Default: `_queue_at_once` (`server/app.py`).
-- **Packshot fade is 72 % of that run** (16.7 s of work): the next place to win speed. A tail cached by body + packshot would be
-  encoded once per pack.
 - **Caption language stays per clip** (`capCur`): a pack can go out with mixed languages. Rows shows it («⚡ Kinetic · PT») for live
   captions; for an exported file the language isn't known.
 - **2.8 «render only what changed»** can use the queue's `sig` (already computed for every row).

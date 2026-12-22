@@ -116,7 +116,7 @@ a page reload keeps it, a server restart doesn't.
 ## 6. Render cache
 
 `~/.assembler/cache`: `norm_*` (a clip in the target format), `hook_*` (a hook with everything burned in), `card_*` (a clip
-framed as a card). All three go through `compose._cache_make(out, make)`: one lock per file, a unique temp name, then
+framed as a card), `fade_*` (the clip before the packshot + the packshot faded in over its end; one per pack). All go through `compose._cache_make(out, make)`: one lock per file, a unique temp name, then
 an atomic rename. So any number of renders may run at once. `prune_cache()` runs at server start (30 days / 20 GB).
 
 What is next: `docs/HANDOFF.md` → Plan.

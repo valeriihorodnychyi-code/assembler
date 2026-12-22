@@ -688,7 +688,7 @@ def prune_cache(max_age_days=None, max_gb=None):
         files = []
         for f in os.listdir(d):
             p = os.path.join(d, f)
-            if not os.path.isfile(p) or not f.startswith(("norm_", "hook_", "card_")):   # 2.5.1: hooks and cards too
+            if not os.path.isfile(p) or not f.startswith(("norm_", "hook_", "card_", "fade_")):   # 2.5.1: hooks and cards too
                 continue
             stt = os.stat(p)
             if ".part" in f:                 # half-made: a live render's, or left by a crash (> 1 day)
@@ -1383,13 +1383,16 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
 
         # Split into a hard-concat head + any trailing fade-in overlays (packshots).
         first_fade = next((k for k, (_, fd) in enumerate(clips) if fd), None)
+        if first_fade:   # 2.6.2: the clip before the packshot + the packshot = one cached piece, shared by the pack
+            joined = _faded_pair(segments[first_fade - 1], segments[first_fade], clips[first_fade - 1][0], clips[first_fade][0],
+                                 fmt, float(clips[first_fade][1]), bitrates)
         if first_fade is None or first_fade == 0:
             assembled = os.path.join(work_dir, "assembled.mp4")
             assemble_segments([p for p, _ in clips], fmt, assembled, bitrates=bitrates)
         else:
             assembled = os.path.join(work_dir, "head.mp4")
-            assemble_segments([p for p, _ in clips[:first_fade]], fmt, assembled, bitrates=bitrates)
-            for j, (p, fd) in enumerate(clips[first_fade:]):
+            assemble_segments([p for p, _ in clips[:first_fade - 1]] + [joined], fmt, assembled, bitrates=bitrates)
+            for j, (p, fd) in enumerate(clips[first_fade + 1:]):
                 if fd:
                     nxt = os.path.join(work_dir, f"fade_{j}.mp4")
                     append_packshot_fade(assembled, p, nxt, fmt, fade=float(fd), bitrates=bitrates)
@@ -1468,7 +1471,7 @@ def _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates):
     try:
         head = os.path.join(wd, "head.mp4")
         ff.run([ff.FFMPEG, "-i", base_path, "-t", f"{k:.3f}", "-frames:v", str(int(round(k * ff.FPS_OUT))),
-                "-map", "0:v:0", "-map", "0:a:0", "-c", "copy", "-avoid_negative_ts", "make_zero", head, "-y"])
+                "-map", "0:v:0", "-c", "copy", "-avoid_negative_ts", "make_zero", head, "-y"])
         hf = int(round(k * ff.FPS_OUT))               # head = exactly hf frames (k is a keyframe)
         if abs(ff.video_stream_duration(head) - hf / ff.FPS_OUT) > 0.08:
             raise RuntimeError(f"head {ff.video_stream_duration(head):.3f}s != keyframe {k:.3f}s")
@@ -1481,24 +1484,28 @@ def _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates):
         vf = (f"[0:v]setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={ext + 0.2:.3f}[base];"
               f"[1:v]{norm},format=yuva420p,fade=t=in:st=0:d={f:.3f}:alpha=1,setpts=PTS-STARTPTS+{t02:.3f}/TB[pk];"
               f"[base][pk]overlay=0:0:eof_action=pass[vov];[vov]trim=end_frame={N},setpts=PTS-STARTPTS[outv]")
-        ms = int(round(t02 * 1000))
-        inputs = ["-ss", f"{hd:.3f}", "-i", base_path, "-i", pack_path]
-        if ff.has_audio_stream(pack_path):
-            pa = f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay={ms}|{ms}[pa]"
-        else:
-            inputs += ["-f", "lavfi", "-t", f"{Tp}", "-i", "anullsrc=r=44100:cl=stereo"]
-            pa = f"[2:a]adelay={ms}|{ms}[pa]"
-        af = (f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,apad[ba];{pa};"
-              f"[ba][pa]amix=inputs=2:duration=longest:normalize=0,atrim=0:{N / ff.FPS_OUT:.6f}[outa]")
-        ff.run([ff.FFMPEG, *inputs, "-filter_complex", vf + ";" + af, "-map", "[outv]", "-map", "[outa]",
-                "-frames:v", str(N)] + ff.encoder_quality_args((bitrates or {}).get("final_export", "8M"))
-               + ["-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", tail, "-y"])
-        if not _is_concat_ready(tail, fmt):
-            raise RuntimeError("tail not in specs")
+        ff.run([ff.FFMPEG, "-ss", f"{hd:.3f}", "-i", base_path, "-i", pack_path, "-filter_complex", vf, "-map", "[outv]", "-an",
+                "-frames:v", str(N)] + ff.encoder_quality_args((bitrates or {}).get("final_export", "8M")) + [tail, "-y"])
+        # 2.6.2: the picture is joined on its own, on the frame grid (`duration`), and the sound is mixed in one go. Head and
+        # tail used to be joined with their sound: its last AAC packet is longer than the picture, and 1–2 frames froze there.
         lst = os.path.join(wd, "list.txt")
         with open(lst, "w", encoding="utf-8") as fh:
-            fh.write(f"file '{head}'\nfile '{tail}'\n")
-        ff.run([ff.FFMPEG, "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", output_path, "-y"])
+            fh.write(f"file '{head}'\nduration {hd:.6f}\nfile '{tail}'\n")
+        vid = os.path.join(wd, "video.mp4")
+        ff.run([ff.FFMPEG, "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", vid, "-y"])
+        ms = int(round(t0 * 1000))
+        inputs = ["-i", vid, "-i", base_path, "-i", pack_path]
+        if ff.has_audio_stream(pack_path):
+            pa = f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay={ms}|{ms}[pa]"
+        else:
+            inputs += ["-f", "lavfi", "-t", f"{Tp}", "-i", "anullsrc=r=44100:cl=stereo"]
+            pa = f"[3:a]adelay={ms}|{ms}[pa]"
+        af = (f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,apad[ba];{pa};"
+              f"[ba][pa]amix=inputs=2:duration=longest:normalize=0,atrim=0:{(hf + N) / ff.FPS_OUT:.6f}[outa]")
+        ff.run([ff.FFMPEG, *inputs, "-filter_complex", af, "-map", "0:v", "-map", "[outa]", "-c:v", "copy",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", output_path, "-y"])
+        if not _is_concat_ready(output_path, fmt):
+            raise RuntimeError("result not in specs")
         got = ff.get_video_duration(output_path)
         if abs(got - total) > 0.15:
             raise RuntimeError(f"length {got:.2f}s != expected {total:.2f}s")
@@ -1506,6 +1513,27 @@ def _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates):
         return output_path
     finally:
         shutil.rmtree(wd, ignore_errors=True)
+
+
+def _piece_key(seg, fmt):
+    """What a segment looks like once it is ready to join: its file, trim, speed and everything burned in."""
+    return [_bake_key(seg, fmt), float(seg.get("speed") or 1.0)]
+
+
+def _faded_pair(seg, pack_seg, clip, pack, fmt, fade, bitrates):
+    """2.6.2: «body + packshot faded in over its end» as ONE clip in our specs, cached. Every creative of a pack ends
+    with the same pair, and the fade used to be encoded again for each of them (72 % of a render with a cached body).
+    Now it is encoded once; a creative is then a plain stream-copy join: hook + pair.
+    The key is made from the segments, not from `clip` / `pack`: those may be temp files (a trimmed body)."""
+    br = bitrates or {"final_export": "8M"}
+    sig = json.dumps([_piece_key(seg, fmt), _piece_key(pack_seg, fmt), fmt, round(fade, 3), br.get("final_export"),
+                      ff.video_encoder(), "v1"], sort_keys=True, default=str)
+    out = os.path.join(_cache_dir(), f"fade_{hashlib.sha1(sig.encode()).hexdigest()[:16]}.mp4")
+
+    def make(tmp):
+        append_packshot_fade(normalize_clip(clip, fmt, br), pack, tmp, fmt, fade=fade, bitrates=br)
+        _zero_video_start(tmp)
+    return _cache_make(out, make)
 
 
 def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitrates=None):
@@ -1551,7 +1579,7 @@ def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitra
     cmd = ["ffmpeg", *inputs, "-filter_complex", vf + ";" + af,
            "-map", "[outv]", "-map", "[outa]"]
     cmd += ff.encoder_quality_args(bitrates["final_export"])
-    cmd += ["-c:a", "aac", "-b:a", "192k", output_path, "-y"]
+    cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", output_path, "-y"]
     ff.run(cmd)
     _ops()["packshot_fade"] = _ops().get("packshot_fade", 0.0) + (_tt.time() - _p0)
     return output_path
