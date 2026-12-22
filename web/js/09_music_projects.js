@@ -330,6 +330,7 @@ async function projOpen(fid){
     realWords=v.words||null; if(realWords){$("transcript").value=wordsToText(realWords);}
     if(typeof buildVarTabs==="function")buildVarTabs();
   }
+  rqFinals(); rqRefresh();   // 2.6.0: this project's finished files (the queue lives in the server)
   if(typeof renderHookTiles==="function")renderHookTiles();
   if(typeof hmRenderList==="function")hmRenderList();
   if(st.currentMode&&st.currentMode!=="edit")setMode(st.currentMode);

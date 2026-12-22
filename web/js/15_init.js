@@ -106,7 +106,7 @@ async function init(){
     if(!d.heygen_key_present){const o=$("locProvider").querySelector('option[value=heygen]');if(o)o.textContent+=" — no API key";}
     await populateFonts(d.fonts);
   }catch(e){$("encBadge").textContent="offline preview (no backend)";}
-  loadLibrary();loadSavedStyles();loadCaptionRules();refreshAssembleHints();renderHookTiles();if(typeof renderTrackList==="function")renderTrackList();
+  loadLibrary();loadSavedStyles();loadCaptionRules();refreshAssembleHints();renderHookTiles();rqRefresh();if(typeof renderTrackList==="function")renderTrackList();
   try{setUILang(localStorage.getItem("asm_lang")||"en");}catch(e){try{setUILang("en");}catch(_){}}
 }
 init();

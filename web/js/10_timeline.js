@@ -506,7 +506,7 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
     setInterval(()=>{capLaneSync();},700);};
   setTimeout(go,0);})();
 // ↻ Restart: save the project, restart the server in place, come back to the same tab when it's up
-async function appRestart(){window._restarting=true;
+async function appRestart(){if(rq.active&&!confirm(rq.active+" render(s) are still running and will be stopped. Restart?"))return; window._restarting=true;
   try{if(typeof projHasWork==="function"&&projHasWork())await projSave(true);}catch(_){}
   let boot=null; try{boot=(await (await fetch(API+"/api/restart",{method:"POST"})).json()).boot;}catch(_){}
   setStatus("↻ Restarting… (don’t close the window)","",true);

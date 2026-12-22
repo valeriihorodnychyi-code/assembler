@@ -48,6 +48,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `12_assemble.js` | Library + Assemble board, hook tiles, music tracks, audio timeline |
 | `13_shell.js` | rail navigation, timeline zoom, the right inspector (tabs), tutorial, UI i18n |
 | `14_board.js` | board pickers, ☰ Rows, row editor, Matrix / Macro, 🅰 ADAM tab |
+| `12_queue.js` | 🎬 render queue: sends rows, shows job states on the board and in the dock, «N at once» |
 | `12_rows.js` | ☰ a row = a free sequence of parts (`rowSeq` and its writers) |
 | `15_init.js` | overlays (stickers), `init()` |
 | `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look` |
@@ -86,8 +87,9 @@ serializes them.
 * `_hm.tracks` — generated hook-music takes per clip.
 
 **Assemble recipe** (what the server renders): `buildRecipes()` → `{segments:[{type: session|library,
-ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/batch_assemble` →
-`engine/compose.assemble_recipe`.
+ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/queue/add` (one job per creative) →
+`_assemble_creative` → `engine/compose.assemble_recipe`. `/api/batch_assemble` (one long request) is left for 🔗 Merge hooks.
+`batchFinals` in the browser is always derived from the queue: the newest finished job of each creative.
 
 ## 4. Server and engine
 
@@ -97,7 +99,21 @@ ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/batch_as
   caption and kinetic layout + PNG rendering. `songloc.py` / `songmatch.py` — song localization and
   same-song matching. Others are one service each (`adam.py`, `jira.py`, `heygen.py`, …).
 
-## 5. Render cache
+## 5. Render queue
+
+`engine/render_queue.py`: jobs `queued → running → done / error / cancelled`, a few at once, each in its own thread. In memory:
+a page reload keeps it, a server restart doesn't.
+
+* A job renders to `output/.rendering/<id>.mp4`; the finished file replaces `output/batch_<name>.mp4` in one step, and only if the
+  job wasn't cancelled.
+* Cancel = `ffmpeg_utils.CancelToken`: kills the running ffmpeg, raises `Cancelled` (a BaseException, so «except Exception →
+  slow fallback» code doesn't catch it). Every ffmpeg call of a render must go through `ff.run`; long Python loops call
+  `ff.check_cancelled()`.
+* Times and join counters are per job: `compose.own_stats()`. In `compose.py` write `_ops()` / `_joins()`, not the globals.
+* `sig` = a signature of the recipe made in the browser: the same row sent twice isn't restarted, and a file older than its row is
+  marked «changed since».
+
+## 6. Render cache
 
 `~/.assembler/cache`: `norm_*` (a clip in the target format), `hook_*` (a hook with everything burned in), `card_*` (a clip
 framed as a card). All three go through `compose._cache_make(out, make)`: one lock per file, a unique temp name, then

@@ -112,7 +112,7 @@ $("uploadLibBtn").onclick=async()=>{
 };
 // ---------- quit ----------
 $("quitBtn").onclick=async()=>{
-  if(!confirm("Stop Assembler? The server will close — re-open by running run.command again."))return;
+  if(!confirm((rq.active?rq.active+" render(s) are still running and will be stopped.\n\n":"")+"Stop Assembler? The server will close — re-open by running run.command again."))return;
   try{await fetch(API+"/api/shutdown",{method:"POST"});}catch(e){}
   document.body.innerHTML="<div style='display:flex;flex-direction:column;height:100vh;align-items:center;justify-content:center;gap:14px;color:#8a90a0;font-family:-apple-system,sans-serif;text-align:center;padding:20px'>"
     +"<div style='font-size:22px;color:#e8eaf0;font-weight:600'>✓ Assembler stopped</div>"
@@ -461,7 +461,7 @@ function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.musi
 async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
   let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
   h.row=h.row||{}; const old=h.row.music||{}; h.row.music={name,lib:!!lib,label:String(name).split("/").pop().replace(/\.[^.]+$/,""),at:old.at||0,in:0,dur,vol:old.vol!=null?old.vol:0.25,duck:old.duck!==false};}
-function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=JSON.parse(JSON.stringify(Object.assign({},h,{_rowBusy:undefined})));
+function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=JSON.parse(JSON.stringify(h));
   c.videoUrl=h.videoUrl; const base=String(h.name||h.clip).replace(/\.mp4$/i,"").replace(/_v\d+$/,""); let k=2; while(hooks.some(x=>x.name===base+"_v"+k+".mp4"||x.name===base+"_v"+k))k++;
   c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; hooks.splice(i+1,0,c); renderHookTiles();
   setStatus("⧉ «"+c.name+"» — same hook, give it another body / packshot / music.","ok");}
@@ -500,37 +500,4 @@ function buildRecipes(){
     return rec;});
   return recipes;
 }
-$("batchAssembleBtn").onclick=()=>runBatch(null);
-async function runBatch(only){
-  if(!hooks.length){setStatus("Add hooks first.","err");return;}
-  if(!fileId){setStatus("No session.","err");return;}
-  const recipes=buildRecipes(only||undefined);
-  if(only)only.forEach(h=>{h._rowBusy=true;}); if(only)renderBatchStage();
-  const music=musicTracks.length?{tracks:musicTracks.map(t=>({name:t.name,startSeg:t.startSeg,in:t.inSec,out:(t.dur&&t.outSec<t.dur-0.05)?t.outSec:1e6,volume:t.vol,duck:t.duck}))}:null;
-  setStatus("Rendering "+recipes.length+" video(s)… keep this tab open.","",true);busyStart("Rendering "+recipes.length+" video(s)…");$("batchAssembleBtn").disabled=true;
-  try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({file_id:fileId,recipes,music,card:cardPayload()})});
-    const d=await r.json();if(!r.ok)throw new Error(d.detail||"failed");
-    if(!only)batchFinals={}; d.results.forEach(o=>batchFinals[o.name]=o);   // show on the board (one row keeps the others)
-    if(only)only.forEach(h=>{delete h._rowBusy;});
-    renderBatchStage();
-    // keep the speed numbers on screen (they're the capacity-planning standard, also in ~/.assembler/timings.csv)
-    const _s=d.stats;
-    if(_s&&_s.ops&&typeof renderOpBreakdown==="function")renderOpBreakdown(_s);   // where the time went (updates each run)
-    $("batchResults").innerHTML=d.results.length+" video(s) ready — download them on the board →"+
-      (_s?("<div style='margin-top:6px;font-size:12px;color:var(--ok)'>⏱ "+_s.wall_seconds+"s total · "
-        +_s.seconds_per_creative+"s per creative · "+(_s.creatives_per_min||"?")+" creatives/min"
-        +(_s.realtime_factor?(" · "+_s.realtime_factor+"x realtime"):"")
-        +"<span style='color:var(--muted)'> ("+_s.encoder+", "+_s.cores+" cores)</span>"
-        // shows whether the fast stream-copy join ran — if it says re-encoded, the reason is right there
-        +(_s.fast_joins!=null?("<br><span style='color:"+(_s.fast_joins?"var(--ok)":"var(--accent)")+"'>joins: "
-          +_s.fast_joins+" fast-copy · "+_s.reencoded_joins+" re-encoded"
-          +(_s.fallback_reason?(" — "+_s.fallback_reason):"")+"</span>"):"")
-        +"</div>"):"");
-    const errs=d.errors&&Object.keys(d.errors).length?(" Errors: "+Object.entries(d.errors).map(([k,v])=>k+": "+v).join("; ")):"";
-    setStatus("Built "+d.results.length+" video(s)"+(_s?(" in "+_s.wall_seconds+"s · "+_s.seconds_per_creative+"s each"):"")+"."+errs,errs?"err":"ok");
-    if(d.results.length){chime("render");busyDone("Assembled "+d.results.length+" video(s)");}else busyStop();
-  }catch(e){setStatus("Build error: "+e.message,"err");busyStop(); if(only){only.forEach(h=>{delete h._rowBusy;}); renderBatchStage();}}
-  updateBuildBtn();
-}
-
+$("batchAssembleBtn").onclick=()=>runBatch(null);   // runBatch: web/js/12_queue.js

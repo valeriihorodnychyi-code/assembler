@@ -1,6 +1,16 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Stop this render (the previous file stays)": "Зупинити цей рендер (попередній файл лишається)",
+"The row was changed after it went to the queue. Click: render the new version instead": "Рядок змінено після того, як він став у чергу. Клік: рендерити нову версію замість старої",
+"Render the row again, as it is now": "Відрендерити рядок ще раз, таким, яким він є зараз",
+"The row was changed after this file was rendered. Re-render to get the changes in": "Рядок змінено після рендеру цього файлу. Щоб зміни потрапили у відео, відрендер ще раз",
+"How many videos render at the same time. More is not always faster: it depends on the Mac": "Скільки відео рендериться одночасно. Більше не завжди швидше: залежить від Mac",
+"Stop everything that renders or waits (finished files stay)": "Зупинити все, що рендериться або чекає (готові файли лишаються)",
+"Renders one of your hooks 1, 2, 3 and 4 at a time and picks the fastest. About a minute": "Рендерить один із твоїх хуків по 1, 2, 3 і 4 одночасно й обирає найшвидше. Близько хвилини",
+"Hide": "Сховати",
+"Show the list": "Показати список",
+"Hide the list": "Сховати список",
 "Show / hide hints — one switch for the whole app": "Показати / сховати підказки — один перемикач на весь застосунок",
 "Kinetic captions use their own fonts, colours, outline and shadow (⚡ Kinetic). These settings apply to plain captions.": "Кінетичні титри мають власні шрифти, кольори, обведення й тінь (⚡ Kinetic). Ці налаштування — для звичайних титрів.",
 

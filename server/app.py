@@ -35,6 +35,7 @@ PYLIB = os.path.join(os.path.expanduser("~"), ".assembler", "pylib")
 if os.path.isdir(PYLIB) and PYLIB not in sys.path:
     sys.path.append(PYLIB)
 from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect  # noqa: E402
+from engine.render_queue import RenderQueue  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIR = os.path.join(ROOT, "web")
@@ -1381,7 +1382,7 @@ def _tab_watchdog():
         with _TAB_LOCK:
             for k in [k for k, v in _TABS.items() if now - v > 180]:
                 _TABS.pop(k, None)
-            alive, busy, bye = bool(_TABS), _INFLIGHT["n"] > 0, _TAB_STATE["bye_at"]
+            alive, busy, bye = bool(_TABS), _INFLIGHT["n"] > 0 or QUEUE.active() > 0, _TAB_STATE["bye_at"]   # 2.6.0: the queue finishes first
             seen = _TAB_STATE["seen"]
         if not seen or alive or busy:
             continue
@@ -1404,6 +1405,7 @@ def restart():
     import sys as _sys
 
     _TAB_STATE["restarting"] = True     # the tab reloads; the watchdog must not quit meanwhile
+    QUEUE.cancel()                      # no ffmpeg left running without its app
 
     def _again():
         os.environ["CS_NO_BROWSER"] = "1"
@@ -1420,6 +1422,7 @@ def restart():
 def shutdown():
     """Cleanly stop the local server (the Quit button) instead of force-killing the terminal."""
     import threading
+    QUEUE.cancel()                      # no ffmpeg left running without its app
     threading.Timer(0.4, lambda: os._exit(0)).start()
     return {"ok": True}
 
@@ -2476,6 +2479,8 @@ def project_delete(req: ProjectDeleteReq):
     """Not deleted on the spot: moved to a trash folder that is cleared after TRASH_DAYS."""
     sdir = _session_dir(req.file_id)
     dst = os.path.join(WORK_ROOT, TRASH_PREFIX + req.file_id)
+    QUEUE.cancel(file_id=req.file_id)   # its renders would write into a folder that is gone
+    QUEUE.clear(req.file_id)
     os.replace(sdir, dst)
     try:
         os.utime(dst, None)          # the 14 days count from the deletion, not from the last save
@@ -3742,6 +3747,8 @@ def api_benchmark(req: BenchReq):
 
     reps = max(1, min(5, int(req.repeat)))
     conc = max(1, min(8, int(req.concurrency)))
+    if QUEUE.active():
+        raise HTTPException(409, "Renders are running: measure when the queue is empty")
     t_all = _t.time()
     times = []
     if conc == 1:
@@ -4181,17 +4188,17 @@ class BatchReq(BaseModel):
     card: Optional[dict] = None   # ▭ card on a background for every vertical piece (16:9 / 1:1)
 
 
-@app.post("/api/batch_assemble")
-def api_batch_assemble(req: BatchReq):
-    """Assemble many creatives at once. Each recipe = an ordered list of segments
-    (each pulled from the library or the current session)."""
-    import time as _tb
-    _batch_t0 = _tb.time()
-    try:
-        compose.reset_concat_stats()   # so the response can report whether the fast join ran
-    except Exception:
-        pass
-    sdir = _session_dir(req.file_id)
+def _creative_file(name):
+    """The file a creative renders into: output/batch_<name>.mp4."""
+    safe = "".join(c for c in name if c.isalnum() or c in (" ", "_", "-")).strip().replace(" ", "_") or "creative"
+    return f"batch_{safe}.mp4"
+
+
+def _assemble_creative(sdir, r, req_music, card, outp):
+    """One recipe → one finished video at `outp`. Used by the render queue (a job = a creative) and by
+    /api/batch_assemble (🔗 Merge hooks). Returns the length of the video in seconds."""
+    import time as _t
+    _s0 = _t.time()
     out_dir = os.path.join(sdir, "output")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -4228,9 +4235,9 @@ def api_batch_assemble(req: BatchReq):
         return lp if (lp and os.path.exists(lp)) else None
 
     music = None
-    if req.music and req.music.get("tracks"):  # multi-track timeline
+    if req_music and req_music.get("tracks"):  # multi-track timeline
         tr = []
-        for t in req.music["tracks"]:
+        for t in req_music["tracks"]:
             mp = _resolve_track_name(t.get("name", ""))
             if mp:
                 tr.append({"path": mp, "startSeg": int(t.get("startSeg", 0)),
@@ -4238,57 +4245,74 @@ def api_batch_assemble(req: BatchReq):
                            "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
         if tr:
             music = {"tracks": tr}
-    elif req.music and req.music.get("name"):  # legacy single track
-        mp = _resolve_track_name(req.music["name"])
+    elif req_music and req_music.get("name"):  # legacy single track
+        mp = _resolve_track_name(req_music["name"])
         if mp:
-            music = {"path": mp, "volume": float(req.music.get("volume", 0.25)),
-                     "start": float(req.music.get("start", 0.0)),
-                     "duck": bool(req.music.get("duck", True))}
+            music = {"path": mp, "volume": float(req_music.get("volume", 0.25)),
+                     "start": float(req_music.get("start", 0.0)),
+                     "duck": bool(req_music.get("duck", True))}
+
+    segs = []
+    for s in r.get("segments", []):
+        p = resolve(s)
+        if p is None:
+            raise RuntimeError(f"segment file not found in this session: '{os.path.basename(s.get('ref',''))}' "
+                               f"(type={s.get('type')}). The clip may belong to a different/older session.")
+        # non-destructive: a segment may carry caption-data baked at assemble time
+        segs.append({"clip": p, "words": s.get("words"), "style": s.get("style"),
+                     "regions": s.get("regions"),   # #10 per-phrase style overrides (optional)
+                     "headline": s.get("headline"),  # static localizable text overlay
+                     "trim": s.get("trim"), "fade_in": s.get("fade_in"),
+                     "cap_in": s.get("cap_in"), "cap_out": s.get("cap_out"),
+                     "cuts": s.get("cuts"),
+                     "speed": s.get("speed"),     # ☰ Rows editor: faster / slower piece
+                     "overlays": resolve_overlays(s.get("overlays"))})
+    if not segs:
+        raise RuntimeError("recipe has no segments")
+    rmusic = music
+    if r.get("music") and r["music"].get("tracks"):   # 2.2.1 · ☰ Rows: this creative's own track(s)
+        tr = []
+        for t in r["music"]["tracks"]:
+            mp = _resolve_track_name(t.get("name", ""))
+            if mp:
+                tr.append({"path": mp, "startSeg": int(t.get("startSeg", 0)),
+                           **({"at": float(t["at"])} if t.get("at") is not None else {}),
+                           "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
+                           "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
+        rmusic = {"tracks": tr} if tr else music
+    fmt = r.get("format", "9:16")
+    compose.assemble_recipe(segs, fmt, outp, music=rmusic, card=_card_resolve(card, sdir))
+    _od = 0.0
+    try:
+        _od = ffmpeg_utils.get_video_duration(outp) or 0
+        _log_timing("assemble", _t.time() - _s0,
+                    f"creative={_creative_file(r.get('name', 'creative'))[6:-4]} segs={len(segs)} out_s={_od:.1f} "
+                    f"realtime_x={((_t.time() - _s0) / _od if _od else 0):.2f} fmt={fmt}")
+    except Exception:
+        pass
+    return _od
+
+
+@app.post("/api/batch_assemble")
+def api_batch_assemble(req: BatchReq):
+    """Assemble many creatives at once. Each recipe = an ordered list of segments
+    (each pulled from the library or the current session)."""
+    import time as _tb
+    _batch_t0 = _tb.time()
+    try:
+        compose.reset_concat_stats()   # so the response can report whether the fast join ran
+    except Exception:
+        pass
+    sdir = _session_dir(req.file_id)
+    out_dir = os.path.join(sdir, "output")
+    os.makedirs(out_dir, exist_ok=True)
 
     results, errors = [], {}
     for r in req.recipes:
         name = r.get("name", "creative")
         try:
-            segs = []
-            for s in r.get("segments", []):
-                p = resolve(s)
-                if p is None:
-                    raise RuntimeError(f"segment file not found in this session: '{os.path.basename(s.get('ref',''))}' "
-                                       f"(type={s.get('type')}). The clip may belong to a different/older session.")
-                # non-destructive: a segment may carry caption-data baked at assemble time
-                segs.append({"clip": p, "words": s.get("words"), "style": s.get("style"),
-                             "regions": s.get("regions"),   # #10 per-phrase style overrides (optional)
-                             "headline": s.get("headline"),  # static localizable text overlay
-                             "trim": s.get("trim"), "fade_in": s.get("fade_in"),
-                             "cap_in": s.get("cap_in"), "cap_out": s.get("cap_out"),
-                             "cuts": s.get("cuts"),
-                             "speed": s.get("speed"),     # ☰ Rows editor: faster / slower piece
-                             "overlays": resolve_overlays(s.get("overlays"))})
-            if not segs:
-                raise RuntimeError("recipe has no segments")
-            safe = "".join(c for c in name if c.isalnum() or c in (" ", "_", "-")).strip().replace(" ", "_") or "creative"
-            outp = os.path.join(out_dir, f"batch_{safe}.mp4")
-            import time as _t
-            _s0 = _t.time()
-            rmusic = music
-            if r.get("music") and r["music"].get("tracks"):   # 2.2.1 · ☰ Rows: this creative's own track(s)
-                tr = []
-                for t in r["music"]["tracks"]:
-                    mp = _resolve_track_name(t.get("name", ""))
-                    if mp:
-                        tr.append({"path": mp, "startSeg": int(t.get("startSeg", 0)),
-                                   **({"at": float(t["at"])} if t.get("at") is not None else {}),
-                                   "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
-                                   "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
-                rmusic = {"tracks": tr} if tr else music
-            compose.assemble_recipe(segs, r.get("format", "9:16"), outp, music=rmusic, card=_card_resolve(req.card, sdir))
-            try:
-                _od = ffmpeg_utils.get_video_duration(outp) or 0
-                _log_timing("assemble", _t.time() - _s0,
-                            f"creative={safe} segs={len(segs)} out_s={_od:.1f} "
-                            f"realtime_x={((_t.time()-_s0)/_od if _od else 0):.2f} fmt={r.get('format','9:16')}")
-            except Exception:
-                pass
+            outp = os.path.join(out_dir, _creative_file(name))
+            _assemble_creative(sdir, r, req.music, req.card, outp)
             results.append({"name": name, "url": f"/download/{req.file_id}/{os.path.basename(outp)}",
                             "file": os.path.basename(outp)})
         except Exception as e:
@@ -4331,6 +4355,106 @@ def api_batch_assemble(req: BatchReq):
         return {"results": results, "errors": errors, "stats": _stats}
     except Exception:
         return {"results": results, "errors": errors}
+
+
+# ---------- ☰ render queue (2.6.0): every creative is its own job ----------
+# engine/render_queue.py does the queueing; here: what a job renders, the settings, the endpoints.
+_QUEUE_CFG = os.path.join(_ASSEMBLER_HOME, "render_queue.json")
+_RENDER_TMP = ".rendering"        # output/.rendering/<job>.mp4 until the job is done
+
+
+def _queue_render(job):
+    sdir = _session_dir(job.file_id)
+    tdir = os.path.join(sdir, "output", _RENDER_TMP)
+    os.makedirs(tdir, exist_ok=True)
+    tmp = os.path.join(tdir, f"{job.id}.mp4")
+    try:
+        secs = _assemble_creative(sdir, job.payload["recipe"], job.payload["music"], job.payload["card"], tmp)
+    except BaseException:           # a cancel too: no half-made files left behind
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    return tmp, os.path.join(sdir, "output", _creative_file(job.name)), secs
+
+
+def _queue_at_once():
+    try:
+        import json as _json
+        with open(_QUEUE_CFG, encoding="utf-8") as f:
+            return int(_json.load(f).get("at_once") or 2)
+    except Exception:  # noqa: BLE001  (no file yet)
+        return 2
+
+
+def _queue_run_done(s):
+    _log_timing("queue", s["wall_seconds"],
+                f"creatives={s['creatives']} at_once={s['at_once']} per_creative_s={s['seconds_per_creative']} "
+                f"out_s_total={s['output_seconds_total']} realtime_x={s['realtime_factor']} "
+                f"per_min={s['creatives_per_min']} cores={os.cpu_count()}")
+
+
+QUEUE = RenderQueue(_queue_render, at_once=_queue_at_once(), on_run=_queue_run_done)
+
+
+class QueueAddReq(BaseModel):
+    file_id: str
+    items: List[dict]             # [{"recipe": {name, format, segments, music?}, "sig": "…"}]
+    music: Optional[dict] = None  # the shared music bed, as in BatchReq
+    card: Optional[dict] = None
+
+
+class QueueIdsReq(BaseModel):
+    ids: Optional[List[str]] = None
+    file_id: Optional[str] = None
+
+
+class QueueCfgReq(BaseModel):
+    at_once: int
+
+
+@app.get("/api/queue")
+def queue_get():
+    snap = QUEUE.snapshot()
+    snap.update(encoder=ffmpeg_utils.video_encoder(), cores=os.cpu_count())
+    return snap
+
+
+@app.post("/api/queue/add")
+def queue_add(req: QueueAddReq):
+    _session_dir(req.file_id)
+    items = [{"name": it["recipe"].get("name") or "creative", "sig": it.get("sig"),
+              "payload": {"recipe": it["recipe"], "music": req.music, "card": req.card}}
+             for it in req.items if it.get("recipe")]
+    if not items:
+        raise HTTPException(400, "Nothing to render")
+    QUEUE.add(req.file_id, items)
+    return queue_get()
+
+
+@app.post("/api/queue/cancel")
+def queue_cancel(req: QueueIdsReq):
+    QUEUE.cancel(ids=req.ids, file_id=req.file_id)
+    return queue_get()
+
+
+@app.post("/api/queue/clear")
+def queue_clear(req: QueueIdsReq):
+    if req.file_id:
+        QUEUE.clear(req.file_id, ids=req.ids)
+    return queue_get()
+
+
+@app.post("/api/queue/config")
+def queue_config(req: QueueCfgReq):
+    import json as _json
+    n = QUEUE.set_at_once(req.at_once)
+    try:
+        os.makedirs(_ASSEMBLER_HOME, exist_ok=True)
+        with open(_QUEUE_CFG, "w", encoding="utf-8") as f:
+            _json.dump({"at_once": n}, f)
+    except OSError:
+        pass
+    return queue_get()
 
 
 @app.get("/download/{fid}/{name}")

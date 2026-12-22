@@ -8,6 +8,8 @@ import os
 import platform
 import subprocess
 import functools
+import threading
+from contextlib import contextmanager
 
 # Binary names. In a packaged .app the launcher puts the bundled ffmpeg/ffprobe
 # first on PATH, so the bare names resolve to them. CS_FFMPEG / CS_FFPROBE allow
@@ -92,12 +94,79 @@ def has_audio_stream(path: str) -> bool:
     return bool(subprocess.check_output(cmd).decode("utf-8").strip())
 
 
+# ----- cancelling a render (2.6.0) -----
+# The render queue runs every job in its own thread under `cancellable(token)`. token.cancel() kills the
+# ffmpeg that is running now and stops the job at its next step. Without a token nothing changes.
+class Cancelled(BaseException):
+    """The render was cancelled. A BaseException, so the engine's «except Exception → slow fallback»
+    paths don't take a killed ffmpeg for a broken one and start encoding again."""
+
+
+class CancelToken:
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._procs = set()
+        self.cancelled = False
+
+    def cancel(self):
+        with self._lock:
+            self.cancelled = True
+            for p in self._procs:
+                try:
+                    p.kill()
+                except OSError:
+                    pass
+
+    def _popen(self, cmd, **kw):
+        with self._lock:          # under the lock: a cancel can't slip between the check and the start
+            if self.cancelled:
+                raise Cancelled()
+            p = subprocess.Popen(cmd, **kw)
+            self._procs.add(p)
+            return p
+
+    def _done(self, p):
+        with self._lock:
+            self._procs.discard(p)
+
+
+_CANCEL = threading.local()
+
+
+@contextmanager
+def cancellable(token):
+    prev = getattr(_CANCEL, "token", None)
+    _CANCEL.token = token
+    try:
+        yield token
+    finally:
+        _CANCEL.token = prev
+
+
+def check_cancelled():
+    """Call it in long Python loops (drawing frames, waiting for a lock)."""
+    t = getattr(_CANCEL, "token", None)
+    if t is not None and t.cancelled:
+        raise Cancelled()
+
+
 def run(cmd: list, quiet: bool = True):
     """Run an ffmpeg command, raising with captured stderr on failure."""
     kwargs = {}
     if quiet:
         kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
-    proc = subprocess.run(cmd, **kwargs)
+    token = getattr(_CANCEL, "token", None)
+    if token is None:
+        proc = subprocess.run(cmd, **kwargs)
+    else:
+        p = token._popen(cmd, stdin=subprocess.DEVNULL, **kwargs)
+        try:
+            out, errb = p.communicate()
+        finally:
+            token._done(p)
+        if token.cancelled:
+            raise Cancelled()
+        proc = subprocess.CompletedProcess(cmd, p.returncode, out, errb)
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", "ignore") if proc.stderr else ""
         raise RuntimeError(f"ffmpeg failed (code {proc.returncode}):\n{err[-2000:]}")

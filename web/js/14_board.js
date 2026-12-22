@@ -94,7 +94,6 @@ document.addEventListener("click",e=>{const p=$("pickPop");if(p&&!p.contains(e.t
 // Board time board: where the last run's time went, per operation. Survives board re-renders and
 // is replaced by each new run (the live timer during a run stays as it is).
 let lastRunStats=null;
-function renderOpBreakdown(s){lastRunStats=s;renderBatchStage(); if(typeof libJoinFetch==="function")setTimeout(libJoinFetch,300);}   // bodies just got cached → ⚡
 function opBreakdownHTML(){
   const s=lastRunStats;if(!s||!s.ops)return "";
   const o=s.ops, fmt=v=>(v>=60?(Math.floor(v/60)+"m "+Math.round(v%60)+"s"):(Math.round(v*10)/10+"s"));
@@ -105,9 +104,10 @@ function opBreakdownHTML(){
     {t:"Join · copy",v:o.join_copy,c:"#22c55e",n:(s.fast_joins||0)+" without re-encoding"},
     {t:"Join · re-encode",v:o.join_reencode,c:"#ef4444",n:(s.reencoded_joins||0)+" with re-encoding"},
     {t:"Packshot fade",v:o.packshot_fade,c:"#a78bfa",n:"only the last seconds re-encoded"},
-    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, probing, utility"},
+    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, probing, waiting for a shared clip"},
   ].filter(x=>(+x.v||0)>0.05);
-  const card=x=>{const pct=Math.round((+x.v/Math.max(s.wall_seconds,0.1))*100);
+  const card=x=>{const pct=Math.round((+x.v/Math.max(s.work_seconds||s.wall_seconds,0.1))*100);   // 2.6.0: several at once → the share of all the work, not of the clock
+   
     return "<div style='flex:1 1 150px;min-width:140px;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:4px solid "+x.c+"' title='"+x.n+"'>"
       +"<div style='font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+x.t+"</div>"
       +"<div style='font-size:19px;font-weight:700;color:"+x.c+";font-variant-numeric:tabular-nums;margin-top:2px'>"+fmt(+x.v)+"</div>"
@@ -116,7 +116,7 @@ function opBreakdownHTML(){
     +"<div style='display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:9px'>"
     +"<b style='color:var(--txt)'>⏱ Last run</b>"
     +"<span style='color:var(--ok)'>"+fmt(s.wall_seconds)+" · "+s.creatives+" creative(s) · "
-    +fmt(s.seconds_per_creative)+" each"+(s.creatives_per_min?(" · "+s.creatives_per_min+"/min"):"")+"</span></div>"
+    +fmt(s.seconds_per_creative)+" each"+(s.at_once>1?" · "+s.at_once+" at once":"")+(s.creatives_per_min?(" · "+s.creatives_per_min+"/min"):"")+"</span></div>"
     +"<div style='display:flex;flex-wrap:wrap;gap:8px'>"+cards.map(card).join("")+"</div>"
     +(s.fallback_reason?("<div style='margin-top:7px;font-size:11px;color:var(--accent)'>fallback: "+s.fallback_reason+"</div>"):"")
     +"</div>";
@@ -150,8 +150,8 @@ function renderRowsStage(el){
     const fadeOv=items.reduce((a,it,j)=>a+((it.role==="pack"&&j>0&&L[j]&&$("packFade")&&$("packFade").checked)?Math.min(0.5,L[j]):0),0);   // ⚡ fade: a packshot lies over the part before it by 0.5 s
     const tot=L.reduce((a,x)=>a+(x||0),0)-fadeOv, miss=L.some(x=>x==null);
     const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
-    const fin=batchFinals[clipKey(h)], st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumbCap(h);
-    return "<div class='rrow"+(own?" own":"")+(h._rowBusy?" busy":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
+    const st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumbCap(h); rqSigNow(h);
+    return "<div class='rrow"+(own?" own":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
       +"<div class='rhead'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
         +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
@@ -160,8 +160,7 @@ function renderRowsStage(el){
         +"<button type='button' class='ghost' data-rdup='"+i+"' title='Duplicate this row — the same hook for another body / packshot / music'>⧉</button>"
         +"<button type='button' class='ropen' data-ro='"+i+"' title='Row editor — preview with a playhead, trims and splits (Space · C · Q · W)'>"+(rowEd&&rowEd.h===h?"▾ open":"▶ Edit row")+"</button>"
         +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
-        +(fin?"<a class='rdone' href='"+API+fin.url+"' download='"+esc(fin.file)+"' title='Download "+esc(fin.file)+"'>✓ ⬇</a>":"")
-        +"<button type='button' data-rr='"+i+"' title='Render this creative only (the others keep theirs)'>"+(h._rowBusy?"⏳ rendering…":(fin?"⟳ Re-render":"⟳ Render"))+"</button>"
+        +"<span class='rqbox' data-rqb='"+i+"'>"+rqRowHTML(h,i)+"</span>"   // 2.6.0: status · file · Render / Cancel / Retry (12_queue.js patches it in place)
         +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove this row'>✕</button></div>"
       +(()=>{const hl=hookHeadline(h,h.lang), nw=(h.words&&h.words.length&&!h.capsOff)?h.words.length:0, kin=!!(h.ctrl&&h.ctrl.lyrOn);
           const hi=items.findIndex(it=>it.ref==="self"), before=L.slice(0,Math.max(0,hi)).reduce((a,x)=>a+(x||0),0), after=Math.max(0,tot-before-(hd||3));
@@ -184,9 +183,9 @@ function renderRowsStage(el){
           return "<div class='rmus' data-rmlane='"+i+"' data-tot='"+T+"'><div class='rmbar' data-rmb='"+i+"' style='left:"+((m.at||0)/T*100).toFixed(2)+"%;width:"+(len/T*100).toFixed(2)+"%' title='Drag to move · right-click for volume, ducking, all rows, remove'>♪ "+esc(m.label||m.name)+" · from "+f(m.at||0)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+"</div></div>";})()
       +"</div>";}).join("");
   const n=hooks.length;
-  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button></div>";
+  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
   html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
-  html+=opBreakdownHTML();
+  html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";
   rePark(el); el.innerHTML=html; rePlace(el);
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   const H=i=>hooks[+i];
@@ -217,8 +216,7 @@ function renderRowsStage(el){
   el.querySelectorAll("[data-rhl]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rowHeadlineMenu(ev,H(b.dataset.rhl));});
   if($("rowQuickCaps"))$("rowQuickCaps").onclick=rowsQuickCaptions;
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
-  el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{const h=H(b.dataset.rr); if(!h._rowBusy)runBatch([h]);});
-  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
+  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); {const j=rqJobOn(H(b.dataset.rx)); if(j)rqCancel([j.id]);} hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
   el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri); if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
   el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
   // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
@@ -616,7 +614,7 @@ function renderMacroStage(el){
   const HM=hooks.filter(h=>!macroIsLoc(h)), M=HM.map(h=>({h,...macroSectors(h)})), maxT=Math.max(5,...M.map(m=>m.T||0)), PX=380/maxT, langs=macroLangs();
   const keys=[...new Set(hooks.map(h=>h.jira&&h.jira.key).filter(Boolean))];
   const title=(typeof _projName!=="undefined"&&_projName)||(typeof projDefaultName==="function"?projDefaultName():"Pack");
-  const Ts=M.map(m=>m.T).filter(x=>x>0), rendered=HM.filter(h=>batchFinals[clipKey(h)]).length;
+  const Ts=M.map(m=>m.T).filter(x=>x>0);
   const stick=(m,L,mini)=>{const h=m.h, base=(h.lang||"en").toLowerCase(), hv=L?hookInLang(h,L):h;
     let tops="";
     const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
@@ -626,16 +624,16 @@ function renderMacroStage(el){
     return secs;};
   let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
     +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
-      +"<span class='mcstat'>"+HM.length+" creative"+(HM.length===1?"":"s")+(hooks.length>HM.length?" + "+(hooks.length-HM.length)+" language version"+(hooks.length-HM.length===1?"":"s"):"")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · "+rendered+"/"+HM.length+" rendered</span><span style='flex:1'></span>"
+      +"<span class='mcstat'>"+HM.length+" creative"+(HM.length===1?"":"s")+(hooks.length>HM.length?" + "+(hooks.length-HM.length)+" language version"+(hooks.length-HM.length===1?"":"s"):"")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · <i id='mcDone'>"+rqDone()+"</i>/"+HM.length+" rendered</span><span style='flex:1'></span>"
       +"<button type='button' id='mcLangs' class='"+(macroAllLangs?"on":"")+"' title='Show the language versions of every creative'>🌍 Languages · "+langs.map(l=>l.toUpperCase()).join(" ")+"</button>"
-      +"<button type='button' id='mcRender' class='primary'>🎬 Render pack</button></div>"
+      +"<button type='button' id='mcRender' class='primary'>🎬 Render pack</button>"+rqCtlHTML()+"</div>"
     +"<div class='mcboard' style='height:"+(380+118)+"px'>"
       +[10,15,30,60,90,120].filter(s=>s<maxT).map(s=>"<div class='mcgrid' style='top:"+(s*PX+8).toFixed(1)+"px'><span>"+s+"s</span></div>").join("")
-      +M.map((m,i)=>{const h=m.h, open=macroAllLangs||macroOpen.has(h), base=(h.lang||"en").toLowerCase(), fin=batchFinals[clipKey(h)];
-        const ic=[fin?"✓":"", (h.trim||reHookCut(h)||(h.row&&h.row.cut))?"✂":"", rowMusic(h)?"♪":"", (h.titles!=null&&h.titles!==titles&&hookHeadline(h,h.lang))?"T":""].filter(Boolean).join(" ");
+      +M.map((m,i)=>{const h=m.h, open=macroAllLangs||macroOpen.has(h), base=(h.lang||"en").toLowerCase(),
+        ic=[ (h.trim||reHookCut(h)||(h.row&&h.row.cut))?"✂":"", rowMusic(h)?"♪":"", (h.titles!=null&&h.titles!==titles&&hookHeadline(h,h.lang))?"T":""].filter(Boolean).join(" ");
         return "<div class='mcst"+(open?" open":"")+"' data-mi='"+i+"' style='animation-delay:"+(i*45)+"ms'>"
           +"<div class='mccol'><div class='mcstick' title='"+esc(h.name)+" · "+f(m.T)+" — click: languages · double-click: edit in ☰ Rows'>"+stick(m,null,false)+"</div>"
-            +"<div class='mclab'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span><b>"+f(m.T)+"</b><em>"+ic+"</em></div>"
+            +"<div class='mclab'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span><b>"+f(m.T)+"</b><em><i class='rqm' data-rqm='"+hooks.indexOf(h)+"'>"+rqMark(h)+"</i> "+ic+"</em></div>"
             +"<div class='mcname'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</div></div>"
           +"<div class='mclangs'>"+langs.filter(L=>L!==base).map(L=>"<div class='mccol mini'><div class='mcstick mini' title='"+L.toUpperCase()+"'>"+stick(m,L,true)+"</div><div class='mclab'><span class='rlang' style='background:"+langColor(L)+"'>"+L.toUpperCase()+"</span></div></div>").join("")+"</div>"
           +"</div>";}).join("")
@@ -703,13 +701,13 @@ function renderBatchStage(){
   const cols=[hookCol,arrow,
     colH(nParts>1?("Body parts · time →"):"Body",bodyInner,Math.max(1,nParts*0.85+0.5)),
     arrow,col("Packshot",pickTile("packshot",packName,null,false))];
-  if(hasFinals){
+  if(hasFinals||shown.some(rqJob)){   // 2.6.0: the column is there from the start, files land in it one by one
     const fin=shown.map(h=>{const f=batchFinals[clipKey(h)];
-      if(!f)return tile(h.name,h.lang,"<span style='color:var(--muted)'>…</span>");
+      if(!f)return tile(h.name,h.lang,rqTileHTML(h));
       const t=(h.words&&h.words.length&&h.words[0].start!=null)?Math.max(0.1,+h.words[0].start+0.2):1.0;
       return "<div style='display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--ok);font-size:12px'>"
         +"<span style='background:var(--ok);color:#06210f;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(h.lang||"?").toUpperCase()+"</span>"
-        +"<a href='"+API+f.url+"' download='"+f.file+"' title='Upload video' style='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ok);text-decoration:none'>⬇ "+f.file+"</a>"
+        +"<a href='"+API+f.url+"' download='"+f.file+"' title='Upload video' style='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ok);text-decoration:none'>⬇ "+f.file+"</a>"+(f.sig&&f.sig!==rqSigNow(h)?"<span class='rqs ch' title='The row was changed after this file was rendered. Re-render to get the changes in'>changed since</span>":"")
         +"<button class='posterOne' data-file='"+f.file+"' data-t='"+t+"' title='Preview image (PNG)' style='border:0;border-radius:6px;background:rgba(255,255,255,.08);color:var(--txt);cursor:pointer;font-size:13px;padding:3px 7px'>🖼</button></div>";}).join("");
     cols.push(arrow,col("✓ Final videos",fin,"finCol"));
   }
@@ -721,19 +719,19 @@ function renderBatchStage(){
   const n=shown.length;
   html+="<div class='asmproj'><button type='button' id='asmSave' title='Save this project (⌘S) — Projects → it is there, with the board'>💾 Save project</button>"
     +"<button type='button' id='asmPkg' title='One .assembler.zip for another Assembler: the project, the clean hooks and the bodies / packshots on the board (in the hooks’ languages). Drop it on Assembler to open. No rendered videos — re-render in a couple of minutes.'>📦 Save as package</button></div>";
-  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:22px'><button id='boardBuild' class='primary' style='padding:15px 44px;font-size:17px;font-weight:700;letter-spacing:.3px'>🎬 Render "+n+" video"+(n>1?"s":"")+"</button>"
+  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:22px'><button id='boardBuild' class='primary' style='padding:15px 44px;font-size:17px;font-weight:700;letter-spacing:.3px'>🎬 Render "+n+" video"+(n>1?"s":"")+"</button>"+rqCtlHTML()
 
     // Re-run the SAME session after tweaking something upstream: clearing the results unlocks
     // the board (hooks/bodies/titles stay put) instead of forcing a fresh session.
     +(hasFinals?"<button id='clearFinals' title='Clear the last render’s results — hooks, body and settings stay. You can go fix captions/trim and assemble again.' style='padding:14px 20px;font-size:14px'>↺ New run</button>":"")
-    +(hasFinals?"<button id='dlAllBtn' class='primary' style='padding:14px 24px;font-size:15px'>⬇ Download all</button>":"")
+    +(hasFinals?"<button id='dlAllBtn' class='primary' style='padding:14px 24px;font-size:15px'>⬇ Download "+(rq.active?shown.filter(h=>batchFinals[clipKey(h)]).length+" ready":"all")+"</button>":"")
     +(hasFinals?"<button id='deliverBtn' style='padding:14px 24px;font-size:15px;background:var(--ok);color:#0d0e12;border:none;font-weight:600' title='Copy finished videos to the shared Finished Work folder on Google Drive'>🚀 Send to Finished Work</button>":"")+"</div>"
     +(hasFinals?"<div style='text-align:center;font-size:11px;color:var(--muted);margin-top:6px'>video + PNG preview + .srt in one archive · or 🖼 next to each video for a single image</div>":"");
   if(hasFinals){const finals=shown.map(h=>batchFinals[clipKey(h)]).filter(Boolean);
     html+="<div style='max-width:620px;margin:16px auto 0'>"
       +"<div style='font-size:12px;color:var(--muted);margin-bottom:5px'>📝 Creative names — one line per video (applied to videos and PNGs in the archive):</div>"
       +"<textarea id='nameBox' rows='"+Math.min(Math.max(finals.length,2),8)+"' style='width:100%;font-size:12px;font-family:monospace'>"+finals.map(f=>creativeName(f.file)).join("\n").replace(/</g,"&lt;")+"</textarea></div>";}
-  html+=opBreakdownHTML();   // ⏱ time board — at the BOTTOM of the board, one card per operation
+  html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";   // ⏱ time board — at the BOTTOM of the board, one card per operation
   el.innerHTML=html;
   el.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   if($("nameBox")){const finals=shown.map(h=>batchFinals[clipKey(h)]).filter(Boolean);
@@ -787,7 +785,7 @@ function renderBatchStage(){
       setStatus("🚀 Delivered "+d.delivered+" video(s) in Finished Work (Google Drive will upload within a minute).","ok");
     }catch(e){setStatus("Delivery failed: "+e.message+" — check that the Finished Work folder syncs in Google Drive (or set it in ⚙ settings).","err");busyStop();}
   };
-  el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();hooks.splice(+x.dataset.rm,1);renderHookTiles();});
+  el.querySelectorAll("[data-rm]").forEach(x=>x.onclick=ev=>{ev.stopPropagation();{const j=rqJobOn(hooks[+x.dataset.rm]); if(j)rqCancel([j.id]);} hooks.splice(+x.dataset.rm,1);renderHookTiles();});
   if($("asmSave"))$("asmSave").onclick=()=>projSave(true);
   if($("asmPkg"))$("asmPkg").onclick=()=>projPackage(fileId,true);
   if($("boardMergeBtn"))$("boardMergeBtn").onclick=ev=>{ev.stopPropagation();mergeHooks();};
@@ -826,8 +824,9 @@ function renderBatchStage(){
   const cf=el.querySelector("#clearFinals");
   if(cf)cf.onclick=()=>{
     if(!confirm("Clear the last run’s results?\n\nFinished files stay on disk (and in the session folder), they just disappear from the board. Hooks, body, captions and titles are unchanged."))return;
-    batchFinals={};lastRunStats=null;creativeNames={};
-    renderBatchStage();
+    lastRunStats=null;creativeNames={};
+    rqCall("/clear",{file_id:fileId}).then(rqApply).catch(()=>{});   // the queue forgets the finished jobs (batchFinals comes from it)
+    batchFinals={}; renderBatchStage();
     setStatus("The board is ready for a new run — go back to EDIT, fix things and assemble again.","ok");};
   if(typeof renderTrackList==="function")renderTrackList();   // keep per-track "Start at" options in sync with segments
 }

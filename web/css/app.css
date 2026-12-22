@@ -756,7 +756,17 @@
   .rshared{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)} .rshared b{color:var(--txt);font-weight:600;margin-left:8px}
   .rchip{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)} .rchip.add{padding:4px 8px}
   .rrow{max-width:1100px;margin:0 auto 8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
-  .rrow.own{border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))} .rrow.busy{opacity:.75}
+  .rrow.own{border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))}
+  /* ☰ render queue (2.6.0) */
+  .rqbox{display:inline-flex;align-items:center;gap:6px} .rqs{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px}
+  .rqs.run{color:var(--txt)} .rqs.err{color:#f87171;cursor:pointer;text-decoration:underline dotted} .rqs.ch{color:#fbbf24} .rqs b{min-width:3ch}
+  .rqspin{width:10px;height:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent2) 30%,transparent);border-top-color:var(--accent2);animation:rqspin .9s linear infinite;flex:0 0 auto} @keyframes rqspin{to{transform:rotate(360deg)}}
+  .rqmini{padding:2px 7px!important;font-size:11px!important;background:transparent;border:1px solid var(--line);color:var(--muted)} .rqctl{display:inline-flex;gap:6px} .rqctl button{padding:8px 12px;font-size:12px} .mchead .rqctl button{padding:6px 10px} .rqm,#mcDone{font-style:normal}
+  #rqDock{position:fixed;right:20px;bottom:20px;z-index:140;display:none;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5);overflow:hidden;font-size:12px} #rqDock.show{display:block} #busyBar.show~#rqDock{bottom:116px}
+  .rqhead{display:flex;align-items:center;gap:8px;padding:9px 12px} .rqsum{flex:1;color:var(--muted);font-variant-numeric:tabular-nums} .rqsum b{color:var(--txt)} .rqsum b.ok{color:var(--ok)} .rqsum b.bad{color:#f87171} .rqhead button{padding:2px 8px;font-size:12px;background:transparent;border:0;color:var(--muted)} #rqDock.idle .rqspin{display:none}
+  .rqbar{height:3px;background:var(--panel2)} .rqbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+  .rqlist{display:none;max-height:260px;overflow:auto;padding:8px 12px 4px;border-bottom:1px solid var(--line)} #rqDock.open .rqlist{display:block} .rqrow{display:flex;align-items:center;gap:8px;padding:4px 0} .rqn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rqrow.queued .rqn{color:var(--muted)} .rqn em{color:var(--muted);font-style:normal} .rqrow .rqt{font-variant-numeric:tabular-nums;font-weight:500} .rqstop{width:100%;margin:6px 0;padding:5px;font-size:11px}
+  @media (prefers-reduced-motion:reduce){.rqspin{animation-duration:3s}}
   .rrow.act{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)} .rhead .ropen{padding:4px 10px}
   #rowEd{width:100%;max-width:1100px;margin:-4px auto 10px;height:0;overflow:hidden;border-radius:0 0 14px 14px;background:var(--panel);border:1px solid var(--accent);border-top:0;box-shadow:0 14px 30px rgba(0,0,0,.35);transition:height .62s cubic-bezier(.34,1.45,.64,1);box-sizing:border-box}
   #rowEd.open{height:372px} #rowEd.bump .rewrap{animation:rebump .6s cubic-bezier(.34,1.56,.64,1)}

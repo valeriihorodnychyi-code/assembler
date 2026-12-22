@@ -14,6 +14,7 @@ import uuid
 from PIL import Image, ImageDraw, ImageFilter
 import json
 import math
+from contextlib import contextmanager
 
 from . import ffmpeg_utils as ff
 from . import styles as st
@@ -588,12 +589,35 @@ CONCAT_STATS = {"copy": 0, "reencode": 0, "why": ""}
 # (bake pixels vs prepare clips vs join) instead of one opaque total.
 OP_TIMES = {"captions_bake": 0.0, "normalize": 0.0, "join_copy": 0.0, "join_reencode": 0.0,
             "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0}
+_STATS0 = (dict(CONCAT_STATS), dict(OP_TIMES))
+
+# 2.6.0: renders run side by side, so each one counts into its OWN pair (own_stats, per thread).
+# Outside a queue job the module-wide pair above is used, as before.
+_RUN = threading.local()
+
+
+def _joins():
+    return getattr(_RUN, "joins", None) or CONCAT_STATS
+
+
+def _ops():
+    return getattr(_RUN, "ops", None) or OP_TIMES
+
+
+@contextmanager
+def own_stats():
+    """Everything this thread renders inside is counted separately → yields (joins, ops)."""
+    prev = getattr(_RUN, "joins", None), getattr(_RUN, "ops", None)
+    _RUN.joins, _RUN.ops = dict(_STATS0[0]), dict(_STATS0[1])
+    try:
+        yield _RUN.joins, _RUN.ops
+    finally:
+        _RUN.joins, _RUN.ops = prev
 
 
 def reset_concat_stats():
-    CONCAT_STATS.update({"copy": 0, "reencode": 0, "why": ""})
-    OP_TIMES.update({"captions_bake": 0.0, "normalize": 0.0, "join_copy": 0.0,
-                     "join_reencode": 0.0, "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0})
+    CONCAT_STATS.update(_STATS0[0])
+    OP_TIMES.update(_STATS0[1])
 
 
 def _cache_dir():
@@ -617,7 +641,7 @@ def _cache_lock(out):
 
 def _cache_hit(out):
     if os.path.exists(out) and os.path.getsize(out) > 1000:
-        OP_TIMES["cache_hits"] += 1
+        _ops()["cache_hits"] += 1
         try:
             os.utime(out, None)      # «last used» for prune_cache
         except OSError:
@@ -628,7 +652,10 @@ def _cache_hit(out):
 
 def _cache_make(out, make):
     """Return the cached file `out`; if it isn't there, `make(tmp)` writes it — once, however many ask."""
-    with _cache_lock(out):
+    lock = _cache_lock(out)
+    while not lock.acquire(timeout=0.25):   # 2.6.0: a cancelled job doesn't wait for another job's encode
+        ff.check_cancelled()
+    try:
         if _cache_hit(out):
             return out
         tmp = f"{out}.{uuid.uuid4().hex[:8]}.part.mp4"
@@ -639,6 +666,8 @@ def _cache_make(out, make):
             if os.path.exists(tmp):
                 os.remove(tmp)
         return out
+    finally:
+        lock.release()
 
 
 CACHE_MAX_AGE_DAYS = float(os.environ.get("CS_CACHE_MAX_AGE_DAYS", "30"))
@@ -793,7 +822,7 @@ def _normalize_to(path, fmt, bitrates, tmp):
     import time as _t
     _t0 = _t.time()
     ff.run(cmd)
-    OP_TIMES["normalize"] += _t.time() - _t0
+    _ops()["normalize"] += _t.time() - _t0
 
 
 def _zero_video_start(path):
@@ -835,7 +864,7 @@ def assemble_segments(clips, fmt, output_path, bitrates=None, fast=True):
             norm = [normalize_clip(c, fmt, bitrates) for c in clips]
             not_ready = [os.path.basename(p) for p in norm if not _is_concat_ready(p, fmt)]
             if not_ready:
-                CONCAT_STATS["why"] = "params mismatch: " + ", ".join(not_ready[:3])
+                _joins()["why"] = "params mismatch: " + ", ".join(not_ready[:3])
             if not not_ready:
                 lst_dir = tempfile.mkdtemp(prefix="cs_concat_")
                 lst = os.path.join(lst_dir, "list.txt")
@@ -847,7 +876,7 @@ def assemble_segments(clips, fmt, output_path, bitrates=None, fast=True):
                 ff.run([ff.FFMPEG, "-f", "concat", "-safe", "0", "-i", lst,
                         "-c", "copy", "-movflags", "+faststart", output_path, "-y"])
                 _zero_video_start(output_path)   # no black first frame (AAC priming shift)
-                OP_TIMES["join_copy"] += _tj.time() - _j0
+                _ops()["join_copy"] += _tj.time() - _j0
                 shutil.rmtree(lst_dir, ignore_errors=True)
                 # VERIFY: a stream copy can "succeed" yet produce a wrong-length / drifting file
                 # (mismatched timebases, AAC priming, edit lists). If the result isn't the sum of
@@ -856,16 +885,16 @@ def assemble_segments(clips, fmt, output_path, bitrates=None, fast=True):
                 got = ff.get_video_duration(output_path) or 0
                 ok_len = expect <= 0 or abs(got - expect) <= max(0.5, expect * 0.02)
                 if os.path.exists(output_path) and os.path.getsize(output_path) > 1000 and ok_len:
-                    CONCAT_STATS["copy"] += 1
-                    OP_TIMES["joined_seconds"] += got   # video seconds that avoided a re-encode
+                    _joins()["copy"] += 1
+                    _ops()["joined_seconds"] += got   # video seconds that avoided a re-encode
                     return output_path
-                CONCAT_STATS["why"] = f"length {got:.2f}s != expected {expect:.2f}s"
+                _joins()["why"] = f"length {got:.2f}s != expected {expect:.2f}s"
                 print(f"[assemble] fast concat rejected (len {got:.2f}s vs expected {expect:.2f}s) — re-encoding",
                       flush=True)
         except Exception as e:
-            CONCAT_STATS["why"] = f"{type(e).__name__}: {e}"
+            _joins()["why"] = f"{type(e).__name__}: {e}"
             print(f"[assemble] fast concat unavailable ({type(e).__name__}: {e}) — re-encoding", flush=True)
-    CONCAT_STATS["reencode"] += 1
+    _joins()["reencode"] += 1
 
     inputs, silent_inputs, vfilters, concat_inputs = [], [], [], []
     for c in clips:
@@ -897,7 +926,7 @@ def assemble_segments(clips, fmt, output_path, bitrates=None, fast=True):
     import time as _tr
     _r0 = _tr.time()
     ff.run(cmd)
-    OP_TIMES["join_reencode"] += _tr.time() - _r0
+    _ops()["join_reencode"] += _tr.time() - _r0
     return output_path
 
 
@@ -1179,7 +1208,7 @@ def caption_clip(clip_path, words, style, fmt, output_path, work_dir, cap_in=Non
     _c0 = _tc.time()
     render_format(clip_path, [(dict(e), s) for e, s in tagged], fmt, output_path,
                   work_dir, body_path=None, headline=headline, src_trim=src_trim)
-    OP_TIMES["captions_bake"] += _tc.time() - _c0   # the only true pixel render in the batch
+    _ops()["captions_bake"] += _tc.time() - _c0   # the only true pixel render in the batch
     return output_path
 
 
@@ -1473,7 +1502,7 @@ def _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates):
         got = ff.get_video_duration(output_path)
         if abs(got - total) > 0.15:
             raise RuntimeError(f"length {got:.2f}s != expected {total:.2f}s")
-        OP_TIMES["packshot_fade"] = OP_TIMES.get("packshot_fade", 0.0) + (_tt.time() - _p0)
+        _ops()["packshot_fade"] = _ops().get("packshot_fade", 0.0) + (_tt.time() - _p0)
         return output_path
     finally:
         shutil.rmtree(wd, ignore_errors=True)
@@ -1491,7 +1520,7 @@ def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitra
     try:
         return _packshot_fade_tail(base_path, pack_path, output_path, fmt, fade, bitrates)
     except Exception as e:  # noqa: BLE001 — the full re-encode below always works
-        CONCAT_STATS["why"] = (CONCAT_STATS.get("why") or "") + f" · packshot fade: full re-encode ({e})"
+        _joins()["why"] = (_joins().get("why") or "") + f" · packshot fade: full re-encode ({e})"
     import time as _tt
     _p0 = _tt.time()
     TW, TH = ff.DIMS[fmt]
@@ -1524,7 +1553,7 @@ def append_packshot_fade(base_path, pack_path, output_path, fmt, fade=0.5, bitra
     cmd += ff.encoder_quality_args(bitrates["final_export"])
     cmd += ["-c:a", "aac", "-b:a", "192k", output_path, "-y"]
     ff.run(cmd)
-    OP_TIMES["packshot_fade"] = OP_TIMES.get("packshot_fade", 0.0) + (_tt.time() - _p0)
+    _ops()["packshot_fade"] = _ops().get("packshot_fade", 0.0) + (_tt.time() - _p0)
     return output_path
 
 
@@ -1943,7 +1972,7 @@ def _smart_cut(clip_path, keeps_f, r, has_audio, output_path, total_frames):
         ff.run(cmd + ["-movflags", "+faststart", output_path, "-y"])
         if _count_frames(output_path) != N:
             raise RuntimeError("final frame count off")
-        OP_TIMES["fast_cut"] = OP_TIMES.get("fast_cut", 0.0) + (_tt.time() - _t0)
+        _ops()["fast_cut"] = _ops().get("fast_cut", 0.0) + (_tt.time() - _t0)
         print(f"[cut] fast: {n_copy} frames copied, {n_enc} encoded, {_tt.time() - _t0:.1f}s", flush=True)
         return output_path
     finally:

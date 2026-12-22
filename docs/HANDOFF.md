@@ -11,9 +11,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 
 ## Plan (agreed with Val 2026-12-22)
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
-2. **NEXT: 2.6.0 render queue** (Val runs it in a new chat on High effort) — every row is its own job: status, cancel, retry, the file appears when it is ready; Val keeps
-   editing meanwhile. How many at once: measure on Val's Mac (VideoToolbox). `/api/batch_assemble` does the whole pack in
-   one request today; `OP_TIMES` / `CONCAT_STATS` in `compose.py` are global and will mix up between parallel jobs.
+2. ✅ **2.6.0 render queue** — on v2, waits for Val's test before main. How it works: `ARCHITECTURE.md` §5.
+   **NEXT: Val's three UI ideas below**, then 2.7.
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
    with a preview of what will change.
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
@@ -28,6 +27,9 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    bars). Short, doesn't cover the video, respects reduced motion, works with sounds off too.
 
 ## Open threads
+- **How many renders at once**: 2 by default. Not measured on Val's Mac yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. If the
+  number is clearly different from 2 on the team's Macs, change the default in `_queue_at_once` (`server/app.py`).
+- **2.8 «render only what changed»** can use the queue's `sig` (already computed for every row).
 - **New .app needed** for the 2.5.1 updater fix: `packaging/update.py` is baked into the .app, `main` alone doesn't deliver it.
 - **Headlines**: moves on the ▤ track have no Cmd+Z yet. Disclaimer text is a placeholder: wording from Legal Desk.
 - **Sounds** (2.5.0): not checked by ear by Claude; Val listens for volume and annoyance.
