@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from . import ffmpeg_utils as ff
 from . import styles as st
 from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png
+from . import lyrics as lyrics_mod
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
 
 
@@ -47,7 +48,35 @@ def _caption_spans(tagged_events):
     return out
 
 
-def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale, fps=0):
+class _HoldLayers:
+    """📌 2.6.4 · a kinetic block with a held word is drawn in parts, because its words don't leave / arrive together
+    (lyrics.io_group). Remembers how every frame of the event was drawn and draws one part of it when asked."""
+
+    def __init__(self, event, sub_dir):
+        self.dir, self.how, self.made = sub_dir, {}, {}
+        self.groups = sorted({lyrics_mod.io_group(p) for p in (event.get("lyric") or {}).get("words", [])})   # (False, False) = stands still: at the bottom
+        self.on = len(self.groups) > 1 or (bool(self.groups) and self.groups[0] != (True, True))
+
+    def draw(self, event, path, *a, **kw):
+        render_subtitle_png(event, path, *a, **kw)
+        self.how[os.path.basename(path)] = lambda out, g: render_subtitle_png(
+            event, out, *a, **kw, pick=lambda p: lyrics_mod.io_group(p) == g, backdrop=g == self.groups[0])
+
+    def join(self, base, word, path, **kw):
+        subtitles_mod.compose_anim_frame(base, word, path, **kw)
+        b, w = os.path.basename(base), os.path.basename(word)
+        self.how[os.path.basename(path)] = lambda out, g: subtitles_mod.compose_anim_frame(self.part(b, g), self.part(w, g), out, **kw)
+
+    def part(self, fn, g):
+        key = (fn, g)
+        if key not in self.made:
+            out = os.path.join(self.dir, f"{fn[:-4]}_g{int(g[0])}{int(g[1])}.png")
+            self.how[fn](out, g)
+            self.made[key] = out
+        return self.made[key]
+
+
+def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale, fps=0, hold=None):
     """Split the In / Out windows of a caption into 1/30 s frames (🎞 or 1/fps — the kinetic Frame rate) and transform each one."""
     kin, kout = (anim or {}).get("in") or "none", (anim or {}).get("out") or "none"
     if (kin == "none" and kout == "none") or not span:
@@ -89,6 +118,22 @@ def _caption_io(segs, ev_start, span, anim, sub_dir, i, scale, fps=0):
                 continue
             pin = (x1 - cs) / dio if kin != "none" else 1.0
             pout = (ce - x0) / dio if kout != "none" else 1.0
+            if hold is not None and hold.on:   # 📌 each part moves on its own, then they are put together
+                st_ = [subtitles_mod.caption_io_state(kin if g[0] else "none", kout if g[1] else "none", min(1.0, pin), min(1.0, pout), scale)
+                       for g in hold.groups]
+                if all(a_ >= 0.999 and abs(s_ - 1) < 0.002 and abs(d_) < 0.5 for a_, s_, d_ in st_):
+                    out.append((fn, x1 - x0))
+                    continue
+                full, fr = None, f"sub_{i}_io{n}.png"
+                n += 1
+                for g, (a_, s_, d_) in zip(hold.groups, st_):
+                    tmp = os.path.join(sub_dir, f"sub_{i}_iog.png")
+                    subtitles_mod.transform_caption_png(hold.part(fn, g), tmp, a_, s_, d_)
+                    im = Image.open(tmp).convert("RGBA")
+                    full = im if full is None else Image.alpha_composite(full, im)
+                full.save(os.path.join(sub_dir, fr))
+                out.append((fr, x1 - x0))
+                continue
             al, sc, dy = subtitles_mod.caption_io_state(kin, kout, min(1.0, pin), min(1.0, pout), scale)
             if al >= 0.999 and abs(sc - 1) < 0.002 and abs(dy) < 0.5:
                 out.append((fn, x1 - x0))
@@ -336,6 +381,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 _an = style.get("animation") or {}
                 _atype = _an.get("type")
                 _ev_len = float(event["end"]) - float(event["start"])
+                _hold = _HoldLayers(event, sub_dir) if event.get("lyric") else None
+                _draw, _join = (_hold.draw, _hold.join) if (_hold and _hold.on) else (render_subtitle_png, subtitles_mod.compose_anim_frame)
                 segs = []   # (png, seconds) for this event, then caption In / Out on top
                 # 🎵 Slam / Slide / Marker / Letters are Lyrics moves; normal captions get the
                 # nearest classic one (same mapping as the preview's animKind())
@@ -357,11 +404,11 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _tk = float(event["start"]) + _k / _F
                         _p = (_k / _F) / _d
                         _fr = f"sub_{i}_{_k}.png"
-                        render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                        _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim, anim=({"kind": _atype, "p": _p} if (_lyr_kind and _p < 1) else None), fx_t=_tk)
                         _a0, _a1 = round(_k / _F, 3), round(min(_ev_len, (_k + 1) / _F), 3)   # cumulative, so 3-decimal durations don't drift
                         segs.append((_fr, max(0.001, _a1 - _a0)))
-                    render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                    _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)   # the last-frame repeat (hold_last)
                 elif _lyr_kind and _ev_len > 0.04:
                     # Lyrics engine draws the moving word itself (scale / slide / letters / marker
@@ -371,16 +418,16 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _step_d = _d / _steps
                     for _k in range(_steps):
                         _fr = f"sub_{i}_{_k}.png"
-                        render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                        _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim, anim={"kind": _atype, "p": _k / _steps})
                         segs.append((_fr, _step_d))
                     _rest = _ev_len - _d
                     if _rest > 0.02:
-                        render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                        _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim)
                         segs.append((png, _rest))
                     else:   # the last-frame repeat (hold_last) still needs sub_i.png
-                        render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                        _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim)
                 # Pop / Rise / Pulse: the caption track is a concat of PNGs, so an animation is just a
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
@@ -399,18 +446,18 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _fr = f"sub_{i}_{_k}.png"
                         if _atype in ("pop", "rise", "pulse") and (_k / _F) < _d:
                             _base = os.path.join(sub_dir, f"sub_{i}_{_k}_b.png"); _wp = os.path.join(sub_dir, f"sub_{i}_{_k}_w.png")
-                            render_subtitle_png(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk,
+                            _draw(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk,
                                                 word_filter=(lambda idx, act: not act) if _pulse else (lambda idx, act, _a=_ai: idx < _a))
-                            render_subtitle_png(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
+                            _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
                                                 word_filter=lambda idx, act: act)
-                            subtitles_mod.compose_anim_frame(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
+                            _join(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
                                                              prog=min(1.0, (_k + 1) / max(1, round(_d * _F))), scale_factor=scale)
                         else:
-                            render_subtitle_png(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
+                            _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
                                                 draw_scrim=not use_scrim, fx_t=_tk)
                         _a0, _a1 = round(_k / _F, 3), round(min(_ev_len, (_k + 1) / _F), 3)
                         segs.append((_fr, max(0.001, _a1 - _a0)))
-                    render_subtitle_png(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
+                    _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
                 elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
@@ -422,33 +469,33 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _ai = int(event.get("active_word_index", 0) or 0)
                     _pulse = _atype == "pulse"
                     _base = os.path.join(sub_dir, f"sub_{i}_base.png")
-                    render_subtitle_png(event, _base, TARGET_W, TARGET_H, font, style, scale,
+                    _draw(event, _base, TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim,
                                         word_filter=(lambda idx, act: not act) if _pulse
                                         else (lambda idx, act, _a=_ai: idx < _a))   # settled words only
                     _wp = os.path.join(sub_dir, f"sub_{i}_w.png")
-                    render_subtitle_png(event, _wp, TARGET_W, TARGET_H, font, style, scale,
+                    _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=False, text_only=True,
                                         word_filter=lambda idx, act: act)       # the new word alone
                     for _k in range(_steps):
                         _fr = f"sub_{i}_{_k}.png"
-                        subtitles_mod.compose_anim_frame(_base, _wp, os.path.join(sub_dir, _fr),
+                        _join(_base, _wp, os.path.join(sub_dir, _fr),
                                                          kind=_atype, prog=(_k + 1) / _steps,
                                                          scale_factor=scale)
                         segs.append((_fr, _step_d))
                     _rest = _ev_len - _d
                     if _rest > 0.02:
-                        render_subtitle_png(event, os.path.join(sub_dir, png),
+                        _draw(event, os.path.join(sub_dir, png),
                                             TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim,
                                             word_filter=None if _pulse else (lambda idx, act, _a=_ai: idx <= _a))
                         segs.append((png, _rest))
                 else:
-                    render_subtitle_png(event, os.path.join(sub_dir, png),
+                    _draw(event, os.path.join(sub_dir, png),
                                         TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim)
                     segs.append((png, _ev_len))
-                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps)
+                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps, hold=_hold)
                 for _fn, _dd in segs:
                     f.write(f"file '{_fn}'\n")
                     f.write(f"duration {_dd:.3f}\n")
@@ -1291,7 +1338,8 @@ def _bake_key(seg, fmt):
         except OSError:
             pass
         return o
-    sig = {"v": 2, "src": src, "fmt": fmt, "trim": seg.get("trim"),   # v2: preview-layout under a trim (2.0.0-b15)
+    held = any(w.get("lhold") for w in (seg.get("words") or []))   # 2.6.4: a held word no longer blinks → those hooks are baked anew
+    sig = {"v": 3 if held else 2, "src": src, "fmt": fmt, "trim": seg.get("trim"),   # v2: preview-layout under a trim (2.0.0-b15)
            "words": seg.get("words"),
            "style": seg.get("style"), "regions": seg.get("regions"), "headline": seg.get("headline"),
            "cap": [seg.get("cap_in"), seg.get("cap_out")], "cuts": seg.get("cuts"),

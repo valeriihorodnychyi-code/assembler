@@ -421,20 +421,23 @@ function lyrFxChar(kind,amt,tau,i,once){amt=Math.max(0,amt==null?1:+amt); tau=Ma
   if(kind==="shake"){if(once&&tau>0.6)return Z; const n=Math.floor(tau*14); return{dx:0.07*amt*(lyrFxRand(n,i,1)-0.5)*2,dy:0.07*amt*(lyrFxRand(n,i,2)-0.5)*2,k:1};}
   if(kind==="ladder"){const u=1.2*tau-i*0.13; if(once&&!(u>=0&&u<=0.5))return Z; return{dx:0,dy:0,k:1+0.32*amt*Math.max(0,Math.sin(2*Math.PI*u))};}
   return Z;}
+const lyrIoGroup=p=>[!p.held,!p.stay];
 function drawLyric(ev,t,s,W,H,playing,events){
   s=animEff(s);   // ⚡ the Kinetic group's own animation
   ctx.save();
   {const K=lyrK(W,H); if(Math.abs(K-1)>1e-3){ctx.scale(K,K); W=W/K; H=H/K;}}   // draw in reference px (1920 tall) — 16:9 / 1:1 = the 9:16 look, scaled
   const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
   const sh=L.shadow||{}, sk=L.stroke||{};
-  if(playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s,+s.lyrFps||0);
-    if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(cx,cy+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-cy);}}
+  // 📌 2.6.4: In / Out per word: a held word has no In, and no Out at a join it lives through (= engine lyrics.io_group)
+  const ioOn=playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none")), ios={};
+  const ioOf=p=>{if(!ioOn)return null; const [i,o]=lyrIoGroup(p), k=(i?"i":"")+(o?"o":""); if(!(k in ios))ios[k]=k?capIO(t,events,ev,{...s,animIn:i?s.animIn:"none",animOut:o?s.animOut:"none"},+s.lyrFps||0):null; return ios[k];};
+  const ioSet=(io,y0)=>{if(io&&(io.a<1||io.sc!==1||io.dy!==0)){ctx.globalAlpha*=io.a; ctx.translate(cx,y0+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-y0);}};
   {const bd=L.backdrop||{};   // ▒ backdrop: a soft cloud behind the whole block (= engine render_png)
     if((bd.mode==="dark"||bd.mode==="light")&&L.words&&L.words.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       for(const p of L.words){ctx.font=Math.round(p.size*sc)+'px "'+String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,"")+'"'; const cyw=p.yc!=null?(+p.yc)*H:cy, x=cx+p.x*sc, y=cyw+p.y*sc;
         x0=Math.min(x0,x); x1=Math.max(x1,x+ctx.measureText(p.text).width); y0=Math.min(y0,y-p.size*0.8*sc); y1=Math.max(y1,y+p.size*0.25*sc);}
       const pad=(+bd.pad||50)*sc, a=(bd.alpha!=null?+bd.alpha:(bd.mode==="dark"?0.45:0.6));
-      ctx.save(); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
+      ctx.save(); ioSet(ioOf(L.words.slice().sort((a,b)=>lyrIoGroup(a).join()<lyrIoGroup(b).join()?-1:1)[0]),cy); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
       rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
   const aType=playing?s.animType:"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
   const FPS=+s.lyrFps||0, tq=FPS>0?ev.start+Math.floor((t-ev.start)*FPS+1e-6)/FPS:t;   // 🎞 «on twos»: the moves step at FPS (= the render's frames)
@@ -443,7 +446,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
     const cyw=p.yc!=null?(+p.yc)*H:cy;   // 📌 a held block keeps its own centre
     const x=cx+p.x*sc, y=cyw+p.y*sc, c=p.color||[255,255,255,255];
-    ctx.save();
+    ctx.save(); ioSet(ioOf(p),cyw);
     if(Math.abs(+p.rot||0)>0.01){const px=cx+(+p.pvx||p.x)*sc, py=cyw+(+p.pvy||p.y)*sc; ctx.translate(px,py); ctx.rotate((+p.rot)*Math.PI/180); ctx.translate(-px,-py);}   // ↻ tilted line
     const trk=(+p.trk||0)*sc;
     const wlen=ctx.measureText(p.text).width+trk*Math.max(0,p.text.length-1);

@@ -771,6 +771,31 @@ def _avoid_faces(blocks, lays, faces, safe=None, vw=REF_W):
         lay["avoided"] = True
 
 
+def io_group(p):
+    """📌 2.6.4 · which of the block's In / Out moves a word takes part in → (in, out). A held word is already on screen when
+    the next block comes (no In) and doesn't leave at a join it lives through (no Out): it must not blink there.
+    Mirror: lyrIoGroup() in web/js/02_kinetic.js."""
+    return (not p.get("held"), not p.get("stay"))
+
+
+def _mark_stay(blocks, lays, ends):
+    """Words of block bi that go on, held, in block bi+1 (with no pause between them) → «stay»."""
+    for bi in range(len(blocks) - 1):
+        if float(blocks[bi + 1][0]["start"]) - ends[bi] > 0.02:
+            continue
+        own = int(blocks[bi][0].get("lhold") or 0) >= 1
+        n_next = sum(1 for p in lays[bi + 1]["words"] if p.get("held"))
+        n_own = sum(1 for p in lays[bi]["words"] if not p.get("held"))
+        rest = n_next - (n_own if own else 0)            # held copies: the newest block first, then the older ones
+        for p in lays[bi]["words"]:
+            if p.get("held"):
+                if own and rest > 0:
+                    p["stay"] = True
+                    rest -= 1
+            elif own:
+                p["stay"] = True
+
+
 def _place_held(blocks, lays):
     """📌 lhold = N on a block's first word: it stays on screen while the next N blocks are sung.
     Its words are copied into those blocks (index -1 = always shown, own centre `yc`), and a
@@ -812,6 +837,7 @@ def _place_held(blocks, lays):
                 if p.get("held"):
                     continue
                 q = dict(p, i=-1, held=True, yc=lays[bj]["yc"])
+                q.pop("stay", None)
                 extra.append(q)
         lay["words"] = extra + own
 
@@ -843,6 +869,7 @@ def build_lyric_events(words, style, cuts=None):
     for lay in lays:
         _apply_lpos(lay, vw)
     _place_held(blocks, lays)
+    ends = []
     for bi, block in enumerate(blocks):
         lay = lays[bi]
         nxt = blocks[bi + 1][0] if bi + 1 < len(blocks) else None
@@ -862,6 +889,9 @@ def build_lyric_events(words, style, cuts=None):
         if ce is not None:
             hi = float(nxt["start"]) if nxt is not None else float(ce)
             bend = max(float(block[-1]["start"]) + 0.04, min(float(ce), hi))
+        if nxt is not None and int(block[0].get("lhold") or 0) >= 1:
+            bend = max(bend, float(nxt["start"]))       # 📌 held = on screen until the next block is over: no hole at a cut or a pause
+        ends.append(bend)
         from .subtitles import _clean_display as _cd
         lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": (w.get("accent") or False), "paint": w.get("paint") or None} for w in block]]
@@ -874,6 +904,7 @@ def build_lyric_events(words, style, cuts=None):
             events.append(ev)
         if events and bi == len(blocks) - 1 and ce is None:
             events[-1]["_nat_end"] = last_end     # only the region's LAST block is re-bridged by build_timeline
+    _mark_stay(blocks, lays, ends)
     return events
 
 
@@ -1041,7 +1072,7 @@ def anim_state(kind, p, word):
     return 1.0, 1.0, 0.0, 0.0, 1.0, 1.0
 
 
-def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, anim=None, fx_t=None, **_):
+def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word_filter=None, anim=None, fx_t=None, pick=None, backdrop=True, **_):
     """Draw the placed words that are already sung (idx ≤ active) — plates, shadow, stroke, fill.
     ✦ accent words: own plate, stroke, italic, letter spacing; «no shadow» skips the shadow.
     ↻ a tilted line turns around its centre. `anim` = {"kind", "p"}: the word being sung mid-way
@@ -1062,6 +1093,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if i > act:
             continue
         if word_filter is not None and not word_filter(i, i == act):
+            continue
+        if pick is not None and not pick(p):   # 📌 only a part of the block (io_groups)
             continue
         vis.append(p)
     for p in vis:
@@ -1186,7 +1219,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
     # ▒ backdrop: a soft dark / light cloud behind the WHOLE block (all its words, sung or not —
     # so it does not grow word by word or flicker), for readability on busy / bright footage
     bd = lay.get("backdrop") or {}
-    if bd.get("mode") in ("dark", "light") and lay.get("words"):
+    if backdrop and bd.get("mode") in ("dark", "light") and lay.get("words"):
         boxes = []
         for p in lay["words"]:
             f = _font(p["font"], float(p["size"]) * s)
