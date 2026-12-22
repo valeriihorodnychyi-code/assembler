@@ -15,6 +15,9 @@ Everything the designer changes lives ON THE WORDS, so undo / save / projects ke
   w["lline"]  = {"dx", "dy"} px (first word of a line) — the line moved
   w["lrot"]   = degrees (first word of a line) — the line turned (↶ ↷ / R+Shift+drag)
   w["lwrot"]  = degrees — the word turned on its own (R + drag)
+  w["lsc"]    = × — the word's own size (word bar − / +, or S + drag)
+  w["lsl"]    = × (first word of a line) — the line's size (S + Shift + drag)
+  w["lsb"]    = × (first word of a block) — the block's size (S + Alt + drag)
   w["lnx"]    = px — the word slid along its line (its rail)
   w["lny"]    = px — the word lifted off its line (Cmd+drag: one word anywhere)
   w["brk"]    = "soft" → a new block after this word, "nl" → a new line after it
@@ -398,6 +401,23 @@ def layout_block(block, cfg, palette=None, block_index=0):
             k = maxw / L["w"]
             L["size"] *= k
             L["w"] *= k
+    # ⤢ 2.3.1: sizes set by hand (S + drag) — the block's (lsb) and each line's (lsl). Growing stops at
+    # the frame width; the block one is capped by the widest line so its proportions stay
+    full = REF_W * 0.98
+    def _hand(w, key):
+        return max(0.3, min(4.0, float(w.get(key) or 1.0)))
+    def _grow(L, k):
+        if k > 1:
+            k = max(1.0, min(k, full / max(1.0, L["w"])))
+        L["size"] *= k
+        L["w"] *= k
+    kb = _hand(block[0], "lsb")
+    if kb > 1:
+        kb = max(1.0, min(kb, full / max(1.0, max(L["w"] for L in lines))))
+    for L in lines:
+        L["size"] *= kb
+        L["w"] *= kb
+        _grow(L, _hand(block[L["items"][0]], "lsl"))
     aligns = _aligns(cfg.get("align") or "auto", len(lines), rnd)
     bw = max(L["w"] for L in lines)
     bx = -bw / 2

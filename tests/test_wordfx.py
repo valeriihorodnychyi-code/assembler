@@ -25,6 +25,18 @@ def test_layout_marks_the_word_and_accent_motion():
     assert [w.get("fx") for w in lay2["words"]] == ["shake", None] and lay2["words"][0]["fxa"] == 1.5
 
 
+def test_hand_sizes_of_line_and_block():
+    sizes = lambda ws: [p["size"] for p in lyrics.build_lyric_events(ws, STY)[-1]["lyric"]["words"]]
+    base = sizes(WORDS)
+    small = sizes([dict(WORDS[0], lsb=0.5), WORDS[1]])
+    assert all(abs(a - b * 0.5) < 0.2 for a, b in zip(small, base))
+    line = sizes([dict(WORDS[0], lsl=0.5), WORDS[1]])
+    assert abs(line[0] - base[0] * 0.5) < 0.2
+    big = lyrics.build_lyric_events([dict(WORDS[0], lsb=4), WORDS[1]], STY)[-1]["lyric"]
+    x0, x1 = lyrics._xext(big["words"])
+    assert x1 - x0 <= lyrics.REF_W   # growing stops at the frame width
+
+
 def test_render_moves_and_fps_steps():
     d = tempfile.mkdtemp()
     src = os.path.join(d, "b.mp4")

@@ -132,7 +132,7 @@ function capTransBuild(spans,arr,lines,mode,kin){const out=[];
     toks.forEach((t,k)=>{let s0,e; if(mode==="block"){s0=t0+k*0.02; e=t1;} else {s0=t0+(t1-t0)*acc/tot; acc+=Math.max(1,t.text.length); e=t0+(t1-t0)*acc/tot;}
       const w={word:t.text,start:+s0.toFixed(3),end:+Math.max(s0+0.05,e).toFixed(3)};
       w.tb=bi; if(t.key)w.tkey=1; if(kin&&t.key)w.lrole="hero";
-      if(k===0)["lpos","lseed","lhold","paint","paintBy"].forEach(f=>{if(b[0][f]!=null)w[f]=b[0][f];});
+      if(k===0)["lpos","lsb","lseed","lhold","paint","paintBy"].forEach(f=>{if(b[0][f]!=null)w[f]=b[0][f];});
       if(b[0].paint&&w.paint==null){w.paint=b[0].paint; w.paintBy=b[0].paintBy;}
       if(k===toks.length-1){w.brk="soft"; const lw=b[b.length-1]; if(lw.cend!=null)w.cend=lw.cend; if(lw.brk==="join")w.brk="join";}
       out.push(w);});});
@@ -179,7 +179,7 @@ function capFromEnOne(h,lang){const L=h.capLangs, en=L&&L.en&&L.en.words, tw=L&&
   let n=0;
   blocks.forEach(tb=>{const t0=+tb[0].start-0.06, t1=+tb[tb.length-1].end+0.06;
     const eb=en.filter(w=>+w.start>=t0&&+w.start<t1); if(!eb.length)return;
-    ["lpos","lseed","lhold"].forEach(f=>{ if(eb[0][f]!=null)tb[0][f]=JSON.parse(JSON.stringify(eb[0][f])); else delete tb[0][f];});
+    ["lpos","lsb","lseed","lhold"].forEach(f=>{ if(eb[0][f]!=null)tb[0][f]=JSON.parse(JSON.stringify(eb[0][f])); else delete tb[0][f];});
     // ✦ accents and A⁺: on the translation's key words (*marked* by the translator); a block without
     // marks gets them on the word at the same place in the line (the EN word's relative position)
     const pick=(enW)=>{const keys=tb.filter(w=>w.tkey); if(keys.length)return keys;
@@ -269,7 +269,7 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
 })();
 // 🎲 one block: a new composition (its first word carries the seed)
 // 🎲 a new composition for the block: a new seed AND a clean slate (roles, moves) — the auto pick again
-const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed","lrot","lwrot"];
+const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed","lrot","lwrot","lsc","lsl","lsb"];
 // ↶ ↷ turn the line(s) of the selected words by hand (the angle lives on the line's first word: lrot)
 function lyrTiltLine(i0,i1,delta){const ws=(realWords||[]).map(w=>({...w})), done=new Set(); let ang=null;
   for(let i=i0;i<=i1;i++){const w=ws[i]; if(!w)continue;
@@ -509,7 +509,13 @@ var _lyrGuide=null;
   let rKey=false; const typingT=t=>t&&(t.isContentEditable||t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(t.type||"")));
   document.addEventListener("keydown",e=>{if((e.code==="KeyR"||e.key==="r"||e.key==="R")&&!e.metaKey&&!e.ctrlKey&&!typingT(e.target)){rKey=true; if(lyricsOn())e.preventDefault();}},true);
   document.addEventListener("keyup",e=>{if(e.code==="KeyR"||e.key==="r"||e.key==="R")rKey=false;},true);
-  window.addEventListener("blur",()=>{rKey=false;});
+  // ⤢ 2.3.1: S held = size. S + drag up / down: the word, + Shift the line, + Alt the whole block.
+  // ⌘S stays «save»; macOS sends no letter keyup while ⌘ is down, so releasing ⌘ drops the flag
+  let sKey=false;
+  document.addEventListener("keydown",e=>{if(e.code==="KeyS"&&!e.metaKey&&!e.ctrlKey&&!typingT(e.target)){sKey=true; if(lyricsOn())e.preventDefault();}},true);
+  document.addEventListener("keyup",e=>{if(e.code==="KeyS"||e.key==="Meta")sKey=false;},true);
+  window.addEventListener("blur",()=>{rKey=false; sKey=false;});
+  const sizeK=(f0,dy,lo,hi)=>{let v=Math.max(lo,Math.min(hi,f0*Math.pow(2,-dy/500))); if(Math.abs(v-1)<0.03)v=1; return +v.toFixed(2);};   // 500 px up = ×2, sticks at 100 %
   const VK=()=>lyrK(canvas.width,canvas.height), VW=()=>canvas.width/VK(), VH=()=>canvas.height/VK();   // ⚡ reference px (16:9 / 1:1)
   const cen=(ev,w)=>{const L=ev.lyric, cx=VW()/2, cy=(+L.yc||0.45)*VH(); ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
     return {x:cx+w.x+ctx.measureText(w.text).width/2, y:cy+w.y-w.size*0.3};};
@@ -527,21 +533,32 @@ var _lyrGuide=null;
   const lyrHere=()=>lyricsOn()||!!evAt((video&&video.currentTime)||0);   // ⚡ also a single Kinetic caption (right-click → Kinetic · this caption)
   vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyrHere()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
-    const mode=rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
-    const gi=gIdx(ev,mode==="block"?0:((mode==="line"||mode==="rotline")?+w.lf:+w.i)); if(gi<0)return;
+    const mode=sKey?(e.altKey?"sizeblock":(e.shiftKey?"sizeline":"size")):rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
+    const gi=gIdx(ev,(mode==="block"||mode==="sizeblock")?0:((mode==="line"||mode==="rotline"||mode==="sizeline")?+w.lf:+w.i)); if(gi<0)return;
     if(mode==="free")e.preventDefault();
     e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
-    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y,+q.rot||0,+q.wrot||0])};
+    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y,+q.rot||0,+q.wrot||0,+q.size])};
+    if(mode.startsWith("size")){const q=(realWords||[])[gi]||{}; D.f0=+q[mode==="size"?"lsc":(mode==="sizeline"?"lsl":"lsb")]||1; D.f=D.f0;}
     if(mode==="rot"||mode==="rotline"){D.pv=mode==="rot"?cen(ev,w):linePv(ev,w); D.a0=Math.atan2(p.y-D.pv.y,p.x-D.pv.x);}
-    vp.style.cursor=mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
+    vp.style.cursor=mode.startsWith("size")?"ns-resize":mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
   vp.addEventListener("pointermove",e=>{
-    if(!D){ if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(e.altKey||e.shiftKey?"grab":"ew-resize"):"";} return;}
+    if(!D){ if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(sKey?"ns-resize":(e.altKey||e.shiftKey?"grab":"ew-resize")):"";} return;}
     const p=pt(e);
     if(D.mode==="rot"||D.mode==="rotline"){let da=(Math.atan2(p.y-D.pv.y,p.x-D.pv.x)-D.a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360;
       da=Math.round(da*2)/2;   // ½° steps
       D.ev.lyric.words.forEach((q,j)=>{if(D.mode==="rot"&&q===D.w)q.wrot=Math.max(-45,Math.min(45,D.orig[j][3]+da));
         if(D.mode==="rotline"&&!q.held&&+q.ln===+D.w.ln)q.rot=Math.max(-45,Math.min(45,D.orig[j][2]+da));});
       D.da=da; D.d=[Math.abs(da),0]; setStatus("↻ "+(D.mode==="rot"?"Word «"+D.w.text+"»":"Line")+": "+(D.mode==="rot"?D.w.wrot:D.w.rot)+"°","");
+      if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
+    if(D.mode.startsWith("size")){const dy=p.y-D.p0.y, word=D.mode==="size";
+      D.f=sizeK(D.f0,dy,word?0.2:0.3,word?6:4); const k=D.f/D.f0;
+      D.ev.lyric.words.forEach((q,j)=>{const o=D.orig[j];   // a sketch while dragging; the exact layout comes back on release
+        if(q.held||!(D.mode==="sizeblock"||(D.mode==="sizeline"&&+q.ln===+D.w.ln)||(word&&q===D.w)))return;
+        q.size=o[4]*k;
+        if(D.mode==="sizeblock"){q.x=o[0]*k; q.y=o[1]*k;}
+        else if(D.mode==="sizeline"){const c=+q.pvx||0; q.x=c+(o[0]-c)*k;}
+        else{ctx.font=Math.round(o[4])+'px "'+String(q.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"'; q.x=o[0]-ctx.measureText(q.text).width*(k-1)/2;}});
+      D.d=[0,dy]; setStatus("⤢ "+(word?"Word «"+D.w.text+"»":(D.mode==="sizeline"?"Line":"Block"))+": "+Math.round(D.f*100)+"%","");
       if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
     const L=D.ev.lyric, cy=(+L.yc||0.45)*VH();
@@ -555,6 +572,11 @@ var _lyrGuide=null;
       const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi];
       if(M.mode==="rot"){const v=+M.w.wrot||0; if(Math.abs(v)<0.25)delete w.lwrot; else w.lwrot=v;} else w.lrot=+M.w.rot||0;
       commitWords(ws); setStatus("↻ "+(M.mode==="rot"?"Word «"+M.w.text+"»: "+(+M.w.wrot||0):"Line: "+(+M.w.rot||0))+"°. Cmd+Z — undo, ⟂ in the word panel — level.","ok"); return;}
+    if(M.mode.startsWith("size")){const key=M.mode==="size"?"lsc":(M.mode==="sizeline"?"lsl":"lsb");
+      if(M.f===M.f0){M.ev.lyric.words.forEach((q,j)=>{q.x=M.orig[j][0]; q.y=M.orig[j][1]; q.size=M.orig[j][4];}); if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
+      if(typeof txtSnap==="function")txtSnap(M.mode==="size"?"⤢ word size":(M.mode==="sizeline"?"⤢ line size":"⤢ block size"));
+      const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi]; if(M.f===1)delete w[key]; else w[key]=M.f;
+      commitWords(ws); setStatus("⤢ "+(M.mode==="size"?"Word «"+M.w.text+"»":(M.mode==="sizeline"?"Line":"Block"))+": "+Math.round(M.f*100)+"%. Cmd+Z — undo.","ok"); return;}
     if(Math.abs(d[0])+Math.abs(d[1])<2){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     if(typeof txtSnap==="function")txtSnap(M.mode==="word"?"✋ word":(M.mode==="line"?"✋ line":"✋ block"));
     const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi], r=v=>Math.round(v);

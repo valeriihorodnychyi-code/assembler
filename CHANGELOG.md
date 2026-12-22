@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-22** — ⤢ Kinetic: hold S and drag up / down on the paused frame to resize a word; S + Shift — the line, S + Option — the whole block. ↺ on the caption card resets it (2.3.1)
 - **2026-12-21** — 🔀 2.3.0: v3 merged into v2 (v2 = the working branch again, v3 retired). In: the split web code (`web/index.html` markup · `web/css/app.css` · `web/js/NN_*.js` → `/app.js`) and ☰ rows as a free order of parts (hook / body / packshot anywhere). All 2.2.x work is in. Backups: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48` + a full git bundle outside the repo. New `docs/HANDOFF.md`: rules and state for a new chat (2.3.0)
 - **2026-12-21** — ⚡ With Kinetic on, the Style groups Kinetic doesn't use (Base text, Stroke, Shadow, Plate, Gradients, Karaoke) are dimmed and marked «not in Kinetic». ❔ One hints switch, top right next to UA / how it works. 🧾 The log starts closed; opening / closing it no longer resizes the preview. 🎨 Custom left the word bar (a caption action: right-click). ↔ Wider ranges: font size 10–400, outlines, shadow blur, plates, accent size 40–300 %, Kinetic base 40–400, a word's A+ up to ×6 (2.2.48)
 - **2026-12-21** — 🌈 ⚡ Kinetic → Key words: the two A⁺ colours can be one gradient inside every key word (gradient ↓ / gradient →) instead of alternating line by line — preview = render. ⇪ «Push all branches.command» in the repo: one double-click pushes main, v2 and v3 (2.2.47)
