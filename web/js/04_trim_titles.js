@@ -318,11 +318,11 @@ function titleText(t,lang){const L=lang||activeVar||"en";
   return (t.texts[L]!=null&&String(t.texts[L]).trim())?t.texts[L]:(t.texts.en||"");}
 function titlesOn(){return !!($("hlOn")&&$("hlOn").checked);}
 function titleCfg(t,lang){return titleCfgOf(t,lang,titlesOn());}
-function titleCfgOf(t,lang,on){
+function titleCfgOf(t,lang,on,capFont){   // capFont = the caption font of the clip it is for («same as captions»)
   const txt=titleText(t,lang);
   if(!on||!String(txt).trim())return null;
   const rgb=hexToRgb(t.color||"#ffffff");
-  const font=t.font||customFontName||(($("fontFamily")?$("fontFamily").value:"Poppins-Bold")+".ttf");
+  const font=t.font||capFont||customFontName||(($("fontFamily")?$("fontFamily").value:"Poppins-Bold")+".ttf");
   const sRGB=hexToRgb(t.strokeColor||"#000000"), pRGB=hexToRgb(t.plateColor||"#000000"), shRGB=hexToRgb(t.shColor||"#000000");
   const acc=hexToRgb(t.accent||"#16c828");
   return {hl:t.preset?{preset:t.preset,accent:[acc[0],acc[1],acc[2]],roles:t.roles||{}}:null,text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
@@ -345,7 +345,7 @@ function hlCfg(lang){const l=titlesCfg(lang);return l.length?l:null;}   // back-
 // --- titles are PER CLIP: each hook carries its own list (h.titles) + its own on/off (h.titlesOn).
 // `titles` above is just the working copy of the clip currently open in EDIT.
 function cloneTitles(arr){return JSON.parse(JSON.stringify(arr||titles||[]));}
-function titlesCfgFrom(arr,lang,on){return (arr||[]).map(t=>titleCfgOf(t,lang,on!==false)).filter(Boolean);}
+function titlesCfgFrom(arr,lang,on,capFont){return (arr||[]).map(t=>titleCfgOf(t,lang,on!==false,capFont)).filter(Boolean);}
 // a localized hook (dub_<stem>_<lang>.mp4) inherits the titles of the clip it came from,
 // so translating a title once in LOC covers every language version of that clip.
 function locSourceOf(h){
@@ -364,7 +364,7 @@ function titlesForHook(h){
 }
 function hookHeadline(h,lang){
   const{list,on}=titlesForHook(h);
-  const cfg=titlesCfgFrom(list,lang||(h&&h.lang)||"en",on);
+  const cfg=titlesCfgFrom(list,lang||(h&&h.lang)||"en",on,h&&h.style&&h.style.font_name);
   return cfg.length?cfg:null;
 }
 // which language's title copy the editor is showing/editing (a localized clip edits ITS language,

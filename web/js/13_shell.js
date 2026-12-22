@@ -15,7 +15,7 @@ function syncBoardFromEdit(){ try{
       if(h.capMark==="burned"||h.capMark==="baked")return;   // captions already in that file — ours stay off
       const t0=norm&&v.trim?(+v.trim[0]||0):0, t1=norm&&v.trim?(+v.trim[1]||1e9):1e9;
       h.words=JSON.parse(JSON.stringify(ws)).filter(w=>+w.end>t0&&+w.start<t1).map(w=>t0?{...w,start:Math.max(0,+w.start-t0),end:Math.max(0,+w.end-t0)}:w);
-      h.capsOff=!!v.capsOff; if(ctrl){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}
+      h.capsOff=!!v.capsOff; if(ctrl&&!h.ownStyle){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}   // ownStyle (2.7): the row got its style on the board
       if(!h.titles&&titles&&titles.length&&same){h.titles=cloneTitles(); h.titlesOn=titlesOn();}});});
 }catch(e){console.warn("syncBoardFromEdit",e);} }
 function setMode(m){

@@ -34,7 +34,7 @@ function lyrRead(){const v=id=>$(id)?$(id).value:"", c=id=>!!($(id)&&$(id).check
 // group. So a clip can have plain captions that fade and kinetic ones that slam. Engine + preview read this.
 function animEff(s){if(!s||!s.lyrOn)return s; const o={...s};
   if(s.lyrAnimIn)o.animIn=s.lyrAnimIn; if(s.lyrAnimType)o.animType=s.lyrAnimType; if(s.lyrAnimOut)o.animOut=s.lyrAnimOut; if(+s.lyrAnimSpeed>0)o.animSpeed=+s.lyrAnimSpeed; return o;}
-function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
+function lyrToEngine(s,arr,holder){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
   const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
   return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
@@ -44,7 +44,7 @@ function lyrToEngine(s,arr){ if(!s.lyrOn)return {enabled:false};
     backdrop:{mode:s.lyrBack||"off"},anim:{in:s.lyrAnimIn||"",type:s.lyrAnimType||"",out:s.lyrAnimOut||"",speed:+s.lyrAnimSpeed||0},fps:+s.lyrFps||0,
     hero_fx:(s.lyrHeroFx||s.lyrHeroFx2)?{motion:s.lyrHeroFx||"",motion2:s.lyrHeroFx2||"",motion_amt:(+s.lyrHeroFxAmt||100)/100,motion_speed:+s.lyrHeroFxSpd||1,motion_fps:+s.lyrHeroFxFps||0,motion_once:s.lyrHeroFxLoop===false}:null,
     mid_fx:(s.lyrMidFx||s.lyrMidFx2)?{motion:s.lyrMidFx||"",motion2:s.lyrMidFx2||"",motion_amt:(+s.lyrMidFxAmt||100)/100,motion_speed:+s.lyrMidFxSpd||1,motion_fps:+s.lyrMidFxFps||0,motion_once:s.lyrMidFxLoop===false}:null,
-    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList()}:{}),
+    ...(s.lyrAvoid?{avoid_faces:true,faces:faceList(holder)}:{}),
     ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
   const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
@@ -65,7 +65,7 @@ async function faceDetector(){ if(_fd)return _fd;
   const fs=await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+FD_VER+"/wasm");
   _fd=await vision.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"CPU"},runningMode:"IMAGE",minDetectionConfidence:0.45});
   return _fd;}
-function faceList(){try{const o=cutHolder(); return (o&&o.faces&&o.faces.clip===(o.clip||"")&&o.faces.list)||[];}catch(_){return [];}}
+function faceList(holder){try{const o=holder||cutHolder(); return (o&&o.faces&&o.faces.clip===(o.clip||"")&&o.faces.list)||[];}catch(_){return [];}}
 async function detectFaces(){ const o=cutHolder(); if(!o||_fdBusy||!videoLoaded)return; _fdBusy=true; const info=$("lyrAvoidInfo");
   try{ if(info)info.textContent="⏳ loading detector…"; const fd=await faceDetector();
     const v=document.createElement("video"); v.muted=true; v.preload="auto"; v.src=video.currentSrc||video.src;

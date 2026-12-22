@@ -228,7 +228,7 @@ function listPhrases(){   // enumerate caption phrases at the base style, with t
     else last.end=+fw[fw.length-1].end; }
   return out;
 }
-function presetToCtrl(name){ const base=readControls();
+function presetToCtrl(name){ const base=_ctrlBase||readControls();
   if(name==="__plain")return {...base,lyrOn:false};   // ◧ body = your own style, just without ⚡ Kinetic
   if(savedStyles[name]) return fromEngineStyle(savedStyles[name]);
   if(typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES[name]) return fromEngineStyle(BUILTIN_STYLES[name]);

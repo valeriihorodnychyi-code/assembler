@@ -1,0 +1,54 @@
+// 2.7 · «Change rows»: what each change does to a row, and preview = result. Run: node tests/test_bulk.js
+const fs = require("fs"), path = require("path"), assert = require("assert");
+const js = f => fs.readFileSync(path.join(__dirname, "..", "web", "js", f), "utf8"), bulk = js("18_bulk.js"), rows = js("12_rows.js");
+const part = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
+const env = { pack: "P1", global: { list: [], on: true } };
+const R = new Function("env", `
+  const SESSION_PREFIX="s:", isSessionRef=b=>typeof b==="string"&&b.startsWith("s:"), $=id=>id==="packAsset"?{value:env.pack}:null;
+  let bodyParts=["A"], hooks=[], variants={}, activeVar="en", _effCache, LYR_LOOKS={}, editPack=[], open=null, n=0;
+  const reClone=x=>JSON.parse(JSON.stringify(x)), cloneTitles=reClone, openHookRef=()=>open, faceList=()=>[];
+  const titlesForHook=h=>h.titles!=null?{list:h.titles,on:h.titlesOn!==false}:env.global;
+  const titleText=(t,l)=>(t.texts||{})[l]||(t.texts||{}).en||"", newTitle=()=>({id:++n,texts:{en:""},y:.16});
+  const HL_PRESETS={pills:{label:"Pills",font:"M"},bars:{label:"Bars",font:"O"},condensed:{label:"Condensed",font:"C"},disclaimer:{label:"Disclaimer",font:"D"}};
+  const hlApply=(t,p)=>{const P=HL_PRESETS[p]; if(!P){delete t.preset; return t;} return Object.assign(t,{preset:p,font:P.font});}, newHeadline=p=>Object.assign(hlApply(newTitle(),p),{y:.92});
+  const hookCapState=h=>h.mark||(h.words&&!h.capsOff?"ours":"clean"), presetEngine=n=>n==="Big"?{font:"B",size:99}:null, fromEngineStyle=e=>({fontFamily:e.font,fontSize:e.size});
+  const toEngineStyle=c=>({font_name:c.fontFamily+".ttf",size:c.fontSize}), readControls=()=>({fontFamily:"X",fontSize:1}), effOverrides=()=>[], buildStyleRegions=()=>null;
+  const libAssets=()=>({A:[{lang:"en"}],B:[{lang:"en"},{lang:"es"}]}), libItemFor=()=>({lang:"en"});
+  const rowMusic=h=>h&&h.row&&h.row.music||null;
+  ${rows}
+  ${part(bulk, "const bkName", "function rowSelPaint")}
+  ${part(bulk, "const bkDisc=", "function bulkApply")}
+  return {bulkPlan, bulkRun, rowSeq, setHooks:h=>hooks=h, body:b=>bodyParts=b};`)(env);
+const parts = h => R.rowSeq(h).map(x => x.ref + (x.dflt ? "*" : "")).join(" ");
+const strip = h => JSON.stringify([h.titles && h.titles.map(t => ({ ...t, id: 0 })), h.titlesOn, h.style, h.ctrl, R.rowSeq(h).map(x => [x.ref, !!x.dflt]), (h.row || {}).music]);
+const run = (h, ch) => { const was = JSON.stringify(h), p = R.bulkPlan([h], ch)[0]; assert.strictEqual(JSON.stringify(h), was, "the preview must not touch the row"); R.bulkRun(h, ch, h); assert.strictEqual(strip(p.after), strip(h), "preview = result"); return p; };
+const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: own || new Map() } });
+
+{ // headline: a new one gets Pills; an old one keeps its look and place; the disclaimer is never taken for a headline
+  const h = { clip: "a.mp4", lang: "en" }; assert.ok(run(h, hl("One")).changed); assert.deepStrictEqual([h.titles.length, h.titles[0].preset, h.titles[0].y, h.titles[0].texts.en], [1, "pills", .22, "One"]);
+  run(h, { disclaimer: { text: "D1" } }); run(h, hl("Two", "bars")); assert.deepStrictEqual(h.titles.map(t => t.preset + ":" + t.texts.en), ["bars:Two", "disclaimer:D1"]);
+  assert.ok(!run(h, hl("Two")).changed, "same text = no change");
+  h.titles[0].y = .5; run(h, hl("Three")); assert.strictEqual(h.titles[0].y, .5);
+  run(h, { headline: { off: true } }); assert.deepStrictEqual(h.titles.map(t => t.preset), ["disclaimer"]);
+  run(h, { disclaimer: { off: true } }); assert.deepStrictEqual([h.titles.length, h.titlesOn], [0, false]); }
+{ // one row can have its own text; another language gets its own line, English is filled only if empty
+  const h = { lang: "es", titles: [{ texts: { en: "Hi" } }] }; run(h, hl("All", "keep", new Map([[h, "Hola"]]))); assert.deepStrictEqual(h.titles[0].texts, { en: "Hi", es: "Hola" }); }
+{ // hidden titles don't come back with a disclaimer, and the row says so
+  const h = { lang: "en", titles: [{ texts: { en: "Hidden" } }], titlesOn: false }, p = run(h, { disclaimer: { text: "D" } }); assert.deepStrictEqual(h.titles.map(t => t.preset), ["disclaimer"]); assert.ok(p.notes.some(n => /hidden/.test(n))); }
+{ // style: a preset, like another row; captions in the file are left alone
+  const w = [{ word: "a", start: 0, end: 1 }], h = { lang: "en", words: w, ctrl: { fontFamily: "Z", fontSize: 5, keep: 1 } }; run(h, { style: { preset: "Big" } }); assert.deepStrictEqual([h.ctrl.fontFamily, h.ctrl.keep, h.style.font_name, h.ownStyle], ["B", 1, "B.ttf", true]);
+  const g = { lang: "en", words: w, ctrl: { fontFamily: "Q", fontSize: 2 } }; run(g, { style: { from: h } }); assert.deepStrictEqual(g.ctrl, h.ctrl); assert.notStrictEqual(g.ctrl, h.ctrl);
+  const f = { lang: "en", mark: "baked" }, p = run(f, { style: { preset: "Big" } }); assert.ok(!p.changed && !f.style && p.notes.length === 1); }
+{ // music: the row's own volume and place stay unless you set them; volume alone leaves rows without music alone
+  const h = { lang: "en", row: { music: { name: "x.mp3", at: 3, vol: .6, duck: false } } }; run(h, { music: { track: { name: "y.mp3", label: "y", dur: 9 }, vol: null, duck: null, at: null } });
+  assert.deepStrictEqual(h.row.music, { name: "y.mp3", lib: false, label: "y", at: 3, in: 0, dur: 9, vol: .6, duck: false });
+  const g = { lang: "en" }; assert.ok(!run(g, { music: { vol: .4 } }).changed && !g.row); run(h, { music: { vol: .4 } }); assert.strictEqual(h.row.music.vol, .4); run(h, { music: { off: true } }); assert.ok(!h.row); }
+{ // body and packshot: the place in the row stays, a hook used as a body stays, «Default» follows ▦ Matrix again
+  const h = { lang: "es" }; assert.ok(!run(h, { body: { refs: ["A"] } }).changed); assert.ok(!h.row, "nothing to change = the row keeps following Matrix");
+  const p = run(h, { body: { refs: ["B"] } }); assert.strictEqual(parts(h), "self B P1*"); assert.ok(!p.notes.length);
+  assert.ok(run({ lang: "de" }, { body: { refs: ["B"] } }).notes.some(n => /no DE version/.test(n)));
+  h.row.seq.splice(1, 0, { role: "hook", ref: "s:z.mp4", key: "k" }); run(h, { body: { refs: [] } }); assert.strictEqual(parts(h), "self s:z.mp4 P1*");
+  run(h, { pack: { ref: "P2" } }); assert.strictEqual(parts(h), "self s:z.mp4 P2"); run(h, { pack: { ref: "" } }); assert.strictEqual(parts(h), "self s:z.mp4");
+  run(h, { body: { dflt: true, refs: [] }, pack: { dflt: true } }); assert.strictEqual(parts(h), "self A P1*"); assert.ok(!h.row); env.pack = "P9"; assert.strictEqual(parts(h), "self A P9*"); env.pack = "P1";
+  const c = { lang: "en" }; run(c, { body: { refs: ["A"], cut: [[1, 2]] } }); assert.deepStrictEqual(Object.values(c.row.cut), [[[1, 2]]]); assert.ok(run(c, { body: { refs: ["A"], cut: [[1, 3]] } }).changed); }
+console.log("bulk: all passed");

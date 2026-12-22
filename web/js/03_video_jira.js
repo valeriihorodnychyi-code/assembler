@@ -297,7 +297,7 @@ function saveActiveHook(){
     if(tv&&txtView==="text"&&!(h._txPending)){const rw=parseBreaksToWords($("transcript").value,h.words); if(rw&&(rw.length||!(h.words&&h.words.length)))h.words=rw;}}catch(e){}
   h.ctrl=readControls();h.style=toEngineStyle(h.ctrl);   // h is a board hook → board stays current
   if(splitOn){const ab=styleAB();h.ctrl=ab[0];h.style=toEngineStyle(ab[0]);}   // base = the HOOK style; the body style lives in the regions
-  {const v=variants[activeVar];const rg=buildStyleRegions(h.style,(typeof effOverrides==="function")?effOverrides(v,h.words,h):((v&&v.phraseStyles)||[]),splitOn?(h.body!=null?+h.body:splitAt()):null);h.regions=rg||null;}
+  {const v=variants[activeVar];const rg=buildStyleRegions(h.style,(typeof effOverrides==="function")?effOverrides(v,h.words,h):((v&&v.phraseStyles)||[]),splitOn?(h.body!=null?+h.body:splitAt()):null);h.regions=rg||null; h.phraseStyles=(v&&v.phraseStyles&&v.phraseStyles.length)?v.phraseStyles:null;}   // 2.7: a caption's own style lives with its clip. It was kept only while the clip stayed open: open another one and come back = gone
   h.titles=cloneTitles();h.titlesOn=titlesOn();          // titles belong to THIS clip
   h.trim=(variants.en&&variants.en.trim)||h.trim||null;   // and so does the trim
 }
@@ -308,7 +308,7 @@ function selectHook(i){
   const h=editPack[i];activeHook=i;_wSel=-1;_wRng=null;
   if(h.jira&&h.jira.burned_in)setTimeout(()=>setStatus("⚠ "+h.jira.key+": the file already has burned-in captions (no clean _nSub in the tasks). Your captions on top will double them.","err"),0);
   if(h.capsOff===undefined&&h.jira&&h.jira.burned_in)h.capsOff=true;   // the file already has captions burned in
-  variants={en:{clip:h.clip,videoUrl:h.videoUrl,words:h.words,origWords:h.origWords||null,style:h.ctrl,language:h.lang,cuts:h.cuts||null,trim:h.trim||null,capsOff:!!h.capsOff}};activeVar="en";
+  variants={en:{clip:h.clip,videoUrl:h.videoUrl,words:h.words,origWords:h.origWords||null,style:h.ctrl,language:h.lang,cuts:h.cuts||null,trim:h.trim||null,capsOff:!!h.capsOff,phraseStyles:h.phraseStyles||[]}};activeVar="en";
   if(typeof renderCaps==="function")renderCaps();
   if(typeof updateCutsLabel==="function")updateCutsLabel();
   videoFile=null;                                  // in-session clip — re-transcribe targets it, no session fork
@@ -427,7 +427,7 @@ function sendPack(target){
   // UPSERT: a hook already on the board gets the CURRENT trim / words / style. Until 2.0.0-b15 a re-send
   // skipped it, so a second run rendered the old trim and old captions — and the trim never travelled.
   editPack.forEach(h=>{
-    const fresh={name:h.clip,clip:h.clip,lang:h.lang,words:h.capsOff?[]:h.words,style:toEngineStyle(h.ctrl),src:"edit",regions:h.capsOff?null:(h.regions||null),
+    const fresh={name:h.clip,clip:h.clip,lang:h.lang,words:h.capsOff?[]:h.words,style:toEngineStyle(h.ctrl,h),src:"edit",regions:h.capsOff?null:(h.regions||null),phraseStyles:h.phraseStyles||null,
                 titles:(h.titles!=null?JSON.parse(JSON.stringify(h.titles)):null),titlesOn:(h.titlesOn!==false),
                 trim:h.trim?[+h.trim[0],+h.trim[1]]:null,cuts:h.cuts||null,cap_in:(h.cap_in!=null?h.cap_in:null),cap_out:(h.cap_out!=null?h.cap_out:null)};
     const ex=hooks.find(x=>x.clip===h.clip);

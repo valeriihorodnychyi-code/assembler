@@ -54,6 +54,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look` |
 | `16_sound.js` | ♪ UI sounds |
 | `17_hl_lane.js` | ▤ Headlines track on the timeline |
+| `18_bulk.js` | ☰ several rows at once: the selection, the bar, «Change rows». `bulkRun(h, change)` edits a row; the preview (`bulkPlan`) runs the same code on a copy. `rowToEdit` passes a board change to the clip open in Edit (else its autosave writes the old look back) |
 
 ## 3. Data model (client)
 

@@ -501,9 +501,13 @@ function saveLastStyle(){try{localStorage.setItem("cs_last_style",JSON.stringify
 function loadLastStyle(){try{const s=localStorage.getItem("cs_last_style");return s?fromEngineStyle(JSON.parse(s)):null;}catch(e){return null;}}
 
 // convert UI control object -> engine JSON schema
-function toEngineStyle(s){
+// the file of a font: the panel's own one, else the one in the list. 2.7: toEngineStyle is also called for clips that are NOT open,
+// and used to give them all the font (and the faces) of the open one.
+function fontFileOf(family){const bare=f=>String(f||"").replace(/\.(ttf|otf|ttc)$/i,""); if(customFontName&&bare(customFontName)===family)return customFontName;
+  const o=[...(($("fontSelect")||{}).options||[])].find(x=>bare(x.value)===family); return o?o.value:family+".ttf";}
+function toEngineStyle(s,holder){   // holder = whose clip it is (default: the open one)
   const arr=(h,a=255)=>{const[r,g,b]=hexToRgb(h);return[r,g,b,a];};
-  return {font_name:customFontName||(s.fontFamily+".ttf"),font_size:s.fontSize,text_color:arr(s.textColor),
+  return {font_name:fontFileOf(s.fontFamily),font_size:s.fontSize,text_color:arr(s.textColor),
     cap_col:s.capCol||"center",cap_x:(s.capX!=null&&s.capX!=="")?(+s.capX)/100:null,   // ▯ 16:9 / 1:1 caption column
     text_case:s.textCase==="none"?"":s.textCase,wrap_mode:s.wrapMode||"chars",max_chars_per_line:(s.wrapMode==="words")?15:s.maxChars,words_per_line:(s.wrapMode==="words")?s.maxChars:3,max_lines:s.maxLines,line_spacing:s.lineSpacing,margin_bottom:s.marginBottom,box_offset_y:s.boxOffsetY,force_single_line:s.maxLines===1,punctuation:punctToEngine(s.punct),
     stroke_on:s.strokeOn!==false,stroke:{width:s.strokeW,color:arr(s.strokeColor)},stroke_outer:{width:s.strokeOuterW,color:arr(s.strokeOuterColor)},
@@ -513,7 +517,7 @@ function toEngineStyle(s){
     plate:{enabled:s.plateOn,per_line:s.plateLine,full_width:s.plateFull,color:arr(s.plateColor,s.plateAlpha),pad_x:s.platePadX,pad_y:s.platePadY,border_radius:s.plateRadius},
     scrim:{enabled:s.scrimOn,color:arr(s.scrimColor,s.scrimAlpha),pad:40,feather:s.scrimFeather,fade:s.scrimFade},
     animation:(a=>({type:a.animType||"none",speed:a.animSpeed,in:a.animIn||"none",out:a.animOut||"none",io:+a.animIO||0.2}))(animEff(s)),hold_last:!!s.holdLast,
-    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),accents:(s.accentsX||[]).map(a=>({id:a.id,name:a.name||"",...accentToEngine({...ACC_DEF,...a},arr)})),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),palette_on:s.charsOn!==false,lyrics:lyrToEngine(s,arr),
+    karaoke:{enabled:s.karaokeOn,active_color:arr(s.karaokeColor)},accent:accentToEngine(s,arr),accents:(s.accentsX||[]).map(a=>({id:a.id,name:a.name||"",...accentToEngine({...ACC_DEF,...a},arr)})),palette:(s.palette||[]).map(p=>({id:p.id,name:p.name||"",color:arr(p.color||"#ffffff"),stroke:p.stroke?arr(p.stroke):null})),palette_on:s.charsOn!==false,lyrics:lyrToEngine(s,arr,holder),
     gradient:{colors:[arr(s.gradC0),arr(s.gradC1)],direction:s.gradDir||"vertical",on_text:!!s.gradText,on_active:!!s.gradActive,on_plate:!!s.gradPlate},
     karaoke_plate:{enabled:s.kpOn,color:arr(s.kpColor),pad_x:s.kpPadX,pad_y:s.kpPadY,border_radius:s.kpRadius}};
 }

@@ -282,7 +282,7 @@ async function packAdoptOpen(){   // a single open clip becomes pack item 1 (wor
 async function openHookInEdit(i){const h=hooks[i]; if(!h)return;
   if(!(await packAdoptOpen()))return;
   if(!h.videoUrl&&fileId)h.videoUrl=API+"/clip/"+fileId+"/"+encodeURIComponent(h.clip);
-  if(!h.ctrl){h.ctrl=JSON.parse(JSON.stringify(sharedCtrl||readControls())); h.style=toEngineStyle(h.ctrl);}
+  if(!h.ctrl){h.ctrl=JSON.parse(JSON.stringify(sharedCtrl||readControls())); h.style=toEngineStyle(h.ctrl,h);}
   if(h.words===undefined)h.words=null;
   const st=hookCapState(h); if(h.capsOff===undefined&&(st==="burned"||st==="baked"))h.capsOff=true;   // captions already in the file → ours off
   let k=editPack.indexOf(h); if(k<0){editPack.push(h); k=editPack.length-1;}

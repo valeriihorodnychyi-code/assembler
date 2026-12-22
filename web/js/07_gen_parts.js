@@ -642,7 +642,7 @@ var _sentEdit=null;   // {rec, base, k} while the Style tab edits one sentence
 const SE_SKIP=new Set(["holdLast","scrimFade"]);            // clip-wide settings: not per sentence
 const SE_POS=["marginBottom","boxOffsetY"];                 // position: from the caption style unless asked
 function presetLook(name,withPos){const c=presetToCtrl(name),o={...c}; if(!withPos)SE_POS.forEach(k=>delete o[k]); SE_SKIP.forEach(k=>delete o[k]); return o;}
-function phraseStart(m,base){base=base||readControls(); return m.name?{...base,...presetLook(m.name,m.presetPos)}:{...base};}
+function phraseStart(m,base){base=base||_ctrlBase||readControls(); return m.name?{...base,...presetLook(m.name,m.presetPos)}:{...base};}
 function phraseCtrl(m){
   if(_sentEdit&&_sentEdit.rec===m)return {...readPanel(),...Object.fromEntries([...SE_SKIP].map(k=>[k,_sentEdit.base[k]]))};   // live while editing
   if(m.diff||m.name)return {...phraseStart(m),...(m.diff||{})};

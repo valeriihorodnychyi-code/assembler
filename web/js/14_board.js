@@ -141,7 +141,7 @@ function renderRowsStage(el){
       +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
       +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
       +"<b>Packshot</b><button type='button' class='rchip' data-shp='1'>"+(shPack?esc(shPack):"none")+"</button></div></div>";
-  html+=hooks.map((h,i)=>{
+  html+=rowSelBarHTML()+hooks.map((h,i)=>{
     const own=rowOwn(h), ownS=rowHasSeq(h), ownB=ownS||!!(h.row&&Array.isArray(h.row.body)), ownP=ownS||!!(h.row&&typeof h.row.pack==="string");
     const items=rowSeq(h), SS=reSrc(h), srcOf=it=>SS.find(x=>x.slot===it.idx), sHook=SS.find(x=>x.kind==="hook");
     const cutOn=x=>!!(x&&(x.kind==="hook"?(h.trim||reHookCut(h)):(h.row&&h.row.cut&&h.row.cut[x.key])));
@@ -153,7 +153,7 @@ function renderRowsStage(el){
     const w=x=>"flex:"+Math.max(0.6,(x||3)).toFixed(2)+" 1 0";
     const st=hookCapState(h), bd=CAP_BADGE[st], th=hookThumbCap(h); rqSigNow(h);
     return "<div class='rrow"+(own?" own":"")+(rowEd&&rowEd.h===h?" act":"")+"' data-ri='"+i+"'>"
-      +"<div class='rhead'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
+      +"<div class='rhead'><span class='rcheck' role='checkbox' aria-checked='false' data-rsel='"+i+"' title='Select the row (Shift = a range, ⌘A = all). Then change several rows together'></span><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span>"
         +"<b title='"+esc(h.name)+" — click to open in the row editor' data-ro='"+i+"' style='cursor:pointer'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</b>"
         +"<span class='hcap "+bd[1]+"' data-rcap='"+i+"' title='"+bd[2]+"'>"+bd[0]+"</span>"
         +"<span class='rtot'>"+(miss?"≈ ":"")+f(tot)+"</span><span style='flex:1'></span>"
@@ -187,7 +187,7 @@ function renderRowsStage(el){
   html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
   html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
   html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";
-  rePark(el); el.innerHTML=html; rePlace(el);
+  rePark(el); el.innerHTML=html; rePlace(el); rowSelPaint();
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   const H=i=>hooks[+i];
   el.querySelectorAll("[data-shb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const k=+b.dataset.shb; if(k>=bodyParts.length)bodyParts.push(""); openPicker("body",b,k);});
@@ -326,7 +326,7 @@ async function rowsQuickCaptions(){
       h.words=d.words; h.origWords=JSON.parse(JSON.stringify(d.words)); if(d.language)h.lang=d.language; ok++; renderBatchStage();}
     catch(e){setStatus("Aa «"+(h.name||h.clip)+"»: "+e.message,"err");}}
   let ctrl=null; try{ctrl=readControls();}catch(_){}
-  if(ctrl)hooks.forEach(h=>{if(!skip(h)&&!h.style&&h.words&&h.words.length){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}});
+  if(ctrl)hooks.forEach(h=>{if(!skip(h)&&!h.style&&h.words&&h.words.length){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl,h);}});
   busyDone(ok+" transcribed"); renderHookTiles(); renderBatchStage();
   setStatus("Aa "+ok+" hook(s) captioned in the style open in Edit"+(todo.length-ok?(" · "+(todo.length-ok)+" failed"):"")+". Fine-tune any of them in Edit (✎).","ok");}
 // ▶ a hook used as a BODY part (hook + hook): the same session-clip reference the Matrix ▸ uses
@@ -340,21 +340,22 @@ function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(
 function rowHeadlineMenu(ev,h){const {list,on}=titlesForHook(h), L=(h.lang||"en").toLowerCase(), first=(list||[])[0], cur=first?titleText(first,L):"";
   ctxMenu(ev,[{head:"Headline · "+(h.name||"row")+" · "+L.toUpperCase()},
     {label:"✎ "+(cur?"Change the text":"Add a headline")+" — this row only",on:()=>{const v=prompt("Headline for «"+(h.name||"this row")+"» ("+L.toUpperCase()+") — only this creative:",cur||""); if(v===null)return;
-      asmSnap(); const own=cloneTitles(list||[]); if(!own.length)own.push(newTitle()); own[0].texts=Object.assign({},own[0].texts||{}); own[0].texts[L]=v; if(L!=="en"&&!own[0].texts.en)own[0].texts.en=v;
-      h.titles=own; h.titlesOn=!!String(v).trim(); renderBatchStage(); setStatus("T «"+v+"» — on "+(h.name||"this row")+" only.","ok");}},
-    cur?{label:"✕ No headline on this row",on:()=>{asmSnap(); h.titles=cloneTitles(list||[]); h.titlesOn=false; renderBatchStage();}}:null,
+      asmSnap(); const look=rowLook({titles:true},[h]), own=cloneTitles(list||[]); if(!own.length)own.push(newTitle()); own[0].texts=Object.assign({},own[0].texts||{}); own[0].texts[L]=v; if(L!=="en"&&!own[0].texts.en)own[0].texts.en=v;
+      h.titles=own; h.titlesOn=!!String(v).trim(); rowToEdit(h,look); renderBatchStage(); setStatus("T «"+v+"» — on "+(h.name||"this row")+" only.","ok");}},
+    cur?{label:"✕ No headline on this row",on:()=>{asmSnap(); const look=rowLook({titles:true},[h]); h.titles=cloneTitles(list||[]); h.titlesOn=false; rowToEdit(h,look); renderBatchStage();}}:null,
     "-",{label:"Style, position, timing → Edit → Extras",on:()=>openHookInEdit(hooks.indexOf(h))}]);}
 // ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
 // changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
 const asmU=[], asmR=[];
-function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
+function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn,regions:h.regions||null,own:!!h.ownStyle})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
 function asmSnap(){asmU.push(asmState()); if(asmU.length>100)asmU.shift(); asmR.length=0;}
 function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null;
     if(o.words)h.words=o.words; else delete h.words; if(o.style)h.style=o.style; else delete h.style; if(o.ctrl)h.ctrl=o.ctrl; else delete h.ctrl;
-    if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;});
+    if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;
+    if("regions" in o){if(o.regions)h.regions=o.regions; else delete h.regions; if(o.own)h.ownStyle=true; else delete h.ownStyle;}}); hooks.forEach(h=>rowToEdit(h,st.look));   // 2.7: else the autosave writes the undone look back from Edit
   bodyParts=JSON.parse(st.body); bodyEdits=JSON.parse(st.edits); if($("packAsset")){const pa=$("packAsset"); if(st.pack&&![...pa.options].some(o=>o.value===st.pack)){const o=document.createElement("option"); o.value=o.textContent=st.pack; pa.appendChild(o);} pa.value=st.pack;}
   if(rowEd&&hooks.indexOf(rowEd.h)<0)reClose(); if(typeof renderHookTiles==="function")renderHookTiles(); if(rowEd)reChanged(false); renderBatchStage();}
-function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} const now=asmState(); if(st.off)now.off=st.off.map(([o])=>[o,JSON.stringify(o.row||null),JSON.stringify(o.trim||null)]); B.push(now); asmApply(st);
+function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} const now=asmState(); if(st.look)now.look=Object.assign({},st.look,{edit:{list:cloneTitles(),on:titlesOn()}}); if(st.off)now.off=st.off.map(([o])=>[o,JSON.stringify(o.row||null),JSON.stringify(o.trim||null)]); B.push(now); asmApply(st);
   if(st.off)st.off.forEach(([o,r,t])=>{if(hooks.includes(o))return; r=JSON.parse(r); if(r)o.row=r; else delete o.row; o.trim=JSON.parse(t);}); setStatus(redo?"↪ Redo.":"↶ Undo.","ok");}
 // ▶ Row editor (2.2.2 · inline 2.2.3): click a row → the editor opens RIGHT UNDER that row (elastic), the board scrolls so
 // the row sits on top (the rows above are pushed up) with ONE playhead and a preview of that creative played straight through — hook → body → packshot.
@@ -674,7 +675,7 @@ function asmViewToggle(){return "<div class='asmview'><button type='button' data
 function renderBatchStage(){
   const el=$("batchStage");if(!el)return;
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
-  updateBuildBtn();
+  updateBuildBtn(); if(!(hooks.length&&asmView==="rows"))rowSelPaint();   // the selection bar belongs to ☰ Rows
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
   if(hooks.length&&asmView==="macro"){renderMacroStage(el); return;}
   const col=(title,inner,id,grow)=>"<div "+(id?"id='"+id+"' ":"")+"style='flex:"+(grow||1)+";min-width:0'><div style='font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px'>"+title+"</div><div style='display:flex;flex-direction:column;gap:8px'>"+inner+"</div></div>";

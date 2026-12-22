@@ -13,13 +13,15 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
 2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — in main. How it works: `ARCHITECTURE.md` §5.
    2.6.2: packshot fade cached. 2.6.3: Val's three UI ideas.
-   **NEXT: 2.7.**
-3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
-   with a preview of what will change.
+3. ✅ **2.7 Rows = parallel editing** — on v2, waits for Val's test: select rows, change headline / disclaimer / style / music /
+   body / packshot together, every row before → after first (`web/js/18_bulk.js`). **NEXT: 2.8.**
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
 ## Open threads
+- **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
+  Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
+- **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
 - **Faster captions bake: put off by Val (2026-12-22), fast enough for him.** If it comes back: more than half of a kinetic bake is
   drawing (~0.5 s per picture in the VM, every word on a full-frame canvas). Step 1: draw only the area around the word, checked pixel
   for pixel against the old way. Step 2, only if still needed: cache drawn captions.
