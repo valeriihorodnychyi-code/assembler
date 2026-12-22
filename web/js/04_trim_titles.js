@@ -303,13 +303,17 @@ $("exactToggle").onclick=()=>{exactOn=!exactOn;$("exactToggle").classList.toggle
 // and in/out window; the copy is stored PER LANGUAGE, which is what makes them localizable. ----
 let titles=[];     // [{texts:{lang:str}, font, size, color, y, stroke, plate, in, out, align}]
 let _titleSeq=0;
-function newTitle(){
-  return {id:++_titleSeq, texts:{}, font:"", size:110, color:"#ffffff", y:0.16,
+function newTitle(){return Object.assign({id:++_titleSeq},newTitleBase());}
+function newTitleBase(){
+  return {texts:{}, font:"", size:110, color:"#ffffff", y:0.16,
           stroke:6, strokeColor:"#000000", plate:false, plateColor:"#000000", plateAlpha:150,
           platePadX:26, platePadY:14, plateRadius:14,
           shadow:false, shX:0, shY:8, shBlur:0, shColor:"#000000",
           in:"", out:"", align:"center", caseMode:"uppercase", lineSpacing:8, maxWidth:0.86, angle:0, x:0.5, fade:0};
 }
+function titleDefaults(t){const n=newTitleBase(), p=t.preset&&HL_PRESETS[t.preset];   // slider → its default, for a plain title or its look
+  return {"data-tsize":p?p.size:n.size,"data-ty":p?(t.preset==="disclaimer"?0.92:0.22):n.y,"data-tx":n.x,"data-tang":n.angle,"data-tstroke":n.stroke,"data-tfade":n.fade,
+    "data-tls":n.lineSpacing,"data-tmw":p?p.maxWidth:n.maxWidth,"data-tshb":n.shBlur,"data-tpa":n.plateAlpha,"data-tpr":n.plateRadius};}
 function titleText(t,lang){const L=lang||activeVar||"en";
   return (t.texts[L]!=null&&String(t.texts[L]).trim())?t.texts[L]:(t.texts.en||"");}
 function titlesOn(){return !!($("hlOn")&&$("hlOn").checked);}
@@ -536,6 +540,7 @@ function renderTitles(){
     +"<div class='row'><label>Size</label><input type='range' data-tsize='"+i+"' min='30' max='240' value='"+(t.size||110)+"'><span class='val'>"+(t.size||110)+"</span></div>"
     +"<div class='row'><label>Vertical</label><input type='range' data-ty='"+i+"' min='0.03' max='0.95' step='0.01' value='"+(t.y||0.16)+"'><span class='val'>"+(t.y||0.16)+"</span></div>"
     +"<div class='row'><label>Horizontal</label><input type='range' data-tx='"+i+"' min='0.02' max='0.98' step='0.01' value='"+(t.x!=null?t.x:0.5)+"'><span class='val'>"+(t.x!=null?t.x:0.5)+"</span></div>"
+    +"<div class='row tcen'><label>To the centre</label><button type='button' class='tmini' data-tcen='"+i+":x' title='Centre left ↔ right'>↔</button><button type='button' class='tmini' data-tcen='"+i+":y' title='Middle of the height'>↕</button><button type='button' class='tmini' data-tcen='"+i+":xy' title='The very middle of the frame'>✛ Middle of the frame</button></div>"
     +"<div class='row'><label>Tilt °</label><input type='range' data-tang='"+i+"' min='-45' max='45' step='1' value='"+(t.angle||0)+"'><span class='val'>"+(t.angle||0)+"</span></div>"
     +"<div class='row'><label>Color</label><input type='color' data-tcolor='"+i+"' value='"+(t.color||"#ffffff")+"'>"
     +"<label style='flex:0 0 auto;margin-left:10px'>Plate</label><label class='switch'><input type='checkbox' data-tplate='"+i+"'"+(t.plate?" checked":"")+"><span class='slider'></span></label></div>"
@@ -564,6 +569,9 @@ function renderTitles(){
     +"<div class='row'><label>Plate radius</label><input type='range' data-tpr='"+i+"' min='0' max='60' value='"+(t.plateRadius!=null?t.plateRadius:14)+"'><span class='val'>"+(t.plateRadius!=null?t.plateRadius:14)+"</span></div>"
     +"</div></details>"
     +"</div>").join("");
+  titles.forEach((t,i)=>{const D=titleDefaults(t); Object.keys(D).forEach(a=>{const el=box.querySelector("["+a+"='"+i+"']"); if(el)el.dataset.def=D[a];});});   // double-click a slider = this
+  box.querySelectorAll("[data-tcen]").forEach(el=>el.onclick=()=>{const [i,ax]=el.dataset.tcen.split(":"), t=titles[+i]; if(!t)return;
+    if(ax.includes("x")){t.x=0.5; t.align="center";} if(ax.includes("y"))t.y=0.5; syncTitlesToClip(); renderTitles(); if(typeof scheduleExact==="function")scheduleExact();});
   const upd=(sel,key,cast)=>box.querySelectorAll("["+sel+"]").forEach(el=>{
     const i=+el.getAttribute(sel);
     const h=()=>{titles[i][key]=cast?cast(el.type==="checkbox"?el.checked:el.value):el.value;

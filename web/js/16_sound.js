@@ -35,15 +35,25 @@ function sfxTab(k){ if(!sfxReady())return; _sfxClickAt=Date.now(); const t=_sfxA
   if(k==="loc"){ sfxBell(2,t,0.6,0.16); sfxBell(9,t+0.08,0.6,0.22); return; }
   sfxBell({text:0,style:4,titles:7,sound:9,edit:-5}[k]||0,t,0.7,0.2); }
 function sfxLogo(){ const el=document.querySelector(".logo"); if(!el)return; const now=Date.now(); if(now-_sfxLogoT>1600)_sfxLogoN=0; _sfxLogoT=now;
-  const n=_sfxLogoN++%6, A=(x,kf,o)=>{if(x&&x.animate)x.animate(kf,o);}, bars=[...el.querySelectorAll("rect")];
+  const n=_sfxLogoN++%5,   // 2.6.3: four notes, the 5th click = the finale
+    A=(x,kf,o)=>{if(x&&x.animate)x.animate(kf,o);}, bars=[...el.querySelectorAll("rect")];
   const shake=()=>A(el,[0,-6,5,-4,3,0].map(x=>({translate:x+"px 0"})),{duration:320});
   const wave=()=>bars.forEach((r,i)=>A(r,[{transform:"translateX(0)"},{transform:"translateX(16px)"},{transform:"translateX(-10px)"},{transform:"translateX(0)"}],{duration:420,delay:i*80}));
   const pop=()=>A(el,[{scale:"1"},{scale:"1.18"},{scale:"0.95"},{scale:"1"}],{duration:300});
   const glow=()=>A(el,[{filter:"drop-shadow(0 0 0 #7c6cff)"},{filter:"drop-shadow(0 0 10px #7c6cff) brightness(1.4)"},{filter:"drop-shadow(0 0 0 #7c6cff)"}],{duration:600});
-  if(n<5)[shake,wave,pop,glow,wave][n](); else{shake(); wave(); pop(); glow();}
+  if(n<4)[shake,wave,pop,glow][n](); else{shake(); wave(); pop(); glow(); logoFinale();}
   if(!sfxReady())return; const t=_sfxAc.currentTime+0.005;
-  if(n<5)sfxBell([0,2,4,7,9][n],t,0.8,0.22);
+  if(n<4)sfxBell([0,2,4,7][n],t,0.8,0.22);
   else [[12,0],[9,0.11],[12,0.22],[16,0.36],[19,0.36],[24,0.5]].forEach(([s,d])=>sfxBell(s,t+d,0.75,d>0.4?0.7:0.25)); }
+// the logo's three bars, big and soft, sweep behind the app once (works with sounds off). They lie BEHIND the stage's
+// content: the video and the panels stay clean. Reduced motion → a still glow that fades in and out.
+function logoFinale(){ const st=document.querySelector(".stage"); if(!st||!st.animate)return; const old=document.getElementById("logoFx"); if(old)old.remove();
+  const r=st.getBoundingClientRect(), fx=document.createElement("div"), calm=window.matchMedia("(prefers-reduced-motion:reduce)").matches; fx.id="logoFx";
+  Object.assign(fx.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"}); st.classList.add("logofx"); st.prepend(fx);
+  let end=null; [["#ff3a22",18,0,1],["#3b82f6",46,140,-1],["#22c55e",74,280,1]].forEach(([c,top,delay,dir])=>{ const b=document.createElement("i"); b.style.background=c; b.style.top=top+"%"; fx.appendChild(b);
+    const a=calm?b.animate([{opacity:0},{opacity:0.4,offset:0.4},{opacity:0}],{duration:1800,fill:"both"})
+      :b.animate([{transform:"translateX("+(-115*dir)+"%) skewX(-14deg)",opacity:0},{opacity:0.55,offset:0.3},{transform:"translateX("+(8*dir)+"%) skewX(-14deg)",opacity:0.55,offset:0.6},{transform:"translateX("+(115*dir)+"%) skewX(-14deg)",opacity:0}],{duration:2100,delay,easing:"cubic-bezier(.45,.05,.35,1)",fill:"both"}); end=a; });
+  end.onfinish=()=>{ fx.remove(); if(!document.getElementById("logoFx"))st.classList.remove("logofx"); }; }
 function sfxBtnSync(){ const b=document.getElementById("sfxBtn"), on=document.getElementById("sfxOn"), C=sfxCfg(); if(b){b.classList.toggle("off",!C.on); b.title="UI sounds: "+(C.on?"on":"off");} if(on)on.checked=!!C.on; }
 (function(){ const unlock=()=>{ try{ if(!_sfxAc)_sfxAc=new (window.AudioContext||window.webkitAudioContext)(); if(_sfxAc.state==="suspended")_sfxAc.resume(); }catch(_){} };   // browsers need one click / key first
   ["pointerdown","keydown","drop"].forEach(n=>document.addEventListener(n,unlock,true));

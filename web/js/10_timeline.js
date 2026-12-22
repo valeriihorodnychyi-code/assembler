@@ -132,7 +132,7 @@ function renderLaneEdit(){
   }else if(s.kind==="orig"){
     const v=m?Math.round((m.orig.vol??1)*100):100;
     const dz=(()=>{const d=video.duration||0,a=pf($("trimIn").value,0),b=pf($("trimOut").value,d)||d;return (a>0.05||b<d-0.05)?[a,b]:null;})();
-    h="<b>"+$("laneOrigName").textContent+"</b> · Volume <input type='range' id='leVol' min='0' max='150' value='"+v+"'><span id='leVolL'>"+v+"%</span>"
+    h="<b>"+$("laneOrigName").textContent+"</b> · Volume <input type='range' id='leVol' min='0' max='150' data-def='100' value='"+v+"'><span id='leVolL'>"+v+"%</span>"
       +"<span style='flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap'><span>⬇ "+(dz?"In–Out range "+tc(dz[0])+"–"+tc(dz[1]):"whole clip")+":</span>"
       +"<button type='button' class='tmini' id='leXMusic' title='ElevenLabs Stem Separation: everything except voice (music + what was in effects)'>♪ Music only</button>"
       +"<button type='button' class='tmini' id='leXVoice' title='Voice only (same split)'>🗣 Voice only</button>"
@@ -140,7 +140,7 @@ function renderLaneEdit(){
       +"<span class='lhint'>"+(m&&m.music&&m.music.strip?"Old music removed from the clip (Audio Isolation) — voice only here. To restore it, uncheck «Remove old music» under music.":"The clip’s own audio: voice and everything already in it.")+"</span>";
   }else if(s.kind==="music"&&m.music){
     const v=Math.round(m.music.volume*100);
-    h="<b>♪ "+esc(m.music.label)+"</b> · Volume <input type='range' id='leVol' min='0' max='100' value='"+v+"'><span id='leVolL'>"+v+"</span>"
+    h="<b>♪ "+esc(m.music.label)+"</b> · Volume <input type='range' id='leVol' min='0' max='100' data-def='"+(m.music.own?80:35)+"' value='"+v+"'><span id='leVolL'>"+v+"</span>"
       +"<label title='Music ducks when the voice plays'><input type='checkbox' id='leDuck'"+(m.music.duck?" checked":"")+">Duck under voice</label>"
       +"<label title='Remove the old music from the clip (ElevenLabs Audio Isolation), keep only the voice'><input type='checkbox' id='leStrip'"+(m.music.strip?" checked":"")+">Remove old music</label>"
       +"<button type='button' class='tmini' id='lePlay'>▶ Track alone</button>"
@@ -149,7 +149,7 @@ function renderLaneEdit(){
       +"<button type='button' class='tmini' id='leDel'>✕ Remove music</button>";
   }else if(s.kind==="sfx"&&m.sfx[s.i]){
     const x=m.sfx[s.i], v=Math.round((x.volume??0.9)*100);
-    h="<b>🔊 «"+esc(x.label)+"»</b> @ "+tc(x.at)+" · Volume <input type='range' id='leVol' min='0' max='150' value='"+v+"'><span id='leVolL'>"+v+"%</span>"
+    h="<b>🔊 «"+esc(x.label)+"»</b> @ "+tc(x.at)+" · Volume <input type='range' id='leVol' min='0' max='150' data-def='90' value='"+v+"'><span id='leVolL'>"+v+"%</span>"
       +"<button type='button' class='tmini' id='lePlay'>▶ Solo</button><button type='button' class='tmini' id='leAgain' title='Same description — new sound version'>↻ Another version</button>"
       +"<button type='button' class='tmini' id='leDel'>✕ Delete</button><button type='button' class='tmini' id='leStems' title='Voice · music · SFX as separate WAVs for AE'>⬇ Stems</button><span class='lhint'>Drag the block along the lane to move it. Delete to remove.</span>";
   }else{ed.style.display="none";return;}

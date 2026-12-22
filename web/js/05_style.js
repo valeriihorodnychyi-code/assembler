@@ -143,6 +143,7 @@ function hdrTgl(e,lab){
 // Value labels next to sliders are EDITABLE number fields: type an exact value, or drag.
 function makeSlidersEditable(){
   document.querySelectorAll("input[type=range]").forEach(r=>{
+    if(!r.title&&r.id!=="seek")r.title="Double-click = default value";
     const lab=$(r.id+"V"); if(!lab||lab.dataset.stp)return;
     const step=parseFloat(r.step)||1;
     const min=(r.min!==""?parseFloat(r.min):-Infinity), max=(r.max!==""?parseFloat(r.max):Infinity);
@@ -163,6 +164,17 @@ function makeSlidersEditable(){
     wrap.addEventListener("wheel",e=>{ e.preventDefault(); bump(e.deltaY<0?1:-1); },{passive:false});   // mouse-wheel over the control
   });
 }
+
+// 2.6.3 · double-click ANY slider = its default value. One handler for all of them, also those drawn by JS later.
+// The default is data-def (sliders drawn with the current value in `value`: titles, lanes, music), else the value
+// written in the markup. It fires input + change, so everything goes on as after a normal drag. The two clicks are
+// matched by the slider's NAME, not the node: a lane may redraw itself between them.
+(function sliderDefaults(){let last=null;
+  const key=r=>r.id||[...r.attributes].filter(a=>/^data-t/.test(a.name)).map(a=>a.name+a.value).join()||null;
+  document.addEventListener("click",e=>{const r=e.target; if(!(r&&r.tagName==="INPUT"&&r.type==="range")||r.id==="seek"){last=null; return;}
+    const k=key(r), now=Date.now(), two=last&&k&&last.k===k&&now-last.t<450&&Math.abs(e.clientX-last.x)<7; last=two?null:{k,t:now,x:e.clientX}; if(!two)return;
+    const def=r.dataset.def!=null?r.dataset.def:r.getAttribute("value"); if(def==null||def==="")return;
+    r.value=def; r.dispatchEvent(new Event("input",{bubbles:true})); r.dispatchEvent(new Event("change",{bubbles:true}));},true);})();
 
 // ---------- auto-grow transcript (full text, no scroll) ----------
 function autoGrow(){const ta=$("transcript");if(!ta||!ta.offsetParent)return;ta.style.height="auto";

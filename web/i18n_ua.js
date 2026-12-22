@@ -1,6 +1,10 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Double-click = default value": "Подвійний клік = значення за замовчуванням",
+"Centre left ↔ right": "По центру зліва направо",
+"Middle of the height": "Посередині по висоті",
+"The very middle of the frame": "Точно в центр кадру",
 "These rows hold files exported from Edit: the captions are part of the picture. Click: use the clips themselves, so captions, style and Kinetic can be changed": "У цих рядках стоять файли, експортовані з Edit: титри вже частина картинки. Клік: взяти самі кліпи, щоб можна було міняти титри, стиль і Kinetic",
 "Captions are already burned into this file (merged with captions, or exported from Edit)": "Титри вже впечені в цей файл (об'єднаний з титрами або експортований з Edit)",
 "Stop this render (the previous file stays)": "Зупинити цей рендер (попередній файл лишається)",

@@ -349,7 +349,7 @@ function renderTrackList(){
     "<div style='background:var(--panel2);border:0.5px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0'>"
     +"<div style='display:flex;gap:6px;align-items:center'><span style='background:var(--accent);color:#160d08;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px'>T"+(i+1)+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px'>"+t.name.split('__').pop()+"</span><span data-trm='"+i+"' style='cursor:pointer;color:var(--accent)'>✕</span></div>"
     +"<div class='row' style='margin:6px 0 0'><label>Start at</label><select data-tseg='"+i+"' style='flex:1.3;font-size:11px'>"+startOptions(t.startSeg)+"</select></div>"
-    +"<div class='row' style='margin:4px 0 0'><label>Vol</label><input type='range' data-tvol='"+i+"' min='0' max='100' value='"+Math.round(t.vol*100)+"'><span class='val'>"+Math.round(t.vol*100)+"</span></div>"
+    +"<div class='row' style='margin:4px 0 0'><label>Vol</label><input type='range' data-tvol='"+i+"' data-def='25' min='0' max='100' value='"+Math.round(t.vol*100)+"'><span class='val'>"+Math.round(t.vol*100)+"</span></div>"
     +"<div class='row' style='margin:4px 0 0'><label>Duck under voice</label><label class='switch'><input type='checkbox' data-tduck='"+i+"' "+(t.duck?"checked":"")+"><span class='slider'></span></label></div>"
     +"</div>").join("");
   box.querySelectorAll("[data-trm]").forEach(x=>x.onclick=()=>{musicTracks.splice(+x.dataset.trm,1);renderTrackList();renderBatchStage();});

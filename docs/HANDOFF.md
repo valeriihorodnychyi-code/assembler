@@ -12,19 +12,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 ## Plan (agreed with Val 2026-12-22)
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
 2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — on v2, waits for Val's test before main. How it works: `ARCHITECTURE.md` §5.
-   **NEXT: Val's three UI ideas below**, then 2.7.
+   2.6.2: packshot fade cached. 2.6.3: Val's three UI ideas.
+   **NEXT: 2.7** (after Val's test of 2.6.x and `main`).
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
    with a preview of what will change.
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
-
-## UI / UX ideas from Val (2026-12-22): do them right after 2.6.0
-1. **Titles: align to the centre.** A quick way to put a title / headline back in the middle of the frame.
-2. **Double-click any slider = its default value.** For every setting, one shared handler, not one per slider. Includes sliders
-   built in JS (title cards). Undo and the preset «changed» mark must work as after a normal drag.
-3. **Logo finale plays the background.** When the logo clicks reach the final melody (`sfxLogo`, the 6th click in a row now;
-   Val expects the 4th–5th), the app background plays a light animation in the brand colours (red / blue / green of the logo
-   bars). Short, doesn't cover the video, respects reduced motion, works with sounds off too.
 
 ## Open threads
 - **How many renders at once**: 2 by default. Val's Mac, 5 creatives of ~4 min with a cached body: 13.2 s at 2 at once (22.8 / min).

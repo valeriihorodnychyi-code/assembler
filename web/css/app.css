@@ -757,6 +757,8 @@
   .rchip{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)} .rchip.add{padding:4px 8px}
   .rrow{max-width:1100px;margin:0 auto 8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
   .rrow.own{border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))}
+  .stage.logofx{isolation:isolate} #logoFx{position:fixed;overflow:hidden;pointer-events:none;z-index:-1} #logoFx i{position:absolute;left:12%;width:76%;height:13%;border-radius:99px;filter:blur(34px);opacity:0}
+  .tcen button{padding:4px 10px} .tcen button:last-child{flex:1}
   /* ☰ render queue (2.6.0) */
   .rqbox{display:inline-flex;align-items:center;gap:6px} .rqs{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px}
   .rqs.run{color:var(--txt)} .rqs.err{color:#f87171;cursor:pointer;text-decoration:underline dotted} .rqs.ch{color:#fbbf24} .rqs b{min-width:3ch}
