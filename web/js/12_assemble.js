@@ -214,15 +214,21 @@ async function mergeHooks(){
 // ---------- 2.1.35 · hook tiles: caption status, a frame to look at, select, drag, open in Edit ----------
 window._hSel=window._hSel||new Set();
 function hookSelList(){return hooks.filter(h=>window._hSel.has(h.clip));}
+// 2.6.1 · «9x16_<clip>[_<lang>].mp4» in the session = OUR export of a clip from Edit: captions are burned into it.
+// → the clip it was made from (its words are still editable), or null. Found by the name, so it works in old projects too.
+function exportOf(clip){const m=/^(?:9x16|1x1|16x9)_(.+)\.mp4$/i.exec(String(clip||"")); if(!m)return null; const stem=c=>String(c||"").replace(/\.[^.]+$/,"");
+  const from=editPack.concat(Object.values(variants||{}).filter(v=>v&&v.clip)).filter(h=>h.clip!==clip&&(m[1]===stem(h.clip)||(m[1].startsWith(stem(h.clip)+"_")&&/^[a-z]{2}(-[a-z]{2})?$/i.test(m[1].slice(stem(h.clip).length+1)))));
+  return from.sort((a,b)=>stem(b.clip).length-stem(a.clip).length)[0]||null;}
 // What we KNOW about captions in a hook file: ours (Edit words, drawn at render) · baked (a merge
 // burned them in) · burned (ADAM says: no clean _nSub, or you marked it) · clean · unknown.
 function hookCapState(h){
   if(h.capMark==="burned"||(h.jira&&h.jira.burned_in))return "burned";
   if(h.capMark==="baked")return "baked";
   if(h.words&&h.words.length&&!h.capsOff)return "ours";
+  if(h.capMark!=="clean"){const s=exportOf(h.clip); if(s&&s.words&&s.words.length&&!s.capsOff)return "baked";}   // our own export: the captions are in the file
   if(h.capMark==="clean"||(h.jira&&!h.jira.burned_in))return "clean";
   return "unknown";}
-const CAP_BADGE={ours:["Aa captions","ok","Our captions — drawn at render from Edit"],baked:["Aa baked","ok","Captions are already burned into this file (merged with captions)"],
+const CAP_BADGE={ours:["Aa captions","ok","Our captions — drawn at render from Edit"],baked:["Aa baked","ok","Captions are already burned into this file (merged with captions, or exported from Edit)"],
   burned:["⚠ burned-in","warn","The file already has captions burned in — don’t add ours on top"],clean:["clean","muted","No captions in the file — add ours in Edit"],
   unknown:["? check","q","Not known yet — look at the frame (hover it) and click to mark"]};
 function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?at=0.5"):"";}
@@ -302,11 +308,13 @@ async function addHookFiles(files){   // ＋ add hook · the Rows inbox (drop cl
 async function pullSessionHooks(silent){
   if(!fileId){if(!silent)setStatus("No session yet — transcribe/render or import files first.","err");return;}
   try{const r=await fetch(API+"/api/session_outputs/"+fileId);const d=await r.json();
-    let added=0;(d.outputs||[]).forEach(n=>{
+    let added=0; const empty=!hooks.length; (d.outputs||[]).forEach(n=>{
       if(exportedNames.has(n))return;                       // a file WE just exported from Edit — not a new hook (it duplicated the clip you were editing)
+      const src=exportOf(n);                                // 2.6.1: the same export after the project was closed and opened again (exportedNames is empty then)
+      if(src){if(silent&&empty&&editPack.includes(src)&&!hooks.includes(src)){hooks.push(src);added++;} if(silent)return;}   // an empty board gets the clip itself, with live captions
       if(!hooks.some(h=>h.clip===n)){hooks.push({name:n,clip:n,lang:langFromName(n),src:"added"});added++;}});
     renderHookTiles();
-    if(added>0)setStatus("Added "+added+" rendered hook(s) from this session to the board.","ok");
+    if(added>0)setStatus("Added "+added+" hook(s) from this session to the board.","ok");
     else if(!silent)setStatus("No new rendered hooks to add.","");
   }catch(e){if(!silent)setStatus("Pull failed: "+e.message,"err");}
 }

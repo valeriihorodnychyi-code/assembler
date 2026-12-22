@@ -136,6 +136,7 @@ function renderRowsStage(el){
       +"<div id='rowInboxList' class='rinlist'>"+inboxTilesHTML()+"</div>"
     +(()=>{const n=hooks.filter(h=>{const st=hookCapState(h); return !(st==="burned"||st==="baked"||h.capsOff)&&(!(h.words&&h.words.length)||!h.style);}).length;
           return n?"<div class='rquick'><button type='button' id='rowQuickCaps' title='Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic'>Aa Quick captions · "+n+" hook"+(n>1?"s":"")+"</button></div>":"";})()
+    +(()=>{const n=rowsExports().length; return n?"<div class='rquick'><button type='button' id='rowLiveCaps' title='These rows hold files exported from Edit: the captions are part of the picture. Click: use the clips themselves, so captions, style and Kinetic can be changed'>⇄ Use live captions from Edit · "+n+" row"+(n>1?"s":"")+"</button></div>":"";})()
     +"<div class='rshared'><span title='Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)'>Default for every row</span>"
       +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
       +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
@@ -167,7 +168,7 @@ function renderRowsStage(el){
           const lead=before>0.05?"<div style='flex:"+before.toFixed(2)+" 1 0'></div>":"", rest="flex:"+Math.max(0.6,after).toFixed(2)+" 1 0";
           const ownT=h.titles!=null&&h.titles!==titles;
           return "<div class='rhint'>"+lead+"<div class='rh1"+(hl?"":" off")+(ownT&&hl?" own":"")+"' data-rhl='"+i+"' style='"+w(hd)+";cursor:pointer' title='Headline on this creative — click to change it for this row only'>"+(hl?"T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90):"＋ headline")+"</div><div style='"+rest+"'></div></div>"
-            +"<div class='rhint'>"+lead+"<div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
+            +"<div class='rhint'>"+lead+"<div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+(h.capCur&&h.capCur!==(h.lang||"en").toLowerCase()?" · "+capLangOf(h):"")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +items.map((it,j)=>{const x=srcOf(it), d=L[j], q="data-rq='"+i+":"+it.idx+"'";
           if(it.ref==="self")return "<div class='rblk hook own' "+q+" data-ro='"+i+"' style='"+w(hd)+"' title='This row’s hook — click = open the row editor, drag = move it'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+(cutOn(x)?" ✂":"")+"</span></div>";
@@ -215,6 +216,7 @@ function renderRowsStage(el){
   el.querySelectorAll(".rlane").forEach(l=>l.ondblclick=()=>reOpen(H(l.closest(".rrow").dataset.ri)));
   el.querySelectorAll("[data-rhl]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rowHeadlineMenu(ev,H(b.dataset.rhl));});
   if($("rowQuickCaps"))$("rowQuickCaps").onclick=rowsQuickCaptions;
+  if($("rowLiveCaps"))$("rowLiveCaps").onclick=()=>rowsUseLive(rowsExports());
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); {const j=rqJobOn(H(b.dataset.rx)); if(j)rqCancel([j.id]);} hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
   el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri); if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
@@ -295,6 +297,21 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return; const t=e
 // Aa Quick captions (2.2.5): every hook on the board without words → transcribed, and every hook without a
 // caption style takes the style that is open in Edit. No accents, no kinetic — the fast path. Hooks marked
 // «burned-in» / «baked» (captions already in the file) are left alone.
+// ⇄ 2.6.1 · rows that hold an EXPORT of a clip (captions burned in) → the clip itself, captions editable again.
+// The row keeps its parts, music and trims. The export may have been made in another caption language, so say
+// which one the row has now. ⌘Z undoes it.
+function rowsExports(){return hooks.filter(h=>{const s=exportOf(h.clip); return !!s&&!!(s.words&&s.words.length)&&editPack.includes(s)&&!hooks.includes(s);});}
+const capLangOf=h=>String((h&&(h.capCur||h.lang))||"").toUpperCase();
+function rowsUseLive(list){const L=(list||[]).filter(h=>hooks.includes(h)); if(!L.length)return; asmSnap(); const got=[], off_=asmU[asmU.length-1].off=[];
+  L.forEach(h=>{const s=exportOf(h.clip), i=hooks.indexOf(h); if(!s||hooks.includes(s))return;
+    const a=SESSION_PREFIX+h.clip, b=SESSION_PREFIX+s.clip, off=s.trim?+s.trim[0]||0:0, sh=r=>[+r[0]+off,+r[1]+off].concat(r.slice(2));   // an export starts at the clip's own In
+    off_.push([s,JSON.stringify(s.row||null),JSON.stringify(s.trim||null)]);   // the clip wasn't on the board: undo gives its trim back to Edit
+    if(h.row)s.row=reClone(h.row); else delete s.row;
+    if(h.row&&h.row.cut&&h.row.cut.hook)s.row.cut.hook=h.row.cut.hook.map(sh); if(h.trim)s.trim=sh(h.trim);
+    hooks[i]=s; got.push(s);
+    hooks.forEach(x=>{if(x.row)x.row=JSON.parse(JSON.stringify(x.row).split(JSON.stringify(a).slice(1,-1)).join(JSON.stringify(b).slice(1,-1)));}); bodyParts=bodyParts.map(x=>x===a?b:x);});   // «▶ this hook as a body part» follows
+  renderHookTiles();
+  setStatus("⇄ "+got.length+" row"+(got.length===1?"":"s")+" now use the clip from Edit, with live captions: "+got.map(capLangOf).join(", ")+". Check the language: the exported file could have another one. ⌘Z to undo.","ok");}
 async function rowsQuickCaptions(){
   const skip=h=>{const st=hookCapState(h); return st==="burned"||st==="baked"||h.capsOff;};
   const todo=hooks.filter(h=>!skip(h)&&!(h.words&&h.words.length)), nost=hooks.filter(h=>!skip(h)&&!h.style);
@@ -337,7 +354,8 @@ function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach
     if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;});
   bodyParts=JSON.parse(st.body); bodyEdits=JSON.parse(st.edits); if($("packAsset")){const pa=$("packAsset"); if(st.pack&&![...pa.options].some(o=>o.value===st.pack)){const o=document.createElement("option"); o.value=o.textContent=st.pack; pa.appendChild(o);} pa.value=st.pack;}
   if(rowEd&&hooks.indexOf(rowEd.h)<0)reClose(); if(typeof renderHookTiles==="function")renderHookTiles(); if(rowEd)reChanged(false); renderBatchStage();}
-function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} B.push(asmState()); asmApply(st); setStatus(redo?"↪ Redo.":"↶ Undo.","ok");}
+function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} const now=asmState(); if(st.off)now.off=st.off.map(([o])=>[o,JSON.stringify(o.row||null),JSON.stringify(o.trim||null)]); B.push(now); asmApply(st);
+  if(st.off)st.off.forEach(([o,r,t])=>{if(hooks.includes(o))return; r=JSON.parse(r); if(r)o.row=r; else delete o.row; o.trim=JSON.parse(t);}); setStatus(redo?"↪ Redo.":"↶ Undo.","ok");}
 // ▶ Row editor (2.2.2 · inline 2.2.3): click a row → the editor opens RIGHT UNDER that row (elastic), the board scrolls so
 // the row sits on top (the rows above are pushed up) with ONE playhead and a preview of that creative played straight through — hook → body → packshot.
 // Premiere keys: Space · ←/→ frame · ↑/↓ joins · C split · Q delete left of the playhead · W delete right · Del piece.

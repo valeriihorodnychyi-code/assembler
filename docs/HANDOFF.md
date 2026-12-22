@@ -11,7 +11,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 
 ## Plan (agreed with Val 2026-12-22)
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
-2. ✅ **2.6.0 render queue** — on v2, waits for Val's test before main. How it works: `ARCHITECTURE.md` §5.
+2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — on v2, waits for Val's test before main. How it works: `ARCHITECTURE.md` §5.
    **NEXT: Val's three UI ideas below**, then 2.7.
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
    with a preview of what will change.
@@ -27,8 +27,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    bars). Short, doesn't cover the video, respects reduced motion, works with sounds off too.
 
 ## Open threads
-- **How many renders at once**: 2 by default. Not measured on Val's Mac yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. If the
-  number is clearly different from 2 on the team's Macs, change the default in `_queue_at_once` (`server/app.py`).
+- **How many renders at once**: 2 by default. Val's Mac, 5 creatives of ~4 min with a cached body: 13.2 s at 2 at once (22.8 / min).
+  Other numbers not tried yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. Default: `_queue_at_once` (`server/app.py`).
+- **Packshot fade is 72 % of that run** (16.7 s of work): the next place to win speed. A tail cached by body + packshot would be
+  encoded once per pack.
+- **Caption language stays per clip** (`capCur`): a pack can go out with mixed languages. Rows shows it («⚡ Kinetic · PT») for live
+  captions; for an exported file the language isn't known.
 - **2.8 «render only what changed»** can use the queue's `sig` (already computed for every row).
 - **New .app needed** for the 2.5.1 updater fix: `packaging/update.py` is baked into the .app, `main` alone doesn't deliver it.
 - **Headlines**: moves on the ▤ track have no Cmd+Z yet. Disclaimer text is a placeholder: wording from Legal Desk.
