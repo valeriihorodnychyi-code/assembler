@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-22** — ⚙ Under the hood, getting ready for the render queue: several renders at once no longer get in each other's way (a shared body or hook is encoded once, the others take it from the cache). 🧹 The cache clean-up (30 days / 20 GB) now covers rendered hooks and cards too, before it only cleaned bodies. 🔒 Auto-update always checks GitHub's certificate (needs a new .app). New `CLAUDE.md` with the working rules (2.5.1)
 - **2026-12-22** — ▤ Headlines track on the timeline (move, drag edges, snaps to cuts; a hand-added cut ends the headline) + Disclaimer look. Sounds: every button its own note, frame-step ticks, tab notes, the logo plays along, ♪ on/off next to ⚙ (2.5.0)
 - **2026-12-22** — ▤ Headlines, first version: Titles → ＋ Pills / ＋ Bars / ＋ Condensed. Enter = new line, *word* = accent colour, double-click a line on the frame = its size, S + drag = whole size, Whole clip / 3 s / 5 s (2.4.0)
 - **2026-12-22** — ✦ Kinetic: double-click a word on the paused frame to switch it A⁺ → A → a (2.3.3)

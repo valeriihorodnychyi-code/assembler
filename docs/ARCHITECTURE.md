@@ -1,7 +1,7 @@
-# Assembler — architecture (v3, step 0)
+# Assembler — architecture
 
 How the app is put together today, so changes can be planned against a map instead of an
-11 000-line file. Step 0 changed **where the code lives**, not what it does.
+11 000-line file.
 
 ## 1. Processes
 
@@ -48,7 +48,11 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `12_assemble.js` | Library + Assemble board, hook tiles, music tracks, audio timeline |
 | `13_shell.js` | rail navigation, timeline zoom, the right inspector (tabs), tutorial, UI i18n |
 | `14_board.js` | board pickers, ☰ Rows, row editor, Matrix / Macro, 🅰 ADAM tab |
+| `12_rows.js` | ☰ a row = a free sequence of parts (`rowSeq` and its writers) |
 | `15_init.js` | overlays (stickers), `init()` |
+| `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look` |
+| `16_sound.js` | ♪ UI sounds |
+| `17_hl_lane.js` | ▤ Headlines track on the timeline |
 
 ## 3. Data model (client)
 
@@ -93,15 +97,10 @@ ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/batch_as
   caption and kinetic layout + PNG rendering. `songloc.py` / `songmatch.py` — song localization and
   same-song matching. Others are one service each (`adam.py`, `jira.py`, `heygen.py`, …).
 
-## 5. Next steps (v3)
+## 5. Render cache
 
-1. ✅ **Row = a free sequence of parts with roles** (hook / body / packshot) — `web/js/12_rows.js`.
-   `rowSeq(h)` is the one reader (board, row editor, running time, render recipe); `rowItemSet / Add /
-   Del / Move` the writers. Rows without `seq` (old projects, default rows) are read as
-   hook → body → packshot with their old cut keys, so nothing migrates until a row is edited.
-   Music, captions and headlines are layers on top, not parts.
-2. Next: the Clip / Pack / Board naming and coloured assets on the Board, built on `rowSeq`.
-3. Then: split `server/app.py` by area the same way, and move the web code to real modules
-   if it still pays off.
+`~/.assembler/cache`: `norm_*` (a clip in the target format), `hook_*` (a hook with everything burned in), `card_*` (a clip
+framed as a card). All three go through `compose._cache_make(out, make)`: one lock per file, a unique temp name, then
+an atomic rename. So any number of renders may run at once. `prune_cache()` runs at server start (30 days / 20 GB).
 
-Rule for every step: v3 merges into v2/main only after Val has tested it.
+What is next: `docs/HANDOFF.md` → Plan.

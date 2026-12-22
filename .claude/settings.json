@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Read(./config.json)",
+      "Read(./packaging/preconfig.json)",
+      "Read(~/.assembler/config.json)"
+    ],
+    "ask": [
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git branch -f *)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}

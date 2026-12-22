@@ -11,7 +11,8 @@ const W = require("./_webcode")(), html = W.html, raw = W.code;   // inline bloc
   try { new vm.Script(s.code, {filename: s.name}); }
   catch (e) { console.log("✗ " + s.name + " does not parse: " + e.message); process.exit(1); } });}
 // calls are read from code with strings removed FIRST (so "//" inside a URL isn't a comment), then comments
-const js = raw.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""').replace(/\/\/[^\n]*/g, "");
+const js = raw.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""').replace(/\/\/[^\n]*/g, "")
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\^dub_[^\n]*?\/i/g, "null");   // block comments; the /^dub_(…)/i regexes read like a call
 const defined = new Set();
 for (const m of raw.matchAll(/function\s+([A-Za-z_$][\w$]*)/g)) defined.add(m[1]);
 for (const m of raw.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g)) defined.add(m[1]);
@@ -28,7 +29,7 @@ const builtin = new Set(("if for while switch catch return typeof new function a
   "Event CustomEvent getComputedStyle structuredClone AbortController TextDecoder Uint8Array Int32Array Float32Array " +
   "AudioContext webkitAudioContext OfflineAudioContext File FileReader Error RegExp Symbol BigInt queueMicrotask " +
   "atob btoa escape unescape MutationObserver ResizeObserver IntersectionObserver Path2D DOMParser XMLHttpRequest " +
-  "WebSocket Worker Intl Reflect Proxy WeakMap WeakSet ArrayBuffer DataView console super import FontFace cancelAnimationFrame").split(/\s+/));
+  "WebSocket Worker Intl Reflect Proxy WeakMap WeakSet ArrayBuffer DataView console super import FontFace cancelAnimationFrame addEventListener").split(/\s+/));
 for (const m of raw.matchAll(/typeof\s+([A-Za-z_$][\w$]*)\s*[!=]==?\s*["']function["']/g)) defined.add(m[1]);   // guarded = optional by design
 const missing = new Set();
 for (const m of js.matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) {

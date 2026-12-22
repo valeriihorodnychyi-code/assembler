@@ -23,7 +23,6 @@ import zipfile
 import tempfile
 import subprocess
 import urllib.request
-import urllib.error
 
 # ------------------------------------------------------------------ config ---
 # Where the live code runs from (separate from the .app and from user data).
@@ -73,36 +72,22 @@ def _ssl_context():
 
     The system Python trusts the OS keychain, but the PyInstaller-frozen Python has
     no CA bundle, so plain urlopen dies with CERTIFICATE_VERIFY_FAILED. certifi ships
-    a CA bundle we can point at. Returns None if certifi isn't available (then the
-    caller falls back to an unverified context)."""
+    a CA bundle we can point at. Without certifi: the system's own certificates
+    (still verified)."""
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())
     except Exception:
-        return None
+        return ssl.create_default_context()
 
 
 def _download(url, dest):
     req = urllib.request.Request(url, headers={"User-Agent": "Assembler-Updater"})
     # For a private repo, add: req.add_header("Authorization", "token " + TOKEN)
-    ctx = _ssl_context()
-    try:
-        with urllib.request.urlopen(req, timeout=UPDATE_TIMEOUT, context=ctx) as r, open(dest, "wb") as f:
-            shutil.copyfileobj(r, f)
-        return
-    except (ssl.SSLError, urllib.error.URLError) as e:
-        # Frozen-Python cert failure: retry once WITHOUT verification. This only fetches a
-        # PUBLIC GitHub zip (no secrets), and the downloaded code is still gated by the
-        # healthcheck before it's swapped in — so a MITM'd zip can't run broken/foreign code.
-        reason = getattr(e, "reason", e)
-        is_cert = isinstance(e, ssl.SSLError) or isinstance(reason, ssl.SSLError) \
-            or "CERTIFICATE_VERIFY_FAILED" in str(reason)
-        if not is_cert:
-            raise
-        _log("cert verify failed — retrying download without verification (public zip)")
-        unv = ssl._create_unverified_context()
-        with urllib.request.urlopen(req, timeout=UPDATE_TIMEOUT, context=unv) as r, open(dest, "wb") as f:
-            shutil.copyfileobj(r, f)
+    # 2.5.1: the certificate is ALWAYS verified — this zip is code that will run on a machine with API keys.
+    # A bad certificate raises, try_update() logs it and the installed version keeps working.
+    with urllib.request.urlopen(req, timeout=UPDATE_TIMEOUT, context=_ssl_context()) as r, open(dest, "wb") as f:
+        shutil.copyfileobj(r, f)
 
 
 def _healthcheck(code_root, python_exe=None):

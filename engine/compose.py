@@ -9,6 +9,8 @@ import shutil
 import tempfile
 import hashlib
 import subprocess
+import threading
+import uuid
 from PIL import Image, ImageDraw, ImageFilter
 import json
 import math
@@ -601,6 +603,44 @@ def _cache_dir():
     return d
 
 
+# 2.5.1: several renders may need the same cached clip at once (a shared body, one hook in many creatives).
+# One lock per cache file → it is encoded once, the others wait and take it. The temp name is unique, so
+# even two processes (two copies of the app) never write into each other's half-made file.
+_CACHE_LOCKS = {}
+_CACHE_LOCKS_GUARD = threading.Lock()
+
+
+def _cache_lock(out):
+    with _CACHE_LOCKS_GUARD:
+        return _CACHE_LOCKS.setdefault(out, threading.Lock())
+
+
+def _cache_hit(out):
+    if os.path.exists(out) and os.path.getsize(out) > 1000:
+        OP_TIMES["cache_hits"] += 1
+        try:
+            os.utime(out, None)      # «last used» for prune_cache
+        except OSError:
+            pass
+        return True
+    return False
+
+
+def _cache_make(out, make):
+    """Return the cached file `out`; if it isn't there, `make(tmp)` writes it — once, however many ask."""
+    with _cache_lock(out):
+        if _cache_hit(out):
+            return out
+        tmp = f"{out}.{uuid.uuid4().hex[:8]}.part.mp4"
+        try:
+            make(tmp)
+            os.replace(tmp, out)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        return out
+
+
 CACHE_MAX_AGE_DAYS = float(os.environ.get("CS_CACHE_MAX_AGE_DAYS", "30"))
 CACHE_MAX_GB = float(os.environ.get("CS_CACHE_MAX_GB", "20"))
 
@@ -619,9 +659,13 @@ def prune_cache(max_age_days=None, max_gb=None):
         files = []
         for f in os.listdir(d):
             p = os.path.join(d, f)
-            if not os.path.isfile(p) or not f.startswith("norm_"):
+            if not os.path.isfile(p) or not f.startswith(("norm_", "hook_", "card_")):   # 2.5.1: hooks and cards too
                 continue
             stt = os.stat(p)
+            if ".part" in f:                 # half-made: a live render's, or left by a crash (> 1 day)
+                if now - stt.st_mtime > 86400:
+                    os.remove(p)
+                continue
             files.append([p, stt.st_size, max(stt.st_atime, stt.st_mtime)])
         # 1) too old (not used recently)
         keep = []
@@ -725,9 +769,10 @@ def normalize_clip(path, fmt, bitrates=None):
     sig = f"{os.path.abspath(path)}|{stt.st_size}|{int(stt.st_mtime)}|{fmt}|{bitrates.get('final_export')}|{ff.video_encoder()}|v2-exact"
     key = hashlib.sha1(sig.encode()).hexdigest()[:16]
     out = os.path.join(_cache_dir(), f"norm_{key}.mp4")
-    if os.path.exists(out) and os.path.getsize(out) > 1000:
-        OP_TIMES["cache_hits"] += 1        # served from cache → this clip cost nothing this run
-        return out
+    return _cache_make(out, lambda tmp: _normalize_to(path, fmt, bitrates, tmp))
+
+
+def _normalize_to(path, fmt, bitrates, tmp):
     TW, TH = ff.DIMS[fmt]
     dur = ff.video_stream_duration(path) or 0
     N = ff.frames_out(dur)
@@ -736,7 +781,6 @@ def normalize_clip(path, fmt, bitrates=None):
     inputs = ["-i", path]
     if not has_a:
         inputs += ["-f", "lavfi", "-t", f"{T:.6f}", "-i", "anullsrc=r=44100:cl=stereo"]
-    tmp = out + ".part.mp4"
     # exactly N frames and N/30 s of audio: a 24-fps clip whose audio ran 0.1 s longer used to
     # leave a 0.1 s hole between joined clips and a black / frozen tail at the end
     cmd = ([ff.FFMPEG, *inputs, "-filter_complex",
@@ -750,8 +794,6 @@ def normalize_clip(path, fmt, bitrates=None):
     _t0 = _t.time()
     ff.run(cmd)
     OP_TIMES["normalize"] += _t.time() - _t0
-    os.replace(tmp, out)
-    return out
 
 
 def _zero_video_start(path):
@@ -1228,6 +1270,52 @@ def _bake_key(seg, fmt):
     return hashlib.sha1(_json.dumps(sig, sort_keys=True, default=str).encode()).hexdigest()[:20]
 
 
+def _segment_clip(seg, i, fmt, work_dir):
+    """The segment's own clip, ready to join: trimmed, with its captions / titles / stickers burned in.
+
+    A baked hook is cached by EVERYTHING that shapes its pixels (source file, trim, words, style, titles,
+    stickers, format): the same hook going into 5 creatives is rendered once, and a re-render after a
+    one-comma fix re-bakes only that hook."""
+    bake = bool((seg.get("words") and seg.get("style")) or seg.get("headline"))
+    key = _bake_key(seg, fmt) if (bake or seg.get("overlays")) else None
+    if not key:
+        return _bake_segment(seg, i, fmt, work_dir, bake)
+    return _cache_make(os.path.join(_cache_dir(), f"hook_{key}.mp4"),
+                       lambda tmp: shutil.copyfile(_bake_segment(seg, i, fmt, work_dir, bake), tmp))
+
+
+def _bake_segment(seg, i, fmt, work_dir, bake):
+    path = seg["clip"]
+    words = seg.get("words")
+    trim = seg.get("trim")
+    if trim and not bake:   # nothing to burn in → the cut is the only encode
+        tp = os.path.join(work_dir, f"trim_{i}.mp4")
+        trim_clip(path, trim[0], trim[1], tp)
+        path = tp
+    # A segment gets a pixel pass when it has captions to bake OR a title to burn in.
+    # Titles alone must still be baked (a clip can carry a headline without captions —
+    # e.g. Merge hooks with caption baking off, or a clip that was never transcribed).
+    # With a trim, the cut happens INSIDE this pass (one encode instead of two).
+    if bake:
+        seg_cuts = seg.get("cuts")    # clip time, like the words — caption_clip moves the layout onto the trim
+        cap = os.path.join(work_dir, f"cap_{i}.mp4")
+        caption_clip(path, words or [], seg.get("style") or {}, fmt, cap, work_dir,
+                     seg.get("cap_in"), seg.get("cap_out"), cuts=seg_cuts,
+                     regions=(seg.get("regions") if words else None),
+                     headline=seg.get("headline"),
+                     src_trim=((float(trim[0]), float(trim[1])) if trim else None))
+        path = cap
+    if seg.get("overlays"):  # PNG / alpha-.mov stickers on top (reaction style)
+        ovp = os.path.join(work_dir, f"ov_{i}.mp4")
+        ovs = seg["overlays"]
+        if trim:   # sticker in / out are clip time; the clip is trimmed by now
+            lo_ = float(trim[0])
+            ovs = [dict(o, **{k: max(0.0, float(o[k]) - lo_) for k in ("in", "out") if o.get(k) is not None}) for o in ovs]
+        apply_overlays(path, ovs, fmt, ovp)
+        path = ovp
+    return path
+
+
 def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, music=None, card=None):
     """Non-destructive assemble. Each segment is a dict:
         {"clip": path}                              -> used as-is (already final)
@@ -1255,55 +1343,7 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
     try:
         clips = []          # (path, fade_in) — fade_in!=None => overlay-fade onto the prior tail
         for i, seg in enumerate(segments):
-            path = seg["clip"]
-            words = seg.get("words")
-            trim = seg.get("trim")
-            bake = bool((words and seg.get("style")) or seg.get("headline"))
-            # A baked hook is cached by EVERYTHING that shapes its pixels (source file, trim,
-            # words, style, titles, stickers, format): the same hook going into 5 creatives is
-            # rendered once, and a re-render after a one-comma fix re-bakes only that hook.
-            key = _bake_key(seg, fmt) if (bake or seg.get("overlays")) else None
-            hit = os.path.join(_cache_dir(), f"hook_{key}.mp4") if key else None
-            if hit and os.path.exists(hit) and os.path.getsize(hit) > 0:
-                OP_TIMES["cache_hits"] += 1
-                try:
-                    os.utime(hit, None)
-                except OSError:
-                    pass
-                clips.append((hit, seg.get("fade_in")))
-                continue
-            if trim and not bake:   # nothing to burn in → the cut is the only encode
-                tp = os.path.join(work_dir, f"trim_{i}.mp4")
-                trim_clip(path, trim[0], trim[1], tp)
-                path = tp
-            # A segment gets a pixel pass when it has captions to bake OR a title to burn in.
-            # Titles alone must still be baked (a clip can carry a headline without captions —
-            # e.g. Merge hooks with caption baking off, or a clip that was never transcribed).
-            # With a trim, the cut happens INSIDE this pass (one encode instead of two).
-            if bake:
-                seg_cuts = seg.get("cuts")    # clip time, like the words — caption_clip moves the layout onto the trim
-                cap = os.path.join(work_dir, f"cap_{i}.mp4")
-                caption_clip(path, words or [], seg.get("style") or {}, fmt, cap, work_dir,
-                             seg.get("cap_in"), seg.get("cap_out"), cuts=seg_cuts,
-                             regions=(seg.get("regions") if words else None),
-                             headline=seg.get("headline"),
-                             src_trim=((float(trim[0]), float(trim[1])) if trim else None))
-                path = cap
-            if seg.get("overlays"):  # PNG / alpha-.mov stickers on top (reaction style)
-                ovp = os.path.join(work_dir, f"ov_{i}.mp4")
-                ovs = seg["overlays"]
-                if trim:   # sticker in / out are clip time; the clip is trimmed by now
-                    lo_ = float(trim[0])
-                    ovs = [dict(o, **{k: max(0.0, float(o[k]) - lo_) for k in ("in", "out") if o.get(k) is not None}) for o in ovs]
-                apply_overlays(path, ovs, fmt, ovp)
-                path = ovp
-            if hit and path != seg["clip"]:
-                try:
-                    shutil.copyfile(path, hit + ".part")
-                    os.replace(hit + ".part", hit)
-                except OSError:
-                    pass
-            clips.append((path, seg.get("fade_in")))
+            clips.append((_segment_clip(seg, i, fmt, work_dir), seg.get("fade_in")))
 
         for i, seg in enumerate(segments):   # ☰ Rows editor: a piece played faster / slower
             sp = float(seg.get("speed") or 1.0)
@@ -1694,9 +1734,11 @@ def card_frame(src, fmt, card, bitrates=None):
     except OSError:
         return src
     out = os.path.join(_cache_dir(), f"card_{hashlib.sha1(sig.encode()).hexdigest()[:16]}.mp4")
-    if os.path.exists(out) and os.path.getsize(out) > 1000:
-        OP_TIMES["cache_hits"] += 1
-        return out
+    return _cache_make(out, lambda tmp: _card_to(src, fmt, c, sw, sh, bgp, bitrates, tmp))
+
+
+def _card_to(src, fmt, c, sw, sh, bgp, bitrates, tmp):
+    TW, TH = ff.DIMS[fmt]
     x0, y0, cw, ch = card_geometry(fmt, sw, sh, c)
     work = tempfile.mkdtemp(prefix="cs_card_")
     try:
@@ -1749,11 +1791,8 @@ def card_frame(src, fmt, card, bitrates=None):
             amap = ["-map", "0:a", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
         else:
             amap = ["-an"]
-        tmp = out + ".part.mp4"
         ff.run([ff.FFMPEG, "-nostdin", *inputs, "-filter_complex", fc, "-map", "[v]", *amap, "-frames:v", str(N),
                 "-pix_fmt", "yuv420p"] + ff.encoder_quality_args(bitrates["final_export"]) + [tmp, "-y"])
-        os.replace(tmp, out)
-        return out
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

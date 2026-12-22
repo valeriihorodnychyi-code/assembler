@@ -1,59 +1,32 @@
-# Assembler — handoff for a new chat
+# Assembler — state and open threads
 
-Read this first in a new session (together with `docs/ARCHITECTURE.md` and the top of `CHANGELOG.md`).
-It holds the working rules and the state of the project, so nothing is lost between chats.
+What is going on now. The working rules are in `/CLAUDE.md`, the file map in `ARCHITECTURE.md`.
 
-## Who / what
-- Val (Welltech motion lead) builds **Assembler**: FastAPI server + web UI for captions, kinetic captions and
-  assembly of ad creatives. **Sub_** = a captions-only profile of the same code (`CS_PROFILE=sub`).
-- Val tests and sends feedback in Ukrainian (often with screenshots). Reply in **Ukrainian**.
-- Repo: `captions_studio` (this folder). Public GitHub: `valeriihorodnychyi-code/assembler`.
-
-## Branches (since 2.3.0 — v3 is merged into v2)
-- **v2** — the working branch. All new work goes here.
-- **main** — what the team gets: the .app auto-updates from `main`. Move it only when Val says
-  (`git branch -f main v2`, or `git merge --ff-only v2` when main is checked out).
-- **v3** — retired (kept equal to v2). No more porting between v2 and v3.
+## Branches
+- **v2** — working branch. **main** — the team build (auto-update); it is at 2.2.48 until Val says «в main».
+- **v3** — retired since 2.3.0; the push script still sends it, nothing is developed there.
 - Backups of the pre-merge state: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48`
-  and `../assembler_backups/` (a full git bundle + zips of v2 and v3).
+  and `../assembler_backups/` (a full git bundle + zips).
 
-## Rules (keep)
-- **I commit, Val pushes.** Never push. Val pushes with `Push all branches.command` (one click, needs a
-  GitHub fine-grained token once — Contents: Read and write on `assembler`).
-- **No secrets in the repo** (it is public). `config.json` and `packaging/preconfig.json` are gitignored and
-  hold real keys — never print them. Personal keys live in `~/.assembler/config.json`.
-- `Heroes/` never goes back into the repo. Never delete user data for good.
-- Don't distribute the .app outside the team (keys are baked in).
-- **ADAM: read-only.** No ADAM write calls without Val's explicit OK.
-- UI labels and hints in **English**; every new title / hint gets a UA pair in `web/i18n_ua.js`.
-- Org: claims / legal → Legal Desk; credentials / security → IT; infrastructure → CTO.
-- Web content only through the web tools.
-
-## How the code works (short)
-- **Preview = render.** The browser canvas mirrors the Python engine (Pillow + ffmpeg). The server owns
-  the layout (`/api/layout`); `/api/preview_frame` returns the engine's exact caption frame (✓ exact,
-  Rows thumbnails, row editor).
-- Web: `web/index.html` = markup; `web/css/app.css`; code in `web/js/NN_*.js`, served joined as `/app.js`.
-  Tests read the code through `tests/_webcode.js`.
-- Rows: `web/js/12_rows.js` — `h.row.seq` is a free order of hook / body / packshot parts; `rowSeq` reads it.
-- Kinetic (lyrics) engine: `engine/lyrics.py` (layout + `render_png`), plain captions `engine/subtitles.py`,
-  compositing `engine/compose.py`.
-
-## Every change
-1. Work on **v2**. 2. Bump `version.json` (version + a line in notes) and add a line on top of `CHANGELOG.md`.
-3. Tests: every `tests/test_*.py` one by one (`python3 -m pytest -q tests/x.py`) and `node tests/*.js`
-   (`test_ui_refs.js` has an old known failure: addEventListener, dub_, layout). Browser check with Playwright
-   when the UI changed. 4. Commit on v2. 5. main only when Val asks.
+## Plan (agreed with Val 2026-12-22)
+1. **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. Then Val tests and it goes to main.
+2. **2.6 render queue** — every row is its own job: status, cancel, retry, the file appears when it is ready; Val keeps
+   editing meanwhile. How many at once: measure on Val's Mac (VideoToolbox). `/api/batch_assemble` does the whole pack in
+   one request today; `OP_TIMES` / `CONCAT_STATS` in `compose.py` are global and will mix up between parallel jobs.
+3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
+   with a preview of what will change.
+4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
+5. Then variants: hooks × headlines × bodies as rows.
 
 ## Open threads
-- **Settings clean-up** (Val, 2.3.2): the ⚙ window is a long mix — split into separate cards / zones like the Style tab.
-- **Headlines** (next big topic): plate presets (white line / colour accent line / smaller sub-line),
-  upper-case with outline, key word in another colour; Pulse / Glow / Flicker can come back here
-  (the engine still renders them).
-- Preview freeze after a Kinetic «Custom» change — not reproduced; since 2.2.46 a bad frame is skipped and
-  logged («⚠ Preview frame error: …»). Ask Val for the log text if it shows up.
-- Kinetic captions in Rows — check on a real pack.
-- Kinetic word bigger than the frame width: the line / block shrinks to fit (frame / Safe). Option: let a grown
-  word break onto its own line.
-- Later: Typewriter with cursor and Decode effects; Clip / Pack / Board naming and coloured assets;
-  localizations nested under originals in Rows; Gemini judge; ADAPT tab.
+- **New .app needed** for the 2.5.1 updater fix: `packaging/update.py` is baked into the .app, `main` alone doesn't deliver it.
+- **Headlines**: moves on the ▤ track have no Cmd+Z yet. Disclaimer text is a placeholder: wording from Legal Desk.
+- **Sounds** (2.5.0): not checked by ear by Claude; Val listens for volume and annoyance.
+- **Settings clean-up**: the ⚙ window is a long mix; split into cards like the Style tab.
+- Preview freeze after a Kinetic «Custom» change: not reproduced; since 2.2.46 a bad frame is logged
+  («⚠ Preview frame error: …»). Ask Val for the log text if it shows up.
+- Kinetic captions in Rows: check on a real pack.
+- Kinetic word wider than the frame: the line / block shrinks. Option: let the word break onto its own line.
+- `server/app.py` (4 500 lines) could be split by area, after the queue.
+- Later: Typewriter / Decode effects; Clip / Pack / Board naming and coloured assets; localizations nested under originals
+  in Rows; Gemini judge; ADAPT tab.
