@@ -29,7 +29,7 @@ const BUILTIN_STYLES={"Clean White":{"font_name":"Oswald-Bold.ttf","font_size":9
 
 const hexToRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const rgba=(h,a=255)=>{const[r,g,b]=hexToRgb(h);return `rgba(${r},${g},${b},${a/255})`;};
-const setStatus=(m,c="",busy=false)=>{const s=$("status");s.className="status "+c;s.innerHTML=(busy?"<span class='spin'></span>":"")+m; logPush(m,c,busy);};
+const setStatus=(m,c="",busy=false)=>{const s=$("status");s.className="status "+c;s.innerHTML=(busy?"<span class='spin'></span>":"")+m; logPush(m,c,busy); if(!busy&&typeof sfxStatus==="function")sfxStatus(c);};
 // 🧾 the log: every status message, newest on top — a column right of the panels on wide screens
 var _logLast="";
 function logPush(m,c,busy){ if(!m)return; let L=$("logCol");
@@ -79,7 +79,7 @@ function busyStart(label){
   clearInterval(_busyTick);_busyTick=setInterval(()=>{$("bbTimer").textContent=fmtElapsed(performance.now()-_busyT0);},500);
 }
 function busyDone(label){
-  clearInterval(_busyTick);
+  clearInterval(_busyTick); if(typeof sfx==="function")sfx("done");
   $("bbLabel").innerHTML=(label||"Done")+" <b>· "+fmtElapsed(performance.now()-_busyT0)+"</b>";$("bbTimer").textContent="";
   setTimeout(()=>$("busyBar").classList.remove("show"),3000);
 }

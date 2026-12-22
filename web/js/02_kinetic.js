@@ -478,6 +478,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
       rr(x-P.pad_x*sc,y-ga-P.pad_y*sc,pw,ga+gd+P.pad_y*2*sc,Math.min(P.radius*sc,pw/2)); ctx.fill(); ctx.restore();}
       if(mk&&ST.mf<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*ST.mf,H); ctx.clip();}}
     if(LK==="glow"){const g=lyrFxGlow(p.fxa,ftau,!!p.fxo); if(g>0.01){ctx.save(); ctx.shadowColor="rgba("+c[0]+","+c[1]+","+c[2]+","+Math.min(1,0.7*g)+")"; ctx.shadowBlur=p.size*sc*0.18*Math.max(0.3,g); ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+",1)"; T("fillText",x,y); ctx.restore();}}   // ✨ = engine glow
+    if(mkFx&&mfx>0.002){ctx.save(); ctx.beginPath(); if(mfx<1)ctx.rect(x-12*sc+(wlen+24*sc)*mfx,-H,W*3,H*3); ctx.clip();}   // 🖍 2.3.2 = engine: no base glyphs under the stripe
     if(p.italic){ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0);}
     if(sh.enabled&&!p.noshadow){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
     const ks=mk?{width:0}:(p.astroke||sk);
@@ -487,7 +488,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(p.grad&&!mk){const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*sc*0.75, gd=m.actualBoundingBoxDescent||0, G=p.grad, q=k=>"rgba("+G[k][0]+","+G[k][1]+","+G[k][2]+","+((G[k][3]!=null?G[k][3]:255)/255)+")";   // 🌈 = engine _grad_fill
       const gr=G[2]==="h"?ctx.createLinearGradient(x,0,x+wlen,0):ctx.createLinearGradient(0,y-ga,0,y+gd); gr.addColorStop(0,q(0)); gr.addColorStop(1,q(1)); ctx.fillStyle=gr;}
     T("fillText",x,y);
-    if(mkFx&&mfx>0.002){ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
+    if(mkFx&&mfx>0.002){ctx.restore(); if(p.italic)ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
       const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;
       if(w2>1){ctx.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+((c[3]!=null?c[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
       ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}
@@ -537,7 +538,7 @@ var _lyrGuide=null;
     const gi=gIdx(ev,(mode==="block"||mode==="sizeblock")?0:((mode==="line"||mode==="rotline"||mode==="sizeline")?+w.lf:+w.i)); if(gi<0)return;
     if(mode==="free")e.preventDefault();
     e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
-    D={mode,gi,p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y,+q.rot||0,+q.wrot||0,+q.size])};
+    D={mode,gi,bi:gIdx(ev,0),p0:p,ev,w,orig:ev.lyric.words.map(q=>[q.x,q.y,+q.rot||0,+q.wrot||0,+q.size])};
     if(mode.startsWith("size")){const q=(realWords||[])[gi]||{}; D.f0=+q[mode==="size"?"lsc":(mode==="sizeline"?"lsl":"lsb")]||1; D.f=D.f0;}
     if(mode==="rot"||mode==="rotline"){D.pv=mode==="rot"?cen(ev,w):linePv(ev,w); D.a0=Math.atan2(p.y-D.pv.y,p.x-D.pv.x);}
     vp.style.cursor=mode.startsWith("size")?"ns-resize":mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
@@ -552,12 +553,14 @@ var _lyrGuide=null;
       if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     if(D.mode.startsWith("size")){const dy=p.y-D.p0.y, word=D.mode==="size";
       D.f=sizeK(D.f0,dy,word?0.2:0.3,word?6:4); const k=D.f/D.f0;
-      D.ev.lyric.words.forEach((q,j)=>{const o=D.orig[j];   // a sketch while dragging; the exact layout comes back on release
-        if(q.held||!(D.mode==="sizeblock"||(D.mode==="sizeline"&&+q.ln===+D.w.ln)||(word&&q===D.w)))return;
-        q.size=o[4]*k;
-        if(D.mode==="sizeblock"){q.x=o[0]*k; q.y=o[1]*k;}
-        else if(D.mode==="sizeline"){const c=+q.pvx||0; q.x=c+(o[0]-c)*k;}
-        else{ctx.font=Math.round(o[4])+'px "'+String(q.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"'; q.x=o[0]-ctx.measureText(q.text).width*(k-1)/2;}});
+      const wid=(q,size)=>{ctx.font=Math.round(size)+'px "'+String(q.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"'; return ctx.measureText(q.text).width;};
+      const W0=D.ev.lyric.words, hit=W0.map(q=>!q.held&&(D.mode==="sizeblock"||(D.mode==="sizeline"&&+q.ln===+D.w.ln)||(word&&q===D.w)));
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;   // 2.3.2: everything grows around the middle of what is resized
+      W0.forEach((q,j)=>{if(!hit[j])return; const o=D.orig[j]; x0=Math.min(x0,o[0]); x1=Math.max(x1,o[0]+wid(q,o[4])); y0=Math.min(y0,o[1]-o[4]*0.7); y1=Math.max(y1,o[1]);});
+      const cx=(x0+x1)/2, cy=(y0+y1)/2;
+      W0.forEach((q,j)=>{const o=D.orig[j];
+        if(hit[j]){q.size=o[4]*k; q.x=cx+(o[0]-cx)*k; q.y=cy+(o[1]-cy)*k;}
+        else if(word&&!q.held&&+q.ln===+D.w.ln){const d=wid(D.w,D.orig[W0.indexOf(D.w)][4])*(k-1)/2; q.x=o[0]+(o[0]<D.orig[W0.indexOf(D.w)][0]?-d:d);}});   // neighbours make room
       D.d=[0,dy]; setStatus("⤢ "+(word?"Word «"+D.w.text+"»":(D.mode==="sizeline"?"Line":"Block"))+": "+Math.round(D.f*100)+"%","");
       if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     let dx=p.x-D.p0.x, dy=p.y-D.p0.y; if(D.mode==="word")dy=0;   // a word stays on its rail
@@ -566,6 +569,10 @@ var _lyrGuide=null;
       q.x=D.orig[j][0]+(hit?dx:0); q.y=D.orig[j][1]+(hit?dy:0);});
     _lyrGuide=D.mode==="word"?{y:cy+D.w.y}:(D.mode==="line"?{y:cy+D.w.y}:null);
     D.d=[dx,dy]; if(typeof drawFrame==="function")try{drawFrame();}catch(_){}},true);
+  // 2.3.2: a block touched by hand remembers the height it was SEEN at (lpos.yc) — before, faces / a held
+  // block stopped counting on the first move and the caption jumped
+  const pin=(ws,M,dx,dy)=>{const f=ws[M.bi]; if(!f)return; const o=f.lpos||{}, L=M.ev.lyric;
+    f.lpos={dx:Math.round((+o.dx||0)+(+L.lox||0)+dx),dy:Math.round((+o.dy||0)+dy),yc:+(+L.yc||0.45).toFixed(4)};};
   const up=()=>{ if(!D)return; const d=D.d||[0,0], M=D; D=null; _lyrGuide=null; vp.style.cursor="";
     if(M.mode==="rot"||M.mode==="rotline"){if(!M.da){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
       if(typeof txtSnap==="function")txtSnap(M.mode==="rot"?"↻ word angle":"↻ line tilt");
@@ -576,6 +583,7 @@ var _lyrGuide=null;
       if(M.f===M.f0){M.ev.lyric.words.forEach((q,j)=>{q.x=M.orig[j][0]; q.y=M.orig[j][1]; q.size=M.orig[j][4];}); if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
       if(typeof txtSnap==="function")txtSnap(M.mode==="size"?"⤢ word size":(M.mode==="sizeline"?"⤢ line size":"⤢ block size"));
       const ws=(realWords||[]).map(w=>({...w})), w=ws[M.gi]; if(M.f===1)delete w[key]; else w[key]=M.f;
+      pin(ws,M,0,0);
       commitWords(ws); setStatus("⤢ "+(M.mode==="size"?"Word «"+M.w.text+"»":(M.mode==="sizeline"?"Line":"Block"))+": "+Math.round(M.f*100)+"%. Cmd+Z — undo.","ok"); return;}
     if(Math.abs(d[0])+Math.abs(d[1])<2){if(typeof drawFrame==="function")try{drawFrame();}catch(_){} return;}
     if(typeof txtSnap==="function")txtSnap(M.mode==="word"?"✋ word":(M.mode==="line"?"✋ line":"✋ block"));
@@ -583,7 +591,7 @@ var _lyrGuide=null;
     if(M.mode==="word")w.lnx=r((+w.lnx||0)+d[0]);
     else if(M.mode==="free"){w.lnx=r((+w.lnx||0)+d[0]); w.lny=r((+w.lny||0)+d[1]);}
     else if(M.mode==="line"){const o=w.lline||{}; w.lline={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
-    else{const o=w.lpos||{}; w.lpos={dx:r((+o.dx||0)+d[0]),dy:r((+o.dy||0)+d[1])};}
+    pin(ws,M,M.mode==="block"?d[0]:0,M.mode==="block"?d[1]:0);
     commitWords(ws);
     setStatus(M.mode==="word"?"✋ Word «"+M.w.text+"» moved along the line. Cmd+drag — one word anywhere, Shift — whole line, Alt — whole block, Cmd+Z — undo."
       :M.mode==="free"?"✋ Word «"+M.w.text+"» moved separately from the line. Cmd+Z — undo."

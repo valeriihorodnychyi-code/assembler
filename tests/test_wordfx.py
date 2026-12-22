@@ -37,6 +37,23 @@ def test_hand_sizes_of_line_and_block():
     assert x1 - x0 <= lyrics.REF_W   # growing stops at the frame width
 
 
+def test_resized_word_stays_in_place():
+    mid = lambda p: (lyrics._xext([p])[0] + lyrics._xext([p])[1]) / 2
+    a = lyrics.build_lyric_events(WORDS, STY)[-1]["lyric"]["words"]
+    b = lyrics.build_lyric_events([WORDS[0], dict(WORDS[1], lsc=0.6)], STY)[-1]["lyric"]["words"]
+    assert [p["ln"] for p in a] == [p["ln"] for p in b]   # no re-breaking
+    assert abs((a[1]["y"] - a[1]["size"] * 0.35) - (b[1]["y"] - b[1]["size"] * 0.35)) < 1
+    if sum(p["ln"] == a[1]["ln"] for p in a) == 1:
+        assert abs(mid(a[1]) - mid(b[1])) < 1
+
+
+def test_hand_moved_block_keeps_the_height_it_was_seen_at():
+    faces = [{"t": 1.0, "b": [[0.0, 0.0, 1.0, 1.0]]}]
+    st2 = dict(STY, lyrics={"enabled": True, "faces": faces})
+    lay = lyrics.build_lyric_events([dict(WORDS[0], lpos={"dx": 0, "dy": 0, "yc": 0.3}), WORDS[1]], st2)[-1]["lyric"]
+    assert lay["yc"] == 0.3
+
+
 def test_render_moves_and_fps_steps():
     d = tempfile.mkdtemp()
     src = os.path.join(d, "b.mp4")

@@ -376,8 +376,11 @@ def layout_block(block, cfg, palette=None, block_index=0):
             trk *= max(0.2, min(6.0, ls))
         return fn, sz, t, trk
 
-    def _wlen(i, r, size):
+    def _wlen(i, r, size, natural=False):
         fn, sz, t, trk = _wlook(i, r, size)
+        if natural:   # 2.3.2: without the hand size, so resizing a word never re-breaks the lines
+            k = max(0.2, min(6.0, float(block[i].get("lsc") or 1.0)))
+            sz, trk = sz / k, trk / k
         return _font(fn, sz).getlength(t) + trk * len(t)
 
     # lines: words of one role share a line; a hero starts its own line; brk=nl forces a break
@@ -388,13 +391,13 @@ def layout_block(block, cfg, palette=None, block_index=0):
         f = _font(cfg["fonts"][r], size)
         if lines:
             L = lines[-1]
-            trial = L["w"] + max(f.getlength(" "), size * 0.22) + _wlen(i, r, size)
+            trial = L["w"] + max(f.getlength(" "), size * 0.22) + _wlen(i, r, size, True)
             prev_nl = block[i - 1].get("brk") == "nl"
             if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7) and trial <= maxw:
                 L["items"].append(i)
                 L["w"] = trial
                 continue
-        lines.append({"role": r, "items": [i], "w": _wlen(i, r, size), "size": size})
+        lines.append({"role": r, "items": [i], "w": _wlen(i, r, size, True), "size": size})
     # shrink a line that is still too wide
     for L in lines:
         if L["w"] > maxw:
@@ -411,6 +414,12 @@ def layout_block(block, cfg, palette=None, block_index=0):
             k = max(1.0, min(k, full / max(1.0, L["w"])))
         L["size"] *= k
         L["w"] *= k
+    for L in lines:   # ⤢ resized words widen their line; past the frame the line shrinks to fit
+        if any(block[i].get("lsc") for i in L["items"]):
+            L["w"] += sum(_wlen(i, L["role"], L["size"]) - _wlen(i, L["role"], L["size"], True) for i in L["items"])
+            if L["w"] > full:
+                L["size"] *= full / L["w"]
+                L["w"] = full
     kb = _hand(block[0], "lsb")
     if kb > 1:
         kb = max(1.0, min(kb, full / max(1.0, max(L["w"] for L in lines))))
@@ -553,11 +562,37 @@ def layout_block(block, cfg, palette=None, block_index=0):
     for p in placed:   # ✋ the block's hand move (lpos) is added AFTER the Safe fit — see _apply_lpos
         p["y"] = round(p["y"] - mid, 1)
         p["pvy"] = round(p["pvy"] - mid, 1)
+    if any(w.get("lsc") or w.get("lsl") for w in block):
+        _anchor_sizes(block, placed, layout_block([{k: v for k, v in w.items() if k not in ("lsc", "lsl")} for w in block], cfg, palette, block_index)["words"])
     z0, z1 = cfg["zone"]
     yc = float(z0) + (float(z1) - float(z0)) * rnd.random()
     return {"yc": round(yc, 4), "words": placed, "lpos": block[0].get("lpos") or None,
             "shadow": cfg.get("shadow") or {}, "stroke": cfg.get("stroke") or {},
             "backdrop": cfg.get("backdrop") or {}}
+
+
+def _anchor_sizes(block, placed, natural):
+    """⤢ 2.3.2 · a resized word / line grows around its own middle: every line keeps its horizontal
+    centre, and the block shifts so the resized thing keeps its height."""
+    mid = lambda ps: sum(float(p["y"]) - float(p["size"]) * 0.35 for p in ps) / len(ps)
+    was = {p["i"]: p for p in natural}
+    dys = []
+    for ln in sorted({p["ln"] for p in placed}):
+        cur = [p for p in placed if p["ln"] == ln]
+        old = [was[p["i"]] for p in cur]
+        a, b = _xext(cur), _xext(old)
+        dx = (b[0] + b[1]) / 2 - (a[0] + a[1]) / 2
+        for p in cur:
+            p["x"] = round(float(p["x"]) + dx, 1)
+            p["pvx"] = round(float(p["pvx"]) + dx, 1)
+        if block[cur[0]["lf"]].get("lsl"):
+            dys.append(mid(old) - mid(cur))
+        dys += [mid([was[p["i"]]]) - mid([p]) for p in cur if block[p["i"]].get("lsc")]
+    if dys:
+        dy = sum(dys) / len(dys)
+        for p in placed:
+            p["y"] = round(float(p["y"]) + dy, 1)
+            p["pvy"] = round(float(p["pvy"]) + dy, 1)
 
 
 def _apply_lpos(lay, vw=None):
@@ -567,8 +602,11 @@ def _apply_lpos(lay, vw=None):
     pos = lay.get("lpos") or {}
     dx, dy = float(pos.get("dx") or 0), float(pos.get("dy") or 0)
     words = [p for p in lay.get("words", []) if not p.get("held")]
-    if not words or (not dx and not dy):
+    pin = pos.get("yc")
+    if not words or (not dx and not dy and pin is None):
         return
+    if pin is not None:   # 2.3.2: faces / a held block no longer count once it was moved by hand
+        lay["yc"] = round(float(pin), 4)
     vw = float(vw or lay.get("vw") or REF_W)
     for p in words:
         p["x"] = round(float(p["x"]) + dx, 1); p["y"] = round(float(p["y"]) + dy, 1)
@@ -578,6 +616,7 @@ def _apply_lpos(lay, vw=None):
     if xe:
         ox = (0 - xe[0]) if xe[0] < 0 else ((vw - xe[1]) if xe[1] > vw else 0.0)
         if ox:
+            lay["lox"] = round(ox, 1)
             for p in words:
                 p["x"] = round(float(p["x"]) + ox, 1)
                 if "pvx" in p:
@@ -1109,6 +1148,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mfx), height], fill=255)
                 a = ink.getchannel("A"); ink.putalpha(Image.composite(a, Image.new("L", a.size, 0), cut))
             one_m.alpha_composite(ink)
+            # 2.3.2: under the stripe the word's own glyphs go (their stroke / shadow peeked out as a dark edge)
+            ImageDraw.Draw(one_t).rectangle([0, 0, width if mfx >= 1.0 else int(rect[2]), height], fill=(0, 0, 0, 0))
         layers = [one_p, one_t, one_m]
         if abs(sc_ - 1) > 0.002 or abs(dx_) > 0.4 or abs(dy_) > 0.4 or a_ < 0.999:
             out_l = []
