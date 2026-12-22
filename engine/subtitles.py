@@ -543,7 +543,7 @@ def headline_layout(text, width, height, font_path, cfg):
     src = src.upper() if case == "uppercase" else (src.lower() if case == "lowercase" else src)
     paras = [p for p in src.split("\n") if hl_words(p)]
     max_w = float(cfg.get("max_width", 0.9)) * width
-    boxed = preset != "condensed"
+    boxed = preset in ("pills", "bars")
     rows = []
     for i, para in enumerate(paras):
         role = hl_role(preset, hl.get("roles"), i, len(paras))
@@ -557,7 +557,7 @@ def headline_layout(text, width, height, font_path, cfg):
                 continue
             line = " ".join(w for w, _ in cur)
             rows.append({"src": i, "role": role, "size": size, "words": cur, "w": f.getlength(line) + 2 * pad, "pad": pad,
-                         "h": size * (1.42 if boxed else 1.08), "cap": -f.getbbox("H", anchor="ls")[1]})
+                         "h": size * (1.42 if boxed else (1.25 if preset == "disclaimer" else 1.08)), "cap": -f.getbbox("H", anchor="ls")[1]})
             cur = [wd]
     gap = base * {"pills": 0.08, "bars": 0.14}.get(preset, 0.02)
     total = sum(r["h"] for r in rows) + gap * max(0, len(rows) - 1)
@@ -573,7 +573,7 @@ def render_headline_look(text, width, height, font_path, cfg):
     preset, rows = headline_layout(text, width, height, font_path, cfg)
     hl = cfg.get("hl") or {}
     acc = tuple((hl.get("accent") or [22, 200, 40])[:3]) + (255,)
-    boxed = preset != "condensed"
+    boxed = preset in ("pills", "bars")
     shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     boxes = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))

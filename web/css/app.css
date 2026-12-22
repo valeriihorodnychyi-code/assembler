@@ -1245,3 +1245,17 @@
 .acctab.on{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.35)}
 .acctab b{margin-left:3px;opacity:.6;font-weight:400}.acctab b:hover{opacity:1}
 .acctab.add{font-weight:800;font-size:14px;padding:2px 10px}
+
+/* ▤ 2.5.0 Headlines track */
+#laneHlBody{cursor:default}
+#laneHlBody .hblk{position:absolute;height:20px;border-radius:5px;background:#3a3320;border:1px solid #7d6a2c;color:#f3e3ac;font-size:10.5px;display:flex;align-items:center;cursor:grab;overflow:hidden;box-sizing:border-box}
+#laneHlBody .hblk.dis{background:#262a33;border-color:#4a5060;color:#c9ced8}
+#laneHlBody .hblk.sel{box-shadow:0 0 0 2px #f1d25a;z-index:2}
+#laneHlBody .hblk span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 9px;pointer-events:none}
+#laneHlBody .hblk b{display:none;margin-right:9px;cursor:pointer;font-size:10px}
+#laneHlBody .hblk:hover b{display:block}
+#laneHlBody .hblk i{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
+#laneHlBody .hblk i.l{left:0} #laneHlBody .hblk i.r{right:0}
+#laneHlBody .hblk i:hover{background:rgba(255,255,255,.2)}
+#sfxBtn.off{opacity:.45;text-decoration:line-through}
+header .logo{cursor:pointer;user-select:none}

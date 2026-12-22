@@ -234,6 +234,7 @@ function addCutHere(){
   arr.push(t);arr.sort((a,b)=>a-b);
   v.manualCuts=(v.manualCuts||[]).concat(t);   // remember manual adds for undo
   _syncCuts(arr);updateCutsLabel();
+  hlCutAt(t);
   if(typeof scheduleExact==="function")scheduleExact();
   setStatus("Cut added at "+t.toFixed(2)+"s","ok");
 }
@@ -241,6 +242,7 @@ function undoLastCut(){
   const v=variants[activeVar];if(!v||!(v.manualCuts&&v.manualCuts.length)){setStatus("No manual cuts to undo.","");return;}
   const t=v.manualCuts.pop();
   _syncCuts((v.cuts||[]).filter(c=>Math.abs(c-t)>=0.001));updateCutsLabel();
+  hlCutUndo(t);
   if(typeof scheduleExact==="function")scheduleExact();
   setStatus("Removed last manual cut ("+(+t).toFixed(2)+"s)","ok");
 }

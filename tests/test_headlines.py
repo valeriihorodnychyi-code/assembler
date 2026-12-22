@@ -19,7 +19,7 @@ def test_roles_words_and_lines():
 
 def test_long_line_wraps_and_renders_every_look():
     d = tempfile.mkdtemp()
-    for preset in ("pills", "bars", "condensed"):
+    for preset in ("pills", "bars", "condensed", "disclaimer"):
         cfg = {"size": 80, "hl": {"preset": preset, "accent": [10, 200, 30]}, "y": 0.3}
         _, rows = s.headline_layout("do this every day for ten minutes and see", 1080, 1920, None, cfg)
         assert len(rows) > 1 and all(r["w"] <= 1080 * 0.9 + 1 for r in rows)
@@ -34,6 +34,6 @@ def test_preset_fonts_are_exact_paths():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     js = open(os.path.join(root, "web", "js", "16_headlines.js"), encoding="utf-8").read()
     fonts = re.findall(r'font:"([^"]+)"', js)
-    assert len(fonts) == 3
+    assert len(fonts) == 4
     for f in fonts:
         assert os.path.exists(os.path.join(root, "fonts", f)), f

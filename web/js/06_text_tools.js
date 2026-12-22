@@ -425,7 +425,10 @@ function cutApplyTimes(targets,spans,oldDur,newWords,notActive){
   const RT=tr=>tr?[R(tr[0]),(tr[1]>=oldDur-0.002)?+newDur.toFixed(3):R(tr[1])]:tr;
   const done=new Map();   // shared arrays (titles, cuts…) are re-timed ONCE and the result re-shared
   const once=(arr,fn)=>{if(!arr)return arr;if(!done.has(arr))done.set(arr,fn(arr));return done.get(arr);};
-  const rtTitles=list=>{(list||[]).forEach(t=>{if(t.in!==""&&t.in!=null)t.in=R(t.in);if(t.out!==""&&t.out!=null)t.out=R(t.out);});return list;};
+  const rtTitles=list=>{(list||[]).forEach(t=>{if(t.in!==""&&t.in!=null)t.in=R(t.in);if(t.out!==""&&t.out!=null)t.out=R(t.out);});
+    for(let i=(list||[]).length-1;i>=0;i--){const t=list[i], a=+t.in||0;   // a title that lived inside the removed piece goes with it
+      if(t.out!==""&&t.out!=null&&+t.out-a<0.05)list.splice(i,1);}
+    return list;};
   const v=variants[activeVar], h=openHookRef();
   targets.forEach(o=>{
     if(o.trim)o.trim=once(o.trim,RT);

@@ -2,29 +2,31 @@
 // *words* = accent colour, double-click a line on the frame = its role, S + drag = size.
 const HL_PRESETS={pills:{label:"Pills",font:"Figtree/Figtree-ExtraBold.ttf",size:66,caseMode:"none",accent:"#16c828",maxWidth:0.9},
   bars:{label:"Bars",font:"Oswald-Bold.ttf",size:70,caseMode:"uppercase",accent:"#e5342b",maxWidth:0.9},
-  condensed:{label:"Condensed",font:"BebasNeue-Regular.ttf",size:96,caseMode:"uppercase",accent:"#f1d25a",maxWidth:0.9}};
+  condensed:{label:"Condensed",font:"BebasNeue-Regular.ttf",size:96,caseMode:"uppercase",accent:"#f1d25a",maxWidth:0.9},
+  disclaimer:{label:"Disclaimer",font:"Figtree/Figtree-Regular.ttf",size:32,caseMode:"none",accent:"#ffffff",maxWidth:0.9}};
 const HL_ROLE={hero:1.2,mid:1,small:0.74};
 function hlRole(preset,roles,i,n){const r=(roles||{})[String(i)]; if(HL_ROLE[r])return r; if(preset==="pills"&&n>=2)return i===1?"hero":(i>=2?"small":"mid"); return "mid";}
 const hlWords=line=>{const out=[]; String(line).split("*").forEach((part,k)=>part.split(/\s+/).filter(Boolean).forEach(w=>out.push([w,k%2===1]))); return out;};
 function hlApply(t,preset){const P=HL_PRESETS[preset]; if(!P){delete t.preset; return t;}
   Object.assign(t,{preset,font:P.font,size:P.size,caseMode:P.caseMode,accent:P.accent,maxWidth:P.maxWidth,angle:t.angle||0}); return t;}
-function newHeadline(preset){const t=newTitle(); hlApply(t,preset); t.y=0.22; t.texts[tLang()]="Your headline\nthe *key* line\na smaller line under it"; return t;}
+function newHeadline(preset){const t=newTitle(); hlApply(t,preset); const d=preset==="disclaimer"; t.y=d?0.92:0.22;
+  t.texts[tLang()]=d?"Generative AI used. For illustrative purposes only.":"Your headline\nthe *key* line\na smaller line under it"; return t;}
 function hlLayout(c,W,H){const preset=c.hl.preset, fam=String(c.font_name||"").replace(/\.(ttf|otf|ttc)$/i,"");
   if(!_loadedFonts.has(fam))registerServerFont(c.font_name);
   const cased=s=>c.case==="uppercase"?s.toUpperCase():(c.case==="lowercase"?s.toLowerCase():s);
   const paras=cased(String(c.text).replace(/\r/g,"")).split("\n").filter(p=>hlWords(p).length);
-  const boxed=preset!=="condensed", maxW=c.max_width*W, rows=[], fnt=s=>s+'px "'+fam+'"';
+  const boxed=preset==="pills"||preset==="bars", maxW=c.max_width*W, rows=[], fnt=s=>s+'px "'+fam+'"';
   paras.forEach((para,i)=>{const role=hlRole(preset,c.hl.roles,i,paras.length), size=Math.round(c.size*HL_ROLE[role]), pad=boxed?size*0.42:0; ctx.font=fnt(size);
     const cap=ctx.measureText("H").actualBoundingBoxAscent; let cur=[];
     hlWords(para).concat([null]).forEach(wd=>{
       if(wd&&(!cur.length||ctx.measureText(cur.concat([wd]).map(x=>x[0]).join(" ")).width+2*pad<=maxW)){cur.push(wd);return;}
-      rows.push({src:i,role,size,words:cur,pad,cap,h:size*(boxed?1.42:1.08),w:ctx.measureText(cur.map(x=>x[0]).join(" ")).width+2*pad,font:fnt(size)}); cur=[wd];});});
+      rows.push({src:i,role,size,words:cur,pad,cap,h:size*(boxed?1.42:(preset==="disclaimer"?1.25:1.08)),w:ctx.measureText(cur.map(x=>x[0]).join(" ")).width+2*pad,font:fnt(size)}); cur=[wd];});});
   const gap=c.size*({pills:0.08,bars:0.14}[preset]||0.02), total=rows.reduce((a,r)=>a+r.h,0)+gap*Math.max(0,rows.length-1);
   let y=c.y*H-total/2; const cx=(c.x!=null?c.x:0.5)*W;
   rows.forEach(r=>{r.x=cx-r.w/2; r.y=y; y+=r.h+gap;});
   return {preset,rows,total};}
 function drawHeadline(c,idx){const [W,H]=DIMS[ratio], L=hlLayout(c,W,H), rows=L.rows; if(!rows.length)return;
-  const a=c.hl.accent||[22,200,40], acc="rgb("+a[0]+","+a[1]+","+a[2]+")", boxed=L.preset!=="condensed";
+  const a=c.hl.accent||[22,200,40], acc="rgb("+a[0]+","+a[1]+","+a[2]+")", boxed=L.preset==="pills"||L.preset==="bars";
   const x0=Math.min(...rows.map(r=>r.x)), x1=Math.max(...rows.map(r=>r.x+r.w)), y0=rows[0].y, y1=rows[rows.length-1].y+rows[rows.length-1].h;
   ctx.save(); ctx.textBaseline="alphabetic";
   if(c.angle){const px=rows[0].x+rows[0].w/2, py=(y0+y1)/2; ctx.translate(px,py); ctx.rotate(c.angle*Math.PI/180); ctx.translate(-px,-py);}
@@ -47,8 +49,8 @@ function titleAt(e){const vp=$("viewport"); if(!vp||!_titleBoxes.length)return n
     const next={hero:"mid",mid:"small",small:"hero"}[row.role]; t.roles=Object.assign({},t.roles,{[row.src]:next});
     syncTitlesToClip(); if(typeof scheduleExact==="function")scheduleExact();
     setStatus("▤ Line "+(row.src+1)+" → "+{hero:"big accent",mid:"normal",small:"small"}[next]+". Double-click again — next.","ok");},true);
-  document.querySelectorAll("[data-hladd]").forEach(x=>x.onclick=()=>{titles.push(newHeadline(x.dataset.hladd)); if($("hlOn"))$("hlOn").checked=true;
-    syncTitlesToClip(); renderTitles(); renderLocTitles(); if(typeof scheduleExact==="function")scheduleExact(); setStatus("▤ Headline added — type the text on the left.","ok");});
+  document.querySelectorAll("[data-hladd]").forEach(x=>x.onclick=()=>{const t=newHeadline(x.dataset.hladd); if(t.preset!=="disclaimer")hlFitScene(t); titles.push(t); if($("hlOn"))$("hlOn").checked=true;
+    syncTitlesToClip(); renderTitles(); renderLocTitles(); if(typeof scheduleExact==="function")scheduleExact(); setStatus(t.preset==="disclaimer"?"▤ Disclaimer added — edit the text in Extras.":"▤ Headline added — type the text on the left, set its time on the ▤ Headlines track.","ok");});
 })();
 // the extra controls of a headline card (and the plain-title ones it doesn't use are hidden)
 function hlCardWire(box){

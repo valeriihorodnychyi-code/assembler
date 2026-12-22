@@ -544,7 +544,7 @@ function renderTitles(){
     +"<div class='row'><label>Show from / to (s)</label>"
     +"<input type='number' step='0.1' data-tin='"+i+"' value='"+(t.in!==""&&t.in!=null?t.in:"")+"' placeholder='0' style='flex:1'>"
     +"<input type='number' step='0.1' data-tout='"+i+"' value='"+(t.out!==""&&t.out!=null?t.out:"")+"' placeholder='end' style='flex:1;margin-left:6px'></div>"
-    +"<div style='display:flex;gap:5px;margin-top:5px'>"+[[0,"Whole clip"],[3,"3 s"],[5,"5 s"]].map(d=>"<button type='button' class='tmini' data-tdur='"+i+":"+d[0]+"'>"+d[1]+"</button>").join("")+"</div>"
+    +"<div style='display:flex;gap:5px;margin-top:5px'><button type='button' class='tmini' data-tdur='"+i+":0'>Whole clip</button></div>"
     // full styling, same controls as the captions — collapsed so the card stays readable
     +"<details style='margin-top:6px'><summary style='cursor:pointer;font-size:11.5px;color:var(--muted)'>⚙ More styling</summary><div style='padding-top:6px'>"
     +"<div class='row'><label>Case</label><select data-tcase='"+i+"' style='flex:1;font-size:11.5px'>"
