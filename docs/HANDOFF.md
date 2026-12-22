@@ -3,17 +3,17 @@
 What is going on now. The working rules are in `/CLAUDE.md`, the file map in `ARCHITECTURE.md`.
 
 ## Branches
-- **v2** — working branch. **main** — the team build (auto-update); 2.5.1 since 2026-12-22 (Val's OK). Roll back: tag
-  `backup/main-2.2.48`.
+- **v2** — working branch. **main** — the team build (auto-update); 2.6.4 since 2026-12-22 (Val's OK). Roll back: tag
+  `backup/main-2.5.1`.
 - **v3** — retired since 2.3.0; the push script still sends it, nothing is developed there.
 - Backups of the pre-merge state: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48`
   and `../assembler_backups/` (a full git bundle + zips).
 
 ## Plan (agreed with Val 2026-12-22)
 1. ✅ **2.5.1** — safe parallel cache, verified auto-update, CLAUDE.md. In main.
-2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — on v2, waits for Val's test before main. How it works: `ARCHITECTURE.md` §5.
+2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — in main. How it works: `ARCHITECTURE.md` §5.
    2.6.2: packshot fade cached. 2.6.3: Val's three UI ideas.
-   **NEXT: 2.7** (after Val's test of 2.6.x and `main`).
+   **NEXT: faster captions bake** (if Val agrees): draw only the area around a word, keep drawn captions; then 2.7.
 3. **2.7 Rows = parallel editing** — select several rows, change headline / style / music / body / disclaimer together,
    with a preview of what will change.
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
