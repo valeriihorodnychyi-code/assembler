@@ -512,6 +512,104 @@ def _linear_gradient(w, h, c0, c1, direction="vertical"):
     return ramp.resize((w, h))   # vertical (top -> bottom)
 
 
+# ▤ 2.4.0 headlines: a title with a look — every line is its own element (pill / bar / condensed),
+# with a role (hero = bigger + accent, mid, small) and *words* in the accent colour. = web/js/16_headlines.js
+HL_ROLE = {"hero": 1.2, "mid": 1.0, "small": 0.74}
+
+
+def hl_role(preset, roles, i, n):
+    r = (roles or {}).get(str(i))
+    if r in HL_ROLE:
+        return r
+    if preset == "pills" and n >= 2:
+        return "hero" if i == 1 else ("small" if i >= 2 else "mid")
+    return "mid"
+
+
+def hl_words(line):
+    """'a *b c* d' → [("a", False), ("b", True), ("c", True), ("d", False)]"""
+    out = []
+    for k, part in enumerate(line.split("*")):
+        out += [(w, k % 2 == 1) for w in part.split()]
+    return out
+
+
+def headline_layout(text, width, height, font_path, cfg):
+    hl = cfg.get("hl") or {}
+    preset = hl.get("preset") or "pills"
+    base = float(cfg.get("size", 66))
+    case = (cfg.get("case") or "").lower()
+    src = str(text or "").replace("\r", "")
+    src = src.upper() if case == "uppercase" else (src.lower() if case == "lowercase" else src)
+    paras = [p for p in src.split("\n") if hl_words(p)]
+    max_w = float(cfg.get("max_width", 0.9)) * width
+    boxed = preset != "condensed"
+    rows = []
+    for i, para in enumerate(paras):
+        role = hl_role(preset, hl.get("roles"), i, len(paras))
+        size = int(round(base * HL_ROLE[role]))
+        f = load_font(font_path, size)
+        pad = size * 0.42 if boxed else 0.0
+        cur = []
+        for wd in hl_words(para) + [None]:
+            if wd is not None and (not cur or f.getlength(" ".join(w for w, _ in cur + [wd])) + 2 * pad <= max_w):
+                cur.append(wd)
+                continue
+            line = " ".join(w for w, _ in cur)
+            rows.append({"src": i, "role": role, "size": size, "words": cur, "w": f.getlength(line) + 2 * pad, "pad": pad,
+                         "h": size * (1.42 if boxed else 1.08), "cap": -f.getbbox("H", anchor="ls")[1]})
+            cur = [wd]
+    gap = base * {"pills": 0.08, "bars": 0.14}.get(preset, 0.02)
+    total = sum(r["h"] for r in rows) + gap * max(0, len(rows) - 1)
+    y = float(cfg.get("y", 0.22)) * height - total / 2
+    cx = float(cfg["x"] if cfg.get("x") not in (None, "") else 0.5) * width
+    for r in rows:
+        r["x"], r["y"] = cx - r["w"] / 2, y
+        y += r["h"] + gap
+    return preset, rows
+
+
+def render_headline_look(text, width, height, font_path, cfg):
+    preset, rows = headline_layout(text, width, height, font_path, cfg)
+    hl = cfg.get("hl") or {}
+    acc = tuple((hl.get("accent") or [22, 200, 40])[:3]) + (255,)
+    boxed = preset != "condensed"
+    shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    boxes = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    ds, db, di = ImageDraw.Draw(shade), ImageDraw.Draw(boxes), ImageDraw.Draw(ink)
+    for r in rows:
+        f = load_font(font_path, r["size"])
+        base_y = r["y"] + r["h"] / 2 + r["cap"] / 2
+        hero = r["role"] == "hero"
+        if boxed:
+            rad = r["h"] / 2 if preset == "pills" else r["size"] * 0.14
+            rect = [r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]]
+            db.rounded_rectangle(rect, radius=int(rad), fill=acc if hero else (255, 255, 255, 255))
+            off = r["size"] * 0.06
+            ds.rounded_rectangle([rect[0], rect[1] + off, rect[2], rect[3] + off], radius=int(rad), fill=(0, 0, 0, 75))
+        x0 = r["x"] + r["pad"]
+        prefix = ""
+        for w, key in r["words"]:
+            x = x0 + f.getlength(prefix)
+            prefix += w + " "
+            if boxed:
+                col = (255, 255, 255, 255) if hero else (acc if key else (17, 17, 20, 255))
+            else:
+                col = acc if (key or hero) else (255, 255, 255, 255)
+                ds.text((x, base_y + r["size"] * 0.05), w, font=f, fill=(0, 0, 0, 190), anchor="ls")
+            di.text((x, base_y), w, font=f, fill=col, anchor="ls")
+    blur = float(cfg.get("size", 66)) * (0.12 if boxed else 0.07)
+    img = shade.filter(ImageFilter.GaussianBlur(blur))
+    img.alpha_composite(boxes)
+    img.alpha_composite(ink)
+    ang = float(cfg.get("angle", 0) or 0)
+    if abs(ang) > 0.01 and rows:
+        cy = (rows[0]["y"] + rows[-1]["y"] + rows[-1]["h"]) / 2
+        img = img.rotate(-ang, resample=Image.BICUBIC, center=(rows[0]["x"] + rows[0]["w"] / 2, cy))
+    return img
+
+
 def render_headline_png(text, filename, width, height, font_path, cfg):
     """Render a static TEXT overlay (a headline) to a full-frame transparent PNG.
 
@@ -523,6 +621,9 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
           stroke:{width,color}, plate:{enabled,color,pad_x,pad_y,border_radius},
           max_width (0..1 of width, for auto-wrap), line_spacing, case}
     """
+    if cfg.get("hl"):
+        render_headline_look(text, width, height, font_path, cfg).save(filename)
+        return
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     size = int(cfg.get("size", 90))

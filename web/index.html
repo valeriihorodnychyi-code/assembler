@@ -571,7 +571,10 @@
         <div class="hint">Static text burned over the video — any font, size, position and its own on/off timing. It stays <b>text</b>, so each language keeps its own copy (that's what makes titles localizable, unlike a PNG). Add as many as you need.</div>
         <div id="titleScope" class="hint keep" style="display:none;color:var(--accent2);font-weight:600"></div>
         <div id="titleList" style="display:flex;flex-direction:column;gap:10px"></div>
-        <button id="titleAdd" class="go" style="width:100%;margin-top:9px;font-size:12px;padding:7px">＋ Add title</button>
+        <div style="display:flex;gap:6px;margin-top:9px"><button type="button" class="go" data-hladd="pills" style="flex:1;font-size:12px;padding:7px" title="Headline: a pill per line, one in the accent colour">＋ Pills</button>
+          <button type="button" class="go" data-hladd="bars" style="flex:1;font-size:12px;padding:7px" title="Headline: white bars, condensed capitals">＋ Bars</button>
+          <button type="button" class="go" data-hladd="condensed" style="flex:1;font-size:12px;padding:7px" title="Headline: big condensed capitals with a shadow, key words in colour">＋ Condensed</button></div>
+        <button id="titleAdd" class="go" style="width:100%;margin-top:9px;font-size:12px;padding:7px">＋ Plain title</button>
         <button id="titleAll" style="display:none;width:100%;margin-top:6px;font-size:12px;padding:7px" title="Copy this clip’s titles to all clips in the pack">⧉ Titles → all clips in the pack</button>
       </div>
     </details>

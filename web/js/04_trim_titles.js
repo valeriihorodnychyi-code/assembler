@@ -320,7 +320,8 @@ function titleCfgOf(t,lang,on){
   const rgb=hexToRgb(t.color||"#ffffff");
   const font=t.font||customFontName||(($("fontFamily")?$("fontFamily").value:"Poppins-Bold")+".ttf");
   const sRGB=hexToRgb(t.strokeColor||"#000000"), pRGB=hexToRgb(t.plateColor||"#000000"), shRGB=hexToRgb(t.shColor||"#000000");
-  return {text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
+  const acc=hexToRgb(t.accent||"#16c828");
+  return {hl:t.preset?{preset:t.preset,accent:[acc[0],acc[1],acc[2]],roles:t.roles||{}}:null,text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
     in:(t.in===""||t.in==null)?null:parseFloat(t.in),
     out:(t.out===""||t.out==null)?null:parseFloat(t.out),
     case:t.caseMode||"uppercase",line_spacing:(t.lineSpacing!=null?+t.lineSpacing:8),
@@ -412,8 +413,9 @@ function drawTitles(t){
   });
 }
 function drawOneTitle(c,idx){
+  if(c.hl)return drawHeadline(c,idx);
   const[W,H]=DIMS[ratio];
-  const fam=(c.font_name||"").replace(/^.*\//,"").replace(/\.(ttf|otf|ttc)$/i,"")||($("fontFamily")?$("fontFamily").value:"Poppins-Bold");
+  const fam=(c.font_name||"").replace(/\.(ttf|otf|ttc)$/i,"")||($("fontFamily")?$("fontFamily").value:"Poppins-Bold");
   ctx.save();ctx.font=c.size+'px "'+fam+'"';ctx.textBaseline="alphabetic";
   const maxW=c.max_width*W, lines=[];
   const cased=s=>c.case==="uppercase"?s.toUpperCase():(c.case==="lowercase"?s.toLowerCase():s);
@@ -477,7 +479,10 @@ function drawOneTitle(c,idx){
     const r=vp.getBoundingClientRect(), [W,H]=DIMS[ratio];
     const sx=e.clientX, sy=e.clientY, x0=(t.x!=null?+t.x:0.5), y0=(+t.y||0.16);
     _dragT=t; vp.style.cursor="grabbing";
+    const size0=+t.size||110, sizing=_sKey;
     const mv=e2=>{
+      if(sizing){t.size=Math.max(30,Math.min(240,Math.round(size0*Math.pow(2,-(e2.clientY-sy)*(H/r.height)/500))));
+        const el=$("titleList")&&$("titleList").querySelector("[data-tsize='"+b.i+"']"); if(el){el.value=t.size;const v=el.parentElement.querySelector(".val");if(v)v.textContent=t.size;} return;}
       t.x=Math.max(0.02,Math.min(0.98,x0+(e2.clientX-sx)/r.width));
       t.y=Math.max(0.02,Math.min(0.98,y0+(e2.clientY-sy)/r.height));
       const box=$("titleList");                                 // keep the sliders in sync live
@@ -523,6 +528,10 @@ function renderTitles(){
     +"<span data-trm='"+i+"' title='Remove title' style='cursor:pointer;color:var(--muted);font-size:13px'>✕</span></span></div>"
     +"<textarea data-ttext='"+i+"' rows='2' placeholder='LIMITED OFFER&#10;ENDS MARCH 14' style='width:100%;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;font-family:inherit;resize:vertical'>"
     +String(titleText(t,tLang())||"").replace(/</g,"&lt;")+"</textarea>"
+    +"<div class='row' style='margin-top:6px'><label>Look</label><select data-thl='"+i+"' style='flex:1.3;font-size:11.5px'><option value=''>Plain text</option>"
+    +Object.entries(HL_PRESETS).map(([k,p])=>"<option value='"+k+"'"+(t.preset===k?" selected":"")+">"+p.label+"</option>").join("")+"</select>"
+    +(t.preset?"<input type='color' data-tacc2='"+i+"' title='Accent colour' value='"+(t.accent||"#16c828")+"' style='margin-left:6px'>":"")+"</div>"
+    +(t.preset?"<div class='hint'>Enter — new line · *word* — accent colour · double-click a line on the frame — its size · S + drag — whole size.</div>":"")
     +"<div class='row' style='margin-top:6px'><label>Font</label><select data-tfont='"+i+"' style='flex:1.3;font-size:11.5px'>"+fontOptionsHTML(t.font)+"</select></div>"
     +"<div class='row'><label>Size</label><input type='range' data-tsize='"+i+"' min='30' max='240' value='"+(t.size||110)+"'><span class='val'>"+(t.size||110)+"</span></div>"
     +"<div class='row'><label>Vertical</label><input type='range' data-ty='"+i+"' min='0.03' max='0.95' step='0.01' value='"+(t.y||0.16)+"'><span class='val'>"+(t.y||0.16)+"</span></div>"
@@ -535,6 +544,7 @@ function renderTitles(){
     +"<div class='row'><label>Show from / to (s)</label>"
     +"<input type='number' step='0.1' data-tin='"+i+"' value='"+(t.in!==""&&t.in!=null?t.in:"")+"' placeholder='0' style='flex:1'>"
     +"<input type='number' step='0.1' data-tout='"+i+"' value='"+(t.out!==""&&t.out!=null?t.out:"")+"' placeholder='end' style='flex:1;margin-left:6px'></div>"
+    +"<div style='display:flex;gap:5px;margin-top:5px'>"+[[0,"Whole clip"],[3,"3 s"],[5,"5 s"]].map(d=>"<button type='button' class='tmini' data-tdur='"+i+":"+d[0]+"'>"+d[1]+"</button>").join("")+"</div>"
     // full styling, same controls as the captions — collapsed so the card stays readable
     +"<details style='margin-top:6px'><summary style='cursor:pointer;font-size:11.5px;color:var(--muted)'>⚙ More styling</summary><div style='padding-top:6px'>"
     +"<div class='row'><label>Case</label><select data-tcase='"+i+"' style='flex:1;font-size:11.5px'>"
@@ -577,6 +587,7 @@ function renderTitles(){
   upd("data-tshb","shBlur",Number); upd("data-tshc","shColor");
   upd("data-tpc","plateColor"); upd("data-tpa","plateAlpha",Number);
   upd("data-tppx","platePadX",Number); upd("data-tppy","platePadY",Number); upd("data-tpr","plateRadius",Number);
+  hlCardWire(box);
   box.querySelectorAll("[data-tcopy]").forEach(x=>x.onclick=()=>{copyCaptionStyleToTitle(+x.dataset.tcopy);});
   box.querySelectorAll("[data-trm]").forEach(x=>x.onclick=()=>{titles.splice(+x.dataset.trm,1);syncTitlesToClip();renderTitles();renderLocTitles();
     if(typeof scheduleExact==="function")scheduleExact();});

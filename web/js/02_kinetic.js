@@ -503,7 +503,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
 }
 // ✋ drag on the paused picture: a WORD slides along its line (its rail) · Shift = the whole LINE
 // (anywhere) · Alt = the whole BLOCK. Lines, words and the block keep their offsets on the words.
-var _lyrGuide=null;
+var _lyrGuide=null, _sKey=false;   // _sKey: S held = size (words and headlines)
 (function lyrDrag(){
   let D=null; const vp=$("viewport")||canvas;
   // R held = rotate: R + drag turns the word, R + Shift + drag turns its whole line
@@ -512,10 +512,9 @@ var _lyrGuide=null;
   document.addEventListener("keyup",e=>{if(e.code==="KeyR"||e.key==="r"||e.key==="R")rKey=false;},true);
   // ⤢ 2.3.1: S held = size. S + drag up / down: the word, + Shift the line, + Alt the whole block.
   // ⌘S stays «save»; macOS sends no letter keyup while ⌘ is down, so releasing ⌘ drops the flag
-  let sKey=false;
-  document.addEventListener("keydown",e=>{if(e.code==="KeyS"&&!e.metaKey&&!e.ctrlKey&&!typingT(e.target)){sKey=true; if(lyricsOn())e.preventDefault();}},true);
-  document.addEventListener("keyup",e=>{if(e.code==="KeyS"||e.key==="Meta")sKey=false;},true);
-  window.addEventListener("blur",()=>{rKey=false; sKey=false;});
+  document.addEventListener("keydown",e=>{if(e.code==="KeyS"&&!e.metaKey&&!e.ctrlKey&&!typingT(e.target)){_sKey=true; if(lyricsOn()||(typeof titlesOn==="function"&&titlesOn()))e.preventDefault();}},true);
+  document.addEventListener("keyup",e=>{if(e.code==="KeyS"||e.key==="Meta")_sKey=false;},true);
+  window.addEventListener("blur",()=>{rKey=false; _sKey=false;});
   const sizeK=(f0,dy,lo,hi)=>{let v=Math.max(lo,Math.min(hi,f0*Math.pow(2,-dy/500))); if(Math.abs(v-1)<0.03)v=1; return +v.toFixed(2);};   // 500 px up = ×2, sticks at 100 %
   const VK=()=>lyrK(canvas.width,canvas.height), VW=()=>canvas.width/VK(), VH=()=>canvas.height/VK();   // ⚡ reference px (16:9 / 1:1)
   const cen=(ev,w)=>{const L=ev.lyric, cx=VW()/2, cy=(+L.yc||0.45)*VH(); ctx.font=Math.round(w.size)+'px "'+String(w.font).replace(/\.(ttf|otf|ttc)$/i,"")+'"';
@@ -532,9 +531,9 @@ var _lyrGuide=null;
   const gIdx=(ev,bi)=>{const w=ev.lines[0][bi]; if(!w)return -1; let best=-1,bd=1e9;   // by time: the shown text may have lost its «.» to Punctuation
     (realWords||[]).forEach((q,i)=>{const d=Math.abs(+q.start-(+w.start)); if(d<bd){bd=d;best=i;}}); return bd<0.02?best:-1;};
   const lyrHere=()=>lyricsOn()||!!evAt((video&&video.currentTime)||0);   // ⚡ also a single Kinetic caption (right-click → Kinetic · this caption)
-  vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyrHere()||!videoLoaded||!video.paused)return;
+  vp.addEventListener("pointerdown",e=>{ if(e.button!==0||!lyrHere()||!videoLoaded||!video.paused||(typeof titleAt==="function"&&titleAt(e)))return;
     const ev=evAt(video.currentTime||0); if(!ev)return; const p=pt(e), w=wordAt(ev,p); if(!w)return;
-    const mode=sKey?(e.altKey?"sizeblock":(e.shiftKey?"sizeline":"size")):rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
+    const mode=_sKey?(e.altKey?"sizeblock":(e.shiftKey?"sizeline":"size")):rKey?(e.shiftKey?"rotline":"rot"):(e.altKey?"block":(e.shiftKey?"line":((e.metaKey||e.ctrlKey)?"free":"word")));
     const gi=gIdx(ev,(mode==="block"||mode==="sizeblock")?0:((mode==="line"||mode==="rotline"||mode==="sizeline")?+w.lf:+w.i)); if(gi<0)return;
     if(mode==="free")e.preventDefault();
     e.preventDefault(); e.stopPropagation(); try{vp.setPointerCapture(e.pointerId);}catch(_){}
@@ -543,7 +542,7 @@ var _lyrGuide=null;
     if(mode==="rot"||mode==="rotline"){D.pv=mode==="rot"?cen(ev,w):linePv(ev,w); D.a0=Math.atan2(p.y-D.pv.y,p.x-D.pv.x);}
     vp.style.cursor=mode.startsWith("size")?"ns-resize":mode==="word"?"ew-resize":(mode==="free"?"move":(mode.startsWith("rot")?"alias":"grabbing"));},true);
   vp.addEventListener("pointermove",e=>{
-    if(!D){ if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(sKey?"ns-resize":(e.altKey||e.shiftKey?"grab":"ew-resize")):"";} return;}
+    if(!D){ if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); const w=ev&&wordAt(ev,pt(e)); vp.style.cursor=w?(_sKey?"ns-resize":(e.altKey||e.shiftKey?"grab":"ew-resize")):"";} return;}
     const p=pt(e);
     if(D.mode==="rot"||D.mode==="rotline"){let da=(Math.atan2(p.y-D.pv.y,p.x-D.pv.x)-D.a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360;
       da=Math.round(da*2)/2;   // ½° steps
@@ -598,7 +597,7 @@ var _lyrGuide=null;
       :(M.mode==="line"?"✋ Line moved. Cmd+Z to undo.":"✋ Block moved. Cmd+Z to undo."),"ok");};
   vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
   // 2.3.3: double-click a word on the frame = the next role, A⁺ → A → a → A⁺ (no trip to Captions)
-  vp.addEventListener("dblclick",e=>{ if(rKey||sKey||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||!lyrHere()||!videoLoaded||!video.paused)return;
+  vp.addEventListener("dblclick",e=>{ if(rKey||_sKey||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||(typeof titleAt==="function"&&titleAt(e))||!lyrHere()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0), w=ev&&wordAt(ev,pt(e)); if(!w)return; const gi=gIdx(ev,+w.i); if(gi<0)return;
     e.preventDefault(); e.stopPropagation();
     const next={hero:"mid",mid:"small",small:"hero"}[w.role]||"hero"; lyrRole(gi,gi,next);

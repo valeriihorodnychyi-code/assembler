@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-22** — ▤ Headlines, first version: Titles → ＋ Pills / ＋ Bars / ＋ Condensed. Enter = new line, *word* = accent colour, double-click a line on the frame = its size, S + drag = whole size, Whole clip / 3 s / 5 s (2.4.0)
 - **2026-12-22** — ✦ Kinetic: double-click a word on the paused frame to switch it A⁺ → A → a (2.3.3)
 - **2026-12-22** — 🔊 Quiet sounds when a step is done or a feature is switched (⚙ → Sounds: tongue click / finger snap / wood, volume, off). 🖍 Marker no longer shows a dark edge of the text under it. ⤢ S + drag grows around the middle. ✋ A block moved by hand stays where you dropped it (2.3.2)
 - **2026-12-22** — ⤢ Kinetic: hold S and drag up / down on the paused frame to resize a word; S + Shift — the line, S + Option — the whole block. ↺ on the caption card resets it (2.3.1)
