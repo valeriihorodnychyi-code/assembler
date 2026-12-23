@@ -1054,6 +1054,51 @@ def _draw_word(d, xy, text, font, trk, fx=None, **kw):
         x += font.getlength(ch) + trk
 
 
+def _affine(im, M):
+    """im.transform(AFFINE, BICUBIC), but only the part with something in it is worked on (2.15.1: a tilted word used to turn the
+    whole 1080×1920 frame, 75 % of a kinetic bake). Same pixels: the matrix is only moved to the corner of that part."""
+    box = im.getbbox()
+    if box is None:
+        return im
+    W, H = im.size
+    a, b, c, d, e, f = M
+    det = a * e - b * d
+    if abs(det) < 1e-9:
+        return im.transform(im.size, Image.AFFINE, M, resample=Image.BICUBIC)
+    sx, sy = max(0, box[0] - 4), max(0, box[1] - 4)      # what is read (bicubic looks 2 px around)
+    src = im.crop((sx, sy, min(W, box[2] + 4), min(H, box[3] + 4)))
+    pts = [((e * (x - c) - b * (y - f)) / det, (a * (y - f) - d * (x - c)) / det)
+           for x in (box[0] - 3, box[2] + 3) for y in (box[1] - 3, box[3] + 3)]      # where it lands
+    x0, y0 = max(0, int(min(p[0] for p in pts)) - 2), max(0, int(min(p[1] for p in pts)) - 2)
+    x1, y1 = min(W, int(max(p[0] for p in pts)) + 3), min(H, int(max(p[1] for p in pts)) + 3)
+    out = Image.new(im.mode, im.size, (0, 0, 0, 0))
+    if x1 > x0 and y1 > y0:
+        out.paste(src.transform((x1 - x0, y1 - y0), Image.AFFINE,
+                                (a, b, a * x0 + b * y0 + c - sx, d, e, d * x0 + e * y0 + f - sy), resample=Image.BICUBIC), (x0, y0))
+    return out
+
+
+def _turn(im, deg, center):
+    """im.rotate(deg, BICUBIC, center) through _affine (the matrix is Pillow's own)."""
+    import math as _m
+    r = -_m.radians(deg % 360.0)
+    a, b, d, e = round(_m.cos(r), 15), round(_m.sin(r), 15), round(-_m.sin(r), 15), round(_m.cos(r), 15)
+    x, y = center
+    return _affine(im, (a, b, -a * x - b * y + x, d, e, -d * x - e * y + y))
+
+
+def _blur(im, b):
+    """GaussianBlur of the part with something in it (+ its reach); the rest of the frame is empty anyway."""
+    box = im.getbbox()
+    if box is None:
+        return im
+    m = int(b * 4) + 6
+    box = (max(0, box[0] - m), max(0, box[1] - m), min(im.size[0], box[2] + m), min(im.size[1], box[3] + m))
+    out = im.copy()
+    out.paste(im.crop(box).filter(ImageFilter.GaussianBlur(b)), box[:2])
+    return out
+
+
 ITALIC_K = 0.21   # = subtitles.ACCENT_ITALIC (the preview uses the same slant)
 
 
@@ -1098,6 +1143,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
     txt_ns = Image.new("RGBA", (width, height), (0, 0, 0, 0))    # accent words with «no shadow»
     plates = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     sk = lay.get("stroke") or {}
+    none_ = Image.new("RGBA", (width, height), (0, 0, 0, 0))     # 2.15.1: the shared empty layer of the words without a plate / marker: never drawn on
     vis = []
     for p in lay.get("words", []):
         i = int(p["i"])
@@ -1139,7 +1185,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             a_ *= fx_flicker(p.get("fxa", 1.0), _tau, _once)
         _glow = fx_glow(p.get("fxa", 1.0), _tau, _once) if (_tau is not None and _look == "glow") else 0.0
         one_t = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's glyphs
-        one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # this word's plate / marker
+        one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0)) if (p.get("uline") or p.get("plate") or mk or _glow > 0.01) else none_   # this word's plate / marker
         l_, t_, r_, b_ = f.getbbox(p["text"], anchor="ls")
         wlen = f.getlength(p["text"]) + trk * max(0, len(p["text"]) - 1)
         if p.get("uline"):   # ＿ a flat bar under the word's baseline (accent underline)
@@ -1170,14 +1216,14 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             a = one_t.getchannel("A"); one_t.putalpha(Image.composite(a, Image.new("L", a.size, 0), cut))
         if p.get("italic"):
             M = (1, ITALIC_K, -ITALIC_K * y, 0, 1, 0)
-            one_t = one_t.transform(one_t.size, Image.AFFINE, M, resample=Image.BICUBIC)
+            one_t = _affine(one_t, M)
         if _glow > 0.01:   # ✨ a soft halo in the word's colour, under the glyphs
             gl = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             _draw_word(ImageDraw.Draw(gl), (x, y), text, f, trk, fx=_fx, fill=tuple(p["color"][:3]) + (255,))
-            gl = gl.filter(ImageFilter.GaussianBlur(float(p["size"]) * s * 0.15 * max(0.3, _glow)))
+            gl = _blur(gl, float(p["size"]) * s * 0.15 * max(0.3, _glow))
             gl.putalpha(gl.getchannel("A").point(lambda v, _k=min(1.0, 0.9 * _glow): int(min(255, v * _k * 2.6))))
             one_p.alpha_composite(gl)
-        one_m = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # 🖍 Marker over the word (stripe + dark ink on it)
+        one_m = Image.new("RGBA", (width, height), (0, 0, 0, 0)) if mkfx else none_   # 🖍 Marker over the word (stripe + dark ink on it)
         if mkfx and mfx > 0.002:
             px_, py_, rad_ = 12 * s, 4 * s, int(6 * s)
             x0 = x + min(0, l_) - px_
@@ -1198,7 +1244,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if abs(sc_ - 1) > 0.002 or abs(dx_) > 0.4 or abs(dy_) > 0.4 or a_ < 0.999:
             out_l = []
             for L in layers:
-                box = L.getbbox()
+                box = None if L is none_ else L.getbbox()
                 if box is None:
                     out_l.append(L); continue
                 crop = L.crop(box)
@@ -1217,12 +1263,13 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         wrot = float(p.get("wrot") or 0)
         if abs(wrot) > 0.01:  # R + drag: the word itself turns around its own centre
             wc = (x + wlen / 2, y + (t_ + b_) / 2)
-            layers = [L.rotate(-wrot, resample=Image.BICUBIC, center=wc) for L in layers]
+            layers = [L if L is none_ else _turn(L, -wrot, wc) for L in layers]
         rot = float(p.get("rot") or 0)
         if abs(rot) > 0.01:   # the line leans around its centre (positive = clockwise, as in the preview)
             pv = (cx + float(p.get("pvx", p["x"])) * s, cyw + float(p.get("pvy", p["y"])) * s)
-            layers = [L.rotate(-rot, resample=Image.BICUBIC, center=pv) for L in layers]
-        plates.alpha_composite(layers[0])
+            layers = [L if L is none_ else _turn(L, -rot, pv) for L in layers]
+        if layers[0] is not none_:
+            plates.alpha_composite(layers[0])
         (txt_ns if p.get("noshadow") else txt).alpha_composite(layers[1])
         if mkfx:
             txt_ns.alpha_composite(layers[2])   # on top, casts no shadow
@@ -1259,11 +1306,11 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         shifted.paste(layer, (dx, dy))
         b = float(sh.get("blur") or 0) * s
         if b > 0.3:
-            shifted = shifted.filter(ImageFilter.GaussianBlur(b))
+            shifted = _blur(shifted, b)
         out.alpha_composite(shifted)
     out.alpha_composite(txt)
     out.alpha_composite(txt_ns)
-    out.save(filename)
+    out.save(filename, compress_level=1)   # hundreds of short-lived frames: lossless either way, the light level is faster
     return filename
 
 

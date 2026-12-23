@@ -150,6 +150,8 @@ def test_parallel_renders_are_the_same_as_one_by_one(monkeypatch):
         r = q.snapshot()["last_run"]
         # counted per job: 4 hooks baked, one shared body encoded once and taken from the cache 3 times, 4 joins
         assert r["fast_joins"] == 4 and r["reencoded_joins"] == 0 and r["ops"]["cache_hits"] == 3, r
+        for j in q.snapshot()["jobs"]:       # 2.15.1: every finished video knows where its own time went
+            assert abs(sum(v for k, v in j["ops"].items() if k not in ("caption_frames", "cache_hits")) - j["secs"]) < 0.6, j
     assert seen[1] == seen[4]
 
 

@@ -62,9 +62,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
-- **Faster captions bake: put off by Val (2026-12-22), fast enough for him.** If it comes back: more than half of a kinetic bake is
-  drawing (~0.5 s per picture in the VM, every word on a full-frame canvas). Step 1: draw only the area around the word, checked pixel
-  for pixel against the old way. Step 2, only if still needed: cache drawn captions.
+- **Captions bake, 2.15.1**: Val came back with a 10-min render (two Luxe hooks of ~30 s: a move on every word + tilt 5°). 75 % was Pillow turning
+  the whole frame for every word; now only the part with the word (`lyrics._affine / _turn / _blur`, checked pixel for pixel on his project):
+  ~1.0 s → ~0.1 s per picture in the VM. Not done: plain captions with an italic moving accent still slant the whole frame (`subtitles.py`,
+  `lay.transform`); drawing frames in several processes.
 - **How many renders at once**: 2 by default. Val's Mac, 5 creatives of ~4 min with a cached body: 13.2 s at 2 at once (22.8 / min).
   Other numbers not tried yet: Assemble → «2 at once ▾» → ⏱ Measure this Mac. Default: `_queue_at_once` (`server/app.py`).
 - **Caption language stays per clip** (`capCur`): a pack can go out with mixed languages. Rows shows it («⚡ Kinetic · PT») for live

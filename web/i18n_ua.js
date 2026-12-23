@@ -1608,5 +1608,9 @@ window.I18N_UA={
 "Fill and cut": "Заповнити й обрізати",
 "It fills the frame, the top and the bottom are cut off": "Заповнює кадр, верх і низ обрізаються",
 "Corners, shadow, another background: Edit → Extras → Card. The look is one for the whole project.": "Кути, тінь, інший фон: Edit → Extras → Card. Вигляд один на весь проєкт.",
+"Rendered in ": "Рендерилось ",
+"Taken from the cache: ": "Взято з кешу: ",
+"Waiting for another video": "Чекало на інше відео",
+"for a clip another video was making": "чекало на кліп, який готувало інше відео",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };

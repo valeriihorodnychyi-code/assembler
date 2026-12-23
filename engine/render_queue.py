@@ -45,6 +45,10 @@ class Job:
         if self.status == "done":
             f = os.path.basename(self.out)
             d.update(file=f, url=f"/download/{self.file_id}/{f}", out_s=round(self.out_s, 1))
+            if self.ops:       # 2.15.1: where the time of THIS video went (the board shows it in its row)
+                known = sum(self.ops.get(k, 0) for k in compose.OP_PARTS)
+                d["ops"] = {**{k: round(self.ops.get(k, 0), 1) for k in compose.OP_PARTS}, "other": round(max(0.0, self.secs - known), 1),
+                            "caption_frames": self.ops.get("caption_frames", 0), "cache_hits": self.ops.get("cache_hits", 0)}
         return d
 
 
@@ -192,7 +196,7 @@ class RenderQueue:
             for k, v in j.ops.items():
                 ops[k] = ops.get(k, 0) + v
         work = sum(j.finished - j.started for j in done)
-        known = sum(ops.get(k, 0) for k in ("captions_bake", "normalize", "join_copy", "join_reencode", "packshot_fade"))
+        known = sum(ops.get(k, 0) for k in compose.OP_PARTS)
         self._run_n += 1
         self._last_run = {
             "n": self._run_n, "creatives": len(done), "errors": sum(j.status == "error" for j in run["jobs"]),

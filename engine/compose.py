@@ -509,6 +509,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
             # caption blinked off on the final frames); repeat blank in the normal case.
             _tail = f"sub_{len(tagged_events) - 1}.png" if (hold_last and render_duration <= current) else "blank.png"
             f.write(f"file '{_tail}'\n")
+        _ops()["caption_frames"] += sum(1 for x in os.listdir(sub_dir) if x.startswith("sub_") and x.endswith(".png"))
         cmd += ["-f", "concat", "-safe", "0", "-i", subs_txt]
         fc += f"{base_label}[{sub_idx}:v]overlay=0:0:format=rgb[final_v]"
         last_v = "[final_v]"
@@ -635,7 +636,9 @@ CONCAT_STATS = {"copy": 0, "reencode": 0, "why": ""}
 # Per-operation seconds for the last run, so the board can show WHERE the time went
 # (bake pixels vs prepare clips vs join) instead of one opaque total.
 OP_TIMES = {"captions_bake": 0.0, "normalize": 0.0, "join_copy": 0.0, "join_reencode": 0.0,
-            "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0}
+            "cache_hits": 0, "joined_seconds": 0.0, "packshot_fade": 0.0,
+            "wait": 0.0, "caption_frames": 0}   # 2.15.1: waiting for a clip another video is making · pictures drawn for the captions
+OP_PARTS = ("captions_bake", "normalize", "join_copy", "join_reencode", "packshot_fade", "wait")   # what adds up to the whole time
 _STATS0 = (dict(CONCAT_STATS), dict(OP_TIMES))
 
 # 2.6.0: renders run side by side, so each one counts into its OWN pair (own_stats, per thread).
@@ -699,9 +702,11 @@ def _cache_hit(out):
 
 def _cache_make(out, make):
     """Return the cached file `out`; if it isn't there, `make(tmp)` writes it — once, however many ask."""
-    lock = _cache_lock(out)
+    import time as _tw
+    lock, _w0 = _cache_lock(out), _tw.time()
     while not lock.acquire(timeout=0.25):   # 2.6.0: a cancelled job doesn't wait for another job's encode
         ff.check_cancelled()
+    _ops()["wait"] += _tw.time() - _w0
     try:
         if _cache_hit(out):
             return out

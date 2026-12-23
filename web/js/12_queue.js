@@ -17,7 +17,7 @@ function rqSigNow(h){let s=""; try{s=rqSig(buildRecipes([h])[0],rqShared());}cat
 function rqJob(h){const k=clipKey(h); let r=null; rq.jobs.forEach(j=>{if(j.file_id===fileId&&j.name===k&&j.status!=="cancelled")r=j;}); return r;}
 function rqJobOn(h){const j=rqJob(h); return j&&rqActive(j)?j:null;}
 function rqFinals(){batchFinals={}; rq.jobs.forEach(j=>{if(j.file_id!==fileId)return;
-  if(j.status==="done")batchFinals[j.name]={name:j.name,url:j.url,file:j.file,sig:j.sig}; else if(rqActive(j))delete batchFinals[j.name];});}   // being re-rendered → the old file isn't offered
+  if(j.status==="done")batchFinals[j.name]={name:j.name,url:j.url,file:j.file,sig:j.sig,secs:j.secs,ops:j.ops}; else if(rqActive(j))delete batchFinals[j.name];});}   // being re-rendered → the old file isn't offered
 
 async function rqCall(path,body){const r=await fetch(API+"/api/queue"+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
   const d=await r.json(); if(!r.ok)throw new Error((typeof d.detail==="string"&&d.detail)||"render queue: error "+r.status); return d;}

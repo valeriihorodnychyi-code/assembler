@@ -20,6 +20,14 @@ function chronoSegs(h){const it0=(base,type)=>libItemFor(base,(h.lang||"en").toL
 // Board time board: where the last run's time went, per operation. Survives board re-renders and
 // is replaced by each new run (the live timer during a run stays as it is).
 let lastRunStats=null;
+const OPC=[["captions_bake","Captions","#ff6b3d"],["normalize","Preparing clips","#7c5cff"],["join_copy","Join","#22c55e"],["join_reencode","Join, re-encoded","#ef4444"],["packshot_fade","Packshot fade","#a78bfa"],["wait","Waiting for another video","#3b82f6"],["other","Other","#64748b"]];
+const opSec=v=>v>=60?Math.floor(Math.round(v)/60)+"m "+Math.round(v)%60+"s":v>=10?Math.round(v)+"s":(Math.round(v*10)/10)+"s";
+// ⏱ 2.15.1 · the same for ONE video: its time, a bar to the scale of the slowest one, what took it
+function opRowHTML(f,mx){const o=f&&f.ops, T=f&&+f.secs; if(!o||!T)return "";
+  const P=OPC.map(([k,t,c])=>({k,t,c,v:+o[k]||0})).filter(x=>x.v>=0.05), top=P.slice().sort((a,b)=>b.v-a.v).filter(x=>x.v>=T*0.15).slice(0,2), fr=o.caption_frames||0;
+  const say=x=>x.t+" "+opSec(x.v)+(x.k==="captions_bake"&&fr>1?" · "+fr+" frames drawn":"");
+  return "<div class='fnw' title='"+rqEsc("Rendered in "+opSec(T)+"\n"+P.map(x=>say(x)+" · "+Math.round(x.v/T*100)+"%").join("\n")+(o.cache_hits?"\nTaken from the cache: "+o.cache_hits:""))+"'><b>⏱ "+opSec(T)+"</b><span class='fnwb'><span style='width:"+Math.max(3,T/mx*100).toFixed(1)+"%'>"+P.map(x=>"<i style='flex:"+x.v.toFixed(2)+" 1 0;background:"+x.c+"'></i>").join("")+"</span></span>"
+    +top.map(x=>"<em style='color:"+x.c+"'>"+say(x)+"</em>").join("")+"</div>";}
 function opBreakdownHTML(){
   const s=lastRunStats;if(!s||!s.ops)return "";
   const o=s.ops, fmt=v=>(v>=60?(Math.floor(v/60)+"m "+Math.round(v%60)+"s"):(Math.round(v*10)/10+"s"));
@@ -30,7 +38,8 @@ function opBreakdownHTML(){
     {t:"Join · copy",v:o.join_copy,c:"#22c55e",n:(s.fast_joins||0)+" without re-encoding"},
     {t:"Join · re-encode",v:o.join_reencode,c:"#ef4444",n:(s.reencoded_joins||0)+" with re-encoding"},
     {t:"Packshot fade",v:o.packshot_fade,c:"#a78bfa",n:"only the last seconds re-encoded"},
-    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, probing, waiting for a shared clip"},
+    {t:"Waiting",v:o.wait,c:"#3b82f6",n:"for a clip another video was making"},
+    {t:"Other",v:s.other_seconds,c:"#64748b",n:"audio, probing"},
   ].filter(x=>(+x.v||0)>0.05);
   const card=x=>{const pct=Math.round((+x.v/Math.max(s.work_seconds||s.wall_seconds,0.1))*100);   // 2.6.0: several at once → the share of all the work, not of the clock
    
@@ -554,13 +563,13 @@ function renderBatchStage(){
     return;
   }
   const shown=tbCards().flatMap(c=>c.mem), hasFinals=shown.some(h=>batchFinals[clipKey(h)]), act=h=>{const j=rqJob(h); return !!(j&&rqActive(j));}, old=h=>{const f=batchFinals[clipKey(h)]; return !!(f&&f.sig&&f.sig!==rqSigNow(h));};
-  const todo=shown.filter(h=>!act(h)&&(!batchFinals[clipKey(h)]||old(h))), nOld=shown.filter(old).length, SG=new Map(shown.map(h=>[h,chronoSegs(h)])), tot=h=>SG.get(h).reduce((a,x)=>a+(x.d||0),0), mx=Math.max(1,...shown.map(tot)), ft=x=>x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String(Math.round(x%60)).padStart(2,"0");
+  const todo=shown.filter(h=>!act(h)&&(!batchFinals[clipKey(h)]||old(h))), nOld=shown.filter(old).length, SG=new Map(shown.map(h=>[h,chronoSegs(h)])), tot=h=>SG.get(h).reduce((a,x)=>a+(x.d||0),0), mx=Math.max(1,...shown.map(tot)), mxW=Math.max(1,...shown.map(h=>+(batchFinals[clipKey(h)]||{}).secs||0)), ft=x=>x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String(Math.round(x%60)).padStart(2,"0");
   // one line per video: number, frame, name, parts to scale, state, file
   let html=asmViewToggle()+"<div class='fn'><div class='fnh'><b>"+shown.length+" video"+(shown.length>1?"s":"")+"</b><span>"+rqDone()+" ready"+(nOld?" · <i>"+nOld+" changed since</i>":"")+"</span></div>"
     +shown.map(h=>{const i=hooks.indexOf(h), f=batchFinals[clipKey(h)], m=rowMusic(h), S=SG.get(h), t=(h.words&&h.words.length&&h.words[0].start!=null)?Math.max(0.1,+h.words[0].start+0.2):1.0, up=tbUp(h); rqSigNow(h);
       return "<div class='fnr"+(up?" kid":"")+"'><span class='fnn'>"+tbNo(h)+"</span>"+(hookThumb(h)?"<img src='"+hookThumbCap(h)+"' alt='' data-fop='"+i+"' title='Open it in Micro'>":"<img alt=''>")
         +"<span class='rlang' style='background:"+langColor(h.lang)+"'>"+rqEsc((h.lang||"?").toUpperCase())+"</span><div class='fnm'>"+(f?"<input type='text' data-fn='"+rqEsc(f.file)+"' value='"+rqEsc(creativeName(f.file))+"' title='The name of the file in the archive and in Finished Work' spellcheck='false'>":"<b title='"+rqEsc(bkName(h))+"'>"+rqEsc(bkName(h))+"</b>")
-        +"<div class='fnb' style='width:"+Math.max(18,tot(h)/mx*100).toFixed(1)+"%'>"+S.map(x=>"<i class='"+x.k+(x.miss?" miss":"")+"' style='flex:"+(x.d||mx*0.05).toFixed(2)+" 1 0' title='"+rqEsc(x.t)+(x.miss?" · not in the Library":x.d?" · "+ft(x.d):"")+"'>"+rqEsc(x.t)+"</i>").join("")+"</div></div>"
+        +"<div class='fnb' style='width:"+Math.max(18,tot(h)/mx*100).toFixed(1)+"%'>"+S.map(x=>"<i class='"+x.k+(x.miss?" miss":"")+"' style='flex:"+(x.d||mx*0.05).toFixed(2)+" 1 0' title='"+rqEsc(x.t)+(x.miss?" · not in the Library":x.d?" · "+ft(x.d):"")+"'>"+rqEsc(x.t)+"</i>").join("")+"</div>"+opRowHTML(f,mxW)+"</div>"
         +"<span class='fnt'>"+(S.some(x=>x.d==null)?"≈":"")+ft(tot(h))+(m?" ♪":"")+"</span><span class='rqbox' data-rqb='"+i+"'>"+rqRowHTML(h,i)+"</span>"
         +(f?"<button type='button' class='posterOne' data-file='"+rqEsc(f.file)+"' data-t='"+t+"' title='Preview image (PNG)'>🖼</button>":"<button type='button' class='posterOne' style='visibility:hidden'>🖼</button>")+"<button type='button' class='ghost fnx' data-fx='"+i+"' title='Remove it from the pack'>✕</button></div>";}).join("")+"</div>";
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" music"+(musicTracks.length>1?" tracks":" track")+" · settings in panel <b>Audio</b> on the left</div>";
