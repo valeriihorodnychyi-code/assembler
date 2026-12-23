@@ -298,13 +298,21 @@ function hookCapMenu(ev,i){const h=hooks[i]; if(!h)return;
     h.capMark?{label:"↺ Don’t know",on:()=>{delete h.capMark; renderHookTiles();}}:null,
     "-",{label:"✎ Open in Edit",on:()=>openHookInEdit(i)}]);}
 $("batchFiles").onchange=async e=>{const files=[...e.target.files]; e.target.value=""; await addHookFiles(files);};
+// 2.14.2 · the format of a file, read from its small picture: {w,h} → "16:9" / "1:1" / "9:16" (the same limits as in Edit)
+const _arOf=new Map();   // picture address → format | "" while it is read
+const arName=(w,h)=>Math.abs(w-h)/Math.max(w,h)<0.06?"1:1":w>h?"16:9":"9:16";
+function arRead(u){return new Promise(res=>{const im=new Image(); im.onload=()=>res(im.naturalWidth?arName(im.naturalWidth,im.naturalHeight):null); im.onerror=()=>res(null); im.src=u;});}
+function arKnown(u){if(!u)return ""; if(!_arOf.has(u)){_arOf.set(u,""); arRead(u).then(r=>{_arOf.set(u,r||""); if(r&&r!==ratio&&currentMode==="asm")renderBatchStage();});} return _arOf.get(u);}
+// clips dropped straight on the board: the first ones set the format of the project, as opening them in Edit does
+async function boardFormat(added,first){const R=(await Promise.all(added.map(h=>arRead(hookThumb(h))))).filter(Boolean); if(!R.length)return; const S=[...new Set(R)]; if(first&&!editPack.length&&!cardOn()&&S.length===1&&S[0]!==ratio){setRatio(S[0]); setStatus("Format: "+S[0]+" (from the clips).","ok"); return;}
+  const bad=S.filter(r=>r!==ratio); if(bad.length)setStatus("⚠ "+bad.join(", ")+" clips in a "+ratio+" project: they are cut to fit. Better one format per project.","err");}
 async function addHookFiles(files){   // ＋ add hook · the Rows inbox (drop clips) — each file = a new hook / row
   files=(files||[]).filter(f=>/^video\//.test(f.type||"")||/\.(mp4|mov|m4v)$/i.test(f.name||"")); if(!files.length)return;
-  setStatus("Uploading "+files.length+" hook(s)…","",true);
+  setStatus("Uploading "+files.length+" hook(s)…","",true); const was=hooks.slice();
   for(const f of files){const fd=new FormData();fd.append("file",f);fd.append("file_id",fileId||"");
     try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd});const d=await r.json();
       fileId=d.file_id;hooks.push({name:d.name,clip:d.name,lang:langFromName(d.name),src:"added"});}catch(err){setStatus("Upload failed: "+err.message,"err");}}
-  renderHookTiles();setStatus(hooks.length+" hook(s) on the board.","ok");
+  renderHookTiles();setStatus(hooks.length+" hook(s) on the board.","ok"); await boardFormat(hooks.filter(h=>!was.includes(h)),!was.length);
 }
 async function pullSessionHooks(silent){
   if(!fileId){if(!silent)setStatus("No session yet — transcribe/render or import files first.","err");return;}

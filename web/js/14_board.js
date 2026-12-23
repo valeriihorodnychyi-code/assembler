@@ -199,10 +199,10 @@ function inboxTilesHTML(){const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;"
     +(it.length>1?"<button type='button' class='rintile all' data-inball='1'>＋ all "+it.length+"</button>":"");}
 function inboxWire(){document.querySelectorAll("[data-inb]").forEach(b=>b.onclick=()=>inboxTake([b.dataset.inb]));
   const a=document.querySelector("[data-inball]"); if(a)a.onclick=()=>inboxTake(inboxItems.filter(x=>!_inboxTook.has(x.path)).slice(0,10).map(x=>x.path));}
-async function inboxTake(paths){for(const p of paths){try{const r=await fetch(API+"/api/inbox/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId||"",path:p})});
+async function inboxTake(paths){const was=hooks.slice(); for(const p of paths){try{const r=await fetch(API+"/api/inbox/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId||"",path:p})});
     const d=await r.json(); if(!r.ok)throw new Error(d.detail||"import failed"); fileId=d.file_id; _inboxTook.add(p);
     if(!hooks.some(h=>h.clip===d.name))hooks.push({name:d.name,clip:d.name,lang:langFromName(d.name),src:"added"});}catch(e){setStatus("Inbox: "+e.message,"err");}}
-  renderHookTiles(); setStatus("📂 "+paths.length+" clip(s) from the inbox are on the board.","ok");}
+  renderHookTiles(); setStatus("📂 "+paths.length+" clip(s) from the inbox are on the board.","ok"); await boardFormat(hooks.filter(h=>!was.includes(h)),!was.length);}
 async function inboxPoll(now){clearTimeout(_inboxT);
   if(inboxDir&&currentMode==="asm"&&asmView==="rows"&&!document.hidden){
     try{const r=await fetch(API+"/api/inbox?dir="+encodeURIComponent(inboxDir)); const d=await r.json();

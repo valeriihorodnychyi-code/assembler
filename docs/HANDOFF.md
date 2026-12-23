@@ -48,6 +48,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    2.14.0: names by Val: ◎ Micro · ▤ Macro · ▣ Render (in the code still `rows`, `pack`, `render`). Variants are real children: they follow
    the original in everything they don't differ in (`tbFollow`, `h.vown`). He will see in real work whether that is useful: ask him.
    Removing: Delete on the selected, ✕ on a card, «Variants · N»; an original that goes leaves its first variant as the original.
+   2.14.2 (2026-12-23) is in `main` by Val's word: the team tests Micro / Macro / Render now (before that main was 2.6.4, tag
+   `backup/main-2.6.4`). He is going to work with 16:9 videos: expect remarks.
    **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) formats in the stack. For (4): today a
    project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row in two formats would replace each other; the
    engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Micro.

@@ -1599,5 +1599,6 @@ window.I18N_UA={
 "Remove from the pack (or select and press Delete)": "Прибрати з паку (або вибери й натисни Delete)",
 "Remove it from the pack": "Прибрати з паку",
 "Select all the variants (then Delete removes them)": "Вибрати всі варіанти (далі Delete їх прибере)",
-" · Delete = remove from the pack": " · Delete = прибрати з паку"
+" · Delete = remove from the pack": " · Delete = прибрати з паку",
+": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };
