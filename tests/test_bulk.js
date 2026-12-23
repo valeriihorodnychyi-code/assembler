@@ -18,7 +18,10 @@ const R = new Function("env", `
   ${rows}
   ${part(bulk, "const bkName", "function rowSelPaint")}
   ${part(bulk, "const bkDisc=", "function bulkApply")}
-  return {bulkPlan, bulkRun, rowSeq, setHooks:h=>hooks=h, body:b=>bodyParts=b};`)(env);
+  const rp={live:1}, rowToEdit=()=>{}, tbOn=()=>false, tbNo=()=>"", setStatus=()=>{};
+  ${part(js("23_table.js"), "function tbUp", "// 2.14")}
+  ${part(js("23_table.js"), "const _fw=", "// ----- ✕ off the pack")}
+  return {tbFollow, bulkPlan, bulkRun, rowSeq, setHooks:h=>hooks=h, body:b=>bodyParts=b};`)(env);
 const parts = h => R.rowSeq(h).map(x => x.ref + (x.dflt ? "*" : "")).join(" ");
 const strip = h => JSON.stringify([h.titles && h.titles.map(t => ({ ...t, id: 0 })), h.titlesOn, h.style, h.ctrl, R.rowSeq(h).map(x => [x.ref, !!x.dflt]), (h.row || {}).music]);
 const run = (h, ch) => { const was = JSON.stringify(h), p = R.bulkPlan([h], ch)[0]; assert.strictEqual(JSON.stringify(h), was, "the preview must not touch the row"); R.bulkRun(h, ch, h); assert.strictEqual(strip(p.after), strip(h), "preview = result"); return p; };
@@ -58,4 +61,15 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
     assert.ok(run(t, ch).changed); assert.strictEqual(parts(t), "self B P2", "a hook is not its own body"); assert.deepStrictEqual(Object.values(t.row.cut), [[[1, 2]]]); assert.deepStrictEqual([t.row.music.vol, t.titles[0].preset, t.titles[0].texts.en], [.5, "bars", "Mine"]);
     assert.ok(!run(t, ch).changed, "the second time nothing changes"); run(t, { headline: { like: s.titles[0], look: false, text: true } }); assert.strictEqual(t.titles[0].texts.en, "Src"); }
   const c = { lang: "en" }; run(c, { body: { refs: ["A"], cut: [[1, 2]] } }); assert.deepStrictEqual(Object.values(c.row.cut), [[[1, 2]]]); assert.ok(run(c, { body: { refs: ["A"], cut: [[1, 3]] } }).changed); }
+{ // 2.14 · a variant follows its original in everything it doesn't differ in, wherever the original was changed
+  const o = { lang: "en", clip: "o.mp4", uid: "u", words: [{ word: "a", start: 0, end: 1 }], ctrl: { fontFamily: "Z", fontSize: 5 }, style: { size: 5 } }; run(o, { body: { refs: ["B"] }, pack: { ref: "P2" } }); run(o, hl("One", "pills"));
+  const v = JSON.parse(JSON.stringify(o)); delete v.uid; v.varOf = "u"; run(v, { pack: { ref: "P3" } }); const w = JSON.parse(JSON.stringify(o)); delete w.uid; w.varOf = "u"; run(w, hl("Two")); R.setHooks([o, v, w]);
+  assert.strictEqual(R.tbFollow().length, 0, "the first look only remembers");
+  run(o, { body: { refs: ["A"] }, music: { track: { name: "m.mp3", label: "m", dur: 5 } } }); R.tbFollow(); assert.deepStrictEqual([parts(v), parts(w), v.row.music.name], ["self A P3", "self A P2", "m.mp3"]);
+  run(o, { pack: { ref: "P4" } }); R.tbFollow(); assert.deepStrictEqual([parts(v), parts(w)], ["self A P3", "self A P4"], "its own packshot stays");
+  run(o, hl("New", "bars")); R.tbFollow(); assert.deepStrictEqual([v.titles[0].preset, v.titles[0].texts.en, w.titles[0].preset, w.titles[0].texts.en], ["bars", "New", "bars", "Two"], "the look follows, an own text stays");
+  o.ctrl = { fontFamily: "Q", fontSize: 9 }; o.style = { size: 9 }; o.trim = [1, 4]; o.words = [{ word: "b", start: 0, end: 1 }]; R.tbFollow(); assert.deepStrictEqual([v.ctrl.fontSize, w.style.size, v.trim, w.words[0].word], [9, 9, [1, 4], "b"], "changed in Edit: follows too"); assert.notStrictEqual(v.words, o.words);
+  run(o, { pack: { ref: "P3" } }); R.tbFollow(); run(o, { pack: { ref: "P5" } }); R.tbFollow(); assert.deepStrictEqual([parts(v), parts(w)], ["self A P3", "self A P5"], "its own stays its own, also after the original was the same for a while");
+  run(v, { pack: { ref: "P5" } }); R.tbFollow(); run(o, { pack: { ref: "P4" } }); R.tbFollow(); assert.strictEqual(parts(v), "self A P4", "set back to the original by hand: follows again");
+  assert.strictEqual(R.tbFollow().length, 0); run(v, { body: { refs: ["B"] } }); assert.strictEqual(R.tbFollow().length, 0, "the original doesn't follow the variant"); assert.strictEqual(parts(o), "self A P4"); }
 console.log("bulk: all passed");

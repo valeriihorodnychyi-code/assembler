@@ -43,7 +43,7 @@ function setMode(m){
   $("actAsm").style.display=asm?"flex":"none";
   $("panelContent").scrollTop=0;
   document.body.classList.toggle("edit2",edit&&document.body.classList.contains("ins2"));   // 2.0: Edit has no left sidebar
-  $("batchStage").style.display=asm?"block":"none";
+  $("batchStage").style.display=asm?"block":"none"; if(!asm)$("batchStage").classList.remove("table","drum");   // 2.14: their layout must not keep the board on the screen in Edit
   if(!asm&&typeof rowEd!=="undefined"&&rowEd)reClose();
   document.body.classList.toggle("asmwide",asm); setTimeout(rpPaint,0); if(!asm)document.body.classList.remove("libopen");
   $("locStage").style.display=loc?"block":"none";

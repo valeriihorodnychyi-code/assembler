@@ -86,7 +86,7 @@ function renderRowsStage(el){
         +"<button type='button' class='ropen' data-ro='"+i+"' title='Row editor — preview with a playhead, trims and splits (Space · C · Q · W)'>"+(rowEd&&rowEd.h===h?"▾ open":"▶ Edit row")+"</button>"
         +"<button type='button' class='ghost' data-re='"+i+"' title='Open in Edit'>✎</button>"
         +"<span class='rqbox' data-rqb='"+i+"'>"+rqRowHTML(h,i)+"</span>"   // 2.6.0: status · file · Render / Cancel / Retry (12_queue.js patches it in place)
-        +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove this row'>✕</button></div>"
+        +"<button type='button' class='ghost' data-rx='"+i+"' title='Remove it from the pack'>✕</button></div>"
       +(()=>{const hl=hookHeadline(h,h.lang), nw=(h.words&&h.words.length&&!h.capsOff)?h.words.length:0, kin=!!(h.ctrl&&h.ctrl.lyrOn);
           const hi=items.findIndex(it=>it.ref==="self"), before=L.slice(0,Math.max(0,hi)).reduce((a,x)=>a+(x||0),0), after=Math.max(0,tot-before-(hd||3));
           const lead=before>0.05?"<div style='flex:"+before.toFixed(2)+" 1 0'></div>":"", rest="flex:"+Math.max(0.6,after).toFixed(2)+" 1 0";
@@ -150,7 +150,7 @@ function renderRowsStage(el){
   if($("rowQuickCaps"))$("rowQuickCaps").onclick=rowsQuickCaptions;
   if($("rowLiveCaps"))$("rowLiveCaps").onclick=()=>rowsUseLive(rowsExports());
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
-  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); {const j=rqJobOn(H(b.dataset.rx)); if(j)rqCancel([j.id]);} hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
+  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>tbRemove([H(b.dataset.rx)]));
   el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri), t=ev.target.closest(".rh1,.rh2"); if(t){rpEdit(h,t.classList.contains("rh1")?"titles":"style"); return;} if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
   el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
   // ♪ music: the track is picked in the panel; here the bar is dragged, right-click for the rest
@@ -263,12 +263,12 @@ function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(
 // ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
 // changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
 const asmU=[], asmR=[];
-function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,ci:h.cap_in!=null?h.cap_in:null,co:h.cap_out!=null?h.cap_out:null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn,regions:h.regions||null,own:!!h.ownStyle,vo:h.varOf===undefined?"__u":h.varOf,du:h.dupOf||null})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
+function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,ci:h.cap_in!=null?h.cap_in:null,co:h.cap_out!=null?h.cap_out:null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn,regions:h.regions||null,own:!!h.ownStyle,vo:h.varOf===undefined?"__u":h.varOf,du:h.dupOf||null,vn:h.vown||null})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
 function asmSnap(){asmU.push(asmState()); if(asmU.length>100)asmU.shift(); asmR.length=0;}
-function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null; if("vo" in o){if(o.vo==="__u")delete h.varOf; else h.varOf=o.vo; if(o.du)h.dupOf=o.du; else delete h.dupOf;} if("ci" in o&&((h.cap_in!=null?h.cap_in:null)!==o.ci||(h.cap_out!=null?h.cap_out:null)!==o.co)){h.cap_in=o.ci; h.cap_out=o.co; rlCapSync(h);}
+function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null; if("vo" in o){if(o.vo==="__u")delete h.varOf; else h.varOf=o.vo; if(o.du)h.dupOf=o.du; else delete h.dupOf; if(o.vn)h.vown=o.vn; else delete h.vown;} if("ci" in o&&((h.cap_in!=null?h.cap_in:null)!==o.ci||(h.cap_out!=null?h.cap_out:null)!==o.co)){h.cap_in=o.ci; h.cap_out=o.co; rlCapSync(h);}
     if(o.words)h.words=o.words; else delete h.words; if(o.style)h.style=o.style; else delete h.style; if(o.ctrl)h.ctrl=o.ctrl; else delete h.ctrl;
     if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;
-    if("regions" in o){if(o.regions)h.regions=o.regions; else delete h.regions; if(o.own)h.ownStyle=true; else delete h.ownStyle;}}); hooks.forEach(h=>rowToEdit(h,st.look));   // 2.7: else the autosave writes the undone look back from Edit
+    if("regions" in o){if(o.regions)h.regions=o.regions; else delete h.regions; if(o.own)h.ownStyle=true; else delete h.ownStyle;}}); hooks.forEach(h=>rowToEdit(h,st.look)); tbFollow(true);   // 2.7: else the autosave writes the undone look back from Edit
   bodyParts=JSON.parse(st.body); bodyEdits=JSON.parse(st.edits); if($("packAsset")){const pa=$("packAsset"); if(st.pack&&![...pa.options].some(o=>o.value===st.pack)){const o=document.createElement("option"); o.value=o.textContent=st.pack; pa.appendChild(o);} pa.value=st.pack;}
   if(rowEd&&hooks.indexOf(rowEd.h)<0)reClose(); if(typeof renderHookTiles==="function")renderHookTiles(); if(rowEd)reChanged(false); renderBatchStage();}
 function asmUndo(redo){const A=redo?asmR:asmU, B=redo?asmU:asmR; const st=A.pop(); if(!st){setStatus(redo?"Nothing to redo.":"Nothing to undo on the board.","");return;} const now=asmState(); if(st.look)now.look=Object.assign({},st.look,{edit:{list:cloneTitles(),on:titlesOn()}}); if(st.off)now.off=st.off.map(([o])=>[o,JSON.stringify(o.row||null),JSON.stringify(o.trim||null)]); B.push(now); asmApply(st);
@@ -535,15 +535,15 @@ function asmViewSet(v){rpFlush(); rp.live=null; rp.only=null; if(tb.hand)tbHand(
 // 2.12.1: the tabs are ONE element over the board, in the middle of the window: they don't move when you switch, with or without the panel
 const asmViewToggle=()=>"<div class='asmview'></div>";   // the empty place under them
 function asmTabs(){let T=$("asmTabs"); if(!T){T=document.createElement("div"); T.id="asmTabs"; document.body.appendChild(T); T.addEventListener("click",e=>{const v=e.target.closest("[data-av]"); if(v&&v.dataset.av!==asmView)asmViewSet(v.dataset.av);});} T.style.display=hooks.length?"":"none";
-  rqSet(T,[["pack","▤ Pack","The table: the whole pack at once. Take a body, a packshot, music or a look and put it on one creative or on many"],["rows","◎ Creative","One creative at a time, large: its timeline, captions, music and cuts"],["render","▣ Render","Every video of the pack: its parts, name, state and file. Render, download, send"]].map(([v,t,h])=>"<button type='button' data-av='"+v+"' class='"+(asmView===v?"on":"")+"' title='"+h+"'>"+t+"</button>").join("")+(asmView==="rows"?drSwitch():""));}
+  rqSet(T,[["rows","◎ Micro","One creative at a time, large: its timeline, captions, music and cuts"],["pack","▤ Macro","The table: the whole pack at once. Take a body, a packshot, music or a look and put it on one creative or on many"],["render","▣ Render","Every video of the pack: its parts, name, state and file. Render, download, send"]].map(([v,t,h])=>"<button type='button' data-av='"+v+"' class='"+(asmView===v?"on":"")+"' title='"+h+"'>"+t+"</button>").join("")+(asmView==="rows"?drSwitch():""));}
 function renderBatchStage(){
-  const el=$("batchStage");if(!el)return; asmTabs();
+  const el=$("batchStage");if(!el)return; if(currentMode==="asm")tbFollow(); asmTabs();
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
   el.classList.toggle("drum",drOn()); el.classList.toggle("table",tbOn()); updateBuildBtn(); if(!(hooks.length&&asmView!=="render"))rowSelPaint();   // the selection bar belongs to ☰ Rows
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
   if(hooks.length&&asmView==="pack"){renderTableStage(el); return;}
   if(!hooks.length){
-    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make them in <b>Edit clip</b> — or add ready hook files here,<br>then put bodies and packshots on them in <b>Pack</b> and hit <b>Render</b>.<div style=\'margin-top:14px\'><button type=\'button\' class=\'primary\' id=\'emptyAddHook\'>＋ Add hook files</button></div></div></div>";
+    el.innerHTML="<div style='height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:14px;line-height:1.8'><div><div style='font-size:30px;margin-bottom:10px'>🎬</div>No hooks yet.<br>Make them in <b>Edit clip</b> — or add ready hook files here,<br>then put bodies and packshots on them in <b>Macro</b> and hit <b>Render</b>.<div style=\'margin-top:14px\'><button type=\'button\' class=\'primary\' id=\'emptyAddHook\'>＋ Add hook files</button></div></div></div>";
     {const eb=$("emptyAddHook"); if(eb)eb.onclick=ev=>{ev.stopPropagation();$("batchFiles").click();};}
     return;
   }
@@ -552,11 +552,11 @@ function renderBatchStage(){
   // one line per video: number, frame, name, parts to scale, state, file
   let html=asmViewToggle()+"<div class='fn'><div class='fnh'><b>"+shown.length+" video"+(shown.length>1?"s":"")+"</b><span>"+rqDone()+" ready"+(nOld?" · <i>"+nOld+" changed since</i>":"")+"</span></div>"
     +shown.map(h=>{const i=hooks.indexOf(h), f=batchFinals[clipKey(h)], m=rowMusic(h), S=SG.get(h), t=(h.words&&h.words.length&&h.words[0].start!=null)?Math.max(0.1,+h.words[0].start+0.2):1.0, up=tbUp(h); rqSigNow(h);
-      return "<div class='fnr"+(up?" kid":"")+"'><span class='fnn'>"+tbNo(h)+"</span>"+(hookThumb(h)?"<img src='"+hookThumbCap(h)+"' alt='' data-fop='"+i+"' title='Open it in Creative'>":"<img alt=''>")
+      return "<div class='fnr"+(up?" kid":"")+"'><span class='fnn'>"+tbNo(h)+"</span>"+(hookThumb(h)?"<img src='"+hookThumbCap(h)+"' alt='' data-fop='"+i+"' title='Open it in Micro'>":"<img alt=''>")
         +"<span class='rlang' style='background:"+langColor(h.lang)+"'>"+rqEsc((h.lang||"?").toUpperCase())+"</span><div class='fnm'>"+(f?"<input type='text' data-fn='"+rqEsc(f.file)+"' value='"+rqEsc(creativeName(f.file))+"' title='The name of the file in the archive and in Finished Work' spellcheck='false'>":"<b title='"+rqEsc(bkName(h))+"'>"+rqEsc(bkName(h))+"</b>")
         +"<div class='fnb' style='width:"+Math.max(18,tot(h)/mx*100).toFixed(1)+"%'>"+S.map(x=>"<i class='"+x.k+(x.miss?" miss":"")+"' style='flex:"+(x.d||mx*0.05).toFixed(2)+" 1 0' title='"+rqEsc(x.t)+(x.miss?" · not in the Library":x.d?" · "+ft(x.d):"")+"'>"+rqEsc(x.t)+"</i>").join("")+"</div></div>"
         +"<span class='fnt'>"+(S.some(x=>x.d==null)?"≈":"")+ft(tot(h))+(m?" ♪":"")+"</span><span class='rqbox' data-rqb='"+i+"'>"+rqRowHTML(h,i)+"</span>"
-        +(f?"<button type='button' class='posterOne' data-file='"+rqEsc(f.file)+"' data-t='"+t+"' title='Preview image (PNG)'>🖼</button>":"<button type='button' class='posterOne' style='visibility:hidden'>🖼</button>")+"</div>";}).join("")+"</div>";
+        +(f?"<button type='button' class='posterOne' data-file='"+rqEsc(f.file)+"' data-t='"+t+"' title='Preview image (PNG)'>🖼</button>":"<button type='button' class='posterOne' style='visibility:hidden'>🖼</button>")+"<button type='button' class='ghost fnx' data-fx='"+i+"' title='Remove it from the pack'>✕</button></div>";}).join("")+"</div>";
   if(musicTracks.length)html+="<div style='margin:16px auto 0;max-width:620px;padding:9px 12px;border-radius:8px;background:var(--panel2);font-size:12px;text-align:center;color:var(--muted)'>🎵 "+musicTracks.length+" music"+(musicTracks.length>1?" tracks":" track")+" · settings in panel <b>Audio</b> on the left</div>";
   const n=shown.length;
   html+="<div class='asmproj'><button type='button' id='asmSave' title='Save this project (⌘S) — Projects → it is there, with the board'>💾 Save project</button>"
@@ -572,6 +572,7 @@ function renderBatchStage(){
   html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";   // ⏱ time board — at the BOTTOM of the board, one card per operation
   el.innerHTML=html;
   el.querySelectorAll("[data-fn]").forEach(x=>{x.oninput=()=>{const v=x.value.trim(); if(v)creativeNames[x.dataset.fn]=v; else delete creativeNames[x.dataset.fn];}; x.onkeydown=e=>{if(e.key==="Enter")x.blur();};});
+  el.querySelectorAll("[data-fx]").forEach(x=>x.onclick=()=>tbRemove([hooks[+x.dataset.fx]]));
   el.querySelectorAll("[data-fop]").forEach(x=>x.onclick=()=>tbOpen(hooks[+x.dataset.fop]));
   if($("renderNew"))$("renderNew").onclick=()=>runBatch(todo);
   function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}

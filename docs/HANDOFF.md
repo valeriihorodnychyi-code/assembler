@@ -45,11 +45,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    2.13.0 (his feedback on Pack: «like a game», variants are «імба»): ＋ Variant works for one action, then the new variants are selected and
    Replace is on; Space switches. Variants stand on a mat with the original, coloured tabs say what differs. 🖌 the setup of one creative on
    others. ▣ Render replaced Matrix: names, parts, state, «only new and changed», archive, Finished Work; merge moved to Pack (right-click).
-   Open, asked 2026-12-23: a new name for ◎ Creative (proposed: Master); should a variant follow later changes of its original in
-   everything it doesn't differ in? (now it doesn't: a copy). Asked about duplicates: Pack = many, Creative = tune one, Render = files.
+   2.14.0: names by Val: ◎ Micro · ▤ Macro · ▣ Render (in the code still `rows`, `pack`, `render`). Variants are real children: they follow
+   the original in everything they don't differ in (`tbFollow`, `h.vown`). He will see in real work whether that is useful: ask him.
+   Removing: Delete on the selected, ✕ on a card, «Variants · N»; an original that goes leaves its first variant as the original.
    **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) formats in the stack. For (4): today a
    project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row in two formats would replace each other; the
-   engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Creative.
+   engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Micro.
 4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 

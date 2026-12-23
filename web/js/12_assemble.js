@@ -165,7 +165,7 @@ function renderHookTiles(){
     const mk=(txt,fn)=>{const b=document.createElement("button");b.textContent=txt;b.style.cssText="padding:2px 7px;font-size:11px";b.onclick=fn;return b;};
     t.appendChild(mk("▲",()=>{if(i>0){[hooks[i-1],hooks[i]]=[hooks[i],hooks[i-1]];renderHookTiles();}}));
     t.appendChild(mk("▼",()=>{if(i<hooks.length-1){[hooks[i+1],hooks[i]]=[hooks[i],hooks[i+1]];renderHookTiles();}}));
-    t.appendChild(mk("✕",()=>{hooks.splice(i,1);renderHookTiles();}));
+    t.appendChild(mk("✕",()=>tbRemove([hooks[i]])));
     box.appendChild(t);});
   // 🔗 Merge lives on the board under the hook tiles now (renderBatchStage); the left bar only keeps the hidden state
   if($("asmClipCount"))$("asmClipCount").textContent=hooks.length?String(hooks.length):"";
@@ -310,7 +310,7 @@ async function pullSessionHooks(silent){
   if(!fileId){if(!silent)setStatus("No session yet — transcribe/render or import files first.","err");return;}
   try{const r=await fetch(API+"/api/session_outputs/"+fileId);const d=await r.json();
     let added=0; const empty=!hooks.length; (d.outputs||[]).forEach(n=>{
-      if(exportedNames.has(n))return;                       // a file WE just exported from Edit — not a new hook (it duplicated the clip you were editing)
+      if(exportedNames.has(n)||(silent&&goneClips.has(n)))return;                       // a file WE just exported from Edit — not a new hook (it duplicated the clip you were editing)
       const src=exportOf(n);                                // 2.6.1: the same export after the project was closed and opened again (exportedNames is empty then)
       if(src){if(silent&&empty&&editPack.includes(src)&&!hooks.includes(src)){hooks.push(src);added++;} if(silent)return;}   // an empty board gets the clip itself, with live captions
       if(!hooks.some(h=>h.clip===n)){hooks.push({name:n,clip:n,lang:langFromName(n),src:"added"});added++;}});
@@ -470,7 +470,7 @@ function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.musi
 async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
   let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
   h.row=h.row||{}; const old=h.row.music||{}; h.row.music={name,lib:!!lib,label:String(name).split("/").pop().replace(/\.[^.]+$/,""),at:old.at||0,in:0,dur,vol:old.vol!=null?old.vol:0.25,duck:old.duck!==false};}
-function rowCopy(h){const c=JSON.parse(JSON.stringify(h)); delete c.uid;   // 2.12: a copy isn't the parent of the original's language versions
+function rowCopy(h){const c=JSON.parse(JSON.stringify(h)); delete c.uid; delete c.vown;   // 2.12: a copy isn't the parent of the original's language versions
  
   c.videoUrl=h.videoUrl; const base=String(h.name||h.clip).replace(/\.mp4$/i,"").replace(/_v\d+$/,""); let k=2; while(hooks.some(x=>x.name===base+"_v"+k+".mp4"||x.name===base+"_v"+k))k++;
   c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; return c;}

@@ -1595,5 +1595,9 @@ window.I18N_UA={
 " · Space = ": " · Пробіл = ",
 "Skips the videos that are ready and haven’t changed": "Пропускає відео, які готові й не змінились",
 "The name of the file in the archive and in Finished Work": "Назва файлу в архіві та у Finished Work",
-"Open it in Creative": "Відкрити в Creative"
+"Open it in Micro": "Відкрити в Micro",
+"Remove from the pack (or select and press Delete)": "Прибрати з паку (або вибери й натисни Delete)",
+"Remove it from the pack": "Прибрати з паку",
+"Select all the variants (then Delete removes them)": "Вибрати всі варіанти (далі Delete їх прибере)",
+" · Delete = remove from the pack": " · Delete = прибрати з паку"
 };
