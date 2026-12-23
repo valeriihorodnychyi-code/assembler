@@ -9,15 +9,15 @@ function rowSelClick(i,range){const h=hooks[i]; if(!h)return; rp.only=null; cons
   if(range&&a>=0&&a!==i){const on=rowSel.has(_rowSelLast)||!rowSel.has(h); hooks.slice(Math.min(a,i),Math.max(a,i)+1).forEach(x=>on?rowSel.add(x):rowSel.delete(x));}
   else if(rowSel.has(h))rowSel.delete(h); else rowSel.add(h);
   _rowSelLast=h; rowSelPaint();}
-const bkRowsOn=()=>currentMode==="asm"&&asmView==="rows"&&hooks.length>0;
+const bkRowsOn=()=>currentMode==="asm"&&asmView!=="matrix"&&hooks.length>0;   // ◎ Creative and ▤ Pack
 const bkName=h=>String((h&&(h.name||h.clip))||"row").replace(/\.mp4$/i,"");
 const bkLang=h=>String((h&&h.lang)||"en").toLowerCase();
 const BK_TABS=[["headline","T","Headline"],["disclaimer","▁","Disclaimer"],["style","Aa","Style"],["music","♪","Music"],["body","▭","Body"],["pack","▣","Packshot"]];
 function rowSelPaint(){
   const L=bkRowsOn()?rowSelList():[], n=L.length;
   document.querySelectorAll("#batchStage .rrow").forEach(r=>{const on=rowSel.has(hooks[+r.dataset.ri]); r.classList.toggle("rsel",on); const c=r.querySelector(".rcheck"); if(c)c.setAttribute("aria-checked",on?"true":"false");});
-  const all=$("rowSelAll"); if(all)all.textContent=n&&n===hooks.length?"☑ All rows":(n?"☑ "+n+" of "+hooks.length:"☐ Select all");
-  rpPaint(); if(drOn())document.querySelectorAll("#batchStage .drmap [data-dm]").forEach((b,i)=>b.classList.toggle("tick",rowSel.has(hooks[i])));}
+  const all=$("rowSelAll"); if(all)all.textContent=n&&n===hooks.length?"☑ All selected":(n?"☑ "+n+" of "+hooks.length:"☐ Select all");
+  rpPaint(); if(tbOn())tbMark(); if(drOn())document.querySelectorAll("#batchStage .drmap [data-dm]").forEach((b,i)=>b.classList.toggle("tick",rowSel.has(hooks[i])));}
 // one listener: the boxes, «Select all», the language chips
 document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest("[data-rsel],#rowSelAll,[data-rsl]"); if(!t||!bkRowsOn())return; ev.stopPropagation();
   if(t.id==="rowSelAll")rowSelSet(rowSelList().length===hooks.length?[]:hooks); else if(t.dataset.rsl)rowSelSet(hooks.filter(h=>bkLang(h)===t.dataset.rsl)); else rowSelClick(+t.dataset.rsel,ev.shiftKey);},true);
@@ -26,7 +26,7 @@ document.addEventListener("keydown",e=>{if(!bkRowsOn())return; const t=e.target;
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyA"){e.preventDefault(); rowSelSet(hooks);}
   else if(e.key==="Escape"&&(rowSel.size||rp.only)&&(!rowEd||drOn())&&!$("ctxm")&&!$("pickPop")&&!document.body.classList.contains("libopen"))rowSelSet([]);});
 function rowSelBarHTML(){const ls=[...new Set(hooks.map(bkLang))];   // above the rows
-  return "<div class='rselbar'><button type='button' id='rowSelAll' title='Select every row (⌘A). Shift+click a box = a range'>☐ Select all</button>"
+  return "<div class='rselbar'><button type='button' id='rowSelAll' title='Select everything (⌘A). Shift+click = a range'>☐ Select all</button>"
     +(ls.length>1?ls.map(l=>"<button type='button' class='rchip' data-rsl='"+rqEsc(l)+"' title='Select the rows in this language'>"+rqEsc(l.toUpperCase())+"</button>").join(""):"")+"</div>";}
 
 // ----- what a change does to ONE row (h = the row, or its copy in the preview) -----
@@ -104,7 +104,7 @@ function bulkApply(rows,ch,render){const P=bulkPlan(rows,ch).filter(p=>p.changed
     if(tw.every(x=>JSON.stringify(x.ctrl)===s))tw.forEach(x=>delete x.ownStyle); else tw.forEach(x=>x.ownStyle=true);});   // …unless they now differ
   P.forEach(p=>rowToEdit(p.h,look)); renderHookTiles();
   const what=BK_TABS.filter(([k])=>ch[k]&&P.some(p=>p.lines.some(l=>l.k===k&&!l.same))).map(x=>x[2].toLowerCase()).join(", ");
-  setStatus("☰ "+P.length+" row"+(P.length>1?"s":"")+" changed: "+what+". ⌘Z to undo.","ok"); if(render)runBatch(P.map(p=>p.h)); return P.length;}
+  setStatus("☰ "+P.length+" creative"+(P.length>1?"s":"")+" changed: "+what+". ⌘Z to undo.","ok"); if(render)runBatch(P.map(p=>p.h)); return P.length;}
 
 // The clip open in Edit lives in Edit's controls, and the autosave writes them back into the row every 20 s. So a change
 // made on the board has to reach Edit too, or it is gone a moment later.

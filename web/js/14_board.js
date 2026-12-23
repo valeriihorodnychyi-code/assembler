@@ -600,78 +600,17 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   else if(c==="Escape"){if(!drOn())reClose(); else if(rowSel.size||rp.only)rowSelSet([]);}
   else ok=false;
   if(ok){e.preventDefault(); e.stopPropagation();}},true);
-// ◫ MACRO (2.2.5) — the pack as ONE finished object: every creative a vertical «matchstick», its height = its
-// length, coloured sectors = hook · body · packshot (teal = an edited body, green = a hook used as a body).
-// Click a stick → its language versions slide out next to it (from the Library / the hooks on the board;
-// a hatched sector = that language is missing and the render falls back to EN). Double-click → ☰ Rows with
-// that creative open in the editor. It is a VIEW of the same rows — nothing here has its own state.
-let macroOpen=new Set(), macroAllLangs=false;
-const MACRO_LANGS=["en","es","fr","de","it","pt"];
+// the name of a clip without its language: Hook_1_EN = Hook_1_ES (▤ Pack stacks them)
 function hookStem(x){return String(x.clip||x.name||"").replace(/\.[^.]+$/,"").replace(/^dub_/i,"").replace(/_(en|es|fr|de|it|pt|pl|tr|ja|ko|zh|nl|sv|uk)(?=_|$)/ig,"_").replace(/_(dub|vo)$/i,"").toLowerCase();}
-function hookInLang(h,L){if((h.lang||"en").toLowerCase()===L)return h;
-  const lk=hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&((h.uid&&x.locOf===h.uid)||(h.locOf&&(x.uid===h.locOf||x.locOf===h.locOf))));   // 🌍 linked (Localize: song / dub / VO)
-  if(lk)return lk; const st=hookStem(h); return hooks.find(x=>x!==h&&(x.lang||"").toLowerCase()===L&&hookStem(x)===st)||null;}
-function macroIsLoc(h){return !!(h&&h.locOf&&hooks.some(x=>x!==h&&x.uid===h.locOf));}   // shown in its creative's language stack, not as a creative
-function libHasLang(base,type,L){return (libAssets(type)[base]||[]).some(it=>(it.lang||"").toLowerCase()===L);}
-function macroLangs(){const S=new Set(); hooks.forEach(h=>S.add((h.lang||"en").toLowerCase()));
-  hooks.forEach(h=>{rowBody(h).filter(Boolean).forEach(b=>{if(!isSessionRef(b))(libAssets("body")[b]||[]).forEach(it=>it.lang&&S.add(String(it.lang).toLowerCase()));});
-    const p=rowPack(h); if(p)(libAssets("packshot")[p]||[]).forEach(it=>it.lang&&S.add(String(it.lang).toLowerCase()));});
-  return MACRO_LANGS.filter(l=>S.has(l)).concat([...S].filter(l=>!MACRO_LANGS.includes(l)));}
-function macroSectors(h){const Q=reSeq(h); const out=[]; Q.seq.forEach(p=>{const last=out[out.length-1];
-    const kind=p.s.kind==="body"?(p.s.hb?"hb":(reRanges(h,p.s).length>1||p.in>0.005||(p.s.dur&&p.out<p.s.dur-0.005)?"ed":"body")):p.s.kind;
-    if(last&&last.key===p.s.key)last.len+=p.len; else out.push({key:p.s.key,kind,len:p.len,fade:p.fade||0,s:p.s});});
-  return {sec:out,T:Q.T,ok:Q.ok};}
-function renderMacroStage(el){
-  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
-  const f=x=>x==null?"…":(x<60?x.toFixed(1)+"s":Math.floor(x/60)+":"+String(Math.round(x%60)).padStart(2,"0"));
-  const HM=hooks.filter(h=>!macroIsLoc(h)), M=HM.map(h=>({h,...macroSectors(h)})), maxT=Math.max(5,...M.map(m=>m.T||0)), PX=380/maxT, langs=macroLangs();
-  const keys=[...new Set(hooks.map(h=>h.jira&&h.jira.key).filter(Boolean))];
-  const title=(typeof _projName!=="undefined"&&_projName)||(typeof projDefaultName==="function"?projDefaultName():"Pack");
-  const Ts=M.map(m=>m.T).filter(x=>x>0);
-  const stick=(m,L,mini)=>{const h=m.h, base=(h.lang||"en").toLowerCase(), hv=L?hookInLang(h,L):h;
-    let tops="";
-    const secs=m.sec.map((x,j)=>{let miss=false, lab=x.kind==="hook"?"hook":x.kind==="pack"?"packshot":(x.kind==="hb"?"hook as body":x.kind==="ed"?(reEditName(h,x.s)||"edited body"):"body");
-      if(L&&L!==base){const b=reBaseOf(x.key); if(x.kind==="hook")miss=!hv; else if(x.kind==="pack")miss=!libHasLang(b,"packshot",L); else if(x.s.hb){const src=hooks.find(y=>(y.clip||y.name)===sessionRefName(b)); miss=!(src&&hookInLang(src,L));} else miss=!libHasLang(b,"body",L);}
-      const hpx=Math.max(3,x.len*PX-(x.fade&&j?x.fade*PX:0));
-      return "<i class='mk "+x.kind+(miss?" miss":"")+"' style='height:"+hpx.toFixed(1)+"px' title='"+esc(lab)+" · "+f(x.len)+(miss?" · no "+L.toUpperCase()+" version → EN":"")+"'>"+(j===0&&!mini&&hookThumb(hv||h)?"<img src='"+hookThumb(hv||h)+"' alt=''>":"")+"</i>";}).join("");
-    return secs;};
-  let html=asmViewToggle()+"<div class='mcwrap'><div class='mcpack'>"
-    +"<div class='mchead'><b>📦 "+esc(title)+"</b>"+(keys.length?"<span class='mcjira'>"+esc(keys.slice(0,4).join(" · "))+(keys.length>4?" +"+(keys.length-4):"")+"</span>":"")
-      +"<span class='mcstat'>"+HM.length+" creative"+(HM.length===1?"":"s")+(hooks.length>HM.length?" + "+(hooks.length-HM.length)+" language version"+(hooks.length-HM.length===1?"":"s"):"")+(Ts.length?" · "+f(Math.min(...Ts))+(Math.max(...Ts)-Math.min(...Ts)>0.05?" – "+f(Math.max(...Ts)):""):"")+" · <i id='mcDone'>"+rqDone()+"</i>/"+HM.length+" rendered</span><span style='flex:1'></span>"
-      +"<button type='button' id='mcLangs' class='"+(macroAllLangs?"on":"")+"' title='Show the language versions of every creative'>🌍 Languages · "+langs.map(l=>l.toUpperCase()).join(" ")+"</button>"
-      +"<button type='button' id='mcRender' class='primary'>🎬 Render pack</button>"+rqCtlHTML()+"</div>"
-    +"<div class='mcboard' style='height:"+(380+118)+"px'>"
-      +[10,15,30,60,90,120].filter(s=>s<maxT).map(s=>"<div class='mcgrid' style='top:"+(s*PX+8).toFixed(1)+"px'><span>"+s+"s</span></div>").join("")
-      +M.map((m,i)=>{const h=m.h, open=macroAllLangs||macroOpen.has(h), base=(h.lang||"en").toLowerCase(),
-        ic=[ (h.trim||reHookCut(h)||(h.row&&h.row.cut))?"✂":"", rowMusic(h)?"♪":"", (h.titles!=null&&h.titles!==titles&&hookHeadline(h,h.lang))?"T":""].filter(Boolean).join(" ");
-        return "<div class='mcst"+(open?" open":"")+"' data-mi='"+i+"' style='animation-delay:"+(i*45)+"ms'>"
-          +"<div class='mccol'><div class='mcstick' title='"+esc(h.name)+" · "+f(m.T)+" — click: languages · double-click: edit in ☰ Rows'>"+stick(m,null,false)+"</div>"
-            +"<div class='mclab'><span class='rlang' style='background:"+langColor(h.lang)+"'>"+(h.lang||"?").toUpperCase()+"</span><b>"+f(m.T)+"</b><em><i class='rqm' data-rqm='"+hooks.indexOf(h)+"'>"+rqMark(h)+"</i> "+ic+"</em></div>"
-            +"<div class='mcname'>"+esc(String(h.name||"").replace(/\.mp4$/i,""))+"</div></div>"
-          +"<div class='mclangs'>"+langs.filter(L=>L!==base).map(L=>"<div class='mccol mini'><div class='mcstick mini' title='"+L.toUpperCase()+"'>"+stick(m,L,true)+"</div><div class='mclab'><span class='rlang' style='background:"+langColor(L)+"'>"+L.toUpperCase()+"</span></div></div>").join("")+"</div>"
-          +"</div>";}).join("")
-    +"</div>"
-    +"<div class='mclegend'><i class='mk hook'></i>hook <i class='mk body'></i>body <i class='mk ed'></i>edited body <i class='mk hb'></i>hook as body <i class='mk pack'></i>packshot <i class='mk miss'></i>language missing → EN · height = length</div>"
-    +"</div></div>";
-  el.innerHTML=html;
-  el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
-  el.querySelectorAll(".mcst").forEach(c=>{const h=M[+c.dataset.mi].h; let tm=null;
-    c.querySelector(".mcstick").onclick=()=>{clearTimeout(tm); tm=setTimeout(()=>{if(macroOpen.has(h))macroOpen.delete(h); else macroOpen.add(h); c.classList.toggle("open");},220);};
-    c.querySelector(".mcstick").ondblclick=()=>{clearTimeout(tm); asmViewSet("rows"); setTimeout(()=>reOpen(h),60);};});
-  if($("mcLangs"))$("mcLangs").onclick=()=>{macroAllLangs=!macroAllLangs; renderBatchStage();};
-  if($("mcRender"))$("mcRender").onclick=()=>runBatch(null);
-}
-let asmView=(()=>{try{return localStorage.getItem("cs_asmView")||"matrix";}catch(_){return "matrix";}})();
-function asmViewSet(v){asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
-function asmViewToggle(){return "<div class='asmview'><button type='button' data-av='matrix' class='"+(asmView==="matrix"?"on":"")+"' title='Many hooks × the same body and packshot'>▦ Matrix</button>"
-  +"<button type='button' data-av='rows' class='"+(asmView==="rows"?"on":"")+"' title='One row per creative — its own body / packshot when it needs one; build and render the pack in parallel'>☰ Rows</button>"
-  +"<button type='button' data-av='macro' class='"+(asmView==="macro"?"on":"")+"' title='The pack as one object — every creative a stick (height = length), its language versions next to it'>◫ Macro</button></div>";}
+let asmView=(()=>{try{const v=localStorage.getItem("cs_asmView")||"matrix"; return v==="macro"?"pack":v;}catch(_){return "matrix";}})();
+function asmViewSet(v){rpFlush(); rp.live=null; rp.only=null; if(tb.hand)tbHand(null); asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
+function asmViewToggle(){return "<div class='asmview'>"+[["pack","▤ Pack","The table: the whole pack at once. Take a body, a packshot, music or a look and put it on one creative or on many"],["rows","◎ Creative","One creative at a time, large: its timeline, captions, music and cuts"],["matrix","▦ Matrix","Many hooks × the same body and packshot"]].map(([v,t,h])=>"<button type='button' data-av='"+v+"' class='"+(asmView===v?"on":"")+"' title='"+h+"'>"+t+"</button>").join("")+"</div>";}
 function renderBatchStage(){
   const el=$("batchStage");if(!el)return;
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
-  el.classList.toggle("drum",drOn()); updateBuildBtn(); if(!(hooks.length&&asmView==="rows"))rowSelPaint();   // the selection bar belongs to ☰ Rows
+  el.classList.toggle("drum",drOn()); el.classList.toggle("table",tbOn()); updateBuildBtn(); if(!(hooks.length&&asmView!=="matrix"))rowSelPaint();   // the selection bar belongs to ☰ Rows
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
-  if(hooks.length&&asmView==="macro"){renderMacroStage(el); return;}
+  if(hooks.length&&asmView==="pack"){renderTableStage(el); return;}
   const col=(title,inner,id,grow)=>"<div "+(id?"id='"+id+"' ":"")+"style='flex:"+(grow||1)+";min-width:0'><div style='font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px'>"+title+"</div><div style='display:flex;flex-direction:column;gap:8px'>"+inner+"</div></div>";
   const arrow="<div style='display:flex;align-items:center;color:var(--muted);font-size:22px;padding:0 4px'>→</div>";
   const tile=(name,lang,suffix)=>"<div style='display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:var(--panel2);border-left:4px solid "+langColor(lang)+";font-size:12px'><span style='background:"+langColor(lang)+";color:#0d0e12;font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px'>"+(lang||"?").toUpperCase()+"</span><span style='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+name+"</span>"+(suffix||"")+"</div>";

@@ -4567,7 +4567,7 @@ def session_thumb(file_id: str, name: str, at: float = 0.5, t: Optional[float] =
     tdir = os.path.join(sdir, "thumbs")
     os.makedirs(tdir, exist_ok=True)
     w = min(720, max(120, int(w)))
-    cache = os.path.join(tdir, f"{nm}.{int(at * 100)}.jpg" if t is None else f"{nm}.t{int(max(0.0, t) * 10)}w{w}.jpg")
+    cache = os.path.join(tdir, f"{nm}.{int(at * 100)}{'' if w == 240 else f'w{w}'}.jpg" if t is None else f"{nm}.t{int(max(0.0, t) * 10)}w{w}.jpg")
     if (not os.path.exists(cache)) or os.path.getmtime(cache) < os.path.getmtime(p):
         import subprocess
         try:

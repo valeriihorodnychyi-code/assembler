@@ -5,6 +5,8 @@ const _muW=new Map();   // url → {dur, peaks} | promise
 const muURL=t=>t.lib?API+"/library_audio/"+encodeURIComponent(t.name):API+"/clip/"+fileId+"/"+encodeURIComponent(t.name);
 function muLoad(t){const u=muURL(t); if(_muW.has(u))return Promise.resolve(_muW.get(u)); const p=(async()=>{const r=await fetch(u); if(!r.ok)throw new Error("the track can’t be read"); const a=await musAC().decodeAudioData(await r.arrayBuffer()), ch=a.getChannelData(0), N=1200, bl=Math.max(1,Math.floor(ch.length/N)), pk=new Float32Array(N); let top=0.01;
     for(let i=0;i<N;i++){let m=0; for(let j=0;j<bl;j+=3){const v=Math.abs(ch[i*bl+j]||0); if(v>m)m=v;} pk[i]=m; if(m>top)top=m;} for(let i=0;i<N;i++)pk[i]/=top; const d={dur:a.duration,peaks:pk}; _muW.set(u,d); return d;})(); _muW.set(u,p); p.catch(()=>_muW.delete(u)); return p;}
+// the tracks there are: the ones on the creatives first, then the Library
+function muTracks(){const lib=libItems.filter(it=>(it.type||"")==="music").map(t=>({name:t.id,lib:true,label:t.name})), used=[]; hooks.forEach(x=>{const m=rowMusic(x); if(m&&!lib.concat(used).some(u=>u.name===m.name))used.push({name:m.name,lib:!!m.lib,label:m.label||m.name,dur:m.dur});}); return used.concat(lib);}
 const muHas=t=>{const d=_muW.get(muURL(t)); return d&&d.peaks?d:null;};
 // the bars of a piece of a track; g(x) = loudness 0..1 along it (the fades)
 function muDraw(cv,d,a,b,color,g){const W=cv.clientWidth||200, H=cv.clientHeight||24, k=Math.min(2,devicePixelRatio||1); cv.width=Math.round(W*k); cv.height=Math.round(H*k); const x=cv.getContext("2d"); x.scale(k,k); x.fillStyle=color; const n=Math.max(1,Math.floor(W/3)), N=d.peaks.length;

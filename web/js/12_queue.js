@@ -1,8 +1,8 @@
 // ---------- ☰ render queue (2.6.0) ----------
 // Every creative is its own job on the server (engine/render_queue.py). This file sends rows there, asks for
-// news once a second while something renders, and shows it: on the rows, in the Matrix / Macro, in the dock.
+// news once a second while something renders, and shows it: on the rows, in Pack, in the Matrix, in the dock.
 // The board is NOT rebuilt on every tick (a drag, an open menu or a half-typed name would be lost): rows are
-// patched in place, Matrix / Macro are redrawn only when a job changes its state and nobody is in the middle
+// patched in place, the Matrix is redrawn only when a job changes its state and nobody is in the middle
 // of something. `batchFinals` is always derived from the queue: the newest finished job of each creative.
 var rq={jobs:[],atOnce:2,active:0,cores:0,tick:null,known:false,runN:0,batch:new Set(),open:false,hide:true,hideT:null,dirty:false,skew:0,measuring:false};
 const rqSigs=new WeakMap();   // row → signature of what it would render now (refreshed when the board is drawn)
@@ -73,8 +73,7 @@ function rqRowHTML(h,i){
 function rqTileHTML(h){const j=rqJob(h); if(!j)return "<span style='color:var(--muted)'>…</span>";
   if(j.status==="error")return "<span class='rqs err' data-rqe='"+j.id+"' title='"+rqEsc(j.error)+"'>⚠ failed</span><button type='button' class='rqmini' data-rr='"+hooks.indexOf(h)+"' title='Render the row again, as it is now'>↻</button>";
   return (j.status==="running"?"<span class='rqs run'><i class='rqspin'></i><b class='rqt' data-j='"+j.id+"'>"+rqSecs(j)+"</b></span>":"<span class='rqs'>#"+j.pos+"</span>")+"<button type='button' class='rqmini' data-rqx='"+j.id+"' title='Stop this render (the previous file stays)'>✕</button>";}
-function rqDone(){return hooks.filter(h=>!macroIsLoc(h)&&batchFinals[clipKey(h)]).length;}
-function rqMark(h){const j=rqJob(h); return j?(j.status==="error"?"⚠":(rqActive(j)?"⏳":"✓")):"";}   // Macro
+function rqDone(){return hooks.filter(h=>batchFinals[clipKey(h)]).length+"/"+hooks.length;}
 // next to 🎬 Render all: how many at once · stop everything
 function rqCtlHTML(){return "<span class='rqctl'>"+rqCtlIn()+"</span>";}
 function rqCtlIn(){return "<button type='button' class='ghost' data-rqat='1' title='How many videos render at the same time. More is not always faster: it depends on the Mac'>"+(rq.measuring?"⏱ measuring…":rq.atOnce+" at once ▾")+"</button>"
@@ -87,8 +86,7 @@ function rqPaint(){
   if(currentMode==="asm"&&!window._rqDown){
     if(asmView!=="matrix"||!rq.dirty){document.querySelectorAll("#batchStage .rqbox").forEach(b=>{const h=hooks[+b.dataset.rqb]; if(!h)return; const j=rqJob(h);
         const key=JSON.stringify([j&&[j.id,j.status,j.pos],batchFinals[clipKey(h)],rqSigs.get(h),b.dataset.rqb]); if(b._k===key)return; b._k=key; b.innerHTML=rqRowHTML(h,+b.dataset.rqb);});
-      document.querySelectorAll("#batchStage .rqm").forEach(b=>{const h=hooks[+b.dataset.rqm]; if(h)b.textContent=rqMark(h);});   // Macro: a redraw would play its entrance again
-      if($("mcDone"))$("mcDone").textContent=rqDone();
+      tbStatus();   // ▤ Pack: the state under each creative
       if(asmView!=="matrix")rq.dirty=false;}
     else if(!rqBusyHands()){rq.dirty=false; renderBatchStage();}
     document.querySelectorAll(".rqctl").forEach(b=>rqSet(b,rqCtlIn()));}

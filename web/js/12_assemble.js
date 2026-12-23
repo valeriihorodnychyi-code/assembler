@@ -259,14 +259,15 @@ function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&
   if(_capThumbs[key])return _capThumbs[key];
   if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
     const im=new Image(); im.crossOrigin="anonymous";
-    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=240, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=480, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
         x.drawImage(im,0,0,W,H);
         const ov=await hookCapFrame(h,hookCapMid(h)); if(ov)x.drawImage(ov,0,0,W,H);   // the engine's exact captions over the frame
-        const data=cv.toDataURL("image/jpeg",0.85); _capThumbs[key]=data;
+        const data=cv.toDataURL("image/jpeg",0.85); _capThumbs[key]=data; tbRepaint();   // ▤ Pack draws its own pictures
+       
         document.querySelectorAll("img[src='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});
         document.querySelectorAll("img[data-capthumb='"+url.replace(/'/g,"\\'")+"']").forEach(e=>{e.src=data;});}catch(_){}
       _capThumbBusy.delete(key);};
-    im.onerror=()=>_capThumbBusy.delete(key); im.src=url;}
+    im.onerror=()=>_capThumbBusy.delete(key); im.src=url+"&w=480";}   // 2.12: large enough for the cards of ▤ Pack on a Retina screen
   return url;}
 async function packAdoptOpen(){   // a single open clip becomes pack item 1 (words, style, trim, cuts, titles kept)
   if(editPack.length||!videoLoaded)return true;
@@ -469,9 +470,11 @@ function rowMusic(h){return (h&&h.row&&h.row.music&&h.row.music.name)?h.row.musi
 async function rowSetMusic(h,name,lib){const url=lib?(API+"/library_audio/"+encodeURIComponent(name)):(API+"/clip/"+fileId+"/"+encodeURIComponent(name));
   let dur=0; try{dur=(await decodePeaks(url)).dur||0;}catch(_){}
   h.row=h.row||{}; const old=h.row.music||{}; h.row.music={name,lib:!!lib,label:String(name).split("/").pop().replace(/\.[^.]+$/,""),at:old.at||0,in:0,dur,vol:old.vol!=null?old.vol:0.25,duck:old.duck!==false};}
-function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=JSON.parse(JSON.stringify(h));
+function rowCopy(h){const c=JSON.parse(JSON.stringify(h)); delete c.uid;   // 2.12: a copy isn't the parent of the original's language versions
+ 
   c.videoUrl=h.videoUrl; const base=String(h.name||h.clip).replace(/\.mp4$/i,"").replace(/_v\d+$/,""); let k=2; while(hooks.some(x=>x.name===base+"_v"+k+".mp4"||x.name===base+"_v"+k))k++;
-  c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; hooks.splice(i+1,0,c); renderHookTiles();
+  c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; return c;}
+function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=rowCopy(h); hooks.splice(i+1,0,c); renderHookTiles();
   setStatus("⧉ «"+c.name+"» — same hook, give it another body / packshot / music.","ok");}
 function buildRecipes(){
   const packBase=$("packAsset").value,fmt=ratio;   // project format (9:16 / 1:1 / 16:9)

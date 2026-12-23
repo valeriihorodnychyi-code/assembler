@@ -36,9 +36,13 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    Val's answers (2026-12-23): Library drawer → into the panel: yes. THREE places, not four: **Creative · Pack · Render**, Render takes
    over from Matrix (names, time per part, queue, Save, ADAM). First finish the table and the pack; transitions made by the engine and one
    design for Edit and Rows come after.
-   **NEXT** (2) the table instead of Macro; (3) variants;
-   (4) locs AND formats in the stack; (5) Matrix goes, new names. For (4): today a project has ONE `ratio` (global), the queue keys a job by
-   the row's name, so the same row in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5).
+   ✅ (2) ▤ Pack, the table (2.12.0), everything from the prototype that Val loved: select → a click puts it on all of them; nothing
+   selected → the block is in the hand, click or draw over creatives; a click on a block = everyone who has it; frame selection;
+   Replace / ＋ Variant; double-click = ◎ Creative. More than the prototype: drag to reorder, languages as a stack, search in the tray,
+   right-click menu, render state on every card. Macro is gone, the views are called ▤ Pack · ◎ Creative · ▦ Matrix. Waits for his test.
+   **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) ▣ Render in place of Matrix;
+   (5) formats in the stack. For (5): today a project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row
+   in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Creative.
 4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
