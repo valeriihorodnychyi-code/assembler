@@ -14,7 +14,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 2. ✅ **2.6.0 render queue** (+ 2.6.1: exports in Rows) — in main. How it works: `ARCHITECTURE.md` §5.
    2.6.2: packshot fade cached. 2.6.3: Val's three UI ideas.
 3. ✅ **2.7 Rows = parallel editing** — on v2, waits for Val's test: select rows, change headline / disclaimer / style / music /
-   body / packshot together, every row before → after first (`web/js/18_bulk.js`). **NEXT: 2.8.**
+   body / packshot together, every row before → after first (`web/js/18_bulk.js`). **NOW: Val tests, then we polish Rows (2.7.x).
+   2.8 starts only when he says Rows is done (2026-12-23).**
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
