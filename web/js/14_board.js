@@ -65,7 +65,7 @@ function openPicker(kind,anchor,slot,row){
     d.innerHTML=(th?"<img src='"+th+"' style='"+fmtBox(cw)+"'>":"<div style='"+fmtBox(cw)+";display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px'>"+(base?"no preview":"none")+"</div>")+"<div style='font-size:11px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(base||"— none —")+"</div>";
     d.onclick=()=>{ asmSnap(); if(row){ if(!base){if(rowIt)rowItemDel(row,slot);} else rowPut(base,kind); }
       else if(kind==="body")bodyParts[slot]=base; else $("packAsset").value=base;
-      closePicker();renderBatchStage();};return d;};
+      closePicker();renderBatchStage(); rpCascade(kind==="body"?"body":"pack",row?[row]:hooks);};return d;};
   pop.appendChild(cell(""));
   bases.forEach(b=>pop.appendChild(cell(b)));
   {const f=document.createElement("button"); f.type="button"; f.className="ghost"; f.textContent="🗂 Full Library…"; f.style.cssText="grid-column:1/-1;order:99;font-size:11px;padding:6px";
@@ -137,11 +137,8 @@ function renderRowsStage(el){
     +(()=>{const n=hooks.filter(h=>{const st=hookCapState(h); return !(st==="burned"||st==="baked"||h.capsOff)&&(!(h.words&&h.words.length)||!h.style);}).length;
           return n?"<div class='rquick'><button type='button' id='rowQuickCaps' title='Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic'>Aa Quick captions · "+n+" hook"+(n>1?"s":"")+"</button></div>":"";})()
     +(()=>{const n=rowsExports().length; return n?"<div class='rquick'><button type='button' id='rowLiveCaps' title='These rows hold files exported from Edit: the captions are part of the picture. Click: use the clips themselves, so captions, style and Kinetic can be changed'>⇄ Use live captions from Edit · "+n+" row"+(n>1?"s":"")+"</button></div>":"";})()
-    +"<div class='rshared'><span title='Set in ▦ Matrix — every row uses these unless it has its own (hatched blocks below)'>Default for every row</span>"
-      +"<b>Body</b>"+(shBody.length?shBody.map((b,k)=>"<button type='button' class='rchip' data-shb='"+k+"' title='Shared body part "+(k+1)+" — click to change'>"+esc(isSessionRef(b)?sessionRefName(b):b)+"</button>").join(""):"")
-      +"<button type='button' class='rchip add' data-shb='"+shBody.length+"' title='Add a shared body part'>＋</button>"
-      +"<b>Packshot</b><button type='button' class='rchip' data-shp='1'>"+(shPack?esc(shPack):"none")+"</button></div></div>";
-  html+=rowSelBarHTML()+hooks.map((h,i)=>{
+    +"</div>";   // 2.8.1: the pack's own body / packshot are set in the panel on the right, the only place for it
+  html+=rowSelBarHTML()+"<div class='drwrap'><div class='drlist'>"+hooks.map((h,i)=>{
     const own=rowOwn(h), ownS=rowHasSeq(h), ownB=ownS||!!(h.row&&Array.isArray(h.row.body)), ownP=ownS||!!(h.row&&typeof h.row.pack==="string");
     const items=rowSeq(h), SS=reSrc(h), srcOf=it=>SS.find(x=>x.slot===it.idx), sHook=SS.find(x=>x.kind==="hook");
     const cutOn=x=>!!(x&&(x.kind==="hook"?(h.trim||reHookCut(h)):(h.row&&h.row.cut&&h.row.cut[x.key])));
@@ -167,14 +164,14 @@ function renderRowsStage(el){
           const hi=items.findIndex(it=>it.ref==="self"), before=L.slice(0,Math.max(0,hi)).reduce((a,x)=>a+(x||0),0), after=Math.max(0,tot-before-(hd||3));
           const lead=before>0.05?"<div style='flex:"+before.toFixed(2)+" 1 0'></div>":"", rest="flex:"+Math.max(0.6,after).toFixed(2)+" 1 0";
           const ownT=h.titles!=null&&h.titles!==titles;
-          return "<div class='rhint'>"+lead+"<div class='rh1"+(hl?"":" off")+(ownT&&hl?" own":"")+"' data-rhl='"+i+"' style='"+w(hd)+";cursor:pointer' title='Headline on this creative — click to change it for this row only'>"+(hl?"T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90):"＋ headline")+"</div><div style='"+rest+"'></div></div>"
-            +"<div class='rhint'>"+lead+"<div class='rh2"+(nw?"":" off")+"' style='"+w(hd)+"' title='Captions on the hook — edit in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+(h.capCur&&h.capCur!==(h.lang||"en").toLowerCase()?" · "+capLangOf(h):"")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
+          return "<div class='rhint'>"+lead+"<div class='rh1"+(hl?"":" off")+(ownT&&hl?" own":"")+"' data-rhl='"+i+"' style='"+w(hd)+";cursor:pointer' title='Headline of this row. Click = change the text in the panel · right-click = straight to Titles in Edit (size, place, timing)'>"+(hl?"T · "+esc(hl.map(t=>t.text).join(" · ")).slice(0,90):"＋ headline")+"</div><div style='"+rest+"'></div></div>"
+            +"<div class='rhint'>"+lead+"<div class='rh2"+(nw?"":" off")+"' data-rh2='"+i+"' style='"+w(hd)+";cursor:pointer' title='Captions of this row. Click = style and ⚡ Kinetic in the panel · right-click = open it in Edit'>"+(nw?(kin?"⚡ Kinetic":"Aa captions")+(h.capCur&&h.capCur!==(h.lang||"en").toLowerCase()?" · "+capLangOf(h):"")+" · "+nw+" words":(st==="burned"||st==="baked"?"captions in the file":"no captions"))+"</div><div style='"+rest+"'></div></div>";})()
       +"<div class='rlane'>"
         +items.map((it,j)=>{const x=srcOf(it), d=L[j], q="data-rq='"+i+":"+it.idx+"'";
           if(it.ref==="self")return "<div class='rblk hook own' "+q+" data-ro='"+i+"' style='"+w(hd)+"' title='This row’s hook — click = open the row editor, drag = move it'>"+(th?"<img src='"+th+"' alt=''>":"")+"<span>hook · "+f(hd)+(cutOn(x)?" ✂":"")+"</span></div>";
-          if(it.role==="pack")return "<div class='rblk pack"+(it.dflt&&!ownS?" sh":(it.dflt?" sh":""))+"' "+q+" data-drop='pack' style='"+w(d)+"' title='"+(it.dflt?"Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row":"This row’s packshot — click to change, drag to move")+"'><span>"+esc(it.ref)+" · "+f(d)+(cutOn(x)?" ✂":"")+"</span>"+(it.dflt?"<em>default · Matrix</em>":"")+"</div>";
+          if(it.role==="pack")return "<div class='rblk pack"+(it.dflt&&!ownS?" sh":(it.dflt?" sh":""))+"' "+q+" data-drop='pack' style='"+w(d)+"' title='"+(it.dflt?"Default packshot (set in ▦ Matrix for every row) — click or drop a card to change it for THIS row":"This row’s packshot — click to change, drag to move")+"'><span>"+esc(it.ref)+" · "+f(d)+(cutOn(x)?" ✂":"")+"</span>"+(it.dflt?"<em>whole pack</em>":"")+"<button type='button' class='rbx' data-rdel='"+i+":"+it.idx+"' title='Take it out of this row'>✕</button></div>";
           const hb=isSessionRef(it.ref), nm=reEditName(h,x);
-          return "<div class='rblk "+(hb?"hook hb":"body")+(ownB?"":" sh")+(cutOn(x)?" ed":"")+"' "+q+" data-drop='body' style='"+w(d)+"' title='"+(hb?"Another hook in this row — click to change, drag to move":(ownB?"This row’s body — click to change, drop a Library card, drag to move":"Default body (set in ▦ Matrix for every row) — click or drop a Library card to give THIS row its own"))+"'><span>"+esc(nm?"★ "+nm:(hb?"▶ "+sessionRefName(it.ref).replace(/\.mp4$/i,""):it.ref))+" · "+f(d)+(cutOn(x)?" ✂":"")+"</span>"+(ownB||hb?"":"<em>default · Matrix</em>")+"</div>";}).join("")
+          return "<div class='rblk "+(hb?"hook hb":"body")+(ownB?"":" sh")+(cutOn(x)?" ed":"")+"' "+q+" data-drop='body' style='"+w(d)+"' title='"+(hb?"Another hook in this row — click to change, drag to move":(ownB?"This row’s body — click to change, drop a Library card, drag to move":"The body of the whole pack. Click = change it for this row"))+"'><span>"+esc(nm?"★ "+nm:(hb?"▶ "+sessionRefName(it.ref).replace(/\.mp4$/i,""):it.ref))+" · "+f(d)+(cutOn(x)?" ✂":"")+"</span>"+(ownB||hb?"":"<em>whole pack</em>")+"<button type='button' class='rbx' data-rdel='"+i+":"+it.idx+"' title='Take it out of this row'>✕</button></div>";}).join("")
         +"<div class='rblk addb' data-radd='"+i+"' data-drop='body' title='Add a part to this row (a body, or another hook)'>＋</div>"
         +(hasPack?"":"<div class='rblk pack sh none' data-rpadd='"+i+"' data-drop='pack' style='flex:0 0 70px' title='Add a packshot to this row'><span>no packshot</span></div>")
       +"</div>"
@@ -182,20 +179,18 @@ function renderRowsStage(el){
           if(!m)return "<div class='rmus'><button type='button' class='rmadd' data-rmus='"+i+"' title='Music for this creative — drag the bar to set where it starts'>♪ ＋ music</button></div>";
           const len=Math.max(0.5,Math.min((m.dur||T)-(m.in||0),T-(m.at||0)));
           return "<div class='rmus' data-rmlane='"+i+"' data-tot='"+T+"'><div class='rmbar' data-rmb='"+i+"' style='left:"+((m.at||0)/T*100).toFixed(2)+"%;width:"+(len/T*100).toFixed(2)+"%' title='Drag to move · right-click for volume, ducking, all rows, remove'>♪ "+esc(m.label||m.name)+" · from "+f(m.at||0)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+"</div></div>";})()
-      +"</div>";}).join("");
+      +"</div>";}).join("")+"</div></div>";
   const n=hooks.length;
   if(!rpOpen())html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
   if(!rpOpen())html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
-  html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";
-  rePark(el); el.innerHTML=html; rePlace(el); rowSelPaint();
+  if(!drOn())html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";
+  rePark(el); el.innerHTML=html; rePlace(el); el.querySelector(".asmview").insertAdjacentHTML("beforeend",drSwitch()); rowSelPaint();
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   const H=i=>hooks[+i];
-  el.querySelectorAll("[data-shb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const k=+b.dataset.shb; if(k>=bodyParts.length)bodyParts.push(""); openPicker("body",b,k);});
-  el.querySelectorAll("[data-shp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,null);});
   // ☰ v3: click a part = change it (the own hook opens the editor); drag ANY part left / right = new order
   el.querySelectorAll("[data-rq]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); if(b._dragged){b._dragged=false; return;} const [i,k]=b.dataset.rq.split(":").map(Number), h=H(i);
     if(b.dataset.ro!=null){if(rowEd&&rowEd.h===h)return; reOpen(h); return;}
-    const it=rowSeq(h).find(z=>z.idx===k); openPicker(it&&it.role==="pack"?"packshot":"body",b,k,h);});
+    const it=rowSeq(h).find(z=>z.idx===k); rpGo(h,it&&it.role==="pack"?"pack":"body",k);});   // 2.8.1: one place to change parts = the panel
   el.querySelectorAll("[data-rq]").forEach(b=>b.addEventListener("pointerdown",ev=>{if(ev.button!==0)return; const [ri,k0]=b.dataset.rq.split(":").map(Number), lane=b.parentElement, x0=ev.clientX; let on=false, mark=null, to=null;
     const blocks=[...lane.querySelectorAll("[data-rq]")], pos0=blocks.indexOf(b);
     const mv=e2=>{const dx=e2.clientX-x0; if(!on&&Math.abs(dx)<6)return; if(!on){on=true; b.classList.add("rdrag"); mark=document.createElement("i"); mark.className="rins"; lane.appendChild(mark);}
@@ -207,36 +202,30 @@ function renderRowsStage(el){
       const others=idxs.filter(x=>x!==k0), rawAfter=s0.map((_,j)=>j).filter(j=>j!==k0), toRaw=to>=others.length?rawAfter.length:rawAfter.indexOf(others[to]);
       if(rowItemMove(h,k0,toRaw)){renderBatchStage(); setStatus("⇄ Moved — part "+(to+1)+" of "+idxs.length+" in this row. ⌘Z to undo.","ok");} else asmU.pop();};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);}));
-  el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("body",b,-1,H(b.dataset.radd));});
-  el.querySelectorAll("[data-rpadd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); openPicker("packshot",b,-1,H(b.dataset.rpadd));});
+  el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.radd),"body",-1);});
+  el.querySelectorAll("[data-rpadd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rpadd),"pack");});
+  el.querySelectorAll("[data-rdel]").forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation(); b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rdel.split(":").map(Number), h=H(i); asmSnap(); rowItemDel(h,k); rp.only=null; renderBatchStage(); setStatus("✕ Part removed from «"+(h.name||"row")+"». ⌘Z to undo.","ok");};});
+  el.querySelectorAll("[data-rh2]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rh2),"style");});
   el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{asmSnap(); const h=H(b.dataset.rs); rowReset(h); renderBatchStage();
     setStatus("↺ «"+(h.name||"row")+"» follows the shared body"+(bodyParts.filter(Boolean).length?"":" (none set — the row has no body now)")+" and packshot again. ⌘Z to undo.","ok");});
   el.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>openHookInEdit(+b.dataset.re));
   el.querySelectorAll("[data-ro]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const h=H(b.dataset.ro); if(rowEd&&rowEd.h===h&&b.tagName==="BUTTON")reClose(); else reOpen(h);});
   el.querySelectorAll(".rlane").forEach(l=>l.ondblclick=()=>reOpen(H(l.closest(".rrow").dataset.ri)));
-  el.querySelectorAll("[data-rhl]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rowHeadlineMenu(ev,H(b.dataset.rhl));});
+  el.querySelectorAll("[data-rhl]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rhl),"headline");});
   if($("rowQuickCaps"))$("rowQuickCaps").onclick=rowsQuickCaptions;
   if($("rowLiveCaps"))$("rowLiveCaps").onclick=()=>rowsUseLive(rowsExports());
   el.querySelectorAll("[data-rcap]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); hookCapMenu(ev,+b.dataset.rcap);});
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=()=>{asmSnap(); {const j=rqJobOn(H(b.dataset.rx)); if(j)rqCancel([j.id]);} hooks.splice(+b.dataset.rx,1); renderHookTiles(); setStatus("Row removed. ⌘Z to undo.","ok");});
-  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri); if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
+  el.querySelectorAll(".rrow").forEach(r=>r.oncontextmenu=ev=>{if(ev.target.closest(".rmbar,.rmadd,a,input,select"))return; ev.preventDefault(); const h=H(r.dataset.ri), t=ev.target.closest(".rh1,.rh2"); if(t){rpEdit(h,t.classList.contains("rh1")?"titles":"style"); return;} if(rowEd&&rowEd.h===h)reClose(); else reOpen(h);});   // right-click a row = open its editor · again = close it (the whole board)
   el.querySelectorAll("[data-rdup]").forEach(b=>b.onclick=()=>{asmSnap(); rowDuplicate(+b.dataset.rdup);});
-  // ♪ music: pick a track (Library music, a file, or the row above's), drag the bar, right-click for the rest
-  const musMenu=(ev,h,i)=>{const tr=libItems.filter(it=>(it.type||"")==="music"), above=i>0?rowMusic(hooks[i-1]):null;
-    ctxMenu(ev,[{head:"Music · "+(h.name||"row")}]
-      .concat(above?[{label:"⧉ Same as the row above («"+(above.label||above.name)+"»)",on:()=>{h.row=h.row||{}; h.row.music=JSON.parse(JSON.stringify(above)); renderBatchStage();}}]:[])
-      .concat(tr.length?["-"].concat(tr.map(t=>({label:"♪ "+t.name,on:async()=>{await rowSetMusic(h,t.id,true); renderBatchStage();}}))):[])
-      .concat(["-",{label:"⤴ Upload a track…",on:()=>{const inp=document.createElement("input"); inp.type="file"; inp.accept="audio/*";
-        inp.onchange=async()=>{const fl=inp.files[0]; if(!fl)return; const fd=new FormData(); fd.append("file",fl); fd.append("file_id",fileId||"");
-          try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}); const d=await r.json(); fileId=d.file_id; await rowSetMusic(h,d.name,false); renderBatchStage();}catch(e){setStatus("Music upload: "+e.message,"err");}};
-        inp.click();}}]));};
-  el.querySelectorAll("[data-rmus]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const i=+b.dataset.rmus; musMenu(ev,H(i),i);});
+  // ♪ music: the track is picked in the panel; here the bar is dragged, right-click for the rest
+  el.querySelectorAll("[data-rmus]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rmus),"music");});
   el.querySelectorAll("[data-rmb]").forEach(bar=>{const i=+bar.dataset.rmb, h=H(i), lane=bar.parentElement, T=+lane.dataset.tot||1;
     bar.oncontextmenu=ev=>{ev.preventDefault(); const m=rowMusic(h);
       ctxMenu(ev,[{head:"♪ "+(m.label||m.name)}].concat([0.15,0.25,0.35,0.5,0.7].map(v=>({label:(Math.abs((m.vol||0.25)-v)<0.01?"● ":"")+"Volume "+Math.round(v*100)+"%",on:()=>{m.vol=v; renderBatchStage();}})))
         .concat(["-",{label:(m.duck!==false?"✓ ":"")+"Duck under the voice",on:()=>{m.duck=!(m.duck!==false); renderBatchStage();}},
-          {label:"⧉ Same music on all rows",on:()=>{hooks.forEach(x=>{if(x!==h){x.row=x.row||{}; x.row.music=JSON.parse(JSON.stringify(m));}}); renderBatchStage();}},
-          {label:"⇄ Another track…",on:()=>musMenu(ev,h,i)},{label:"✕ Remove music",on:()=>{delete h.row.music; if(!Object.keys(h.row).length)delete h.row; renderBatchStage();}}]));};
+          {label:"⧉ Same music on all rows",on:()=>{hooks.forEach(x=>{if(x!==h){x.row=x.row||{}; x.row.music=JSON.parse(JSON.stringify(m));}}); renderBatchStage(); rpCascade("music",hooks.filter(x=>x!==h));}},
+          {label:"⇄ Another track…",on:()=>rpGo(h,"music")},{label:"✕ Remove music",on:()=>{delete h.row.music; if(!Object.keys(h.row).length)delete h.row; renderBatchStage();}}]));};
     bar.onpointerdown=ev=>{if(ev.button!==0)return; ev.preventDefault(); asmSnap(); const r=lane.getBoundingClientRect(), m=rowMusic(h), a0=+m.at||0, x0=ev.clientX;
       const snaps=[0]; {let t=0; const hdv=chronoDur("session",h.clip); if(hdv){t=hdv; snaps.push(t);} }
       const mv=e2=>{let a=a0+(e2.clientX-x0)/r.width*T; a=Math.max(0,Math.min(T-0.3,a)); for(const sn of snaps)if(Math.abs(a-sn)<0.25)a=sn;
@@ -258,13 +247,13 @@ function renderRowsStage(el){
       const want=z.dataset.drop==="pack"?"packshot":"body"; if(d.type===want)asmSnap(); if(d.type!==want){setStatus("That’s a "+d.type+" — drop it on a "+(d.type==="packshot"?"packshot":"body")+" block.","err");return;}
       const row=z.closest(".rrow"), h=H(row.dataset.ri);
       if(z.dataset.rq!=null)rowItemSet(h,+z.dataset.rq.split(":")[1],d.base,want); else rowItemAdd(h,d.base,want);
-      renderBatchStage(); setStatus("«"+d.base+"» → "+(h.name||"row")+".","ok");};});
+      renderBatchStage(); rpCascade(want==="body"?"body":"pack",[h]); setStatus("«"+d.base+"» → "+(h.name||"row")+".","ok");};});
   const ib=$("rowInbox");
   if(ib){ib.ondragover=ev=>{if(ev.dataTransfer&&[...ev.dataTransfer.types].includes("Files")){ev.preventDefault(); ib.classList.add("over");}};
     ib.ondragleave=()=>ib.classList.remove("over");
     ib.ondrop=ev=>{ib.classList.remove("over"); if(!(ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files.length))return; ev.preventDefault(); addHookFiles([...ev.dataTransfer.files]);};}
   setTimeout(()=>{if(typeof libMarkUsed==="function")libMarkUsed();},0);
-  reWire(); reSync();
+  reWire(); reSync(); drAfter(el);
 }
 // 📂 Inbox folder (2.2.1): videos landing in a folder you watch (where generations download) show up
 // as tiles over the rows; click one (or ＋ all) → it becomes a new row. Originals stay where they are.
@@ -336,14 +325,6 @@ function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(
     const self=rowSeqOwn(x).findIndex(it=>it.ref==="self"); rowItemAdd(x,ref,"body",self+1);   // ▶ right after this row's own hook (trims follow their parts)
     n++;});
   renderBatchStage(); setStatus("▶ «"+(h.name||h.clip)+"» is a body part "+(where==="shared"?"of the shared body":"in "+n+" other row(s)")+" — after their own hook. ⌘Z to undo.","ok");}
-// T a headline for ONE creative: this row gets its own copy of the titles (the others keep theirs)
-function rowHeadlineMenu(ev,h){const {list,on}=titlesForHook(h), L=(h.lang||"en").toLowerCase(), first=(list||[])[0], cur=first?titleText(first,L):"";
-  ctxMenu(ev,[{head:"Headline · "+(h.name||"row")+" · "+L.toUpperCase()},
-    {label:"✎ "+(cur?"Change the text":"Add a headline")+" — this row only",on:()=>{const v=prompt("Headline for «"+(h.name||"this row")+"» ("+L.toUpperCase()+") — only this creative:",cur||""); if(v===null)return;
-      asmSnap(); const look=rowLook({titles:true},[h]), own=cloneTitles(list||[]); if(!own.length)own.push(newTitle()); own[0].texts=Object.assign({},own[0].texts||{}); own[0].texts[L]=v; if(L!=="en"&&!own[0].texts.en)own[0].texts.en=v;
-      h.titles=own; h.titlesOn=!!String(v).trim(); rowToEdit(h,look); renderBatchStage(); setStatus("T «"+v+"» — on "+(h.name||"this row")+" only.","ok");}},
-    cur?{label:"✕ No headline on this row",on:()=>{asmSnap(); const look=rowLook({titles:true},[h]); h.titles=cloneTitles(list||[]); h.titlesOn=false; rowToEdit(h,look); renderBatchStage();}}:null,
-    "-",{label:"Style, position, timing → Edit → Extras",on:()=>openHookInEdit(hooks.indexOf(h))}]);}
 // ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
 // changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
 const asmU=[], asmR=[];
@@ -439,7 +420,7 @@ function capThumbStyle(h){const c=h.ctrl||{}; if(!c.lyrOn)return c;   // kinetic
   const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0], fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,"");
   if(typeof registerServerFont==="function"&&!_loadedFonts.has(fam))registerServerFont(ff).then(()=>{try{reCapDraw();}catch(_){}});
   return {...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
-function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%"; reCapDraw();
+function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%"; reCapDraw(); reTitleDraw();
   const k=rowEd.Q.seq.length?reAt(rowEd.t):-1, p=rowEd.Q.seq[k];
   if($("reTime"))$("reTime").textContent=reFmt(rowEd.t)+" / "+reFmt(rowEd.Q.T);
   if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+(p.sp!==1?" · "+p.sp+"×":"")+" · "+reFmt(p.in+(rowEd.t-p.t0)*p.sp)+" in the file"):"";}
@@ -451,19 +432,20 @@ function reOpen(h){if(!h)return; const same=rowEd&&rowEd.h===h; if(same)return;
   const keep=rowEd?{vids:rowEd.vids}:{vids:{}};
   if(rowEd)rePlay(false);
   rowEd=Object.assign({h,t:0,k:0,sel:null,playing:false,stopAt:null},keep); rowEd.Q=reSeq(h);
-  const P=RE_P; P.classList.remove("open","bump"); P.style.display="block";
+  const P=RE_P; P.classList.remove("bump"); P.classList.toggle("open",drOn()); P.style.display="block";   // in the drum it has its full height at once: the centre is measured from it
+ 
   $("reLang").textContent=(h.lang||"?").toUpperCase(); $("reLang").style.background=langColor(h.lang); $("reName").textContent=String(h.name||h.clip).replace(/\.mp4$/i,"");
   {const pr=$("rowEdPrev"), a=String(ratio||"9:16").split(":").map(Number); pr.style.aspectRatio=(a[0]||9)+" / "+(a[1]||16);}
   reLane(); reSeek(0); renderBatchStage();   // ← puts the panel right under this row
   void P.offsetHeight; P.classList.add("open","bump");
-  reScrollToRow();}
+  if(!drOn())reScrollToRow();}
 // the board glides so the opened row sits on top — run while the panel grows (a scroll target past the
 // current end of the board would be clipped, so it is re-aimed on every frame of the expansion)
 function reScrollToRow(){const st=$("batchStage"); if(!st)return; const y0=st.scrollTop, t0=performance.now(), D=650;
   const step=now=>{const r=document.querySelector(".rrow.act"); if(!r||!rowEd)return; const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3);
     const target=Math.max(0,r.getBoundingClientRect().top-st.getBoundingClientRect().top+st.scrollTop-14); st.scrollTop=y0+(target-y0)*e; if(k<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);}
-function reClose(){if(!rowEd)return; rePlay(false); Object.values(rowEd.vids).forEach(v=>{v.pause(); v.removeAttribute("src"); v.load(); v.remove();}); rowEd=null;
+function reClose(){if(!rowEd)return; dr.t.set(rowEd.h,rowEd.t); rePlay(false); Object.values(rowEd.vids).forEach(v=>{v.pause(); v.removeAttribute("src"); v.load(); v.remove();}); rowEd=null;
   const P=RE_P; P.classList.remove("open","bump"); setTimeout(()=>{if(!rowEd){P.style.display="none"; RE_HOME.appendChild(P); if(currentMode==="asm")renderBatchStage();}},380);}
 // the panel lives INSIDE the board, right under the active row; a board re-render lifts it out and puts it
 // back synchronously (a media element taken out and put back in the same task keeps playing)
@@ -584,7 +566,7 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     const mv=e2=>reSeek(sn(e2.clientX)), up=()=>{reGuide(null); document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);});
   $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); $("reJoin").onclick=rePlayJoin;
-  $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose; $("reUp").onclick=()=>reRowStep(-1); $("reDown").onclick=()=>reRowStep(1);
+  $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose; $("reUp").onclick=()=>drOn()?drStep(-1):reRowStep(-1); $("reDown").onclick=()=>drOn()?drStep(1):reRowStep(1);
   $("reMag").onclick=()=>reMagToggle(); $("reMag").classList.toggle("on",reMagnet);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
   $("rowEdPrev").onclick=()=>rePlay();
@@ -592,6 +574,7 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reMenu(ev,p);});}
 document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   const t=e.target; if(t&&(t.isContentEditable||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||(t.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(t.type||""))))return;
+  if(t&&t.type==="range"&&t.closest("#rowPanel"))return;   // arrows on the panel's slider move the slider
   if($("ctxm")||document.querySelector(".tpop"))return;
   const c=e.code, mod=e.metaKey||e.ctrlKey; let ok=true;
   if(mod&&c==="KeyZ"&&!e.altKey){e.preventDefault(); e.stopPropagation(); if(!e.repeat)asmUndo(e.shiftKey); return;}
@@ -599,11 +582,11 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   if(mod)return;
   else if(c==="Space"){if(e.repeat){e.preventDefault();return;} rePlay();}
   else if(c==="ArrowLeft"||c==="ArrowRight"){rePlay(false); reSeek(Math.round(rowEd.t*RE_FPS)/RE_FPS+(c==="ArrowLeft"?-1:1)*(e.shiftKey?10:1)/RE_FPS);}
-  else if((c==="ArrowUp"||c==="ArrowDown")&&e.altKey)reRowStep(c==="ArrowUp"?-1:1);
+  else if((c==="ArrowUp"||c==="ArrowDown")&&!e.altKey)drOn()?drStep(c==="ArrowUp"?-1:1):reRowStep(c==="ArrowUp"?-1:1);
   else if(c==="ArrowUp"||c==="ArrowDown")reJump(c==="ArrowUp"?-1:1);
   else if(c==="KeyC")reSplit(); else if(c==="KeyQ")reTrimSide(true); else if(c==="KeyW")reTrimSide(false); else if(c==="KeyS")reMagToggle();
   else if(c==="Delete"||c==="Backspace")reDelete();
-  else if(c==="Escape")reClose();
+  else if(c==="Escape"){if(!drOn())reClose(); else if(rowSel.size||rp.only)rowSelSet([]);}
   else ok=false;
   if(ok){e.preventDefault(); e.stopPropagation();}},true);
 // ◫ MACRO (2.2.5) — the pack as ONE finished object: every creative a vertical «matchstick», its height = its
@@ -675,7 +658,7 @@ function asmViewToggle(){return "<div class='asmview'><button type='button' data
 function renderBatchStage(){
   const el=$("batchStage");if(!el)return;
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
-  updateBuildBtn(); if(!(hooks.length&&asmView==="rows"))rowSelPaint();   // the selection bar belongs to ☰ Rows
+  el.classList.toggle("drum",drOn()); updateBuildBtn(); if(!(hooks.length&&asmView==="rows"))rowSelPaint();   // the selection bar belongs to ☰ Rows
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
   if(hooks.length&&asmView==="macro"){renderMacroStage(el); return;}
   const col=(title,inner,id,grow)=>"<div "+(id?"id='"+id+"' ":"")+"style='flex:"+(grow||1)+";min-width:0'><div style='font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px'>"+title+"</div><div style='display:flex;flex-direction:column;gap:8px'>"+inner+"</div></div>";

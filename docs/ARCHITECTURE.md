@@ -55,7 +55,8 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `16_sound.js` | ♪ UI sounds |
 | `17_hl_lane.js` | ▤ Headlines track on the timeline |
 | `18_bulk.js` | ☰ several rows at once: the selection and what a change does to a row. `bulkRun(h, change)` edits a row, `bulkPlan` runs the same on a copy (notes, «changed or not»). `rowToEdit` passes a board change to the clip open in Edit (else its autosave writes the old look back) |
-| `19_rowpanel.js` | ▐ the panel on the right of Rows (2.8): ticked rows, or the whole pack when none is. Changes land at once: `rpDo` (a click), `rpLive` (typing / sliders: one undo step), `rpShared` (body / packshot of the whole pack), `rpCascade` (blocks land one by one with notes), `rpFrame` (the big picture) |
+| `19_rowpanel.js` | ▐ the panel on the right of Rows: ticked rows · the creative in the centre (`rp.scope`) · the whole pack. The ONLY place that adds / changes parts of a row: a click on a block, ＋, the headline or the captions leads here (`rpGo`). Changes land at once: `rpDo` (a click), `rpLive` (typing / sliders: one undo step), `rpShared` (body / packshot of the pack), `rpPart` (one part of one row), `rpCascade` (blocks land one by one with notes) |
+| `20_drum.js` | ◎ the drum (2.9): one creative in the centre = the row whose editor is open (`rowEd`), the others small and dim; wheel, ↑ / ↓, click. `drLayout` centres it after every redraw. `reTitleDraw`: titles on the editor's picture, drawn by Edit's own code, so they never wait for the server |
 
 ## 3. Data model (client)
 

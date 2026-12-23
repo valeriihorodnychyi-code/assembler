@@ -38,6 +38,7 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
 { // style: a preset, like another row; captions in the file are left alone
   const w = [{ word: "a", start: 0, end: 1 }], h = { lang: "en", words: w, ctrl: { fontFamily: "Z", fontSize: 5, keep: 1 } }; run(h, { style: { preset: "Big" } }); assert.deepStrictEqual([h.ctrl.fontFamily, h.ctrl.keep, h.style.font_name, h.ownStyle], ["B", 1, "B.ttf", true]);
   const g = { lang: "en", words: w, ctrl: { fontFamily: "Q", fontSize: 2 } }; run(g, { style: { from: h } }); assert.deepStrictEqual(g.ctrl, h.ctrl); assert.notStrictEqual(g.ctrl, h.ctrl);
+  h.ctrl.lyrOn = true; run(h, { style: { kin: false } }); assert.deepStrictEqual([h.ctrl.lyrOn, h.ctrl.fontFamily], [false, "B"]); assert.ok(!run(h, { style: { kin: false } }).changed); run(h, { style: { kin: true } }); assert.ok(h.ctrl.lyrOn);
   const f = { lang: "en", mark: "baked" }, p = run(f, { style: { preset: "Big" } }); assert.ok(!p.changed && !f.style && p.notes.length === 1); }
 { // music: the row's own volume and place stay unless you set them; volume alone leaves rows without music alone
   const h = { lang: "en", row: { music: { name: "x.mp3", at: 3, vol: .6, duck: false } } }; run(h, { music: { track: { name: "y.mp3", label: "y", dur: 9 }, vol: null, duck: null, at: null } });
@@ -50,5 +51,6 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
   h.row.seq.splice(1, 0, { role: "hook", ref: "s:z.mp4", key: "k" }); run(h, { body: { refs: [] } }); assert.strictEqual(parts(h), "self s:z.mp4 P1*");
   run(h, { pack: { ref: "P2" } }); assert.strictEqual(parts(h), "self s:z.mp4 P2"); run(h, { pack: { ref: "" } }); assert.strictEqual(parts(h), "self s:z.mp4");
   run(h, { body: { dflt: true, refs: [] }, pack: { dflt: true } }); assert.strictEqual(parts(h), "self A P1*"); assert.ok(!h.row); env.pack = "P9"; assert.strictEqual(parts(h), "self A P9*"); env.pack = "P1";
+  const m = { lang: "en", clip: "m.mp4" }; run(m, { body: { refs: ["B"], add: true } }); assert.strictEqual(parts(m), "self A B P1*"); run(m, { body: { refs: ["s:z.mp4"], add: true } }); assert.strictEqual(parts(m), "self A B s:z.mp4 P1*"); assert.ok(!run(m, { body: { refs: ["s:m.mp4"] } }).changed, "a hook is not its own body");
   const c = { lang: "en" }; run(c, { body: { refs: ["A"], cut: [[1, 2]] } }); assert.deepStrictEqual(Object.values(c.row.cut), [[[1, 2]]]); assert.ok(run(c, { body: { refs: ["A"], cut: [[1, 3]] } }).changed); }
 console.log("bulk: all passed");

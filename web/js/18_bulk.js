@@ -4,8 +4,8 @@
 // row itself, so what you see is what you get. One Apply = one ⌘Z.
 const rowSel=new Set(); let _rowSelLast=null;
 function rowSelList(){[...rowSel].forEach(h=>{if(!hooks.includes(h))rowSel.delete(h);}); return hooks.filter(h=>rowSel.has(h));}
-function rowSelSet(list){rowSel.clear(); (list||[]).forEach(h=>rowSel.add(h)); rowSelPaint();}
-function rowSelClick(i,range){const h=hooks[i]; if(!h)return; const a=_rowSelLast?hooks.indexOf(_rowSelLast):-1;
+function rowSelSet(list){rp.only=null; rowSel.clear(); (list||[]).forEach(h=>rowSel.add(h)); rowSelPaint();}
+function rowSelClick(i,range){const h=hooks[i]; if(!h)return; rp.only=null; const a=_rowSelLast?hooks.indexOf(_rowSelLast):-1;
   if(range&&a>=0&&a!==i){const on=rowSel.has(_rowSelLast)||!rowSel.has(h); hooks.slice(Math.min(a,i),Math.max(a,i)+1).forEach(x=>on?rowSel.add(x):rowSel.delete(x));}
   else if(rowSel.has(h))rowSel.delete(h); else rowSel.add(h);
   _rowSelLast=h; rowSelPaint();}
@@ -24,7 +24,7 @@ document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.clos
 document.addEventListener("mousedown",ev=>{if(ev.shiftKey&&ev.target.closest&&ev.target.closest("[data-rsel]"))ev.preventDefault();});   // no text selection on Shift+click
 document.addEventListener("keydown",e=>{if(!bkRowsOn())return; const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyA"){e.preventDefault(); rowSelSet(hooks);}
-  else if(e.key==="Escape"&&rowSel.size&&!rowEd&&!$("ctxm")&&!$("pickPop")&&!document.body.classList.contains("libopen"))rowSelSet([]);});
+  else if(e.key==="Escape"&&(rowSel.size||rp.only)&&(!rowEd||drOn())&&!$("ctxm")&&!$("pickPop")&&!document.body.classList.contains("libopen"))rowSelSet([]);});
 function rowSelBarHTML(){const ls=[...new Set(hooks.map(bkLang))];   // above the rows
   return "<div class='rselbar'><button type='button' id='rowSelAll' title='Select every row (⌘A). Shift+click a box = a range'>☐ Select all</button>"
     +(ls.length>1?ls.map(l=>"<button type='button' class='rchip' data-rsl='"+rqEsc(l)+"' title='Select the rows in this language'>"+rqEsc(l.toUpperCase())+"</button>").join(""):"")+"</div>";}
@@ -42,14 +42,17 @@ const BULK={
     bkText(t,h,v); bkPut(h,own);},
   disclaimer:(h,c)=>{let own=bkTitles(h); if(c.off){bkPut(h,own.filter(t=>!bkDisc(t))); return;}
     if(!String(c.text||"").trim())return; let t=own.find(bkDisc); if(!t){t=newHeadline("disclaimer"); t.texts={}; own.push(t);} bkText(t,h,c.text); bkPut(h,own);},
-  style:(h,c)=>{if(bkStyleOff(h))return; const src=c.from&&c.from.ctrl, e=!src&&c.preset&&presetEngine(c.preset); if(!src&&!e)return;
+  style:(h,c)=>{if(bkStyleOff(h))return;
+    if(c.kin!=null){const k=reClone(h.ctrl||readControls()); if(!!k.lyrOn===c.kin)return; k.lyrOn=c.kin; h.ctrl=k; h.style=toEngineStyle(k,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true; return;}   // ⚡ on / off, everything else stays
+    const src=c.from&&c.from.ctrl, e=!src&&c.preset&&presetEngine(c.preset); if(!src&&!e)return;
     h.ctrl=src?reClone(src):Object.assign(reClone(h.ctrl||readControls()),fromEngineStyle(e)); h.style=toEngineStyle(h.ctrl,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true;},
   music:(h,c)=>{if(c.off){if(h.row){delete h.row.music; if(!Object.keys(h.row).length)delete h.row;} return;}
     const old=rowMusic(h); if(!c.track&&!old)return; const m=c.track?{name:c.track.name,lib:!!c.track.lib,label:c.track.label,at:old?+old.at||0:0,in:0,dur:c.track.dur||0,vol:old&&old.vol!=null?old.vol:0.25,duck:old?old.duck!==false:true}:reClone(old);
     if(c.vol!=null)m.vol=c.vol; if(c.duck!=null)m.duck=c.duck; if(c.at!=null)m.at=c.at; h.row=h.row||{}; h.row.music=m;},
   body:(h,c)=>{if(c.dflt){if(!rowOwn(h))return; const follow=!rowHasSeq(h)&&typeof h.row.pack!=="string", s=rowSeqOwn(h), i0=s.findIndex(it=>it.ref!=="self"&&it.role!=="pack"); let at=i0<0?undefined:i0;
       for(let i=s.length-1;i>=0;i--)if(s[i].ref!=="self"&&s[i].role!=="pack")rowItemDel(h,i); bodyParts.filter(Boolean).forEach(r=>{rowItemAdd(h,r,"body",at); if(at!=null)at++;}); rowMirror(h); bkFollow(h,follow); return;}
-    const now=rowSeq(h).filter(it=>it.role==="body"), refs=c.refs||[];
+    const now=rowSeq(h).filter(it=>it.role==="body"), refs=(c.refs||[]).filter(r=>r!==SESSION_PREFIX+(h.clip||h.name)); if(c.refs&&c.refs.length&&!refs.length)return;   // a hook isn't its own body
+    if(c.add){refs.forEach(r=>{const key=rowItemAdd(h,r,"body"); if(c.cut){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}}); return;}
     if(now.map(it=>it.ref).join("|")===refs.join("|")&&!c.cut&&!now.some(it=>h.row&&h.row.cut&&h.row.cut[it.key]))return;
     const s=rowSeqOwn(h), at=s.findIndex(it=>it.role==="body"); for(let i=s.length-1;i>=0;i--)if(s[i].role==="body")rowItemDel(h,i);
     refs.forEach((r,k)=>{const key=rowItemAdd(h,r,"body",at<0?undefined:at+k); if(c.cut&&!k){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}}); rowMirror(h);},
@@ -117,17 +120,6 @@ function rowToEdit(h,what){if(!what||!bkOpen(h))return; const v=variants[activeV
 // ----- pieces the panel (19_rowpanel.js) is made of -----
 const bkDiscTexts=()=>[...new Set(hooks.map(h=>{const t=bkTitles(h).find(bkDisc); return t?titleText(t,bkLang(h)).trim():"";}).concat("Generative AI used. For illustrative purposes only.").filter(Boolean))].slice(0,4);   // the ones already on the rows + the placeholder
 const bkTile=(id,label,inner,on,title)=>"<button type='button' class='bktile"+(on?" on":"")+"' data-v='"+rqEsc(id)+"' title='"+rqEsc(title||label)+"'>"+inner+"<span>"+rqEsc(label)+"</span></button>";
-// before / after = the hook's own frame + the engine's exact captions and titles at one moment (/api/preview_frame)
-const _bkFr=new Map();
-function bkFrame(h,t){const pay={style:h.style||toEngineStyle(h.ctrl||readControls(),h),words:h.capsOff?[]:(h.words||[]),regions:h.capsOff?null:(h.regions||null),format:ratio,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null,dur:0,titles:hookHeadline(h,h.lang),time:t};
-  const s=JSON.stringify(pay), key=h.clip+"|"+s.length+"|"+_crc32(s); if(_bkFr.has(key))return _bkFr.get(key);
-  const img=src=>new Promise(res=>{const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src;});
-  const p=(async()=>{const D=DIMS[ratio]||[1080,1920], cv=document.createElement("canvas"); cv.width=D[0]>=D[1]?720:540; cv.height=Math.round(cv.width*D[1]/D[0]); const x=cv.getContext("2d"); x.fillStyle="#111"; x.fillRect(0,0,cv.width,cv.height);
-    const bg=await img(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?t="+t.toFixed(1)+"&w=540");   // 2.7.1: seconds. `at` is a share of the clip: seconds there always gave the last frames = the packshot
-     if(bg){const k=Math.max(cv.width/bg.width,cv.height/bg.height); x.drawImage(bg,(cv.width-bg.width*k)/2,(cv.height-bg.height*k)/2,bg.width*k,bg.height*k);}
-    const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:s}); if(r.ok&&r.status!==204){const u=URL.createObjectURL(await r.blob()), ov=await img(u); if(ov)x.drawImage(ov,0,0,cv.width,cv.height); URL.revokeObjectURL(u);}
-    return cv.toDataURL("image/jpeg",0.86);})().catch(()=>{_bkFr.delete(key); return "";});
-  _bkFr.set(key,p); if(_bkFr.size>160)_bkFr.delete(_bkFr.keys().next().value); return p;}
 function bkMoment(p,ch){   // a moment that shows what changes: inside the headline's time, on a caption if there is one
   const t=(titlesForHook(p.after).list||[]).find(x=>!bkDisc(x)), a=ch.headline&&t?+t.in||0:0, b=ch.headline&&t&&t.out!==""&&t.out!=null?+t.out:1e9, lo=Math.max(a,p.h.trim?+p.h.trim[0]:0), ws=(p.h.capsOff?[]:p.h.words||[]).filter(w=>+w.start>=lo&&+w.end<=b);
   if(ws.length){const w=ws[Math.min(ws.length-1,Math.max(2,Math.floor(ws.length*0.12)))]; return (+w.start+ +w.end)/2;} return Math.min(b-0.05,lo+0.5);}
