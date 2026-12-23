@@ -29,8 +29,11 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    with a rising sound, keep it everywhere. Steps, each useful alone: ✅ (1) right panel in Rows, replaced the bottom bar + «Change rows»
    (2.8.0). Val tested it: loves the landing with sound, whole pack by default is fine; the preview in the panel was slow and useless → 2.9.0:
    ◎ the drum (his idea: Creative = ONE creative in focus, the others around it, blurred; Pack = the whole picture), the picture lives in the
-   centre, the panel is only functions, one place to add a body, ⚡ Kinetic on / off for many, right-click a headline → Titles. Waits for his
-   test. **NEXT** (2) the table instead of Macro; (3) variants;
+   centre, the panel is only functions, one place to add a body, ⚡ Kinetic on / off for many, right-click a headline → Titles. Val likes it.
+   2.10.0: smaller centre + ⌘-wheel, map on the left, spring, falling blocks, layers on the timeline, visual Headline. Waits for his test.
+   Asked to think (answers proposed 2026-12-23, his decision needed): Library drawer → into the panel; a «Render» place of its own
+   (names, times, Save, ADAM); one design for Edit and Rows (a full check after the table); transitions made by the engine.
+   **NEXT** (2) the table instead of Macro; (3) variants;
    (4) locs AND formats in the stack; (5) Matrix goes, new names. For (4): today a project has ONE `ratio` (global), the queue keys a job by
    the row's name, so the same row in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5).
 4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».

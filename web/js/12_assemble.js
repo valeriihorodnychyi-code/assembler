@@ -237,7 +237,7 @@ function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComp
 const _capThumbs={}, _capThumbBusy=new Set();
 // 🖼 2.2.45 · Rows / Macro show the hook's captions EXACTLY as Edit (the engine's own frame from
 // /api/preview_frame: font, colours, plates, kinetic layout) — not a sketch. Cached per look + moment.
-function hookCapPayload(h){const R=[h.words,h.style,h.ctrl,h.regions,h.cuts,ratio];
+function hookCapPayload(h){const R=[h.words,h.style,h.ctrl,h.regions,h.cuts,ratio,h.cap_in,h.cap_out];
   if(!h._capRef||h._capRef.some((x,i)=>x!==R[i])){h._capRef=R;
     const st=h.style||toEngineStyle(h.ctrl||readControls()), ws=h.words||[], last=ws.length?+ws[ws.length-1].end||0:0;
     h._capPay={style:st,words:ws,format:ratio,dur:last+1,regions:h.regions||null,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null};

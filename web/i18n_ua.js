@@ -1,6 +1,10 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Creative above (↑)": "Креатив вище (↑)",
+"Creative below (↓)": "Креатив нижче (↓)",
+"Click = select, then Q / W / C / Delete work on it · drag an edge or the block": "Клік = вибрати, далі Q / W / C / Delete працюють з ним · тягни край або сам блок",
+" · double-click = the text": " · подвійний клік = текст",
 "One creative in the middle, the others around it": "Один креатив у центрі, решта навколо",
 "A list: every creative of the same size": "Список: усі креативи однакового розміру",
 "Changes go to the creative in the centre only": "Зміни йдуть тільки на креатив у центрі",
@@ -1427,7 +1431,7 @@ window.I18N_UA={
 "Delete from the playhead to the piece end (W)": "Видалити від плейхеда до кінця шматка (W)",
 "Undo (⌘Z · ⌘⇧Z redo)": "Скасувати (⌘Z · ⌘⇧Z повторити)",
 "Close (Esc)": "Закрити (Esc)",
-"Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next creative (Alt: joins) · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · 🧲 S magnets (Alt = free) · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions and titles as in the render; row music is added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · тягни частину боді, щоб переставити · 🧲 S — магніти (Alt — вільно) · правий клік по шматку — швидкість (0.5× – 2×) · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
+"Space play · ←/→ frame (Shift ×10) · ↑/↓ previous / next creative (Alt: joins) · C split · Q delete left of the playhead · W delete right · Delete removes the selected piece · drag a piece edge to trim · drag a body part to move it · click a title or the captions, then Q / W / C / Delete work on them · J plays the next join · 🧲 S magnets (Alt = free) · right-click a piece = speed (0.5× – 2×) · ⌘Z undo · Esc close. Picture and sound of the pieces; captions and titles as in the render; row music is added at render.": "Space — відтворення · ←/→ — кадр (Shift ×10) · ↑/↓ — попередній / наступний стик · C — розрізати · Q — видалити зліва від плейхеда · W — справа · Delete — прибрати вибраний шматок · тягни край шматка, щоб підрізати · тягни частину боді, щоб переставити · 🧲 S — магніти (Alt — вільно) · правий клік по шматку — швидкість (0.5× – 2×) · ⌘Z — скасувати · Esc — закрити. Тут картинка і звук шматків; титри, заголовки й музика рядка додаються під час рендеру.",
 "Row editor — preview with a playhead, trims and splits (Space · C · Q · W)": "Редактор рядка — прев'ю з плейхедом, підрізка і розрізи (Space · C · Q · W)",
 "Click = open the row editor": "Клік = відкрити редактор рядка",
 "Fades in over the body (⚡ fade)": "Проявляється поверх боді (⚡ fade)",

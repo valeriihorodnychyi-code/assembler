@@ -138,7 +138,7 @@ function renderRowsStage(el){
           return n?"<div class='rquick'><button type='button' id='rowQuickCaps' title='Transcribe every hook without words and give it the caption style open in Edit — no accents, no kinetic'>Aa Quick captions · "+n+" hook"+(n>1?"s":"")+"</button></div>":"";})()
     +(()=>{const n=rowsExports().length; return n?"<div class='rquick'><button type='button' id='rowLiveCaps' title='These rows hold files exported from Edit: the captions are part of the picture. Click: use the clips themselves, so captions, style and Kinetic can be changed'>⇄ Use live captions from Edit · "+n+" row"+(n>1?"s":"")+"</button></div>":"";})()
     +"</div>";   // 2.8.1: the pack's own body / packshot are set in the panel on the right, the only place for it
-  html+=rowSelBarHTML()+"<div class='drwrap'><div class='drlist'>"+hooks.map((h,i)=>{
+  html+=rowSelBarHTML()+"<div class='drbox'>"+drMapHTML()+"<div class='drwrap'><div class='drlist'>"+hooks.map((h,i)=>{
     const own=rowOwn(h), ownS=rowHasSeq(h), ownB=ownS||!!(h.row&&Array.isArray(h.row.body)), ownP=ownS||!!(h.row&&typeof h.row.pack==="string");
     const items=rowSeq(h), SS=reSrc(h), srcOf=it=>SS.find(x=>x.slot===it.idx), sHook=SS.find(x=>x.kind==="hook");
     const cutOn=x=>!!(x&&(x.kind==="hook"?(h.trim||reHookCut(h)):(h.row&&h.row.cut&&h.row.cut[x.key])));
@@ -179,7 +179,7 @@ function renderRowsStage(el){
           if(!m)return "<div class='rmus'><button type='button' class='rmadd' data-rmus='"+i+"' title='Music for this creative — drag the bar to set where it starts'>♪ ＋ music</button></div>";
           const len=Math.max(0.5,Math.min((m.dur||T)-(m.in||0),T-(m.at||0)));
           return "<div class='rmus' data-rmlane='"+i+"' data-tot='"+T+"'><div class='rmbar' data-rmb='"+i+"' style='left:"+((m.at||0)/T*100).toFixed(2)+"%;width:"+(len/T*100).toFixed(2)+"%' title='Drag to move · right-click for volume, ducking, all rows, remove'>♪ "+esc(m.label||m.name)+" · from "+f(m.at||0)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+"</div></div>";})()
-      +"</div>";}).join("")+"</div></div>";
+      +"</div>";}).join("")+"</div></div></div>";
   const n=hooks.length;
   if(!rpOpen())html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
   if(!rpOpen())html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
@@ -204,7 +204,7 @@ function renderRowsStage(el){
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);}));
   el.querySelectorAll("[data-radd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.radd),"body",-1);});
   el.querySelectorAll("[data-rpadd]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rpadd),"pack");});
-  el.querySelectorAll("[data-rdel]").forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation(); b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rdel.split(":").map(Number), h=H(i); asmSnap(); rowItemDel(h,k); rp.only=null; renderBatchStage(); setStatus("✕ Part removed from «"+(h.name||"row")+"». ⌘Z to undo.","ok");};});
+  el.querySelectorAll("[data-rdel]").forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation(); b.onclick=ev=>{ev.stopPropagation(); const [i,k]=b.dataset.rdel.split(":").map(Number), h=H(i), it=rowSeq(h).find(z=>z.idx===k); asmSnap(); const G=rpShot(it&&it.role==="pack"?"pack":"body"); rowItemDel(h,k); rp.only=null; renderBatchStage(); rpCascade(it&&it.role==="pack"?"pack":"body",[h],G); setStatus("✕ Part removed from «"+(h.name||"row")+"». ⌘Z to undo.","ok");};});
   el.querySelectorAll("[data-rh2]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); rpGo(H(b.dataset.rh2),"style");});
   el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{asmSnap(); const h=H(b.dataset.rs); rowReset(h); renderBatchStage();
     setStatus("↺ «"+(h.name||"row")+"» follows the shared body"+(bodyParts.filter(Boolean).length?"":" (none set — the row has no body now)")+" and packshot again. ⌘Z to undo.","ok");});
@@ -328,9 +328,9 @@ function hookAsBody(h,where){const ref=SESSION_PREFIX+(h.clip||h.name); asmSnap(
 // ↶ Board undo (2.2.4): one history for the whole ☰ Rows board — the editor's cuts AND the board's own
 // changes (picker, drop a card, ↺ shared, ✕ row, ⧉ duplicate, music). ⌘Z / ⌘⇧Z anywhere in Assemble.
 const asmU=[], asmR=[];
-function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn,regions:h.regions||null,own:!!h.ownStyle})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
+function asmState(){return {hooks:hooks.slice(), rows:hooks.map(h=>JSON.stringify({row:h.row||null,trim:h.trim||null,ci:h.cap_in!=null?h.cap_in:null,co:h.cap_out!=null?h.cap_out:null,words:h.words||null,style:h.style||null,ctrl:h.ctrl||null,titles:h.titles===undefined?"__u":h.titles,titlesOn:h.titlesOn===undefined?"__u":h.titlesOn,regions:h.regions||null,own:!!h.ownStyle})), body:JSON.stringify(bodyParts), pack:$("packAsset")?$("packAsset").value:"", edits:JSON.stringify(bodyEdits)};}
 function asmSnap(){asmU.push(asmState()); if(asmU.length>100)asmU.shift(); asmR.length=0;}
-function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null;
+function asmApply(st){hooks.splice(0,hooks.length,...st.hooks); st.hooks.forEach((h,i)=>{const o=JSON.parse(st.rows[i]); if(o.row)h.row=o.row; else delete h.row; h.trim=o.trim||null; if("ci" in o&&((h.cap_in!=null?h.cap_in:null)!==o.ci||(h.cap_out!=null?h.cap_out:null)!==o.co)){h.cap_in=o.ci; h.cap_out=o.co; rlCapSync(h);}
     if(o.words)h.words=o.words; else delete h.words; if(o.style)h.style=o.style; else delete h.style; if(o.ctrl)h.ctrl=o.ctrl; else delete h.ctrl;
     if(o.titles==="__u")delete h.titles; else h.titles=o.titles; if(o.titlesOn==="__u")delete h.titlesOn; else h.titlesOn=o.titlesOn;
     if("regions" in o){if(o.regions)h.regions=o.regions; else delete h.regions; if(o.own)h.ownStyle=true; else delete h.ownStyle;}}); hooks.forEach(h=>rowToEdit(h,st.look));   // 2.7: else the autosave writes the undone look back from Edit
@@ -454,7 +454,8 @@ function rePark(el){if(RE_P&&el.contains(RE_P))RE_HOME.appendChild(RE_P);}
 function rePlace(el){if(!RE_P||!rowEd)return; const r=el.querySelector(".rrow.act"); if(r)r.after(RE_P);}
 function reSync(){if(!rowEd)return; if(currentMode!=="asm"||asmView!=="rows"||hooks.indexOf(rowEd.h)<0){reClose();return;}
   if(rowEd._drag)return; const was=rowEd.Q; rowEd.Q=reSeq(rowEd.h);
-  if(!was||was.ok!==rowEd.Q.ok||Math.abs(was.T-rowEd.Q.T)>1e-3||was.seq.length!==rowEd.Q.seq.length){reLane(); reSeek(rowEd.t);}}
+  if(!was||was.ok!==rowEd.Q.ok||Math.abs(was.T-rowEd.Q.T)>1e-3||was.seq.length!==rowEd.Q.seq.length){reLane(); reSeek(rowEd.t);}
+  const lk=JSON.stringify(rlLayers().map(x=>[x.k,x.i,x.a,x.b,x.label])); if(rowEd.lk!==lk){rowEd.lk=lk; reLane();}}   // a title or captions changed in the panel → their layer too
 function reLane(){const L=$("reLane"); if(!L||!rowEd)return; const Q=rowEd.Q, T=Q.T||1;
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
   if(!Q.ok&&!Q.seq.length){L.innerHTML="<div class='reload'>reading lengths…</div>"; return;}
@@ -464,14 +465,15 @@ function reLane(){const L=$("reLane"); if(!L||!rowEd)return; const Q=rowEd.Q, T=
     const ed=p.s.kind!=="hook"&&trimmed;
     return "<div class='repc "+p.s.kind+(p.s.hb?" hb":"")+(ed?" ed":"")+(p.fade?" fd":"")+(sel?" sel":"")+"' data-k='"+k+"' style='left:calc("+(p.t0/T*100)+"% + 1px);width:calc("+(p.len/T*100)+"% - 2px)' title='"+esc(p.s.label)+" · "+reFmt(p.in)+" → "+reFmt(p.out)+" in the file · drag an edge to trim · right-click for speed'>"
       +(p.fade?"<i class='refade' style='width:"+(p.fade/p.len*100)+"%' title='Fades in over the body (⚡ fade)'></i>":"")+(p.s.thumb?"<img src='"+p.s.thumb+"' alt=''>":"")+"<span>"+esc(reEditName(rowEd.h,p.s)||p.s.label)+(trimmed?" ✂":"")+"</span><small>"+reFmt(p.len)+(p.sp!==1?" · <b class='resp'>"+p.sp+"×</b>":"")+"</small><i class='hd l'></i><i class='hd r'></i></div>";}).join("");
-  L.innerHTML=ru+"<div class='retrack'>"+pcs+"</div>"+reJoins().map(t=>"<i class='rejoin' style='left:"+(t/T*100)+"%'></i>").join("")+"<div class='recti' id='reCTI'></div>"+(Q.ok?"":"<div class='reload sm'>reading lengths…</div>");
+  const X=rlHTML(T); L.style.height=X.height+"px"; L.style.setProperty("--trk",X.top+"px");
+  L.innerHTML=ru+X.html+"<div class='retrack'>"+pcs+"</div>"+reJoins().map(t=>"<i class='rejoin' style='left:"+(t/T*100)+"%'></i>").join("")+"<div class='recti' id='reCTI'></div>"+(Q.ok?"":"<div class='reload sm'>reading lengths…</div>");
   reCTI();}
 // edits ────────────────────────────────────────────────────────────────────────────────────────────
 function reCur(){if(!rowEd||!rowEd.Q.seq.length)return null; const k=reAt(rowEd.t), p=rowEd.Q.seq[k]; return {k,p,st:p.in+(rowEd.t-p.t0)*p.sp};}
-function reSplit(){const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS; if(st-p.in<fr||p.out-st<fr){setStatus("C · move the playhead inside a piece to split it.","err");return;}
+function reSplit(){if(rlKey("C"))return; const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS; if(st-p.in<fr||p.out-st<fr){setStatus("C · move the playhead inside a piece to split it.","err");return;}
   reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); rs.splice(p.ri,1,[p.in,st,p.sp],[st,p.out,p.sp]); reSetRanges(rowEd.h,p.s,rs); rowEd.sel={key:p.s.key,ri:p.ri+1}; reChanged(true);
   setStatus("✂ split «"+p.s.label+"» at "+reFmt(st)+" — select a piece and press Delete, or use Q / W.","ok");}
-function reTrimSide(left){const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS;
+function reTrimSide(left){if(rlKey(left?"Q":"W"))return; const c=reCur(); if(!c)return; const {p,st}=c, fr=1/RE_FPS;
   if(left?st-p.in<fr:p.out-st<fr){setStatus((left?"Q":"W")+" · nothing to remove on that side of the playhead.","err");return;}
   reSnap(); const rs=reRanges(rowEd.h,p.s).map(r=>r.slice()); if(left)rs[p.ri][0]=st; else rs[p.ri][1]=st;
   reSetRanges(rowEd.h,p.s,rs); const t=left?p.t0:rowEd.t; rowEd.Q=reSeq(rowEd.h); rowEd.t=t; reChanged(true);
@@ -507,7 +509,7 @@ function reMenu(ev,p){const cur=p.sp, sp=v=>({label:(Math.abs(cur-v)<1e-3?"● "
     {label:"✂ Split at the playhead",key:"C",on:reSplit},{label:"⇤ Delete left of the playhead",key:"Q",on:()=>reTrimSide(true)},{label:"⇥ Delete right of the playhead",key:"W",on:()=>reTrimSide(false)},
     {label:"✕ Remove this piece",key:"Del",on:()=>{rowEd.sel={key:p.s.key,ri:p.ri}; reDelete();}},
     {label:"↺ Reset this piece (whole file, 1×)",on:()=>{reSnap(); reSetRanges(rowEd.h,p.s,[[0,p.s.dur||p.out]]); rowEd.sel=null; reChanged(true);}}])));}
-function reDelete(){if(!rowEd)return; let p=null; if(rowEd.sel)p=rowEd.Q.seq.find(z=>z.s.key===rowEd.sel.key&&z.ri===rowEd.sel.ri); if(!p){const c=reCur(); p=c&&c.p;} if(!p)return;
+function reDelete(){if(!rowEd||rlKey("Del"))return; let p=null; if(rowEd.sel)p=rowEd.Q.seq.find(z=>z.s.key===rowEd.sel.key&&z.ri===rowEd.sel.ri); if(!p){const c=reCur(); p=c&&c.p;} if(!p)return;
   const h=rowEd.h, rs=reRanges(h,p.s).map(r=>r.slice());
   if(rs.length>1){reSnap(); rs.splice(p.ri,1); reSetRanges(h,p.s,rs); rowEd.sel=null; rowEd.t=p.t0; reChanged(true); setStatus("Removed a piece of «"+p.s.label+"».","ok"); return;}
   if(p.s.kind==="hook"){setStatus("The hook stays — trim it with Q / W, or remove the whole row with ✕.","err");return;}
@@ -565,8 +567,8 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
     reSeek(sn(ev.clientX));
     const mv=e2=>reSeek(sn(e2.clientX)), up=()=>{reGuide(null); document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);});
-  $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); $("reJoin").onclick=rePlayJoin;
-  $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose; $("reUp").onclick=()=>drOn()?drStep(-1):reRowStep(-1); $("reDown").onclick=()=>drOn()?drStep(1):reRowStep(1);
+  $("rePlay").onclick=()=>rePlay(); $("rePrevJ").onclick=()=>reJump(-1); $("reNextJ").onclick=()=>reJump(1); 
+  $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose;
   $("reMag").onclick=()=>reMagToggle(); $("reMag").classList.toggle("on",reMagnet);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
   $("rowEdPrev").onclick=()=>rePlay();
@@ -584,7 +586,7 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
   else if(c==="ArrowLeft"||c==="ArrowRight"){rePlay(false); reSeek(Math.round(rowEd.t*RE_FPS)/RE_FPS+(c==="ArrowLeft"?-1:1)*(e.shiftKey?10:1)/RE_FPS);}
   else if((c==="ArrowUp"||c==="ArrowDown")&&!e.altKey)drOn()?drStep(c==="ArrowUp"?-1:1):reRowStep(c==="ArrowUp"?-1:1);
   else if(c==="ArrowUp"||c==="ArrowDown")reJump(c==="ArrowUp"?-1:1);
-  else if(c==="KeyC")reSplit(); else if(c==="KeyQ")reTrimSide(true); else if(c==="KeyW")reTrimSide(false); else if(c==="KeyS")reMagToggle();
+  else if(c==="KeyJ")rePlayJoin(); else if(c==="KeyC")reSplit(); else if(c==="KeyQ")reTrimSide(true); else if(c==="KeyW")reTrimSide(false); else if(c==="KeyS")reMagToggle();
   else if(c==="Delete"||c==="Backspace")reDelete();
   else if(c==="Escape"){if(!drOn())reClose(); else if(rowSel.size||rp.only)rowSelSet([]);}
   else ok=false;

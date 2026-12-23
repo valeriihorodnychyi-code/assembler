@@ -17,7 +17,7 @@ function rowSelPaint(){
   const L=bkRowsOn()?rowSelList():[], n=L.length;
   document.querySelectorAll("#batchStage .rrow").forEach(r=>{const on=rowSel.has(hooks[+r.dataset.ri]); r.classList.toggle("rsel",on); const c=r.querySelector(".rcheck"); if(c)c.setAttribute("aria-checked",on?"true":"false");});
   const all=$("rowSelAll"); if(all)all.textContent=n&&n===hooks.length?"☑ All rows":(n?"☑ "+n+" of "+hooks.length:"☐ Select all");
-  rpPaint();}
+  rpPaint(); if(drOn())document.querySelectorAll("#batchStage .drmap [data-dm]").forEach((b,i)=>b.classList.toggle("tick",rowSel.has(hooks[i])));}
 // one listener: the boxes, «Select all», the language chips
 document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest("[data-rsel],#rowSelAll,[data-rsl]"); if(!t||!bkRowsOn())return; ev.stopPropagation();
   if(t.id==="rowSelAll")rowSelSet(rowSelList().length===hooks.length?[]:hooks); else if(t.dataset.rsl)rowSelSet(hooks.filter(h=>bkLang(h)===t.dataset.rsl)); else rowSelClick(+t.dataset.rsel,ev.shiftKey);},true);
@@ -35,11 +35,12 @@ function bkTitles(h){const {list,on}=titlesForHook(h); return on?cloneTitles(lis
 function bkPut(h,list){h.titles=list; h.titlesOn=list.length>0;}
 function bkText(t,h,v){const L=bkLang(h); t.texts=Object.assign({},t.texts); t.texts[L]=v; if(!t.texts.en)t.texts.en=v;}
 const BULK={
-  headline:(h,c)=>{let own=bkTitles(h); if(c.off){bkPut(h,own.filter(bkDisc)); return;}
+  headline:(h,c)=>{let own=bkTitles(h); if(c.set){const t=own.find(x=>!bkDisc(x)); if(t){Object.assign(t,c.set); bkPut(h,own);} return;}   // size / place / colour, the text stays
+    if(c.off){bkPut(h,own.filter(bkDisc)); return;}
     const v=c.own&&c.own.has(c.row||h)?c.own.get(c.row||h):c.text; if(!String(v||"").trim())return;
     let t=own.find(x=>!bkDisc(x)); if(!t){t=newTitle(); const look=c.look==="keep"?"pills":c.look; hlApply(t,look); if(look)t.y=0.22; own.unshift(t);}
     else if(c.look!=="keep"&&(t.preset||"")!==c.look){hlApply(t,c.look); if(!c.look)t.font="";}
-    bkText(t,h,v); bkPut(h,own);},
+    bkText(t,h,c.look===""?String(v).replace(/\*/g,""):v); bkPut(h,own);},   // Plain has no accent colour: the *stars* would be read as text
   disclaimer:(h,c)=>{let own=bkTitles(h); if(c.off){bkPut(h,own.filter(t=>!bkDisc(t))); return;}
     if(!String(c.text||"").trim())return; let t=own.find(bkDisc); if(!t){t=newHeadline("disclaimer"); t.texts={}; own.push(t);} bkText(t,h,c.text); bkPut(h,own);},
   style:(h,c)=>{if(bkStyleOff(h))return;
