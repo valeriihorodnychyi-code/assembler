@@ -3,8 +3,8 @@
 What is going on now. The working rules are in `/CLAUDE.md`, the file map in `ARCHITECTURE.md`.
 
 ## Branches
-- **v2** — working branch. **main** — the team build (auto-update); 2.14.2 since 2026-12-23 (Val's OK). Roll back: tag
-  `backup/main-2.6.4`.
+- **v2** — working branch. **main** — the team build (auto-update); 2.16.0 since 2026-12-23 (Val's OK). Roll back: tags
+  `backup/main-2.14.2`, `backup/main-2.6.4`.
 - **v3** — retired since 2.3.0; the push script still sends it, nothing is developed there.
 - Backups of the pre-merge state: tags `backup/v2-2.2.48`, `backup/v3-pre-merge`, `backup/main-2.2.48`
   and `../assembler_backups/` (a full git bundle + zips).
