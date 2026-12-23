@@ -1,6 +1,7 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"— back up a → A → A⁺, then its colour: 1 → 2 → gradient;": "— назад угору a → A → A⁺, далі колір: 1 → 2 → градієнт;",
 "Another moment of the clip": "Інший момент кліпу",
 "Previous row": "Попередній рядок",
 "Next row": "Наступний рядок",
