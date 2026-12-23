@@ -126,12 +126,12 @@ const BK_DEF={headline:()=>({text:"",look:"keep",off:false,own:new Map()}),discl
 const bkReady={headline:c=>c.off||!!c.text.trim()||[...c.own.values()].some(v=>String(v).trim()),disclaimer:c=>c.off||!!c.text.trim(),style:c=>!!(c.preset||c.from),
   music:c=>c.off||!!c.track||c.vol!=null||c.duck!=null||c.at!=null,body:c=>!!c.refs,pack:c=>!!(c.ref!=null||c.dflt)};
 function bkChange(){const o={}; BK_TABS.forEach(([k])=>{const c=bk.ch[k]; if(c&&bkReady[k](c))o[k]=c;}); return o;}
-function bulkOpen(tab){const rows=rowSelList(); if(!rows.length)return; bulkClose(); bk={rows,tab,ch:{},gen:0,at:new Map()};
+function bulkOpen(tab){const rows=rowSelList(); if(!rows.length)return; bulkClose(); bk={rows,tab,ch:{},gen:0,at:new Map(),focus:0,old:false};
   const M=document.createElement("div"); M.id="bulkModal"; M.className="modal-bg show";
   M.innerHTML="<div class='bkwin'><div class='bkhead'><b>Change "+rows.length+" row"+(rows.length>1?"s":"")+"</b><span class='bktabs'></span><button type='button' class='bkclose' title='Close without changes (Esc)'>✕</button></div>"
-    +"<div class='bkmain'><div class='bkctl'></div><div class='bklist'></div></div>"
+    +"<div class='bkmain'><div class='bkctl'></div><div class='bkbig'></div><div class='bklist'></div></div>"
     +"<div class='bkfoot'><span class='bksum'></span><button type='button' class='bkcancel'>Cancel</button><button type='button' class='bkrender' title='Apply, then send the changed rows to the render queue'>Apply + 🎬 Render</button><button type='button' class='primary bkgo' title='⌘Enter'></button></div></div>";
-  document.body.appendChild(M);
+  document.body.appendChild(M); bkBigInit(M.querySelector(".bkbig"));
   M.addEventListener("pointerdown",e=>{if(e.target===M)M._out=true;}); M.addEventListener("click",e=>{if(e.target===M&&M._out)bulkClose(); M._out=false;});
   M.querySelector(".bkclose").onclick=M.querySelector(".bkcancel").onclick=bulkClose; M.querySelector(".bkgo").onclick=()=>bulkGo(false); M.querySelector(".bkrender").onclick=()=>bulkGo(true);
   document.addEventListener("keydown",bkKey,true); bkTab(tab);}
@@ -183,27 +183,44 @@ async function bkDur(t){try{return (await decodePeaks(t.lib?(API+"/library_audio
 function bkPlan(rebuild){if(!bk)return; bkTabsPaint(); const ch=bkChange(), P=bulkPlan(bk.rows,ch), L=document.querySelector("#bulkModal .bklist"), H=bk.tab==="headline"&&!bk.ch.headline.off;
   if(rebuild||L.dataset.h!==String(H)){L.dataset.h=String(H); L.innerHTML=P.map((p,i)=>"<div class='bkrow' data-i='"+i+"'><div class='bkpics'><img class='bkb' alt='' title='Before'><i>→</i><img class='bka' alt='' title='After'></div><div class='bkinfo'><b><span class='rlang' style='background:"+langColor(p.h.lang)+"'>"+rqEsc(bkLang(p.h).toUpperCase())+"</span> "+rqEsc(bkName(p.h))+"</b>"
       +(H?"<textarea class='bkown' rows='1' data-i='"+i+"' title='The headline of this row only'></textarea>":"")+"<div class='bklines'></div></div></div>").join("");
+    L.querySelectorAll(".bkrow").forEach(r=>{const go=()=>bkFocus(+r.dataset.i); r.addEventListener("click",go); r.addEventListener("focusin",go);});
     L.querySelectorAll(".bkown").forEach(t=>t.oninput=()=>{const c=bk.ch.headline, h=bk.rows[+t.dataset.i]; if(t.value===c.text)c.own.delete(h); else c.own.set(h,t.value); bkPlan();});}
   const n=P.filter(p=>p.changed).length;
-  P.forEach((p,i)=>{const r=L.children[i]; r.classList.toggle("same",!p.changed);
+  P.forEach((p,i)=>{const r=L.children[i]; r.classList.toggle("same",!p.changed); r.classList.toggle("foc",i===bk.focus);
     const o=r.querySelector(".bkown"); if(o&&document.activeElement!==o){const c=bk.ch.headline; o.value=c.own.has(p.h)?c.own.get(p.h):c.text; o.classList.toggle("diff",c.own.has(p.h));}
     r.querySelector(".bklines").innerHTML=(p.lines.length?p.lines.map(l=>{const t=BK_TABS.find(x=>x[0]===l.k)[2]; return "<div class='bkline'><em>"+t+"</em> "+(l.same?"<span class='bksame'>"+rqEsc(l.after)+" · no change</span>":"<s>"+rqEsc(l.before)+"</s> → <b>"+rqEsc(l.after)+"</b>")+"</div>";}).join(""):"<div class='bksame'>"+rqEsc(BK_TABS.find(x=>x[0]===bk.tab)[2])+" now: "+rqEsc(bkSay(bk.tab,p.h))+"</div>")
       +p.notes.map(x=>"<div class='bknote'>⚠ "+rqEsc(x)+"</div>").join("");});
   const F=$("bulkModal"); F.querySelector(".bkgo").textContent=n?"Apply to "+n+" row"+(n>1?"s":""):"Apply"; F.querySelector(".bkgo").disabled=F.querySelector(".bkrender").disabled=!n;
   F.querySelector(".bksum").textContent=!Object.keys(ch).length?"Choose what to change. You can fill in several tabs and apply them together.":(n<P.length?(P.length-n)+" of "+P.length+" stay as they are":"");
-  clearTimeout(bk.tm); const vis=["headline","disclaimer","style"].some(k=>ch[k])||["headline","disclaimer","style"].includes(bk.tab); L.classList.toggle("nopics",!vis); if(vis)bk.tm=setTimeout(()=>bkFrames(P,ch),rebuild?0:350);}
+  clearTimeout(bk.tm); const vis=["headline","disclaimer","style"].some(k=>ch[k])||["headline","disclaimer","style"].includes(bk.tab); L.classList.toggle("nopics",!vis); $("bulkModal").querySelector(".bkwin").classList.toggle("wide",vis); bk.P=P; if(vis)bk.tm=setTimeout(()=>bkFrames(P,ch),rebuild?0:220);}
 // before / after = the hook's own frame + the engine's exact captions and titles at one moment (/api/preview_frame)
 const _bkFr=new Map();
 function bkFrame(h,t){const pay={style:h.style||toEngineStyle(h.ctrl||readControls(),h),words:h.capsOff?[]:(h.words||[]),regions:h.capsOff?null:(h.regions||null),format:ratio,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null,dur:0,titles:hookHeadline(h,h.lang),time:t};
   const s=JSON.stringify(pay), key=h.clip+"|"+s.length+"|"+_crc32(s); if(_bkFr.has(key))return _bkFr.get(key);
   const img=src=>new Promise(res=>{const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src;});
-  const p=(async()=>{const D=DIMS[ratio]||[1080,1920], cv=document.createElement("canvas"); cv.width=D[0]>=D[1]?300:200; cv.height=Math.round(cv.width*D[1]/D[0]); const x=cv.getContext("2d"); x.fillStyle="#111"; x.fillRect(0,0,cv.width,cv.height);
-    const bg=await img(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?at="+t.toFixed(1)); if(bg){const k=Math.max(cv.width/bg.width,cv.height/bg.height); x.drawImage(bg,(cv.width-bg.width*k)/2,(cv.height-bg.height*k)/2,bg.width*k,bg.height*k);}
+  const p=(async()=>{const D=DIMS[ratio]||[1080,1920], cv=document.createElement("canvas"); cv.width=D[0]>=D[1]?720:540; cv.height=Math.round(cv.width*D[1]/D[0]); const x=cv.getContext("2d"); x.fillStyle="#111"; x.fillRect(0,0,cv.width,cv.height);
+    const bg=await img(API+"/session_thumb/"+encodeURIComponent(fileId)+"/"+encodeURIComponent(h.clip)+"?t="+t.toFixed(1)+"&w=540");   // 2.7.1: seconds. `at` is a share of the clip: seconds there always gave the last frames = the packshot
+     if(bg){const k=Math.max(cv.width/bg.width,cv.height/bg.height); x.drawImage(bg,(cv.width-bg.width*k)/2,(cv.height-bg.height*k)/2,bg.width*k,bg.height*k);}
     const r=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:s}); if(r.ok&&r.status!==204){const u=URL.createObjectURL(await r.blob()), ov=await img(u); if(ov)x.drawImage(ov,0,0,cv.width,cv.height); URL.revokeObjectURL(u);}
     return cv.toDataURL("image/jpeg",0.86);})().catch(()=>{_bkFr.delete(key); return "";});
   _bkFr.set(key,p); if(_bkFr.size>160)_bkFr.delete(_bkFr.keys().next().value); return p;}
 function bkMoment(p,ch){   // a moment that shows what changes: inside the headline's time, on a caption if there is one
   const t=(titlesForHook(p.after).list||[]).find(x=>!bkDisc(x)), a=ch.headline&&t?+t.in||0:0, b=ch.headline&&t&&t.out!==""&&t.out!=null?+t.out:1e9, lo=Math.max(a,p.h.trim?+p.h.trim[0]:0), ws=(p.h.capsOff?[]:p.h.words||[]).filter(w=>+w.start>=lo&&+w.end<=b);
   if(ws.length){const w=ws[Math.min(ws.length-1,Math.max(2,Math.floor(ws.length*0.12)))]; return (+w.start+ +w.end)/2;} return Math.min(b-0.05,lo+0.5);}
-async function bkFrames(P,ch){const g=++bk.gen, L=document.querySelector("#bulkModal .bklist"), jobs=[]; P.forEach((p,i)=>{if(!p.h.clip||!fileId)return; const t=bkMoment(p,ch); jobs.push([i,".bkb",p.h,t],[i,".bka",p.after,t]);});
-  const next=async()=>{while(jobs.length&&bk&&bk.gen===g){const [i,s,h,t]=jobs.shift(), u=await bkFrame(h,t); if(!bk||bk.gen!==g)return; const e=L.children[i]&&L.children[i].querySelector(s); if(e&&u&&e.src!==u)e.src=u;}}; await Promise.all([next(),next(),next()]);}
+async function bkFrames(P,ch){const g=++bk.gen, L=document.querySelector("#bulkModal .bklist"), jobs=[]; P.forEach((p,i)=>{if(!p.h.clip||!fileId)return; const t=bkAt(p,ch); jobs.push([i,".bkb",p.h,t],[i,".bka",p.after,t]);});
+  const f=jobs.filter(j=>j[0]===bk.focus); jobs.sort((a,b)=>(b[0]===bk.focus)-(a[0]===bk.focus)); if(f.length){const s=document.querySelector(".bkbig .bkseek"); if(s&&document.activeElement!==s)bkSeekPaint(P[bk.focus],f[0][3]);}
+  const next=async()=>{while(jobs.length&&bk&&bk.gen===g){const [i,s,h,t]=jobs.shift(), u=await bkFrame(h,t); if(!bk||bk.gen!==g)return; const e=L.children[i]&&L.children[i].querySelector(s); if(e&&u&&e.src!==u)e.src=u; if(i===bk.focus)bkBigPaint();}}; await Promise.all([next(),next(),next()]);}
+// the big frame in the middle (2.7.1): one row, large enough to read the title. Click a row or ‹ › = another one; «Before» = as it is now;
+// the slider = another moment of the clip, to see how the title sits on other shots.
+function bkDurOf(h){const w=h.words&&h.words.length?+h.words[h.words.length-1].end||0:0; return +chronoDur("session",h.clip)||(h.trim?+h.trim[1]:0)||w||10;}
+function bkAt(p,ch){const v=bk.at.get(p.h); return v!=null?v:Math.round(bkMoment(p,ch)*10)/10;}
+function bkBigInit(B){B.innerHTML="<div class='bkframe'><img alt=''><span class='bkwait'>…</span></div><div class='bkbar'><button type='button' data-d='-1' title='Previous row'>‹</button><div class='bkseg'><button type='button' data-o='1'>Before</button><button type='button' data-o='' class='on'>After</button></div><button type='button' data-d='1' title='Next row'>›</button></div>"
+    +"<div class='bkseekrow'><input type='range' class='bkseek' min='0' step='0.1' title='Another moment of the clip'><span class='bksec'></span></div>";
+  B.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const n=bk.rows.length; bkFocus((bk.focus+ +b.dataset.d+n)%n,true);});
+  B.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{bk.old=!!b.dataset.o; bkBigPaint();});
+  const s=B.querySelector(".bkseek"); s.oninput=()=>{const h=bk.rows[bk.focus]; bk.at.set(h,+s.value); B.querySelector(".bksec").textContent=(+s.value).toFixed(1)+" s"; clearTimeout(bk.tm); bk.tm=setTimeout(()=>bk&&bkFrames(bk.P,bkChange()),160);};}
+function bkSeekPaint(p,t){const B=document.querySelector(".bkbig"), s=B&&B.querySelector(".bkseek"); if(!s||!p)return; s.max=Math.max(1,bkDurOf(p.h)-0.1).toFixed(1); s.value=t; B.querySelector(".bksec").textContent=t.toFixed(1)+" s";}
+function bkFocus(i,scroll){if(!bk||i===bk.focus)return; bk.focus=i; const L=document.querySelector("#bulkModal .bklist"); [...L.children].forEach((r,j)=>r.classList.toggle("foc",j===i)); if(scroll&&L.children[i])L.children[i].scrollIntoView({block:"nearest"});
+  bkSeekPaint(bk.P[i],bkAt(bk.P[i],bkChange())); bkBigPaint();}
+function bkBigPaint(){const B=document.querySelector(".bkbig"), r=document.querySelector("#bulkModal .bklist").children[bk.focus]; if(!B||!r)return; const src=r.querySelector(bk.old?".bkb":".bka").src, im=B.querySelector("img");
+  if(src&&im.src!==src)im.src=src; im.style.visibility=src?"visible":"hidden"; B.querySelectorAll("[data-o]").forEach(b=>b.classList.toggle("on",!!b.dataset.o===bk.old));}

@@ -1,6 +1,9 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Another moment of the clip": "Інший момент кліпу",
+"Previous row": "Попередній рядок",
+"Next row": "Наступний рядок",
 "Change it on the selected rows. You see every row before and after first": "Змінити це у вибраних рядках. Спершу видно кожен рядок до і після",
 "Render the selected rows": "Відрендерити вибрані рядки",
 "Clear the selection (Esc)": "Зняти вибір (Esc)",
