@@ -48,7 +48,8 @@ const BULK={
     const src=c.from&&c.from.ctrl, e=!src&&c.preset&&presetEngine(c.preset); if(!src&&!e)return;
     h.ctrl=src?reClone(src):Object.assign(reClone(h.ctrl||readControls()),fromEngineStyle(e)); h.style=toEngineStyle(h.ctrl,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true;},
   music:(h,c)=>{if(c.off){if(h.row){delete h.row.music; if(!Object.keys(h.row).length)delete h.row;} return;}
-    const old=rowMusic(h); if(!c.track&&!old)return; const m=c.track?{name:c.track.name,lib:!!c.track.lib,label:c.track.label,at:old?+old.at||0:0,in:0,dur:c.track.dur||0,vol:old&&old.vol!=null?old.vol:0.25,duck:old?old.duck!==false:true}:reClone(old);
+    const old=rowMusic(h); if(!c.track&&!old)return; const m=c.track?{name:c.track.name,lib:!!c.track.lib,label:c.track.label,at:old?+old.at||0:0,in:0,dur:c.track.dur||0,vol:old&&old.vol!=null?old.vol:0.25,duck:old?old.duck!==false:true,...(old?{...(old.fi!=null?{fi:old.fi}:{}),...(old.fo!=null?{fo:old.fo}:{})}:{fo:1})}:reClone(old); ["fi","fo"].forEach(f=>{if(c[f]!=null)m[f]=c[f];});   // a new track leaves softly: 1 s
+   
     if(c.vol!=null)m.vol=c.vol; if(c.duck!=null)m.duck=c.duck; if(c.at!=null)m.at=c.at; h.row=h.row||{}; h.row.music=m;},
   body:(h,c)=>{if(c.dflt){if(!rowOwn(h))return; const follow=!rowHasSeq(h)&&typeof h.row.pack!=="string", s=rowSeqOwn(h), i0=s.findIndex(it=>it.ref!=="self"&&it.role!=="pack"); let at=i0<0?undefined:i0;
       for(let i=s.length-1;i>=0;i--)if(s[i].ref!=="self"&&s[i].role!=="pack")rowItemDel(h,i); bodyParts.filter(Boolean).forEach(r=>{rowItemAdd(h,r,"body",at); if(at!=null)at++;}); rowMirror(h); bkFollow(h,follow); return;}

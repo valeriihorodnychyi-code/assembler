@@ -4278,7 +4278,8 @@ def _assemble_creative(sdir, r, req_music, card, outp):
                 tr.append({"path": mp, "startSeg": int(t.get("startSeg", 0)),
                            **({"at": float(t["at"])} if t.get("at") is not None else {}),
                            "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
-                           "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
+                           "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True)),
+                           "fade_in": float(t.get("fade_in") or 0), "fade_out": float(t.get("fade_out") or 0)})
         rmusic = {"tracks": tr} if tr else music
     fmt = r.get("format", "9:16")
     compose.assemble_recipe(segs, fmt, outp, music=rmusic, card=_card_resolve(card, sdir))

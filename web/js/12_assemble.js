@@ -504,7 +504,7 @@ function buildRecipes(){
       const b=libItemFor(it.ref,h.lang,"body"); if(!b)return;         // a body part, per language
       if(rs)rs.forEach(r=>segs.push(Object.assign({type:"library",ref:b.id,trim:[r[0],r[1]]},sp(r)))); else segs.push({type:"library",ref:b.id});});
     const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};
-    const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.dur?(+m.dur):1e6,volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false}]};
+    const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.out!=null?+m.out:(m.dur?(+m.dur):1e6),volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false,...(m.fi>0?{fade_in:+m.fi}:{}),...(m.fo>0?{fade_out:+m.fo}:{})}]};
     return rec;});
   return recipes;
 }

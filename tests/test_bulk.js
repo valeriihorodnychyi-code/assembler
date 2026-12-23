@@ -42,7 +42,7 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
   const f = { lang: "en", mark: "baked" }, p = run(f, { style: { preset: "Big" } }); assert.ok(!p.changed && !f.style && p.notes.length === 1); }
 { // music: the row's own volume and place stay unless you set them; volume alone leaves rows without music alone
   const h = { lang: "en", row: { music: { name: "x.mp3", at: 3, vol: .6, duck: false } } }; run(h, { music: { track: { name: "y.mp3", label: "y", dur: 9 }, vol: null, duck: null, at: null } });
-  assert.deepStrictEqual(h.row.music, { name: "y.mp3", lib: false, label: "y", at: 3, in: 0, dur: 9, vol: .6, duck: false });
+  assert.deepStrictEqual(h.row.music, { name: "y.mp3", lib: false, label: "y", at: 3, in: 0, dur: 9, vol: .6, duck: false }); run(h, { music: { fi: 2, fo: 1.5 } }); assert.deepStrictEqual([h.row.music.fi, h.row.music.fo], [2, 1.5]); const n = { lang: "en" }; run(n, { music: { track: { name: "y.mp3", label: "y", dur: 9 } } }); assert.strictEqual(n.row.music.fo, 1);
   const g = { lang: "en" }; assert.ok(!run(g, { music: { vol: .4 } }).changed && !g.row); run(h, { music: { vol: .4 } }); assert.strictEqual(h.row.music.vol, .4); run(h, { music: { off: true } }); assert.ok(!h.row); }
 { // body and packshot: the place in the row stays, a hook used as a body stays, «Default» follows ▦ Matrix again
   const h = { lang: "es" }; assert.ok(!run(h, { body: { refs: ["A"] } }).changed); assert.ok(!h.row, "nothing to change = the row keeps following Matrix");

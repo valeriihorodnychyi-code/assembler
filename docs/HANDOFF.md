@@ -30,9 +30,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    (2.8.0). Val tested it: loves the landing with sound, whole pack by default is fine; the preview in the panel was slow and useless → 2.9.0:
    ◎ the drum (his idea: Creative = ONE creative in focus, the others around it, blurred; Pack = the whole picture), the picture lives in the
    centre, the panel is only functions, one place to add a body, ⚡ Kinetic on / off for many, right-click a headline → Titles. Val likes it.
-   2.10.0: smaller centre + ⌘-wheel, map on the left, spring, falling blocks, layers on the timeline, visual Headline. Waits for his test.
-   Asked to think (answers proposed 2026-12-23, his decision needed): Library drawer → into the panel; a «Render» place of its own
-   (names, times, Save, ADAM); one design for Edit and Rows (a full check after the table); transitions made by the engine.
+   2.10.0: smaller centre + ⌘-wheel, map on the left, spring, layers on the timeline, visual Headline. 2.11.0 (his 8 remarks): the board
+   redraws only the rows that changed (`renderRowsStage` keeps `el._rows`), no second scheme over the open creative, cuts on the timeline,
+   glow, parts fold up instead of falling, ♪ music with waves, fades and Q / W. Waits for his test.
+   Val's answers (2026-12-23): Library drawer → into the panel: yes. THREE places, not four: **Creative · Pack · Render**, Render takes
+   over from Matrix (names, time per part, queue, Save, ADAM). First finish the table and the pack; transitions made by the engine and one
+   design for Edit and Rows come after.
    **NEXT** (2) the table instead of Macro; (3) variants;
    (4) locs AND formats in the stack; (5) Matrix goes, new names. For (4): today a project has ONE `ratio` (global), the queue keys a job by
    the row's name, so the same row in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5).

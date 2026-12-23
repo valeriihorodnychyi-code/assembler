@@ -1261,7 +1261,8 @@ def caption_clip(clip_path, words, style, fmt, output_path, work_dir, cap_in=Non
 
 def mix_tracks(video_path, tracks, output_path):
     """Mix multiple music tracks under a creative. Each track:
-        {path, at(sec into creative), in(sec into track), out(sec), volume(0..1), duck(bool)}
+        {path, at(sec into creative), in(sec into track), out(sec), volume(0..1), duck(bool),
+         fade_in / fade_out (sec; the fade-out ends where the music ends in the creative, 2.11)}
     A track is trimmed [in,out], delayed to start at `at`, set to its volume; all tracks are
     summed; ducking (sidechain under the voice) applies to the whole music sum if any track asks."""
     tracks = [t for t in (tracks or []) if t.get("path") and os.path.exists(t["path"])]
@@ -1270,6 +1271,7 @@ def mix_tracks(video_path, tracks, output_path):
         return output_path
     inputs = ["-i", video_path]
     parts, labels = [], []
+    total = ff.get_video_duration(video_path) if any(float(t.get("fade_out") or 0) > 0 for t in tracks) else 0.0
     for i, t in enumerate(tracks):
         idx = i + 1
         inputs += ["-i", t["path"]]
@@ -1278,8 +1280,16 @@ def mix_tracks(video_path, tracks, output_path):
         at = int(round(max(0.0, float(t.get("at", 0))) * 1000))
         vol = max(0.0, float(t.get("volume", 0.25)))
         trim = f"atrim={a_in}:{a_out}," if a_out < 1e5 else f"atrim=start={a_in},"
+        fades, fi, fo = "", float(t.get("fade_in") or 0), float(t.get("fade_out") or 0)
+        if fi > 0:
+            fades += f"afade=t=in:st=0:d={fi:.3f},"
+        if fo > 0:
+            own = a_out - a_in if a_out < 1e5 else ff.get_video_duration(t["path"]) - a_in
+            end = max(0.05, min(own, total - at / 1000.0))
+            fo = min(fo, end)
+            fades += f"afade=t=out:st={max(0.0, end - fo):.3f}:d={fo:.3f},"
         parts.append(f"[{idx}:a]aformat=sample_rates=44100:channel_layouts=stereo,{trim}"
-                     f"asetpts=PTS-STARTPTS,adelay={at}|{at},volume={vol:.3f}[m{i}]")
+                     f"asetpts=PTS-STARTPTS,{fades}adelay={at}|{at},volume={vol:.3f}[m{i}]")
         labels.append(f"[m{i}]")
     if len(labels) > 1:
         parts.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0[music]")
@@ -1463,7 +1473,8 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
                 ss = max(0, min(int(t.get("startSeg", 0)), len(starts) - 1))
                 tracks.append({"path": t["path"], "at": (float(t["at"]) if t.get("at") is not None else starts[ss]),   # «at» = seconds into the creative (☰ Rows)
                                "in": float(t.get("in", 0)), "out": float(t.get("out", 1e6)),
-                               "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True))})
+                               "volume": float(t.get("volume", 0.25)), "duck": bool(t.get("duck", True)),
+                               "fade_in": t.get("fade_in"), "fade_out": t.get("fade_out")})
             mix_tracks(assembled, tracks, output_path)
         elif music and music.get("path"):
             mix_music(assembled, music["path"], output_path,
