@@ -1,6 +1,18 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"Hide the panel": "Сховати панель",
+"Show the panel: headline, style, music, body, packshot, render": "Показати панель: заголовок, стиль, музика, боді, пекшот, рендер",
+"Hold to see it as it was before the last change": "Тримай, щоб побачити, як було до останньої зміни",
+"Enter = new line · *word* = accent colour.": "Enter = новий рядок · *слово* = акцентний колір.",
+"The one set for the whole pack": "Те, що стоїть на всьому паку",
+"more than one title: only the first one changes": "тут кілька тайтлів: зміниться тільки перший",
+"captions are in the file or off: a style can’t change them": "титри у файлі або вимкнені: стиль їх не змінить",
+"no captions yet: the style waits for them": "титрів ще немає: стиль чекає на них",
+"no version in the row’s language: another one goes in": "немає версії мовою рядка: стане інша",
+"the body is trimmed here: another body drops the trim (⌘Z brings it back)": "тут боді обрізане: з іншим боді обрізка зникне (⌘Z поверне)",
+"the trims of the old body are gone, ⌘Z brings them back": "обрізка старого боді зникла, ⌘Z поверне",
+": one text goes on all of them, it is not translated": ": на всіх буде один текст, він не перекладається",
 "— back up a → A → A⁺, then its colour: 1 → 2 → gradient;": "— назад угору a → A → A⁺, далі колір: 1 → 2 → градієнт;",
 "Another moment of the clip": "Інший момент кліпу",
 "Previous row": "Попередній рядок",

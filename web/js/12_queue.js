@@ -97,7 +97,7 @@ function rqPaint(){
 
 // the dock: the queue in one place, whatever tab is open
 function rqDock(){
-  let D=$("rqDock"); const mine=rq.jobs.filter(j=>rq.batch.has(j.id)&&j.status!=="cancelled");
+  setTimeout(rpDock,0); let D=$("rqDock"); const mine=rq.jobs.filter(j=>rq.batch.has(j.id)&&j.status!=="cancelled");
   if(rq.hide||!mine.length){if(D)D.classList.remove("show"); return;}
   if(!D){D=document.createElement("div"); D.id="rqDock"; D.innerHTML="<div class='rqlist'></div><div class='rqhead'><i class='rqspin'></i><span class='rqsum'></span><button type='button' class='rqtog'></button><button type='button' class='rqclose' title='Hide'>✕</button></div><div class='rqbar'><i></i></div>";
     document.body.appendChild(D); D.querySelector(".rqtog").onclick=()=>{rq.open=!rq.open; rqDock();}; D.querySelector(".rqclose").onclick=()=>{rq.hide=true; rq.open=false; rqDock();};}

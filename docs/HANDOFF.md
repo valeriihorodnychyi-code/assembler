@@ -25,10 +25,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    Val's answers (2026-12-23): a video pack = usually 5 creatives; Google = the same + 2 resizes each; main locs ES FR DE IT PT (+ EN),
    so up to 5 × 6 × 3 = 90 files. Locs = a stack under the original. Changes from the panel land at once (⌘Z), no Apply. A tidy grid that
    can be dragged and grouped, not free placement.
-   Steps, each useful alone: (1) right panel in Rows, replaces the bottom bar + «Change rows»; (2) the table instead of Macro; (3) variants;
+   Goal (Val, 2026-12-23): a fully working table by **3.0**, with Assembler's own look, but function first; he loves the way blocks land
+   with a rising sound, keep it everywhere. Steps, each useful alone: ✅ (1) right panel in Rows, replaced the bottom bar + «Change rows»
+   (2.8.0, waits for Val's test); **NEXT** (2) the table instead of Macro; (3) variants;
    (4) locs AND formats in the stack; (5) Matrix goes, new names. For (4): today a project has ONE `ratio` (global), the queue keys a job by
    the row's name, so the same row in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5).
-4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
+4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 
 ## Open threads

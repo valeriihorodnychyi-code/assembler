@@ -54,7 +54,8 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look` |
 | `16_sound.js` | ♪ UI sounds |
 | `17_hl_lane.js` | ▤ Headlines track on the timeline |
-| `18_bulk.js` | ☰ several rows at once: the selection, the bar, «Change rows». `bulkRun(h, change)` edits a row; the preview (`bulkPlan`) runs the same code on a copy. `rowToEdit` passes a board change to the clip open in Edit (else its autosave writes the old look back) |
+| `18_bulk.js` | ☰ several rows at once: the selection and what a change does to a row. `bulkRun(h, change)` edits a row, `bulkPlan` runs the same on a copy (notes, «changed or not»). `rowToEdit` passes a board change to the clip open in Edit (else its autosave writes the old look back) |
+| `19_rowpanel.js` | ▐ the panel on the right of Rows (2.8): ticked rows, or the whole pack when none is. Changes land at once: `rpDo` (a click), `rpLive` (typing / sliders: one undo step), `rpShared` (body / packshot of the whole pack), `rpCascade` (blocks land one by one with notes), `rpFrame` (the big picture) |
 
 ## 3. Data model (client)
 

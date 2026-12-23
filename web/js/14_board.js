@@ -184,8 +184,8 @@ function renderRowsStage(el){
           return "<div class='rmus' data-rmlane='"+i+"' data-tot='"+T+"'><div class='rmbar' data-rmb='"+i+"' style='left:"+((m.at||0)/T*100).toFixed(2)+"%;width:"+(len/T*100).toFixed(2)+"%' title='Drag to move · right-click for volume, ducking, all rows, remove'>♪ "+esc(m.label||m.name)+" · from "+f(m.at||0)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+"</div></div>";})()
       +"</div>";}).join("");
   const n=hooks.length;
-  html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
-  html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
+  if(!rpOpen())html+="<div style='display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px'><button id='boardBuild' class='primary' style='padding:13px 36px;font-size:16px;font-weight:700'>🎬 Render all "+n+"</button>"+rqCtlHTML()+"</div>";
+  if(!rpOpen())html+="<div class='asmproj'><button type='button' id='asmSave'>💾 Save project</button><button type='button' id='asmPkg'>📦 Save as package</button></div>";
   html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";
   rePark(el); el.innerHTML=html; rePlace(el); rowSelPaint();
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));

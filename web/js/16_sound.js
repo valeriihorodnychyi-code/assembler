@@ -78,7 +78,7 @@ function sfxBtnSync(){ const b=document.getElementById("sfxBtn"), on=document.ge
     const tab=e.target.closest("#insTabs [data-it],.irrail [data-ir],.modeswitch button,#ilRail");
     if(tab){ sfxTab(tab.dataset.it||tab.dataset.ir||({mEdit:"edit",mLoc:"loc",mAsm:"asm"})[tab.id]||"text"); return; }
     if(e.target.closest(".logo")){ sfxLogo(); return; }
-    const b=e.target.closest("button"); if(b&&!b.matches("#frameBack,#frameFwd,#playBtn,#sfxBtn,#sfxTest"))sfxBtnPlay(b); },true);
+    const b=e.target.closest("button"); if(b&&!b.matches("#rowPanel .bktile,#rowPanel .bkuse,#rowPanel [data-seg],#rowPanel .rpoff,#frameBack,#frameFwd,#playBtn,#sfxBtn,#sfxTest"))sfxBtnPlay(b); },true);
   document.addEventListener("change",e=>{const t=e.target; if(e.isTrusted&&t&&t.type==="checkbox"&&t.id!=="sfxOn")sfxBtnPlay(t.closest("label")||t);},true);
   const step=window.stepFrame; if(step)window.stepFrame=function(d){ sfxFrame(d); return step.apply(this,arguments); };
   const C=sfxCfg(), on=document.getElementById("sfxOn"), pk=document.getElementById("sfxPack"), vol=document.getElementById("sfxVol"), test=document.getElementById("sfxTest"), btn=document.getElementById("sfxBtn");

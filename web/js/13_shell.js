@@ -45,7 +45,7 @@ function setMode(m){
   document.body.classList.toggle("edit2",edit&&document.body.classList.contains("ins2"));   // 2.0: Edit has no left sidebar
   $("batchStage").style.display=asm?"block":"none";
   if(!asm&&typeof rowEd!=="undefined"&&rowEd)reClose();
-  document.body.classList.toggle("asmwide",asm); if(!asm)document.body.classList.remove("libopen");
+  document.body.classList.toggle("asmwide",asm); setTimeout(rpPaint,0); if(!asm)document.body.classList.remove("libopen");
   $("locStage").style.display=loc?"block":"none";
   $("editStage").style.display=edit?"grid":"none";
   $("trimRow").style.display=(!edit||!videoLoaded)?"none":"flex";
