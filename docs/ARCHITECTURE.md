@@ -90,7 +90,8 @@ serializes them.
 * `variants[lang]` — the open clip's language versions in Edit (older single-clip path).
 * `hooks` — the Assemble board's hooks (same objects as `editPack` when they are pack clips).
 * `bodyParts`, `bodyEdits`, `musicTracks`, `creativeNames`, `cardCfg`, `partFit` — board-level state. `partFit`: vertical Library parts in a
-  wide project, "card" (blurred background, look from `cardCfg`) or "crop"; `partPayload()` sends `card.only = "parts"`, the hooks are left alone.
+  wide project, "card" (the whole picture on a background, look from `partLook`) or "crop"; `partPayload()` sends it as `card.parts`; `card.only = "parts"` = the
+  hooks are no cards. `cardCfg` = the card of the hooks (Edit).
 * `_hm.tracks` — generated hook-music takes per clip.
 
 **Assemble recipe** (what the server renders): `buildRecipes()` → `{segments:[{type: session|library,

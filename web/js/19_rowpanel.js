@@ -123,15 +123,14 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
       +Object.keys(libAssets(ty)).map(b=>bkTile("a:"+b,b,img(b),part?at===b:CH.length?CH.includes(b):cur===b,b,more,num(b))).join("")+"</div>"+(k==="body"&&hooks.length>1?"<div class='bklbl'>A hook as a body</div><div class='bkgrid pics hb'>"+hooks.filter(x=>x.clip&&!(R.length===1&&R[0]===x)).map(x=>bkTile("a:"+SESSION_PREFIX+x.clip,tbNo(x)+" · "+bkName(x),"<img loading='lazy' src='"+hookThumb(x)+"' alt=''>",part?at===SESSION_PREFIX+x.clip:CH.includes(SESSION_PREFIX+x.clip),"With its captions, titles and trim",more,num(SESSION_PREFIX+x.clip))).join("")+"</div>":"");
     if(!Object.keys(libAssets(ty)).length)h+="<div class='hint'>The Library has no "+ty+" yet.</div>";
     h+=some(R.filter(x=>rowSeq(x).some(i=>{if(i.role!==role)return false; const f=libAssets(ty)[i.ref]||[]; return f.length&&!f.some(y=>(y.lang||"").toLowerCase()===bkLang(x));})),"no version in the row’s language: another one goes in");
-    if(partWide())h+="<div class='rpset'><div class='bklbl'>Vertical bodies and packshots in this "+ratio+" project</div>"+(cardOn()?"<div class='hint'>The card of Edit is on: everything vertical is a card (Edit → Extras → Card).</div>":seg([["fit:card","▣ Card, blurred background","The whole part is seen, the sides are its own blurred picture"],["fit:crop","Fill and cut","It fills the frame, the top and the bottom are cut off"]],"fit:"+(partFit==="crop"?"crop":"card")))
-      +(partCardOn()?"<label>Card size <b>"+Math.round(cardCfg.h*100)+"%</b><input type='range' data-cardh='1' min='0.5' max='1' step='0.01' value='"+cardCfg.h+"'></label><div class='hint'>Corners, shadow, another background: Edit → Extras → Card. The look is one for the whole project.</div>":"")+"</div>";
+    if(partWide())h+=partLookHTML();
     if(k==="body")h+=some(R.filter(bkTrimmed),"the body is trimmed here: another body drops the trim (⌘Z brings it back)");}
   h+=rp.notes.filter(x=>x[0]===k).map(x=>warn(x[1])).join("");
   if(C._h===h)return; C._h=h; const y=C._k===k?C.scrollTop:0; C._k=k; C.innerHTML=h; C.scrollTop=y;
   const q=s=>C.querySelector(s), X=q("#rpText"), D=k==="disclaimer";
   if(X)X.oninput=()=>{C._h=null; const v=X.value; rpSoon(k,v.trim()?{text:v,look:rp.look==null?"keep":rp.look,own:new Map()}:{off:true});};
   C.querySelectorAll(".bkuse").forEach(b=>b.onclick=()=>rpDo(k,{text:b.textContent})); if(q(".rpoff"))q(".rpoff").onclick=()=>rpDo(k,{off:true});
-  C.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{const v=b.dataset.seg; if(v.startsWith("fit:")){partFit=v.slice(4); window._projDirty=true; tbNote(partFit==="card"?7:0); partRefit(); return;} if(k==="style"){rpDo(k,{kin:v==="true"}); return;} if(k==="music"){rpDo(k,{duck:v==="true"}); return;}
+  C.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{const v=b.dataset.seg; if(k==="style"){rpDo(k,{kin:v==="true"}); return;} if(k==="music"){rpDo(k,{duck:v==="true"}); return;}
     if(rpRows().some(x=>rpTitle(x,false))){rp.look=null; rpDo(k,{text:"",look:v,own:new Map(rpRows().map(x=>[x,rpText(x,false)]))});} else {rp.look=v; rpPaint();}});
   if(q("#rpLike"))q("#rpLike").onchange=e=>{const s=hooks[+e.target.value]; e.target.blur(); if(s)rpDo(k,{from:s});};
   C.querySelectorAll("[data-bx]").forEach(b=>b.onclick=()=>rpDo(k,{del:b.dataset.bx}));
@@ -142,10 +141,24 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
   const put=t=>{const d=muHas(t); if(d)t.dur=d.dur; rpDo("music",{track:t}); if(!t.dur)muFill(t);};   // on the row at once, its length follows
   C.querySelectorAll(".mucard").forEach(e=>e.onclick=ev=>{const v=e.dataset.mu; if(ev.target.closest(".muplay")){muPlay(rp.tracks[+v]); return;} if(v==="off")rpDo(k,{off:true}); else put(rp.tracks[+v]);}); if(k==="music"){muWaves(C,rp.tracks); muPaint();} else if(muA.key)muPlay(null);
   C.querySelectorAll("[data-mset]").forEach(e=>{const f=e.dataset.mset; e.oninput=()=>{C._h=null; e.parentElement.querySelector("b").textContent=f==="vol"?Math.round(e.value*100)+"%":(+e.value).toFixed(1)+" s"; rpSoon(k,{[f]:+e.value});}; e.onpointerup=()=>setTimeout(()=>e.blur(),0);});
-  if(q("[data-cardh]"))q("[data-cardh]").oninput=e=>{cardCfg.h=+e.target.value; e.target.parentElement.querySelector("b").textContent=Math.round(cardCfg.h*100)+"%"; C._h=null; window._projDirty=true; if(typeof cardUi==="function")cardUi(); clearTimeout(partRefit.t); partRefit.t=setTimeout(partRefit,120);};
+  partLookWire(C);
   if(q("#rpAt"))q("#rpAt").onchange=e=>{C._h=null; const v=e.target.value; if(v!=="")rpDo(k,{at:Math.max(0,+v||0)});};
   if(q(".bkup"))q(".bkup").onclick=()=>{const inp=document.createElement("input"); inp.type="file"; inp.accept="audio/*"; inp.onchange=async()=>{const f=inp.files[0]; if(!f)return; const fd=new FormData(); fd.append("file",f); fd.append("file_id",fileId||"");
       try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}), d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed"); fileId=d.file_id; put({name:d.name,lib:false,label:String(d.name).replace(/\.[^.]+$/,"")});}catch(e){setStatus("Music upload: "+e.message,"err");}}; inp.click();};}
+// ▣ 2.16 · how the vertical bodies and packshots stand in a wide frame. Their own settings: the hook's card is in Edit → Extras → Card
+const PL_CLEAN=L=>L.h===1&&!+L.radius&&!L.shadow&&(L.bg||{}).type==="blur", plSame=(a,b)=>["h","radius","shadow","bg","x"].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
+function partLookHTML(){const L=partLook, on=partFit!=="crop", t=(L.bg||{}).type||"blur", b=(k,on2,x,ti)=>"<button type='button' data-pl='"+k+"' class='"+(on2?"on":"")+"' title='"+ti+"'>"+x+"</button>";
+  let h="<div class='rpset plk'><div class='bklbl'>Vertical bodies and packshots in this "+ratio+" project</div><div class='bkseg'>"+b("fit:card",on,"▣ Whole picture","The whole part is seen, the sides are its own blurred picture")+b("fit:crop",!on,"Fill and cut","It fills the frame, the top and the bottom are cut off")+"</div>";
+  if(on)h+="<div class='bkseg'>"+b("clean",PL_CLEAN(L),"Clean","Full height, no corners, no shadow")+b("hook",!PL_CLEAN(L)&&plSame(L,partLookHook()),"Like the hook’s card","Takes the size, corners, shadow and background from Edit → Extras → Card")+"</div>"
+    +"<label>Size <b data-plv='h'>"+Math.round(L.h*100)+"%</b><input type='range' data-pls='h' min='50' max='130' step='1' value='"+Math.round(L.h*100)+"' title='100% = the full height. More: closer, the top and the bottom go past the frame'></label>"
+    +"<label>Corners <b data-plv='radius'>"+(+L.radius||0)+"</b><input type='range' data-pls='radius' min='0' max='120' step='1' value='"+(+L.radius||0)+"'></label>"
+    +"<div class='bkseg'>"+b("shadow:0",!L.shadow,"No shadow","The picture lies flat on the background")+b("shadow:1",L.shadow,"Shadow","A soft shadow around the picture")+"</div><div class='bklbl'>Background</div><div class='bkseg'>"+b("bg:blur",t==="blur","Blurred","The background: the same picture, blurred and darker")+b("bg:color",t==="color","Colour","The background: one colour")+(t==="color"?"<input type='color' data-plc='1' value='"+rqEsc(L.bg.c1||"#111318")+"'>":"")+"</div>"
+    +"<div class='hint'>Only for bodies and packshots. The hook’s card is set separately: Edit → Extras → Card.</div>";
+  return h+"</div>";}
+function partLookWire(C){const done=()=>{window._projDirty=true; C._h=null; partRefit();}, L=partLook;
+  C.querySelectorAll("[data-pl]").forEach(x=>x.onclick=()=>{const v=x.dataset.pl; if(v.startsWith("fit:")){partFit=v.slice(4); tbNote(partFit==="card"?7:0);} else if(v==="clean")partLook=partLookNew(); else if(v==="hook")partLook=partLookHook(); else if(v.startsWith("shadow:"))L.shadow=v.endsWith("1"); else L.bg=Object.assign({},L.bg,{type:v.slice(3)}); done();});
+  C.querySelectorAll("[data-pls]").forEach(x=>{x.oninput=()=>{const k=x.dataset.pls, n=+x.value; partLook[k]=k==="h"?n/100:n; C.querySelector("[data-plv='"+k+"']").textContent=k==="h"?n+"%":n; window._projDirty=true; if(rowEd){Object.values(rowEd.vids).forEach(reCardFit); reCardBg();}}; x.onchange=done;});
+  const c=C.querySelector("[data-plc]"); if(c){c.oninput=()=>{partLook.bg.c1=c.value; if(rowEd){Object.values(rowEd.vids).forEach(reCardFit); reCardBg();}}; c.onchange=done;}}
 // the vertical parts look different now: the picture in Micro, the marks, what is «changed since» the render
 function partRefit(){if(rowEd){Object.values(rowEd.vids).forEach(reCardFit); reCardBg();} renderBatchStage();}
 const rpFontCSS=e=>{const f=String(e&&e.font_name||""), n=f.replace(/\.(ttf|otf|ttc)$/i,""); if(!n)return ""; if(!_loadedFonts.has(n))registerServerFont(f); return ";font-family:\""+n+"\"";};

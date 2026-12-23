@@ -60,3 +60,30 @@ def test_the_card_of_the_project_takes_everything():
 def test_a_wide_body_is_left_alone():
     out = make("wide_body.mp4", segs(BODY_W), {"on": True, "only": "parts"})
     assert edge_red(out, 1.5) > 200
+
+
+LOOK = {"on": True, "h": 1.0, "radius": 0, "shadow": False, "bg": {"type": "color", "c1": "#00ff00"}}
+
+
+def px(path, t, x, y):
+    return tuple(subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", path, "-frames:v", "1", "-vf", f"crop=8:8:{x}:{y},scale=1:1",
+                                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout[:3])
+
+
+def test_the_parts_have_their_own_look():
+    """2.16: the hook keeps the card of Edit (a gap above it), the body stands at full height on its own background."""
+    out = make("look.mp4", segs(), {"on": True, "bg": {"type": "color", "c1": "#0000ff"}, "radius": 28, "h": 0.8, "parts": LOOK})
+    assert px(out, 0.5, 956, 4)[2] > 180      # above the hook's card: its blue background
+    assert px(out, 1.5, 956, 4)[0] > 200      # the body reaches the top
+    assert px(out, 1.5, 40, 500)[1] > 180     # and has its own green sides
+
+
+def test_the_parts_can_be_cut_while_the_hook_is_a_card():
+    out = make("cut.mp4", segs(), {"on": True, "parts": {"on": False}})
+    assert edge_red(out, 0.5) < 160 and edge_red(out, 1.5) > 200
+
+
+def test_a_part_can_go_past_the_frame():
+    out = make("zoom.mp4", segs(), {"on": True, "only": "parts", "parts": dict(LOOK, h=1.3)})
+    assert C.card_geometry("16:9", 540, 960, {"h": 1.3}) == (565, -162, 790, 1404)
+    assert px(out, 1.5, 575, 4)[0] > 200 and px(out, 1.5, 540, 4)[1] > 180

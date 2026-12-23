@@ -312,17 +312,21 @@ let cardCfg={on:false,fmt:"16:9",h:0.96,x:0.5,radius:28,shadow:true,bg:{type:"bl
 function cardOn(){return !!(cardCfg&&cardCfg.on);}
 function cardSrc(){return {w:(video&&video.videoWidth)||1080,h:(video&&video.videoHeight)||1920};}
 function cardApplies(){if(!cardOn())return false; const d=DIMS[ratio]||[1080,1920], s=cardSrc(); return d[0]>d[1]*0.95&&(s.w/s.h)<(d[0]/d[1])*0.9;}
-function cardGeom(W,H,src){const s=src||cardSrc(), ch=Math.round(H*Math.max(.3,Math.min(1,+cardCfg.h||0.96))/2)*2, cw=Math.min(W,Math.round(ch*s.w/s.h/2)*2);
-  const x0=Math.max(0,Math.min(W-cw,Math.round((+cardCfg.x)*W-cw/2))); return {x0,y0:Math.floor((H-ch)/2),w:cw,h:ch};}
-// ▭ 2.15 · a vertical body / packshot in a 16:9 (1:1) project: a card on a blurred background, the same look as the card of Edit
-// (size, corners, background), but only for the Library parts: the hooks stay as they are. "crop" = fill the frame and cut the rest.
+function cardGeom(W,H,src,cfg){const s=src||cardSrc(), c=cfg||cardCfg, ch=Math.round(H*Math.max(.3,Math.min(1.3,+c.h||0.96))/2)*2, cw=Math.round(ch*s.w/s.h/2)*2;
+  const x0=cw<=W?Math.max(0,Math.min(W-cw,Math.round((+c.x)*W-cw/2))):Math.floor((W-cw)/2); return {x0,y0:Math.floor((H-ch)/2),w:cw,h:ch};}
+// ▭ 2.15 · a vertical body / packshot in a 16:9 (1:1) project: the whole picture on a blurred background. "crop" = fill the frame and cut the rest.
+// 2.16 · with a look of its own (partLook): full height, no corners, no shadow by default. The card of Edit (cardCfg) is for the hooks.
 let partFit="card";
+const PART_LOOK={h:1,x:0.5,radius:0,shadow:false,bg:{type:"blur",c1:"#111318",c2:"#111318",name:""}}, partLookNew=()=>JSON.parse(JSON.stringify(PART_LOOK));
+let partLook=partLookNew();
+function partLookHook(){const c=JSON.parse(JSON.stringify(cardCfg)); return {h:c.h,x:c.x,radius:c.radius,shadow:!!c.shadow,bg:c.bg};}   // the same as the hook's card
 const partWide=()=>{const d=DIMS[ratio]||[1080,1920]; return d[0]>d[1]*0.95;};
-const partCardOn=()=>partWide()&&(cardOn()||partFit!=="crop");
+const partCardOn=()=>partWide()&&partFit!=="crop";
 const partIsCard=(w,h)=>{const d=DIMS[ratio]||[1080,1920]; return partCardOn()&&w>0&&h>0&&w/h<d[0]/d[1]*0.9;};
-function partPayload(){return cardOn()?cardPayload():partWide()&&partFit!=="crop"?Object.assign(JSON.parse(JSON.stringify(cardCfg)),{on:true,only:"parts"}):null;}
+function partPayload(){const c=cardPayload(); if(!partWide())return c; const p=partFit==="crop"?{on:false}:Object.assign(JSON.parse(JSON.stringify(partLook)),{on:true,fmt:ratio});
+  return c?Object.assign(c,{parts:p}):p.on?{on:true,only:"parts",fmt:ratio,parts:p}:null;}
 function cardPayload(){return cardOn()?JSON.parse(JSON.stringify(cardCfg)):null;}
-function cardBgUrl(){const n=cardCfg.bg&&cardCfg.bg.name; if(!n)return ""; return /^(bodies|packshots|music|backgrounds)\//.test(n)?(API+"/library_video/"+encodeURIComponent(n)):(API+"/clip/"+fileId+"/"+encodeURIComponent(n));}
+function cardBgUrl(cfg){const c=cfg||cardCfg, n=c.bg&&c.bg.name; if(!n)return ""; return /^(bodies|packshots|music|backgrounds)\//.test(n)?(API+"/library_video/"+encodeURIComponent(n)):(API+"/clip/"+fileId+"/"+encodeURIComponent(n));}
 function cardView(){const vp=$("viewport"); if(!vp)return; const on=cardApplies()&&videoLoaded; vp.classList.toggle("cardv",on);
   let bg=$("cardBg"); if(!bg){bg=document.createElement("div"); bg.id="cardBg"; vp.insertBefore(bg,vp.firstChild);}
   if(!on){bg.style.display="none"; ["left","top","width","height","borderRadius","boxShadow"].forEach(k=>video.style[k]=""); vp.style.removeProperty("--carw"); return;}

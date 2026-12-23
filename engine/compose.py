@@ -1423,16 +1423,17 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
             if card.get("only") == "parts" and not seg.get("part"):
                 _segs.append(seg)
                 continue
+            look = card["parts"] if seg.get("part") and card.get("parts") is not None else card   # 2.16: Library parts have their own look (size, corners, shadow, background)
             try:
                 sw, sh = ff.get_video_size(seg["clip"])
             except Exception:  # noqa: BLE001
                 sw = sh = 0
-            if card_active(card, fmt, sw, sh):
-                seg = dict(seg, clip=card_frame(seg["clip"], fmt, card, bitrates))
+            if card_active(look, fmt, sw, sh):
+                seg = dict(seg, clip=card_frame(seg["clip"], fmt, look, bitrates))
                 if seg.get("style"):
-                    seg["style"] = card_style(seg["style"], fmt, sw, sh, card)
+                    seg["style"] = card_style(seg["style"], fmt, sw, sh, look)
                 if seg.get("regions"):
-                    seg["regions"] = [dict(r, style=card_style(r.get("style") or seg.get("style"), fmt, sw, sh, card)) for r in seg["regions"]]
+                    seg["regions"] = [dict(r, style=card_style(r.get("style") or seg.get("style"), fmt, sw, sh, look)) for r in seg["regions"]]
             _segs.append(seg)
         segments = _segs
     try:
@@ -1810,11 +1811,10 @@ def card_geometry(fmt, src_w, src_h, card):
     c = card_cfg(card)
     TW, TH = ff.DIMS[fmt]
     _r = lambda v: int(math.floor(v + 0.5))          # = JS Math.round (Python's round() is banker's)
-    ch = _r(TH * max(0.3, min(1.0, float(c["h"]))) / 2) * 2
+    ch = _r(TH * max(0.3, min(1.3, float(c["h"]))) / 2) * 2
     cw = _r(ch * float(src_w) / float(src_h) / 2) * 2
-    cw = min(cw, TW)
     x0 = _r(float(c["x"]) * TW - cw / 2.0)
-    x0 = max(0, min(TW - cw, x0))
+    x0 = max(0, min(TW - cw, x0)) if cw <= TW else (TW - cw) // 2   # over 100 % the picture goes past the frame
     y0 = (TH - ch) // 2
     return x0, y0, cw, ch
 

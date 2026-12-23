@@ -3256,6 +3256,8 @@ def _card_resolve(card, sdir=None):
             if lp and os.path.exists(lp):
                 bg["path"] = lp
     c["bg"] = bg
+    if card.get("parts") is not None:   # 2.16: the bodies and packshots have their own look
+        c["parts"] = _card_resolve(card["parts"], sdir) or {"on": False}
     return c
 
 
