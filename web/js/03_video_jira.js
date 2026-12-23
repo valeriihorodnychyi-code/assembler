@@ -62,7 +62,7 @@ function locCarryAccents(h){
     if(d)k=h.words.findIndex((w,i)=>!used.has(i)&&dig(w.word||w.text)===d);
     if(k<0){let best=-1,bo=0; h.words.forEach((w,i)=>{if(used.has(i))return; const o=Math.min(+w.end,+sw.end)-Math.max(+w.start,+sw.start); if(o>bo){bo=o;best=i;}}); k=best;}
     if(k<0)return; used.add(k); const w=h.words[k];
-    LOC_CARRY.forEach(f=>{if(sw[f]!=null)w[f]=JSON.parse(JSON.stringify(sw[f]));}); if(sw.lrole==="hero")w.lrole="hero"; n++;});
+    LOC_CARRY.forEach(f=>{if(sw[f]!=null)w[f]=JSON.parse(JSON.stringify(sw[f]));}); if(sw.lrole==="hero"){w.lrole="hero"; if(sw.lcol)w.lcol=sw.lcol;} n++;});
   return n;}
 // ✍ 2.2.26 · auto-transcribe fresh clips — only those without captions of their own (burned-in / marked)
 function AUTO_TX(){try{const v=localStorage.getItem("cs_autoTx");return v==null?true:v==="1";}catch(_){return true;}}

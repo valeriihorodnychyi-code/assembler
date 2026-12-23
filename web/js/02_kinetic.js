@@ -269,7 +269,7 @@ function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyri
 })();
 // 🎲 one block: a new composition (its first word carries the seed)
 // 🎲 a new composition for the block: a new seed AND a clean slate (roles, moves) — the auto pick again
-const LYR_OVR=["lrole","lnx","lny","lline","lpos","lseed","lrot","lwrot","lsc","lsl","lsb"];
+const LYR_OVR=["lrole","lcol","lnx","lny","lline","lpos","lseed","lrot","lwrot","lsc","lsl","lsb"];
 // ↶ ↷ turn the line(s) of the selected words by hand (the angle lives on the line's first word: lrot)
 function lyrTiltLine(i0,i1,delta){const ws=(realWords||[]).map(w=>({...w})), done=new Set(); let ang=null;
   for(let i=i0;i<=i1;i++){const w=ws[i]; if(!w)continue;
@@ -397,7 +397,7 @@ setInterval(()=>{const el=$("lyrOwnNote"); if(!el)return; let on=false;
   if(on!==el._on){el._on=on; el.style.display=on?"":"none";
     el.innerHTML=on?"ⓘ The caption under the playhead has <b>custom style</b> (preset per phrase / voice / body) — these Kinetic settings don’t apply to it. To remove: Sentences → phrase style «—», Voices, or click BODY ▸.":"";}},700);
 function lyrRole(i0,i1,role){if(typeof txtSnap==="function")txtSnap("🎵 word role"); const ws=(realWords||[]).map(w=>({...w}));
-  for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole;} commitWords(ws);}
+  for(let i=i0;i<=i1;i++){if(!ws[i])continue; if(role)ws[i].lrole=role; else delete ws[i].lrole; if(role!=="hero")delete ws[i].lcol;} commitWords(ws);}
 // draw a lyric event: the server placed every word; show those already sung
 // 🎵 Lyrics moves — mirror of engine/lyrics.py anim_state(): {alpha, scale, dx, dy, letters, marker}
 const LYR_ANIMS=["slam","slide","marker","letters"];
@@ -599,12 +599,21 @@ var _lyrGuide=null, _sKey=false;   // _sKey: S held = size (words and headlines)
       :M.mode==="free"?"✋ Word «"+M.w.text+"» moved separately from the line. Cmd+Z — undo."
       :(M.mode==="line"?"✋ Line moved. Cmd+Z to undo.":"✋ Block moved. Cmd+Z to undo."),"ok");};
   vp.addEventListener("pointerup",up,true); vp.addEventListener("pointercancel",up,true);
-  // 2.3.3: double-click a word on the frame = the next role, A⁺ → A → a → A⁺ (no trip to Captions)
+  // 2.3.3: double-click a word on the frame = the next role, A⁺ → A → a → A⁺ (no trip to Captions). 2.7.2: right-click goes the other way
   vp.addEventListener("dblclick",e=>{ if(rKey||_sKey||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||(typeof titleAt==="function"&&titleAt(e))||!lyrHere()||!videoLoaded||!video.paused)return;
     const ev=evAt(video.currentTime||0), w=ev&&wordAt(ev,pt(e)); if(!w)return; const gi=gIdx(ev,+w.i); if(gi<0)return;
     e.preventDefault(); e.stopPropagation();
     const next={hero:"mid",mid:"small",small:"hero"}[w.role]||"hero"; lyrRole(gi,gi,next);
-    setStatus("✦ «"+w.text+"» → "+{hero:"A⁺",mid:"A",small:"a"}[next]+". Double-click again — next, Cmd+Z — undo.","ok");},true);
+    setStatus("✦ «"+w.text+"» → "+{hero:"A⁺",mid:"A",small:"a"}[next]+". Double-click = one step down, right-click = one step up, Cmd+Z — undo.","ok");},true);
+  // 🖱 2.7.2: right-click a word = one step UP: a → A → A⁺, then its colour goes round: colour 1 → colour 2 → gradient
+  vp.addEventListener("contextmenu",e=>{ if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||rKey||_sKey||(typeof titleAt==="function"&&titleAt(e))||!lyrHere()||!videoLoaded||!video.paused)return;
+    const ev=evAt(video.currentTime||0), w=ev&&wordAt(ev,pt(e)); if(!w)return; const gi=gIdx(ev,+w.i); if(gi<0)return;
+    e.preventDefault(); e.stopPropagation();
+    if(w.role!=="hero"){const up=w.role==="small"?"mid":"hero"; lyrRole(gi,gi,up); setStatus("✦ «"+w.text+"» → "+(up==="hero"?"A⁺. Right-click again — its colour":"A. Right-click again — A⁺")+", double-click — down, Cmd+Z — undo.","ok"); return;}
+    if(w.hc1){setStatus("🎨 This style has one A⁺ colour. Set colour 2 in ⚡ Kinetic to switch between them.",""); return;}
+    const next={"1":"2","2":"g",g:"1"}[w.hc]||"1"; if(typeof txtSnap==="function")txtSnap("🎨 word colour");
+    commitWords((realWords||[]).map((q,i)=>i===gi?{...q,lrole:"hero",lcol:next}:{...q}));
+    setStatus("🎨 «"+w.text+"» → "+{"1":"colour 1","2":"colour 2",g:"gradient"}[next]+". Right-click again — next, Cmd+Z — undo.","ok");},true);
   vp.addEventListener("click",e=>{if(lyrHere()&&videoLoaded&&video.paused){const ev=evAt(video.currentTime||0); if(ev&&wordAt(ev,pt(e))){e.stopPropagation();e.preventDefault();}}},true);
 })();
 // ↺ reset the moves of one block (Captions card menu / 🎲 keeps them)

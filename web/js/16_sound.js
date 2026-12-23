@@ -1,14 +1,30 @@
 // 🔊 2.3.2: quiet UI sounds, synthesised (no audio files). A step done / a feature switched = one click,
 // each next one a bit higher; «done» = a short roll; an error = two low ones. Per computer (localStorage).
 var _sfxCfg, _sfxAc, _sfxNext=0, _sfxStep=0, _sfxLast=0, _sfxBoot=Date.now();
-function sfxCfg(){ if(!_sfxCfg){_sfxCfg={on:true,pack:"tongue",vol:35}; try{Object.assign(_sfxCfg,JSON.parse(localStorage.getItem("sfx")||"{}"));}catch(_){}} return _sfxCfg; }
+function sfxCfg(){ if(!_sfxCfg){_sfxCfg={on:true,pack:"keys",vol:35}; try{Object.assign(_sfxCfg,JSON.parse(localStorage.getItem("sfx")||"{}"));}catch(_){}} return _sfxCfg; }
 function sfxSave(){ try{localStorage.setItem("sfx",JSON.stringify(sfxCfg()));}catch(_){} }
 function sfxTone(t,f0,f1,dur,g){ const o=_sfxAc.createOscillator(), a=_sfxAc.createGain(); o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   a.gain.setValueAtTime(0.0001,t); a.gain.exponentialRampToValueAtTime(g,t+0.003); a.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(a); a.connect(_sfxAc.destination); o.start(t); o.stop(t+dur+0.02); }
 function sfxNoise(t,f,dur,g){ const n=Math.ceil(_sfxAc.sampleRate*dur), b=_sfxAc.createBuffer(1,n,_sfxAc.sampleRate), d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
   const s=_sfxAc.createBufferSource(), q=_sfxAc.createBiquadFilter(), a=_sfxAc.createGain(); s.buffer=b; q.type="bandpass"; q.frequency.value=f; q.Q.value=2.5; a.gain.value=g; s.connect(q); q.connect(a); a.connect(_sfxAc.destination); s.start(t); }
-function sfxHit(semi,t){ const C=sfxCfg(), r=Math.pow(2,semi/12), v=0.4*C.vol/100;
+// 2.7.2: four packs with a body: soft noise + a short ring, each hit a little different, a small room around it (a bare beep sounds cheap).
+var _sfxBus=null, _sfxRoom=null;
+function sfxBus(){ if(_sfxBus&&_sfxBus.context===_sfxAc)return; const A=_sfxAc, c=A.createDynamicsCompressor(), g=A.createGain(), n=Math.ceil(A.sampleRate*0.55), b=A.createBuffer(2,n,A.sampleRate);
+  for(let k=0;k<2;k++){const d=b.getChannelData(k); for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,5);}
+  _sfxBus=c; c.connect(A.destination); _sfxRoom=A.createConvolver(); _sfxRoom.buffer=b; g.gain.value=0.3; _sfxRoom.connect(g); g.connect(c); }
+function sfxEnv(t,g,dur,room){ const a=_sfxAc.createGain(); a.gain.setValueAtTime(0.0001,t); a.gain.exponentialRampToValueAtTime(Math.max(0.0002,g),t+0.0015); a.gain.exponentialRampToValueAtTime(0.0001,t+dur); a.connect(_sfxBus);
+  if(room){const s=_sfxAc.createGain(); s.gain.value=room; a.connect(s); s.connect(_sfxRoom);} return a; }
+function sfxRing(t,f,g,dur,room,f1){ const o=_sfxAc.createOscillator(); o.frequency.setValueAtTime(f,t); if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur); o.connect(sfxEnv(t,g,dur,room)); o.start(t); o.stop(t+dur+0.03); }
+function sfxPuff(t,f,q,g,dur,room,type){ const n=Math.ceil(_sfxAc.sampleRate*(dur+0.02)), b=_sfxAc.createBuffer(1,n,_sfxAc.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=_sfxAc.createBufferSource(), l=_sfxAc.createBiquadFilter(); s.buffer=b; l.type=type||"bandpass"; l.frequency.value=f; l.Q.value=q; s.connect(l); l.connect(sfxEnv(t,g,dur,room)); s.start(t); }
+const SFX_PACKS={   // (semitones, time, gain)
+  keys:(s,t,g)=>{const r=Math.pow(2,s*0.35/12)*(0.98+Math.random()*0.04); sfxPuff(t,900*r,0.7,0.7*g,0.03,0.12,"lowpass"); sfxRing(t,185*r,0.55*g,0.07,0.15,130*r); sfxPuff(t+0.004,4200*r,2,0.16*g,0.01); sfxPuff(t+0.07+Math.random()*0.02,2100*r,1.4,0.12*g,0.016,0.1);},
+  film:(s,t,g)=>{const r=Math.pow(2,s*0.4/12)*(0.98+Math.random()*0.04); sfxPuff(t,2600*r,3,0.6*g,0.012,0.1); sfxPuff(t+0.018,1200*r,2,0.6*g,0.02,0.2); sfxRing(t+0.018,310*r,0.25*g,0.045,0.2,220*r); sfxPuff(t+0.052,3800*r,4,0.3*g,0.01,0.1);},
+  blocks:(s,t,g)=>{const r=Math.pow(2,s*0.5/12)*(0.985+Math.random()*0.03), u=t+0.026+Math.random()*0.008; sfxPuff(t,1500*r,1.2,0.45*g,0.018,0.1); sfxPuff(u,3300*r,1.6,0.8*g,0.022,0.25); [[640,0.3,0.05],[1370,0.2,0.035],[2480,0.13,0.025]].forEach(([f,q,d])=>sfxRing(u,f*r,q*g,d,0.25));},
+  kalimba:(s,t,g)=>{const f=392*Math.pow(2,s/12); sfxPuff(t,1900,1,0.16*g,0.012); sfxRing(t,f,0.42*g,0.55,0.8); sfxRing(t,f*2.01,0.09*g,0.25,0.5); sfxRing(t,f*5.4,0.07*g,0.06,0.4);}};
+function sfxHit(semi,t,k){ const C=sfxCfg(), r=Math.pow(2,semi/12), v=0.4*C.vol/100*(k==null?1:k);
+  if(SFX_PACKS[C.pack]){sfxBus(); SFX_PACKS[C.pack](semi,t,v*3.3); return;}
   if(C.pack==="snap"){sfxNoise(t,1900*r,0.05,2.4*v); sfxNoise(t+0.012,3200*r,0.03,1.4*v);}
   else if(C.pack==="wood"){sfxTone(t,523*r,520*r,0.18,0.6*v); sfxTone(t,2092*r,2040*r,0.04,0.18*v);}
   else{sfxTone(t,900*r,380*r,0.07,v); sfxNoise(t,2400*r,0.012,0.8*v);} }
@@ -28,9 +44,10 @@ const sfxHash=s=>{let h=0; for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0
 function sfxNoteOf(el){ const p=el.parentElement, sib=p?[...p.children].filter(c=>c.tagName===el.tagName):[el];
   const n=sib.length>1?sib.indexOf(el):sfxHash(el.id||el.title||el.textContent); return SFX_SCALE[n%SFX_SCALE.length]; }
 function sfxBtnPlay(el){ if(!sfxReady())return; _sfxClickAt=Date.now(); sfxHit(sfxNoteOf(el),_sfxAc.currentTime+0.005); }
-function sfxBell(semi,t,g,dur){ const f=523*Math.pow(2,semi/12), v=0.4*sfxCfg().vol/100*g; sfxTone(t,f,f*0.998,dur,v); sfxTone(t,f*4,f*3.9,dur*0.25,v*0.16); }
-function sfxFrame(dir){ if(!sfxReady()||Date.now()-_sfxTickAt<35)return; _sfxTickAt=Date.now(); const f=dir>0?2600:2000; sfxTone(_sfxAc.currentTime+0.003,f,f*0.9,0.014,0.14*sfxCfg().vol/100); }
+function sfxBell(semi,t,g,dur){ if(SFX_PACKS[sfxCfg().pack]){sfxHit(semi,t,g); return;} const f=523*Math.pow(2,semi/12), v=0.4*sfxCfg().vol/100*g; sfxTone(t,f,f*0.998,dur,v); sfxTone(t,f*4,f*3.9,dur*0.25,v*0.16); }
+function sfxFrame(dir){ if(!sfxReady()||Date.now()-_sfxTickAt<35)return; _sfxTickAt=Date.now(); const f=dir>0?2600:2000; if(SFX_PACKS[sfxCfg().pack]){sfxBus(); sfxPuff(_sfxAc.currentTime+0.003,f*1.2,3,0.35*sfxCfg().vol/100,0.012,0.05); return;} sfxTone(_sfxAc.currentTime+0.003,f,f*0.9,0.014,0.14*sfxCfg().vol/100); }
 function sfxTab(k){ if(!sfxReady())return; _sfxClickAt=Date.now(); const t=_sfxAc.currentTime+0.005;
+  if(k==="asm"&&SFX_PACKS[sfxCfg().pack]){ [0,4,7,12].forEach((s,i)=>sfxHit(s,t+i*0.06,0.7)); return; }
   if(k==="asm"){ sfxNoise(t,1800,0.02,0.5*sfxCfg().vol/100); sfxNoise(t+0.07,2600,0.02,0.6*sfxCfg().vol/100); [0,4,7,12].forEach((s,i)=>sfxBell(s,t+0.12+i*0.012,0.45,0.4)); return; }   // pieces snap together, then a chord
   if(k==="loc"){ sfxBell(2,t,0.6,0.16); sfxBell(9,t+0.08,0.6,0.22); return; }
   sfxBell({text:0,style:4,titles:7,sound:9,edit:-5}[k]||0,t,0.7,0.2); }

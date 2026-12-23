@@ -293,7 +293,7 @@ function capWordStep(d,ext){const n=(realWords||[]).length; if(!_capWR||!n)retur
   const sp=document.querySelector("#transcriptCaps .ctext [data-wi='"+j+"']"); if(sp)panelScroll(sp,"nearest");}
 // ⊘ the words stay, their look goes back to the caption style (accent, character, lyric role)
 function capClearFormat(i0,i1){ if(typeof txtSnap==="function")txtSnap("⊘ word style");
-  const ws=(realWords||[]).map(w=>({...w})); for(let i=i0;i<=i1&&i<ws.length;i++){["accent","paint","paintBy","lrole"].forEach(k=>delete ws[i][k]);}
+  const ws=(realWords||[]).map(w=>({...w})); for(let i=i0;i<=i1&&i<ws.length;i++){["accent","paint","paintBy","lrole","lcol"].forEach(k=>delete ws[i][k]);}
   commitWords(ws); setStatus("⊘ Word style removed — words match the caption again. Cmd+Z to undo.","ok");}
 function capDeleteWords(i0,i1){
   if(i0===i1)return capDeleteWord(i0);

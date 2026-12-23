@@ -43,6 +43,25 @@ def test_layout_is_deterministic_and_overrides_work():
     assert all(abs(p["x"]) < 600 for p in d["words"]), "stays inside the frame"
 
 
+def test_right_click_colour_of_a_big_word():
+    ws = W("walking for Monday")
+    ws[2]["lrole"] = "hero"
+    A, B = [255, 0, 0, 255], [0, 0, 255, 255]
+    def hero(lcol=None, **kw):
+        w = [dict(x) for x in ws]
+        if lcol:
+            w[2]["lcol"] = lcol
+        cfg = L.config({"lyrics": {"enabled": True, "colors": {"hero": kw.get("cols", [A, B])}, "hero_grad": kw.get("grad", "")}})
+        return L.layout_block(w, cfg)["words"][-1]
+    assert hero("1")["color"] == A and hero("1")["hc"] == "1" and hero("2")["color"] == B and hero("2")["hc"] == "2"
+    assert hero("g")["grad"][:2] == [A, B] and hero("g")["hc"] == "g"
+    assert hero("1", grad="v").get("grad") is None, "its own colour wins over the style's gradient"
+    assert hero(grad="h")["hc"] == "g" and hero()["hc"] in ("1", "2") and hero()["color"] in (A, B)
+    assert hero(cols=[A, A]).get("hc1") and not hero().get("hc1")
+    ws[2]["lrole"] = "mid"
+    assert "hc" not in hero("2"), "only a big word has it"
+
+
 def test_song_text_fixes_words_and_makes_blocks():
     ws = W("do this seven minit indoor walking routine for divas until summer yeah I had not worked")
     out, fixes, n = L.apply_song_text(ws, "[Verse]\nDo this 7-minute\nIndoor Walking routine for Divas until Summer\nI hadn't worked")

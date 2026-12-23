@@ -16,6 +16,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 3. ✅ **2.7 Rows = parallel editing** — on v2, waits for Val's test: select rows, change headline / disclaimer / style / music /
    body / packshot together, every row before → after first (`web/js/18_bulk.js`). **NOW: Val tests, then we polish Rows (2.7.x).
    2.8 starts only when he says Rows is done (2026-12-23).**
+   **Next big step, being planned with Val (2026-12-23), don't build it before the plan is agreed:** a table for the whole pack. Every
+   creative = its frame + its blocks (body, packshot, music, look); take a block and draw it over several creatives; click a block =
+   select everyone who uses it; «add a variant» = a copy with another block; a panel on the right (big preview, headline, render)
+   instead of the bottom bar and the «Change rows» window. NO toy-brick look: the concept only. Names agreed: **Clip · Creative · Pack**
+   (Edit · Rows · the table instead of Macro); Matrix goes away once the table does all it does. Prototype: claude.ai artifact
+   «Assembler table concept».
 4. **2.8 Macro = pack control** — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 

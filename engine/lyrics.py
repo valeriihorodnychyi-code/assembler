@@ -10,6 +10,7 @@ appear exactly when sung (typewriter) and stay until the block changes.
 
 Everything the designer changes lives ON THE WORDS, so undo / save / projects keep it:
   w["lrole"]  = "hero" | "mid" | "small"   — the word's role (overrides the auto pick)
+  w["lcol"]   = "1" | "2" | "g"            — a hero word's colour: A⁺ colour 1 / 2 / their gradient
   w["lseed"]  = int   (first word of a block) — 🎲 another composition for that block
   w["lpos"]   = {"dx", "dy"} px (first word of a block) — the block moved
   w["lline"]  = {"dx", "dy"} px (first word of a line) — the line moved
@@ -523,11 +524,21 @@ def layout_block(block, cfg, palette=None, block_index=0):
                    "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
+            # 🖱 2.7.2: a big word's own colour (right-click on the frame): lcol = 1 | 2 = that A⁺ colour, "g" = the gradient; without it = automatic
+            _lc = str(w.get("lcol") or "") if r == "hero" and hero_cols else ""
+            if _lc in ("1", "2") and int(_lc) <= len(hero_cols):
+                rec["color"] = list(hero_cols[int(_lc) - 1])
             # 🌈 2.2.46: A⁺ with two colours can be ONE gradient (top → bottom or left → right) instead of alternating
             _hg = str(cfg.get("hero_grad") or "")
-            if r == "hero" and _hg in ("v", "h") and len(hero_cols) > 1 and any(list(c) == list(hc_) for hc_ in hero_cols):
+            if _lc == "g":
+                _hg = _hg if _hg in ("v", "h") else "v"
+            if r == "hero" and _lc not in ("1", "2") and _hg in ("v", "h") and len(hero_cols) > 1 and (_lc == "g" or any(list(c) == list(hc_) for hc_ in hero_cols)):
                 rec["color"] = list(hero_cols[0])
                 rec["grad"] = [list(hero_cols[0]), list(hero_cols[1]), _hg]
+            if r == "hero":   # which colour it shows now, for the next right-click (hc1 = the style has only one colour)
+                rec["hc"] = "g" if rec.get("grad") else next((str(k + 1) for k, hc_ in enumerate(hero_cols[:2]) if list(hc_) == list(rec["color"])), "")
+                if len(hero_cols) < 2 or list(hero_cols[0]) == list(hero_cols[1]):
+                    rec["hc1"] = 1
             # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ / A motion for hero / mid words
             A_ = a if (a and (a.get("motion") or a.get("motion2"))) else \
                 ((cfg.get("hero_fx") or {}) if r == "hero" else ((cfg.get("mid_fx") or {}) if r == "mid" else {}))
