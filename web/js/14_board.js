@@ -309,9 +309,15 @@ function reSeq(h){const S=reSrc(h), seq=[]; let t=0, ok=true; const FADE=($("pac
     seq.push({s,si,ri,in:r[0],out:r[1],sp,len,t0:t,fade}); t+=len;});});
   return {S,seq,T:t,ok};}
 function reAt(t){const q=rowEd.Q.seq; for(let k=0;k<q.length;k++){if(t<q[k].t0+q[k].len-1e-4)return k;} return Math.max(0,q.length-1);}
-function reVid(url){let v=rowEd.vids[url]; if(!v){v=document.createElement("video"); v.src=url; v.preload="auto"; v.playsInline=true; v.className="revid"; $("rowEdPrev").appendChild(v); rowEd.vids[url]=v;} return v;}
+function reVid(url){let v=rowEd.vids[url]; if(!v){v=document.createElement("video"); v.src=url; v.preload="auto"; v.playsInline=true; v.className="revid"; $("rowEdPrev").appendChild(v); rowEd.vids[url]=v; v.addEventListener("loadeddata",()=>{reCardFit(v); reCardBg();}); v.addEventListener("seeked",reCardBg);} return v;}
+// ▭ 2.15 · a vertical Library part in a wide project = a card on its background, as the render makes it (compose.card_frame)
+function reCardFit(v){const on=/\/library_video\//.test(v.src)&&partIsCard(v.videoWidth,v.videoHeight), S=v.style; if(!on){if(v._bg){v._bg.remove(); v._bg=null; ["inset","left","top","width","height","borderRadius","boxShadow"].forEach(k=>S[k]="");} return;}
+  const [W,H]=DIMS[ratio], g=cardGeom(W,H,{w:v.videoWidth,h:v.videoHeight}), k=($("rowEdPrev").clientWidth||W)/W, c=cardCfg, t=(c.bg||{}).type||"blur"; S.inset="auto"; S.left=g.x0/W*100+"%"; S.top=g.y0/H*100+"%"; S.width=g.w/W*100+"%"; S.height=g.h/H*100+"%"; S.borderRadius=Math.round((+c.radius||0)*k)+"px"; S.boxShadow=c.shadow?"0 "+Math.round(14*k)+"px "+Math.round(40*k)+"px rgba(0,0,0,.6)":"none";
+  if(!v._bg){v._bg=document.createElement("canvas"); v._bg.className="recbg"; v.before(v._bg);} const bw=Math.round(180*W/H); if(v._bg.height!==180||v._bg.width!==bw){v._bg.height=180; v._bg.width=bw;} v._bg._k=null; v._bg.style.background=t==="color"?c.bg.c1:t==="gradient"?"linear-gradient(180deg,"+c.bg.c1+","+c.bg.c2+")":(t==="image"&&c.bg.name)?"#111 url('"+cardBgUrl()+"') center/cover no-repeat":"none";}
+function reCardBg(){if(!rowEd)return; const t=(cardCfg.bg||{}).type||"blur"; Object.values(rowEd.vids).forEach(v=>{const b=v._bg; if(!b)return; const ov=v.classList.contains("ov"), on=ov||v.classList.contains("on"); b.style.zIndex=ov?2:""; b.style.opacity=on?(ov?v.style.opacity||1:1):0; if(!on||t==="color"||t==="gradient"||(t==="image"&&cardCfg.bg.name)||!v.videoWidth||v.readyState<2)return;
+    const k=v.currentTime.toFixed(2)+ov; if(b._k===k)return; b._k=k; const x=b.getContext("2d"), s=1.05*Math.max(b.width/v.videoWidth,b.height/v.videoHeight), w=v.videoWidth*s, h=v.videoHeight*s; x.filter="blur(6px) brightness(.45)"; try{x.drawImage(v,(b.width-w)/2,(b.height-h)/2,w,h);}catch(_){} x.filter="none"; if(ov){const p=q=>parseFloat(v.style[q])/100; x.clearRect(p("left")*b.width,p("top")*b.height,p("width")*b.width,p("height")*b.height);}});}   // fading in: no background under its own card, or the card would come in darker than in the render
 function reShow(k){const p=rowEd.Q.seq[k]; if(!p)return null; const v=reVid(p.s.url);
-  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on","ov"); x.style.opacity=""; x.volume=1; if(!x.paused)x.pause();}}); v.classList.add("on"); v.classList.remove("ov"); v.style.opacity=""; v.volume=1; if(v.playbackRate!==p.sp)v.playbackRate=p.sp; rowEd.k=k; return v;}
+  Object.values(rowEd.vids).forEach(x=>{if(x!==v){x.classList.remove("on","ov"); x.style.opacity=""; x.volume=1; if(!x.paused)x.pause();}}); v.classList.add("on"); v.classList.remove("ov"); v.style.opacity=""; v.volume=1; if(v.playbackRate!==p.sp)v.playbackRate=p.sp; rowEd.k=k; reCardFit(v); return v;}
 // the packshot fading in over the body: both pictures (and sounds) at once, the packshot's opacity rising
 function reOver(t,playing){const Q=rowEd.Q, k=rowEd.k, p=Q.seq[k], q=Q.seq[k+1]; if(!p)return;
   const base=rowEd.vids[p.s.url];
@@ -355,7 +361,7 @@ function capThumbStyle(h){const c=h.ctrl||{}; if(!c.lyrOn)return c;   // kinetic
   const L=LYR_LOOKS[c.lyrLook]||LYR_LOOKS.serif_bold, ff=c.lyrFontHero||L.fh, col=c.lyrHero1||L.hero[0], fam=String(ff||"").replace(/\.(ttf|otf|ttc)$/i,"");
   if(typeof registerServerFont==="function"&&!_loadedFonts.has(fam))registerServerFont(ff).then(()=>{try{reCapDraw();}catch(_){}});
   return {...c,fontFamily:fam,fontSize:150,textColor:(typeof col==="string"?col:"#ffffff"),textCase:"",strokeOuterW:6,strokeOuterColor:"#000000",marginBottom:1100,maxChars:12,maxLines:2,karaokeOn:false};}
-function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%"; reCapDraw(); reTitleDraw();
+function reCTI(){if(!rowEd)return; const T=rowEd.Q.T||1, c=$("reCTI"); if(c)c.style.left=(rowEd.t/T*100)+"%"; reCapDraw(); reTitleDraw(); reCardBg();
   const k=rowEd.Q.seq.length?reAt(rowEd.t):-1, p=rowEd.Q.seq[k];
   if($("reTime"))$("reTime").textContent=reFmt(rowEd.t)+" / "+reFmt(rowEd.Q.T);
   if($("rePiece"))$("rePiece").textContent=p?(p.s.kind+" · "+p.s.label+(p.sp!==1?" · "+p.sp+"×":"")+" · "+reFmt(p.in+(rowEd.t-p.t0)*p.sp)+" in the file"):"";}
@@ -380,7 +386,7 @@ function reScrollToRow(){const st=$("batchStage"); if(!st)return; const y0=st.sc
   const step=now=>{const r=document.querySelector(".rrow.act"); if(!r||!rowEd)return; const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3);
     const target=Math.max(0,r.getBoundingClientRect().top-st.getBoundingClientRect().top+st.scrollTop-14); st.scrollTop=y0+(target-y0)*e; if(k<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);}
-function reClose(){if(!rowEd)return; dr.t.set(rowEd.h,rowEd.t); rePlay(false); Object.values(rowEd.vids).forEach(v=>{v.pause(); v.removeAttribute("src"); v.load(); v.remove();}); rowEd=null;
+function reClose(){if(!rowEd)return; dr.t.set(rowEd.h,rowEd.t); rePlay(false); Object.values(rowEd.vids).forEach(v=>{v.pause(); v.removeAttribute("src"); v.load(); if(v._bg)v._bg.remove(); v.remove();}); rowEd=null;
   const P=RE_P; P.classList.remove("open","bump"); setTimeout(()=>{if(!rowEd){P.style.display="none"; RE_HOME.appendChild(P); if(currentMode==="asm")renderBatchStage();}},380);}
 // the panel lives INSIDE the board, right under the active row; a board re-render lifts it out and puts it
 // back synchronously (a media element taken out and put back in the same task keeps playing)

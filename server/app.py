@@ -4259,7 +4259,7 @@ def _assemble_creative(sdir, r, req_music, card, outp):
             raise RuntimeError(f"segment file not found in this session: '{os.path.basename(s.get('ref',''))}' "
                                f"(type={s.get('type')}). The clip may belong to a different/older session.")
         # non-destructive: a segment may carry caption-data baked at assemble time
-        segs.append({"clip": p, "words": s.get("words"), "style": s.get("style"),
+        segs.append({"clip": p, "part": s.get("type") == "library", "words": s.get("words"), "style": s.get("style"),
                      "regions": s.get("regions"),   # #10 per-phrase style overrides (optional)
                      "headline": s.get("headline"),  # static localizable text overlay
                      "trim": s.get("trim"), "fade_in": s.get("fade_in"),

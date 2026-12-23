@@ -822,7 +822,7 @@
   .rrow.act{border-radius:12px 12px 0 0;margin-bottom:0}
   .rewrap{display:flex;gap:14px;padding:12px 14px;height:100%;box-sizing:border-box}
   .reprev{position:relative;height:100%;max-width:46%;flex:0 0 auto;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
-  .revid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none} .revid.on{opacity:1}
+  .revid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none} .revid.on{opacity:1} .recbg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
   .remain{flex:1;min-width:0;display:flex;flex-direction:column}
   .rehead{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap} .rehead b{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rehead button{padding:5px 9px;font-size:12px} .retime{font-variant-numeric:tabular-nums;font-weight:600;margin-left:6px;min-width:15ch;white-space:nowrap} .repiece{color:var(--muted);font-size:11px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

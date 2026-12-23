@@ -123,13 +123,15 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
       +Object.keys(libAssets(ty)).map(b=>bkTile("a:"+b,b,img(b),part?at===b:CH.length?CH.includes(b):cur===b,b,more,num(b))).join("")+"</div>"+(k==="body"&&hooks.length>1?"<div class='bklbl'>A hook as a body</div><div class='bkgrid pics hb'>"+hooks.filter(x=>x.clip&&!(R.length===1&&R[0]===x)).map(x=>bkTile("a:"+SESSION_PREFIX+x.clip,tbNo(x)+" · "+bkName(x),"<img loading='lazy' src='"+hookThumb(x)+"' alt=''>",part?at===SESSION_PREFIX+x.clip:CH.includes(SESSION_PREFIX+x.clip),"With its captions, titles and trim",more,num(SESSION_PREFIX+x.clip))).join("")+"</div>":"");
     if(!Object.keys(libAssets(ty)).length)h+="<div class='hint'>The Library has no "+ty+" yet.</div>";
     h+=some(R.filter(x=>rowSeq(x).some(i=>{if(i.role!==role)return false; const f=libAssets(ty)[i.ref]||[]; return f.length&&!f.some(y=>(y.lang||"").toLowerCase()===bkLang(x));})),"no version in the row’s language: another one goes in");
+    if(partWide())h+="<div class='rpset'><div class='bklbl'>Vertical bodies and packshots in this "+ratio+" project</div>"+(cardOn()?"<div class='hint'>The card of Edit is on: everything vertical is a card (Edit → Extras → Card).</div>":seg([["fit:card","▣ Card, blurred background","The whole part is seen, the sides are its own blurred picture"],["fit:crop","Fill and cut","It fills the frame, the top and the bottom are cut off"]],"fit:"+(partFit==="crop"?"crop":"card")))
+      +(partCardOn()?"<label>Card size <b>"+Math.round(cardCfg.h*100)+"%</b><input type='range' data-cardh='1' min='0.5' max='1' step='0.01' value='"+cardCfg.h+"'></label><div class='hint'>Corners, shadow, another background: Edit → Extras → Card. The look is one for the whole project.</div>":"")+"</div>";
     if(k==="body")h+=some(R.filter(bkTrimmed),"the body is trimmed here: another body drops the trim (⌘Z brings it back)");}
   h+=rp.notes.filter(x=>x[0]===k).map(x=>warn(x[1])).join("");
   if(C._h===h)return; C._h=h; const y=C._k===k?C.scrollTop:0; C._k=k; C.innerHTML=h; C.scrollTop=y;
   const q=s=>C.querySelector(s), X=q("#rpText"), D=k==="disclaimer";
   if(X)X.oninput=()=>{C._h=null; const v=X.value; rpSoon(k,v.trim()?{text:v,look:rp.look==null?"keep":rp.look,own:new Map()}:{off:true});};
   C.querySelectorAll(".bkuse").forEach(b=>b.onclick=()=>rpDo(k,{text:b.textContent})); if(q(".rpoff"))q(".rpoff").onclick=()=>rpDo(k,{off:true});
-  C.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{const v=b.dataset.seg; if(k==="style"){rpDo(k,{kin:v==="true"}); return;} if(k==="music"){rpDo(k,{duck:v==="true"}); return;}
+  C.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{const v=b.dataset.seg; if(v.startsWith("fit:")){partFit=v.slice(4); window._projDirty=true; tbNote(partFit==="card"?7:0); partRefit(); return;} if(k==="style"){rpDo(k,{kin:v==="true"}); return;} if(k==="music"){rpDo(k,{duck:v==="true"}); return;}
     if(rpRows().some(x=>rpTitle(x,false))){rp.look=null; rpDo(k,{text:"",look:v,own:new Map(rpRows().map(x=>[x,rpText(x,false)]))});} else {rp.look=v; rpPaint();}});
   if(q("#rpLike"))q("#rpLike").onchange=e=>{const s=hooks[+e.target.value]; e.target.blur(); if(s)rpDo(k,{from:s});};
   C.querySelectorAll("[data-bx]").forEach(b=>b.onclick=()=>rpDo(k,{del:b.dataset.bx}));
@@ -140,9 +142,12 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
   const put=t=>{const d=muHas(t); if(d)t.dur=d.dur; rpDo("music",{track:t}); if(!t.dur)muFill(t);};   // on the row at once, its length follows
   C.querySelectorAll(".mucard").forEach(e=>e.onclick=ev=>{const v=e.dataset.mu; if(ev.target.closest(".muplay")){muPlay(rp.tracks[+v]); return;} if(v==="off")rpDo(k,{off:true}); else put(rp.tracks[+v]);}); if(k==="music"){muWaves(C,rp.tracks); muPaint();} else if(muA.key)muPlay(null);
   C.querySelectorAll("[data-mset]").forEach(e=>{const f=e.dataset.mset; e.oninput=()=>{C._h=null; e.parentElement.querySelector("b").textContent=f==="vol"?Math.round(e.value*100)+"%":(+e.value).toFixed(1)+" s"; rpSoon(k,{[f]:+e.value});}; e.onpointerup=()=>setTimeout(()=>e.blur(),0);});
+  if(q("[data-cardh]"))q("[data-cardh]").oninput=e=>{cardCfg.h=+e.target.value; e.target.parentElement.querySelector("b").textContent=Math.round(cardCfg.h*100)+"%"; C._h=null; window._projDirty=true; if(typeof cardUi==="function")cardUi(); clearTimeout(partRefit.t); partRefit.t=setTimeout(partRefit,120);};
   if(q("#rpAt"))q("#rpAt").onchange=e=>{C._h=null; const v=e.target.value; if(v!=="")rpDo(k,{at:Math.max(0,+v||0)});};
   if(q(".bkup"))q(".bkup").onclick=()=>{const inp=document.createElement("input"); inp.type="file"; inp.accept="audio/*"; inp.onchange=async()=>{const f=inp.files[0]; if(!f)return; const fd=new FormData(); fd.append("file",f); fd.append("file_id",fileId||"");
       try{const r=await fetch(API+"/api/upload_clip",{method:"POST",body:fd}), d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed"); fileId=d.file_id; put({name:d.name,lib:false,label:String(d.name).replace(/\.[^.]+$/,"")});}catch(e){setStatus("Music upload: "+e.message,"err");}}; inp.click();};}
+// the vertical parts look different now: the picture in Micro, the marks, what is «changed since» the render
+function partRefit(){if(rowEd){Object.values(rowEd.vids).forEach(reCardFit); reCardBg();} renderBatchStage();}
 const rpFontCSS=e=>{const f=String(e&&e.font_name||""), n=f.replace(/\.(ttf|otf|ttc)$/i,""); if(!n)return ""; if(!_loadedFonts.has(n))registerServerFont(f); return ";font-family:\""+n+"\"";};
 // the four looks of a headline, drawn with your own text by the same code as the video
 function rpLooks(C,R){const X=C.querySelector("#rpText"), D=DIMS[ratio]||[1080,1920], W=D[0], cw=W, ch=Math.round(W*0.5), txt=()=>(X&&X.value.trim())||"Your headline\nthe *key* line"; let left=0;

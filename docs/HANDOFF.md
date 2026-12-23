@@ -50,6 +50,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    Removing: Delete on the selected, ✕ on a card, «Variants · N»; an original that goes leaves its first variant as the original.
    2.14.2 (2026-12-23) is in `main` by Val's word: the team tests Micro / Macro / Render now (before that main was 2.6.4, tag
    `backup/main-2.6.4`). He is going to work with 16:9 videos: expect remarks.
+   2.15.0 (v2 only, his idea): vertical Library parts in a 16:9 / 1:1 project are a card on a blurred background (`partFit`, `partPayload`,
+   engine `card.only == "parts"`); the look is `cardCfg`. A saved wide project without `partFit` opens as «crop». Not tried on real 16:9 footage.
    **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) formats in the stack. For (4): today a
    project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row in two formats would replace each other; the
    engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Micro.

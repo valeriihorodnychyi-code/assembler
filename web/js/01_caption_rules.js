@@ -312,8 +312,15 @@ let cardCfg={on:false,fmt:"16:9",h:0.96,x:0.5,radius:28,shadow:true,bg:{type:"bl
 function cardOn(){return !!(cardCfg&&cardCfg.on);}
 function cardSrc(){return {w:(video&&video.videoWidth)||1080,h:(video&&video.videoHeight)||1920};}
 function cardApplies(){if(!cardOn())return false; const d=DIMS[ratio]||[1080,1920], s=cardSrc(); return d[0]>d[1]*0.95&&(s.w/s.h)<(d[0]/d[1])*0.9;}
-function cardGeom(W,H){const s=cardSrc(), ch=Math.round(H*Math.max(.3,Math.min(1,+cardCfg.h||0.96))/2)*2, cw=Math.min(W,Math.round(ch*s.w/s.h/2)*2);
+function cardGeom(W,H,src){const s=src||cardSrc(), ch=Math.round(H*Math.max(.3,Math.min(1,+cardCfg.h||0.96))/2)*2, cw=Math.min(W,Math.round(ch*s.w/s.h/2)*2);
   const x0=Math.max(0,Math.min(W-cw,Math.round((+cardCfg.x)*W-cw/2))); return {x0,y0:Math.floor((H-ch)/2),w:cw,h:ch};}
+// ▭ 2.15 · a vertical body / packshot in a 16:9 (1:1) project: a card on a blurred background, the same look as the card of Edit
+// (size, corners, background), but only for the Library parts: the hooks stay as they are. "crop" = fill the frame and cut the rest.
+let partFit="card";
+const partWide=()=>{const d=DIMS[ratio]||[1080,1920]; return d[0]>d[1]*0.95;};
+const partCardOn=()=>partWide()&&(cardOn()||partFit!=="crop");
+const partIsCard=(w,h)=>{const d=DIMS[ratio]||[1080,1920]; return partCardOn()&&w>0&&h>0&&w/h<d[0]/d[1]*0.9;};
+function partPayload(){return cardOn()?cardPayload():partWide()&&partFit!=="crop"?Object.assign(JSON.parse(JSON.stringify(cardCfg)),{on:true,only:"parts"}):null;}
 function cardPayload(){return cardOn()?JSON.parse(JSON.stringify(cardCfg)):null;}
 function cardBgUrl(){const n=cardCfg.bg&&cardCfg.bg.name; if(!n)return ""; return /^(bodies|packshots|music|backgrounds)\//.test(n)?(API+"/library_video/"+encodeURIComponent(n)):(API+"/clip/"+fileId+"/"+encodeURIComponent(n));}
 function cardView(){const vp=$("viewport"); if(!vp)return; const on=cardApplies()&&videoLoaded; vp.classList.toggle("cardv",on);

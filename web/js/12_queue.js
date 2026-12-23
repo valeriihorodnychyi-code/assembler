@@ -10,7 +10,7 @@ const rqActive=j=>j.status==="queued"||j.status==="running";
 const rqEsc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/'/g,"&#39;").replace(/"/g,"&quot;");
 
 function rqShared(){   // what every creative of the board gets on top of its own recipe
-  return {music:musicTracks.length?{tracks:musicTracks.map(t=>({name:t.name,startSeg:t.startSeg,in:t.inSec,out:(t.dur&&t.outSec<t.dur-0.05)?t.outSec:1e6,volume:t.vol,duck:t.duck}))}:null,card:cardPayload()};}
+  return {music:musicTracks.length?{tracks:musicTracks.map(t=>({name:t.name,startSeg:t.startSeg,in:t.inSec,out:(t.dur&&t.outSec<t.dur-0.05)?t.outSec:1e6,volume:t.vol,duck:t.duck}))}:null,card:partPayload()};}
 function rqSig(rec,sh){const s=JSON.stringify([rec,sh]); return s.length+"-"+_crc32(s).toString(36);}
 function rqSigNow(h){let s=""; try{s=rqSig(buildRecipes([h])[0],rqShared());}catch(_){} rqSigs.set(h,s); return s;}
 // the row's latest job (a cancelled one doesn't count: the row is back to where it was)

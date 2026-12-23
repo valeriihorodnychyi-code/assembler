@@ -1600,5 +1600,13 @@ window.I18N_UA={
 "Remove it from the pack": "Прибрати з паку",
 "Select all the variants (then Delete removes them)": "Вибрати всі варіанти (далі Delete їх прибере)",
 " · Delete = remove from the pack": " · Delete = прибрати з паку",
+": it stands as a card on a blurred background. Body tab → fill the frame instead": ": стоїть карткою на розмитому фоні. Вкладка Body → заповнити кадр",
+"Vertical bodies and packshots in this ": "Вертикальні боді й пекшоти в цьому ",
+"The card of Edit is on: everything vertical is a card (Edit → Extras → Card).": "Увімкнена картка з Edit: усе вертикальне стає карткою (Edit → Extras → Card).",
+"▣ Card, blurred background": "▣ Картка, розмитий фон",
+"The whole part is seen, the sides are its own blurred picture": "Видно весь ролик, по боках його ж розмита картинка",
+"Fill and cut": "Заповнити й обрізати",
+"It fills the frame, the top and the bottom are cut off": "Заповнює кадр, верх і низ обрізаються",
+"Corners, shadow, another background: Edit → Extras → Card. The look is one for the whole project.": "Кути, тінь, інший фон: Edit → Extras → Card. Вигляд один на весь проєкт.",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };

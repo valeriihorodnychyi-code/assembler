@@ -1412,9 +1412,12 @@ def assemble_recipe(segments, fmt, output_path, work_dir=None, bitrates=None, mu
     """
     own = work_dir is None
     work_dir = work_dir or tempfile.mkdtemp(prefix="cs_nd_")
-    if card and card.get("on"):   # ▭ every vertical piece becomes a card on the background (cached), captions beside it
+    if card and card.get("on"):   # ▭ every vertical piece (only="parts": Library bodies and packshots, the hooks stay as they are) becomes a card on the background (cached), captions beside it
         _segs = []
         for seg in segments:
+            if card.get("only") == "parts" and not seg.get("part"):
+                _segs.append(seg)
+                continue
             try:
                 sw, sh = ff.get_video_size(seg["clip"])
             except Exception:  # noqa: BLE001
@@ -1846,7 +1849,7 @@ def card_frame(src, fmt, card, bitrates=None):
             bs = os.stat(bgp)
             bsig = f"{os.path.abspath(bgp)}|{bs.st_size}|{int(bs.st_mtime)}"
         sig = json.dumps([os.path.abspath(src), stt.st_size, int(stt.st_mtime), fmt, c["h"], c["x"], c["radius"], c["shadow"],
-                          c["bg"].get("type"), c["bg"].get("c1"), c["bg"].get("c2"), bsig, bitrates.get("final_export"), ff.video_encoder(), "card1"])
+                          c["bg"].get("type"), c["bg"].get("c1"), c["bg"].get("c2"), bsig, bitrates.get("final_export"), ff.video_encoder(), "card2"])
     except OSError:
         return src
     out = os.path.join(_cache_dir(), f"card_{hashlib.sha1(sig.encode()).hexdigest()[:16]}.mp4")
@@ -1886,20 +1889,27 @@ def _card_to(src, fmt, c, sw, sh, bgp, bitrates, tmp):
             inputs += ["-loop", "1", "-t", f"{T:.6f}", "-i", g]
             bg = f"[2:v]fps=30,setsar=1[bg]; "
         else:   # blur: the clip itself, blurred and darkened (the old pillarbox look)
-            bg = (f"[0:v]scale={TW}:{TH}:force_original_aspect_ratio=increase,crop={TW}:{TH},boxblur=40,"
-                  f"colorchannelmixer=rr=0.45:gg=0.45:bb=0.45,setsar=1,fps=30[bg]; ")
+            # 2.15: blurred at a quarter of the size and scaled back: the same picture, several times faster (a long body counts)
+            Q = 4
+            bg = (f"[0:v]fps=30,scale={TW // Q}:{TH // Q}:force_original_aspect_ratio=increase:flags=area,crop={TW // Q}:{TH // Q},"
+                  f"boxblur={40 // Q},colorchannelmixer=rr=0.45:gg=0.45:bb=0.45,setsar=1,format=yuv420p[bg]; ")
         fc = bg
         last = "[bg]"
+        small = "boxblur" in bg   # the background is still small: the shadow goes on it before it is scaled up
         if c.get("shadow"):
             shp = os.path.join(work, "shadow.png")
             simg = Image.new("RGBA", (TW, TH), (0, 0, 0, 0))
             ImageDraw.Draw(simg).rounded_rectangle([x0 - 6, y0 + 10, x0 + cw + 6, y0 + ch + 22], radius=rad + 6, fill=(0, 0, 0, 150))
-            simg.filter(ImageFilter.GaussianBlur(28)).save(shp)
+            simg = simg.filter(ImageFilter.GaussianBlur(28))
+            (simg.resize((TW // 4, TH // 4), Image.BILINEAR) if small else simg).save(shp)
             si = len([x for x in inputs if x == "-i"])
             inputs += ["-loop", "1", "-t", f"{T:.6f}", "-i", shp]
             fc += f"{last}[{si}:v]overlay=0:0[bgs]; "
             last = "[bgs]"
-        fc += (f"[0:v]scale={cw}:{ch},setsar=1,fps=30,format=yuva420p[fg0]; [1:v]format=gray,scale={cw}:{ch}[mk]; "
+        if small:
+            fc += f"{last}scale={TW}:{TH}:flags=bilinear,setsar=1[bgl]; "
+            last = "[bgl]"
+        fc += (f"[0:v]fps=30,scale={cw}:{ch},setsar=1,format=yuva420p[fg0]; [1:v]format=gray,scale={cw}:{ch}[mk]; "
                f"[fg0][mk]alphamerge[fg]; {last}[fg]overlay={x0}:{y0}:shortest=1,format=yuv420p,"
                f"tpad=stop_mode=clone:stop_duration=0.2,trim=end_frame={N},setpts=PTS-STARTPTS[v]")
         has_a = ff.has_audio_stream(src)

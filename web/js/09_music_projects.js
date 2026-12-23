@@ -269,7 +269,7 @@ function projState(){
   return {pack,board,activeHook,packMode,ratio,currentMode,
     single:(!editPack.length&&v&&v.clip)?_projClean(Object.assign({},v,{words:realWords||v.words})):null,
     titles:_projClean(titles),bodyParts:_projClean(bodyParts),bodyEdits:_projClean(bodyEdits),cardCfg:_projClean(cardCfg),packAsset:($("packAsset")?$("packAsset").value:""),creativeNames:_projClean(creativeNames),
-    musicTracks:_projClean(musicTracks),gone:[...goneClips],
+    musicTracks:_projClean(musicTracks),gone:[...goneClips],partFit,
     hookMusic:_hm&&_hm.tracks?_projClean(_hm.tracks):null,
     style:readControls()};
 }
@@ -316,7 +316,8 @@ async function projOpen(fid){
   titles=st.titles||[];
   editPack=(st.pack||[]).map(h=>Object.assign(h,{videoUrl:url(h.clip)}));
   hooks=(st.board||[]).map(b=>b&&b.ref!=null?editPack[b.ref]:Object.assign(b,{videoUrl:url(b.clip)})).filter(Boolean);
-  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[]; bodyEdits=st.bodyEdits||[]; goneClips.clear(); (st.gone||[]).forEach(c=>goneClips.add(c)); asmU.length=0; asmR.length=0; if(st.cardCfg)cardCfg=Object.assign({},cardCfg,st.cardCfg); setTimeout(()=>{try{cardView();cardUi();}catch(_){}},0);
+  bodyParts=st.bodyParts||[""]; creativeNames=st.creativeNames||{}; musicTracks=st.musicTracks||[]; bodyEdits=st.bodyEdits||[]; partFit=st.partFit||(st.ratio&&st.ratio!=="9:16"?"crop":"card");   // an older 16:9 project opens as it was: cut to fit
+  goneClips.clear(); (st.gone||[]).forEach(c=>goneClips.add(c)); asmU.length=0; asmR.length=0; if(st.cardCfg)cardCfg=Object.assign({},cardCfg,st.cardCfg); setTimeout(()=>{try{cardView();cardUi();}catch(_){}},0);
   if(st.packAsset!=null&&$("packAsset")){const pa=$("packAsset"); if(![...pa.options].some(o=>o.value===st.packAsset)&&st.packAsset){const o=document.createElement("option");o.value=o.textContent=st.packAsset;pa.appendChild(o);} pa.value=st.packAsset;}
   if(st.hookMusic&&typeof _hm!=="undefined"){_hm.tracks=st.hookMusic;_hm.track=true;}
   packMode=st.packMode||"orig";
