@@ -175,11 +175,11 @@ let mergeSeq=0;
 // Merge ALL hooks on the board (in order) into ONE long hook clip. Reuses the
 // non-destructive assemble engine: one recipe, every hook a segment. Captions are
 // baked per-hook when "Bake captions" is on AND that hook actually has captions.
-async function mergeHooks(){
-  const SEL=hookSelList(), list=SEL.length>=2?SEL:hooks;   // 2.1.35: the selected hooks, else all of them
+// 2.13: from ▤ Pack: select, right-click → Merge. `raw` = without our captions
+async function mergeHooks(list,raw){list=list&&list.length>=2?list:hooks;
   if(list.length<2){setStatus("Need at least 2 hooks to merge.","err");return;}
   if(!fileId){setStatus("No session.","err");return;}
-  const bake=$("mergeCaps")?$("mergeCaps").checked:true;
+  const bake=!raw;
   const segs=list.map(h=>{const seg={type:"session",ref:h.clip||h.name};
     if(bake&&h.words&&h.style){seg.words=h.words;seg.style=h.style;if(h.regions)seg.regions=h.regions;
       if(h.cap_in!=null)seg.cap_in=h.cap_in;if(h.cap_out!=null)seg.cap_out=h.cap_out;
@@ -190,7 +190,7 @@ async function mergeHooks(){
     return seg;});
   const name="Merged_hook"+(++mergeSeq>1?("_"+mergeSeq):"");
   const recipe={name,format:ratio,segments:segs};
-  const btn=$("boardMergeBtn")||$("mergeHooksBtn");if(btn){btn.disabled=true;btn.textContent="🔗 Merging…";}
+  const btn=$("mergeHooksBtn");if(btn){btn.disabled=true;btn.textContent="🔗 Merging…";}
   setStatus("Merging "+list.length+" hooks…","",true);busyStart("Joining "+list.length+" hooks…");
   try{const r=await fetch(API+"/api/batch_assemble",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({file_id:fileId,recipes:[recipe],card:cardPayload()})});
@@ -203,7 +203,7 @@ async function mergeHooks(){
     const baked=bake&&list.some(h=>(h.words&&h.words.length&&!h.capsOff)||hookCapState(h)==="burned"||hookCapState(h)==="baked");
     const at=Math.max(...list.map(h=>hooks.indexOf(h)))+1;
     hooks.splice(at,0,{name:"🔗 "+name,clip:out.file,lang:list[0].lang||"",src:"added",capMark:baked?"baked":"clean",mergedFrom:list.map(h=>h.name)});
-    window._hSel=new Set(); renderHookTiles();
+    rowSel.clear(); renderHookTiles();
     // …and give a download button for it right away
     const box=$("mergeResult");
     if(box)box.innerHTML="<a href='"+API+out.url+"' download style='display:inline-block;background:var(--ok);color:#0d0e12;font-weight:600;font-size:12px;padding:6px 12px;border-radius:7px;text-decoration:none'>⬇ Download merged hook</a> <span style='font-size:11px;color:var(--muted)'>also added to the board ↑</span>";
@@ -212,8 +212,8 @@ async function mergeHooks(){
   if(btn&&btn.isConnected){btn.disabled=false;renderBatchStage();}
 }
 // ---------- 2.1.35 · hook tiles: caption status, a frame to look at, select, drag, open in Edit ----------
-window._hSel=window._hSel||new Set();
-function hookSelList(){return hooks.filter(h=>window._hSel.has(h.clip));}
+// ↩ the clip as it was before LipSync (the file was never deleted)
+function hookLsUndo(h){const was=h&&h._lsFrom; if(!was)return; h.clip=was.clip; h.name=was.name; h.videoUrl=was.videoUrl; delete h._lsFrom; renderHookTiles(); setStatus("Original restored «"+(h.name||h.clip)+"» — the lip-synced version stays in the session.","ok");}
 // 2.6.1 · «9x16_<clip>[_<lang>].mp4» in the session = OUR export of a clip from Edit: captions are burned into it.
 // → the clip it was made from (its words are still editable), or null. Found by the name, so it works in old projects too.
 function exportOf(clip){const m=/^(?:9x16|1x1|16x9)_(.+)\.mp4$/i.exec(String(clip||"")); if(!m)return null; const stem=c=>String(c||"").replace(/\.[^.]+$/,"");
@@ -320,7 +320,7 @@ async function pullSessionHooks(silent){
   }catch(e){if(!silent)setStatus("Pull failed: "+e.message,"err");}
 }
 $("pullLocBtn").onclick=()=>pullSessionHooks(false);
-if($("mergeHooksBtn"))$("mergeHooksBtn").onclick=mergeHooks;
+if($("mergeHooksBtn"))$("mergeHooksBtn").onclick=()=>mergeHooks();
 // ---------- music tracks (timeline-based, up to 2) ----------
 let musicTracks=[];            // {name,lib,startSeg,inSec,outSec,vol,duck,dur,peaks}
 let timelineOpen=false;
@@ -474,7 +474,7 @@ function rowCopy(h){const c=JSON.parse(JSON.stringify(h)); delete c.uid;   // 2.
  
   c.videoUrl=h.videoUrl; const base=String(h.name||h.clip).replace(/\.mp4$/i,"").replace(/_v\d+$/,""); let k=2; while(hooks.some(x=>x.name===base+"_v"+k+".mp4"||x.name===base+"_v"+k))k++;
   c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; return c;}
-function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=rowCopy(h); hooks.splice(i+1,0,c); renderHookTiles();
+function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=rowCopy(h), o=tbRoot(h); c.varOf=o.uid=o.uid||newUid(); hooks.splice(i+1,0,c); renderHookTiles();
   setStatus("⧉ «"+c.name+"» — same hook, give it another body / packshot / music.","ok");}
 function buildRecipes(){
   const packBase=$("packAsset").value,fmt=ratio;   // project format (9:16 / 1:1 / 16:9)

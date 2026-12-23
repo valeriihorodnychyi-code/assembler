@@ -52,5 +52,10 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
   run(h, { pack: { ref: "P2" } }); assert.strictEqual(parts(h), "self s:z.mp4 P2"); run(h, { pack: { ref: "" } }); assert.strictEqual(parts(h), "self s:z.mp4");
   run(h, { body: { dflt: true, refs: [] }, pack: { dflt: true } }); assert.strictEqual(parts(h), "self A P1*"); assert.ok(!h.row); env.pack = "P9"; assert.strictEqual(parts(h), "self A P9*"); env.pack = "P1";
   const m = { lang: "en", clip: "m.mp4" }; run(m, { body: { refs: ["B"], add: true } }); assert.strictEqual(parts(m), "self A B P1*"); run(m, { body: { refs: ["s:z.mp4"], add: true } }); assert.strictEqual(parts(m), "self A B s:z.mp4 P1*"); assert.ok(!run(m, { body: { refs: ["s:m.mp4"] } }).changed, "a hook is not its own body");
+  { // 🖌 the setup of another creative: its bodies in their order with the trims, its packshot, music and look; the text stays its own
+    const s = { lang: "en", clip: "s.mp4" }; run(s, { body: { refs: ["B"], cut: [[1, 2]] } }); run(s, { body: { refs: ["s:t.mp4"], add: true }, pack: { ref: "P2" }, music: { track: { name: "x.mp3", label: "x", dur: 9 }, vol: .5 } }); run(s, hl("Src", "bars"));
+    const t = { lang: "en", clip: "t.mp4" }; run(t, hl("Mine")); const ch = { body: { like: s }, pack: { ref: "P2", cut: null }, music: { like: s.row.music }, headline: { like: s.titles[0], look: true, text: false } };
+    assert.ok(run(t, ch).changed); assert.strictEqual(parts(t), "self B P2", "a hook is not its own body"); assert.deepStrictEqual(Object.values(t.row.cut), [[[1, 2]]]); assert.deepStrictEqual([t.row.music.vol, t.titles[0].preset, t.titles[0].texts.en], [.5, "bars", "Mine"]);
+    assert.ok(!run(t, ch).changed, "the second time nothing changes"); run(t, { headline: { like: s.titles[0], look: false, text: true } }); assert.strictEqual(t.titles[0].texts.en, "Src"); }
   const c = { lang: "en" }; run(c, { body: { refs: ["A"], cut: [[1, 2]] } }); assert.deepStrictEqual(Object.values(c.row.cut), [[[1, 2]]]); assert.ok(run(c, { body: { refs: ["A"], cut: [[1, 3]] } }).changed); }
 console.log("bulk: all passed");

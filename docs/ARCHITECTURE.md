@@ -47,7 +47,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `11_render_locs.js` | ratio, transcribe, .srt, render, localize (dub), language variants, filmstrip |
 | `12_assemble.js` | Library + Assemble board, hook tiles, music tracks, audio timeline |
 | `13_shell.js` | rail navigation, timeline zoom, the right inspector (tabs), tutorial, UI i18n |
-| `14_board.js` | board pickers, ☰ Rows, row editor, Matrix, 🅰 ADAM tab |
+| `14_board.js` | board pickers, ☰ Rows, row editor, ▣ Render page (`renderBatchStage`), 🅰 ADAM tab |
 | `12_queue.js` | 🎬 render queue: sends rows, shows job states on the board and in the dock, «N at once» |
 | `12_rows.js` | ☰ a row = a free sequence of parts (`rowSeq` and its writers) |
 | `15_init.js` | overlays (stickers), `init()` |
@@ -59,7 +59,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `20_drum.js` | ◎ the drum (2.9): one creative in the centre = the row whose editor is open (`rowEd`), the others small and dim; wheel, ↑ / ↓, click. `drLayout` centres it after every redraw. `reTitleDraw`: titles on the editor's picture, drawn by Edit's own code, so they never wait for the server |
 | `21_layers.js` | ▤ titles and captions as layers on the timeline of Rows: `rlLayers` / `rlHTML` draw them, `rlKey` = Q / W / C / Delete on the selected one, drag of edges. Order on the timeline (2.11): titles, captions, picture, music. `rlMarks` = scene cuts (marks and magnets), `reAdds` = the ＋ buttons for what the creative has not got Times = `title.in/out`, `h.cap_in/cap_out`, the same fields as in Edit |
 | `22_music.js` | ♪ the music of a row (2.11): waves (`muLoad`, `muDraw`), the list with ▶ in the panel (`muCards`), playing along in the editor (`muSync`). `h.row.music = {name, lib, at, in, out?, dur, vol, duck, fi?, fo?}` → recipe `fade_in / fade_out` → `compose.mix_tracks` |
-| `23_table.js` | ▤ Pack, the table (2.12, in place of Macro): cards (`renderTableStage` redraws only the changed ones and keeps their pictures), the tray (`tbPiles`), hand / selection / frame (`tbWire`), `tbPutOn` / `tbPutAll` → `bulkApply`, variants (`tbVary`), languages as a stack (`tbLeads`), render state (`tbStatus`). No data of its own. Tests: `test_table.js` |
+| `23_table.js` | ▤ Pack, the table (2.12, in place of Macro): cards (`renderTableStage` redraws only the changed ones and keeps their pictures), the tray (`tbPiles`), hand / selection / frame (`tbWire`), `tbPutOn` / `tbPutAll` → `bulkApply`, variants = children (`h.varOf` = uid of the original; `tbVary`, `tbRoot`, `tbDiff` = the tabs, `tbNo` = 3A), 🖌 setup of one creative for others (`tbLike`), languages as a stack (`tbLeads`), render state (`tbStatus`). No data of its own. Tests: `test_table.js` |
 
 ## 3. Data model (client)
 

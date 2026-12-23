@@ -1584,5 +1584,16 @@ window.I18N_UA={
 "Click = this body instead. ＋ on a picture = one more after it.": "Клік — це боді замість того, що є. ＋ на картинці — ще одне після нього.",
 "One more body, after the ones that are there": "Ще одне боді, після тих, що вже є",
 "A body goes after the one that is there: two or more bodies in a row. Shift + click does it once": "Боді стає після того, що вже є: два чи більше боді підряд. Shift + клік робить це один раз",
-", a body as one more": ", боді як ще одне"
+", a body as one more": ", боді як ще одне",
+"Every video of the pack: its parts, name, state and file. Render, download, send": "Усі відео паку: частини, назва, стан і файл. Рендер, завантаження, відправка",
+"Take the setup of this creative: body, packshot, music, looks. Then put it on others": "Взяти налаштування цього креативу: боді, пекшот, музику, стилі. Потім постав їх на інші",
+"Take the setup of this creative (body, packshot, music, looks) to the table and put it on the others": "Взяти налаштування цього креативу (боді, пекшот, музику, стилі) на стіл і поставити на інші",
+"Click a creative or draw over many. Each one keeps its own hook and, if the text isn’t ticked, its own headline text. Esc = put it down": "Клікни по креативу або проведи по кількох. Хук у кожного лишається свій, і текст заголовка теж, якщо його не позначено. Esc = покласти",
+"Nothing is different yet": "Поки що нічим не відрізняється",
+"For one action, then Replace is on again (Space)": "На одну дію, далі знову Replace (пробіл)",
+". The same block again takes it off · Space = ": ". Той самий блок ще раз зніме його · Пробіл = ",
+" · Space = ": " · Пробіл = ",
+"Skips the videos that are ready and haven’t changed": "Пропускає відео, які готові й не змінились",
+"The name of the file in the archive and in Finished Work": "Назва файлу в архіві та у Finished Work",
+"Open it in Creative": "Відкрити в Creative"
 };

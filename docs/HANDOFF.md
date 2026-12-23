@@ -42,9 +42,14 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    right-click menu, render state on every card. Macro is gone, the views are called ▤ Pack · ◎ Creative · ▦ Matrix. Waits for his test.
    2.12.1 (his remarks on 2.11): tabs in one fixed place (`asmTabs`), double-click on a picture = that moment in Edit, a hook used as a
    body is a body (replaced and animated like one), two bodies: ＋ on a picture, numbers, ✕; in Pack «＋ Second body» or Shift.
-   **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) ▣ Render in place of Matrix;
-   (5) formats in the stack. For (5): today a project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row
-   in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Creative.
+   2.13.0 (his feedback on Pack: «like a game», variants are «імба»): ＋ Variant works for one action, then the new variants are selected and
+   Replace is on; Space switches. Variants stand on a mat with the original, coloured tabs say what differs. 🖌 the setup of one creative on
+   others. ▣ Render replaced Matrix: names, parts, state, «only new and changed», archive, Finished Work; merge moved to Pack (right-click).
+   Open, asked 2026-12-23: a new name for ◎ Creative (proposed: Master); should a variant follow later changes of its original in
+   everything it doesn't differ in? (now it doesn't: a copy). Asked about duplicates: Pack = many, Creative = tune one, Render = files.
+   **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) formats in the stack. For (4): today a
+   project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row in two formats would replace each other; the
+   engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Creative.
 4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
 

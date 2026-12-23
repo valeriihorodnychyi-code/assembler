@@ -8,7 +8,7 @@
 //          "▶ clip" (session) → another hook of the board, with its captions / titles / trim
 //          "<library base>"   → a Library body / packshot, per language
 //     key  where its trims live: h.row.cut[key]. Stable when the part moves, so a reorder never loses a cut.
-//     dflt (packshot only) → follows the shared packshot from ▦ Matrix (ref is resolved live).
+//     dflt (packshot only) → follows the packshot of the whole pack (ref is resolved live).
 //
 // A row WITHOUT h.row.seq is an older / default row: it is read as hook → body parts → packshot from
 // h.row.body / h.row.pack (or the shared ones), with the old positional keys ("hook", "b0:base", "p:base"),
@@ -55,7 +55,7 @@ function rowItemDel(h,idx){const s=rowSeqOwn(h), it=s[idx]; if(!it||it.ref==="se
 // ⇄ the part at `from` goes to place `to` (index after it was taken out) — any part, the own hook too
 function rowItemMove(h,from,to){const s=rowSeqOwn(h); if(from<0||from>=s.length)return false; to=Math.max(0,Math.min(s.length-1,to)); if(to===from)return false;
   const [m]=s.splice(from,1); s.splice(to,0,m); rowMirror(h); return true;}
-// compatibility for the Matrix-era helpers
+// compatibility for older helpers
 function rowBody(h){return rowSeq(h).filter(it=>it.ref!=="self"&&it.role!=="pack").map(it=>it.ref);}
 function rowPack(h){const p=rowSeq(h).find(it=>it.role==="pack"); return p?p.ref:"";}
 function rowOwn(h){return !!(h&&h.row&&(Array.isArray(h.row.seq)||Array.isArray(h.row.body)||typeof h.row.pack==="string"));}

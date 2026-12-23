@@ -10,7 +10,7 @@ const R = new Function(`
   ${part(A, "function rowCopy", "function rowDuplicate")}
   ${part(T, "function tbLeads", "// ----- what a creative has")}
   ${part(T, "const tbPlaces", "function tbVaryAll")}
-  return {tb,asmU,rowSel,tbLeads,tbCards,tbMem,tbVary,tbPlaces,set:h=>{hooks=h; asmU.length=0;},get:()=>hooks};`)();
+  return {tbNo,tbRoot,tb,asmU,rowSel,tbLeads,tbCards,tbMem,tbVary,tbPlaces,set:h=>{hooks=h; asmU.length=0;},get:()=>hooks};`)();
 const names = () => R.get().map(h => h.name).join(" "), cards = () => R.tbCards().map(c => c.h.name + "x" + c.mem.length).join(" ");
 
 { // files that differ by the language only = one stack, English on top; different clips stay apart
@@ -28,4 +28,10 @@ const names = () => R.get().map(h => h.name).join(" "), cards = () => R.tbCards(
 { // only a block makes a variant, a slider doesn't
   assert.ok(R.tbPlaces("pack", { ref: "P" }) && R.tbPlaces("style", { kin: false }) && R.tbPlaces("body", { refs: ["B"] }));
   [["pack", { ref: "" }], ["body", { refs: [] }], ["music", { vol: 1 }], ["music", { off: true }], ["headline", { set: { size: 9 } }]].forEach(x => assert.ok(!R.tbPlaces(...x), JSON.stringify(x))); }
+{ // variants are children of the original: 1, 1A, 1B; a variant of a variant is a child of the same one; without the original they are free
+  const a = { name: "A.mp4", clip: "A.mp4", lang: "en", pack: "P" }, z = { name: "Z.mp4", clip: "Z.mp4", lang: "en", pack: "P" }; R.set([a, z]); const nos = () => R.tbCards().map(c => c.no).join(" ");
+  const v = R.tbVary([a], { pack: { ref: "Q" } })[0]; const w = R.tbVary([v], { pack: { ref: "S" } })[0]; assert.strictEqual(nos(), "1 1A 1B 2"); assert.strictEqual(w.varOf, a.uid); assert.strictEqual(names(), "A.mp4 A_v2.mp4 A_v3.mp4 Z.mp4");
+  assert.strictEqual(R.tbNo(w), "1B"); assert.strictEqual(R.tbRoot(w), a); R.set([v, w, z]); assert.strictEqual(nos(), "1 2 3"); }
+{ // copies made before 2.13 know only the clip
+  R.set([{ name: "A.mp4", clip: "A.mp4", lang: "en" }, { name: "B.mp4", clip: "B.mp4", lang: "en" }, { name: "A_v2.mp4", clip: "A.mp4", lang: "en", dupOf: "A.mp4" }]); assert.strictEqual(R.tbCards().map(c => c.no + c.h.name[0]).join(" "), "1A 1AA 2B"); }
 console.log("table: all passed");

@@ -9,7 +9,7 @@ function rowSelClick(i,range){const h=hooks[i]; if(!h)return; rp.only=null; cons
   if(range&&a>=0&&a!==i){const on=rowSel.has(_rowSelLast)||!rowSel.has(h); hooks.slice(Math.min(a,i),Math.max(a,i)+1).forEach(x=>on?rowSel.add(x):rowSel.delete(x));}
   else if(rowSel.has(h))rowSel.delete(h); else rowSel.add(h);
   _rowSelLast=h; rowSelPaint();}
-const bkRowsOn=()=>currentMode==="asm"&&asmView!=="matrix"&&hooks.length>0;   // ◎ Creative and ▤ Pack
+const bkRowsOn=()=>currentMode==="asm"&&asmView!=="render"&&hooks.length>0;   // ◎ Creative and ▤ Pack
 const bkName=h=>String((h&&(h.name||h.clip))||"row").replace(/\.mp4$/i,"");
 const bkLang=h=>String((h&&h.lang)||"en").toLowerCase();
 const BK_TABS=[["headline","T","Headline"],["disclaimer","▁","Disclaimer"],["style","Aa","Style"],["music","♪","Music"],["body","▭","Body"],["pack","▣","Packshot"]];
@@ -35,23 +35,29 @@ function bkTitles(h){const {list,on}=titlesForHook(h); return on?cloneTitles(lis
 function bkPut(h,list){h.titles=list; h.titlesOn=list.length>0;}
 function bkText(t,h,v){const L=bkLang(h); t.texts=Object.assign({},t.texts); t.texts[L]=v; if(!t.texts.en)t.texts.en=v;}
 const BULK={
-  headline:(h,c)=>{let own=bkTitles(h); if(c.set){const t=own.find(x=>!bkDisc(x)); if(t){Object.assign(t,c.set); bkPut(h,own);} return;}   // size / place / colour, the text stays
+  headline:(h,c)=>{let own=bkTitles(h); if(c.like!==undefined){const s=c.like, t=own.find(x=>!bkDisc(x)), L=bkLang(h), has=(s.texts||{})[L]; if(!s)return; const n=Object.assign(reClone(c.look||!t?s:t),{id:t?t.id:newTitle().id}); if(t&&!(c.text&&has))n.texts=reClone(t.texts); else if(t&&c.text)n.texts=Object.assign({},t.texts,{[L]:has}); if(t)own[own.indexOf(t)]=n; else own.unshift(n); bkPut(h,own); return;}   // 🖌 the look (and the text) of another creative; an own text in its own language stays
+   if(c.set){const t=own.find(x=>!bkDisc(x)); if(t){Object.assign(t,c.set); bkPut(h,own);} return;}   // size / place / colour, the text stays
     if(c.off){bkPut(h,own.filter(bkDisc)); return;}
     const v=c.own&&c.own.has(c.row||h)?c.own.get(c.row||h):c.text; if(!String(v||"").trim())return;
     let t=own.find(x=>!bkDisc(x)); if(!t){t=newTitle(); const look=c.look==="keep"?"pills":c.look; hlApply(t,look); if(look)t.y=0.22; own.unshift(t);}
     else if(c.look!=="keep"&&(t.preset||"")!==c.look){hlApply(t,c.look); if(!c.look)t.font="";}
     bkText(t,h,c.look===""?String(v).replace(/\*/g,""):v); bkPut(h,own);},   // Plain has no accent colour: the *stars* would be read as text
-  disclaimer:(h,c)=>{let own=bkTitles(h); if(c.off){bkPut(h,own.filter(t=>!bkDisc(t))); return;}
+  disclaimer:(h,c)=>{let own=bkTitles(h); if(c.like){const t=own.find(bkDisc), n=Object.assign(reClone(c.like),{id:t?t.id:newTitle().id}); if(t)own[own.indexOf(t)]=n; else own.push(n); bkPut(h,own); return;}
+    if(c.off){bkPut(h,own.filter(t=>!bkDisc(t))); return;}
     if(!String(c.text||"").trim())return; let t=own.find(bkDisc); if(!t){t=newHeadline("disclaimer"); t.texts={}; own.push(t);} bkText(t,h,c.text); bkPut(h,own);},
   style:(h,c)=>{if(bkStyleOff(h))return;
     if(c.kin!=null){const k=reClone(h.ctrl||readControls()); if(!!k.lyrOn===c.kin)return; k.lyrOn=c.kin; h.ctrl=k; h.style=toEngineStyle(k,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true; return;}   // ⚡ on / off, everything else stays
     const src=c.from&&c.from.ctrl, e=!src&&c.preset&&presetEngine(c.preset); if(!src&&!e)return;
     h.ctrl=src?reClone(src):Object.assign(reClone(h.ctrl||readControls()),fromEngineStyle(e)); h.style=toEngineStyle(h.ctrl,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true;},
   music:(h,c)=>{if(c.off){if(h.row){delete h.row.music; if(!Object.keys(h.row).length)delete h.row;} return;}
+    if(c.like){h.row=h.row||{}; h.row.music=reClone(c.like); return;}
     const old=rowMusic(h); if(!c.track&&!old)return; const m=c.track?{name:c.track.name,lib:!!c.track.lib,label:c.track.label,at:old?+old.at||0:0,in:0,dur:c.track.dur||0,vol:old&&old.vol!=null?old.vol:0.25,duck:old?old.duck!==false:true,...(old?{...(old.fi!=null?{fi:old.fi}:{}),...(old.fo!=null?{fo:old.fo}:{})}:{fo:1})}:reClone(old); ["fi","fo"].forEach(f=>{if(c[f]!=null)m[f]=c[f];});   // a new track leaves softly: 1 s
    
     if(c.vol!=null)m.vol=c.vol; if(c.duck!=null)m.duck=c.duck; if(c.at!=null)m.at=c.at; h.row=h.row||{}; h.row.music=m;},
-  body:(h,c)=>{if(c.dflt){if(!rowOwn(h))return; const follow=!rowHasSeq(h)&&typeof h.row.pack!=="string", s=rowSeqOwn(h), i0=s.findIndex(it=>it.ref!=="self"&&it.role!=="pack"); let at=i0<0?undefined:i0;
+  body:(h,c)=>{if(c.like){const mid=it=>it.ref!=="self"&&it.role!=="pack", A=rowSeq(c.like), cuts=(c.like.row||{}).cut||{}, me=SESSION_PREFIX+(h.clip||h.name), i0=A.findIndex(x=>x.ref==="self"), sig=(x,q)=>JSON.stringify(q.filter(mid).filter(z=>z.ref!==me).map(z=>[z.ref,((x.row||{}).cut||{})[z.key]||0]).concat([q.slice(0,q.findIndex(z=>z.ref==="self")).filter(mid).length]));
+      if(sig(c.like,A)===sig(h,rowSeq(h)))return; const s=rowSeqOwn(h); for(let i=s.length-1;i>=0;i--)if(mid(s[i]))rowItemDel(h,i);   // all its bodies in their order, with their trims
+      A.forEach((x,i)=>{if(!mid(x)||x.ref===me)return; const self=h.row.seq.findIndex(z=>z.ref==="self"), key=rowItemAdd(h,x.ref,"body",i<i0?self:undefined); if(cuts[x.key]){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(cuts[x.key]);}}); rowMirror(h); return;}
+    if(c.dflt){if(!rowOwn(h))return; const follow=!rowHasSeq(h)&&typeof h.row.pack!=="string", s=rowSeqOwn(h), i0=s.findIndex(it=>it.ref!=="self"&&it.role!=="pack"); let at=i0<0?undefined:i0;
       for(let i=s.length-1;i>=0;i--)if(s[i].ref!=="self"&&s[i].role!=="pack")rowItemDel(h,i); bodyParts.filter(Boolean).forEach(r=>{rowItemAdd(h,r,"body",at); if(at!=null)at++;}); rowMirror(h); bkFollow(h,follow); return;}
     const mid=it=>it.ref!=="self"&&it.role!=="pack", now=rowSeq(h).filter(mid), refs=(c.refs||[]).filter(r=>r!==SESSION_PREFIX+(h.clip||h.name)); if(c.refs&&c.refs.length&&!refs.length)return;   // a hook isn't its own body
     if(c.del){const s=rowSeq(h).find(it=>mid(it)&&it.ref===c.del); if(s)rowItemDel(h,s.idx); return;}   // one of them goes, the others stay
@@ -61,10 +67,10 @@ const BULK={
    
     refs.forEach((r,k)=>{const key=rowItemAdd(h,r,"body",at<0?undefined:at+k); if(c.cut&&!k){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}}); rowMirror(h);},
   pack:(h,c)=>{const s0=rowSeq(h).filter(it=>it.role==="pack"), dfl=!rowHasSeq(h)&&!(h.row&&typeof h.row.pack==="string");
-    if(c.dflt?(dfl||(s0.length===1&&s0[0].dflt)):(s0.map(it=>it.ref).join("|")===(c.ref||"")&&!(s0[0]&&s0[0].dflt)))return;
+    const cutNow=s0[0]&&h.row&&h.row.cut&&h.row.cut[s0[0].key]||null; if(c.cut!==undefined&&JSON.stringify(cutNow)!==JSON.stringify(c.cut)){} else if(c.dflt?(dfl||(s0.length===1&&s0[0].dflt)):(s0.map(it=>it.ref).join("|")===(c.ref||"")&&!(s0[0]&&s0[0].dflt)))return;
     const s=rowSeqOwn(h), at=s.findIndex(it=>it.role==="pack"); for(let i=s.length-1;i>=0;i--)if(s[i].role==="pack")rowItemDel(h,i);
-    if(c.dflt){s.splice(at<0?s.length:at,0,{role:"pack",ref:"",key:"p:*",dflt:true}); rowMirror(h); bkFollow(h); return;} else if(c.ref)rowItemAdd(h,c.ref,"packshot",at<0?undefined:at); rowMirror(h);}};
-// a row whose parts are again exactly the shared ones goes back to following them (▦ Matrix), instead of keeping a copy
+    if(c.dflt){s.splice(at<0?s.length:at,0,{role:"pack",ref:"",key:"p:*",dflt:true}); rowMirror(h); bkFollow(h); return;} else if(c.ref){const key=rowItemAdd(h,c.ref,"packshot",at<0?undefined:at); if(c.cut){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}} rowMirror(h);}};
+// a row whose parts are again exactly the shared ones goes back to following them , instead of keeping a copy
 function bkFollow(h,packToo){const s=h.row.seq, P=s.filter(it=>it.role==="pack"), mid=s.filter(it=>it.role!=="pack"&&it.ref!=="self"); if(!s.length||s[0].ref!=="self"||(P.length?!(P.length===1&&P[0].dflt&&s[s.length-1]===P[0]):!packToo))return;
   if(mid.map(it=>it.ref).join("|")!==bodyParts.filter(Boolean).join("|")||mid.some(it=>h.row.cut&&h.row.cut[it.key]))return; rowReset(h);}
 function bkStyleOff(h){const st=hookCapState(h); return !!h.capsOff||(!(h.words&&h.words.length)&&(st==="burned"||st==="baked"));}   // captions are in the picture / switched off: nothing to style
