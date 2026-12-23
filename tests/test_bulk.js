@@ -48,7 +48,7 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
   const h = { lang: "es" }; assert.ok(!run(h, { body: { refs: ["A"] } }).changed); assert.ok(!h.row, "nothing to change = the row keeps following Matrix");
   const p = run(h, { body: { refs: ["B"] } }); assert.strictEqual(parts(h), "self B P1*"); assert.ok(!p.notes.length);
   assert.ok(run({ lang: "de" }, { body: { refs: ["B"] } }).notes.some(n => /no DE version/.test(n)));
-  h.row.seq.splice(1, 0, { role: "hook", ref: "s:z.mp4", key: "k" }); run(h, { body: { refs: [] } }); assert.strictEqual(parts(h), "self s:z.mp4 P1*");
+  h.row.seq.splice(1, 0, { role: "hook", ref: "s:z.mp4", key: "k" }); run(h, { body: { del: "B" } }); assert.strictEqual(parts(h), "self s:z.mp4 P1*"); { const k = JSON.parse(JSON.stringify(h)); run(k, { body: { refs: ["B"] } }); assert.strictEqual(parts(k), "self B P1*", "a hook used as a body is replaced like a body"); }
   run(h, { pack: { ref: "P2" } }); assert.strictEqual(parts(h), "self s:z.mp4 P2"); run(h, { pack: { ref: "" } }); assert.strictEqual(parts(h), "self s:z.mp4");
   run(h, { body: { dflt: true, refs: [] }, pack: { dflt: true } }); assert.strictEqual(parts(h), "self A P1*"); assert.ok(!h.row); env.pack = "P9"; assert.strictEqual(parts(h), "self A P9*"); env.pack = "P1";
   const m = { lang: "en", clip: "m.mp4" }; run(m, { body: { refs: ["B"], add: true } }); assert.strictEqual(parts(m), "self A B P1*"); run(m, { body: { refs: ["s:z.mp4"], add: true } }); assert.strictEqual(parts(m), "self A B s:z.mp4 P1*"); assert.ok(!run(m, { body: { refs: ["s:m.mp4"] } }).changed, "a hook is not its own body");

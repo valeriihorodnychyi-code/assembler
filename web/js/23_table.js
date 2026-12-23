@@ -6,7 +6,7 @@
 //   a click on a block that already stands under a creative → everyone who has it is selected
 //   Replace / ＋ Variant  → the change goes on the creative, or on its copy next to it
 // The table has no data of its own: it shows `hooks` and changes them through BULK / bulkApply (18_bulk.js), like the panel on the right.
-const tb={hand:null,variant:false,sweep:null,snap:false,box:null,drag:null,cur:null,open:new Set(),more:null,q:"",last:new WeakMap(),st:new WeakMap(),step:0,stepT:0,heads:new Map(),fonts:new Set(),raf:0,
+const tb={hand:null,variant:false,add:false,shift:false,sweep:null,snap:false,box:null,drag:null,cur:null,open:new Set(),more:null,q:"",last:new WeakMap(),st:new WeakMap(),step:0,stepT:0,heads:new Map(),fonts:new Set(),raf:0,
   z:(()=>{try{return +localStorage.getItem("cs_tbZ")||0;}catch(_){return 0;}})()};
 const tbOn=()=>currentMode==="asm"&&asmView==="pack"&&hooks.length>0;
 const TB_K={body:["Bodies","body"],pack:["Packshots","pack"],music:["Music","music"],look:["Headline","headline"],style:["Captions","style"]};   // pile → the change it makes (BULK)
@@ -35,7 +35,8 @@ function tbHas(h,k,v){if(k==="style")return tbStyleIs(h,v); if(k==="look"){const
 
 // ----- the change a block makes. on = everyone has it already: the same block again takes it off -----
 function tbChange(rows,k,v,on){
-  if(k==="body"){if(on)return {body:{refs:[]}}; const e=v.startsWith("ed:")?bodyEdits[+v.slice(3)]:null; return {body:e?{refs:[e.base],cut:e.cut}:{refs:[v]}};}
+  if(k==="body"){const e=v.startsWith("ed:")?bodyEdits[+v.slice(3)]:null, ref=e?e.base:v; if(on)return {body:{del:ref}}; if(tb.add||tb.shift)return {body:{refs:[ref],add:true,...(e?{cut:e.cut}:{})}};   // ＋ Second body (or Shift)
+    return {body:e?{refs:[e.base],cut:e.cut}:{refs:[v]}};}
   if(k==="pack")return {pack:{ref:on?"":v}};
   if(k==="music"){const t=muTracks().find(x=>x.name===v), d=t&&muHas(t); if(d)t.dur=d.dur; return on||!t?{music:{off:true}}:{music:{track:t}};}
   if(k==="style")return {style:v==="kin"||v==="plain"?{kin:v==="kin"}:{preset:v}};
@@ -55,9 +56,9 @@ function tbPutOn(h,k,v,toggle){const rows=tbMem(h), K=TB_K[k][1], on=rows.every(
 // everything that is selected
 function tbPutAll(k,v){const rows=rowSelList(), K=TB_K[k][1], on=rows.every(h=>tbHas(h,k,v)); if(!rows.includes(tb.cur))tb.cur=rows[0]; if(on&&(tb.variant||k==="look"||k==="style")){tbNote(-3); setStatus("Everyone selected has it already.",""); return;}
   const ch=tbChange(rows,k,v,on); if(!ch)return; rp.tab=K; const c=ch[K];
-  if(!tb.variant&&rpAll()&&(k==="body"||k==="pack")&&!v.startsWith("ed:")&&!isSessionRef(v)){rpShared(k,on?"":v); return;} rpDo(K,c); if(c.track&&!c.track.dur)muFill(c.track);}
+  if(!tb.variant&&rpAll()&&(k==="body"||k==="pack")&&!v.startsWith("ed:")&&!isSessionRef(v)&&!(on&&k==="body"&&rows.some(h=>tbParts(h).filter(p=>p.k==="body").length>1))){rpShared(k,on?"":v,!on&&k==="body"&&(tb.add||tb.shift)); return;} rpDo(K,c); if(c.track&&!c.track.dur)muFill(c.track);}
 // ＋ Variant: a copy with the change stands next to its creative. A stack gives a stack. → the new creatives
-const tbPlaces=(k,c)=>!!(c&&!c.off&&!c.dflt&&!c.add&&!c.set&&(c.track||c.ref||(c.refs&&c.refs.length)||c.preset||c.from||c.kin!=null||(k==="headline"&&c.own&&c.own.size)));
+const tbPlaces=(k,c)=>!!(c&&!c.off&&!c.dflt&&!c.del&&!c.set&&(c.track||c.ref||(c.refs&&c.refs.length)||c.preset||c.from||c.kin!=null||(k==="headline"&&c.own&&c.own.size)));
 function tbVary(rows,ch){const P=bulkPlan(rows,ch).filter(p=>p.changed); if(!P.length){setStatus("They have it already: a variant would be the same creative twice.",""); return [];}
   const L=tbLeads(), by=new Map(), out=[], heads=[], own=ch.headline&&ch.headline.own; P.forEach(({h})=>{const a=L.get(h)||h; by.set(a,(by.get(a)||[]).concat(h));}); if(!tb.snap){asmSnap(); tb.snap=!!tb.sweep;}
   by.forEach((ms,a)=>{const all=tbStack(a,L); let at=Math.max(...(ms.length>1||!L.has(ms[0])?all:ms).map(x=>hooks.indexOf(x)))+1, uid=null; const kin=ms.length>1; ms.forEach((h,i)=>{const c=rowCopy(h); if(own)own.set(c,own.get(h)); if(kin){if(!i){uid=c.uid=newUid(); delete c.locOf;} else c.locOf=uid;} hooks.splice(at++,0,c); out.push(c); if(!i)heads.push(c);});});
@@ -101,7 +102,7 @@ const tbItem=(k,x)=>"<div class='tbr "+k+(tb.hand&&tb.hand[0]===k&&tb.hand[1]===
 const TB_MAX={body:6,pack:4,music:3,look:5,style:5};
 function tbTray(){const T=document.querySelector("#batchStage .tbtray"); if(!T)return; const S=rowSelList().length, P=tbPiles(), lab=tb.hand&&((P.find(p=>p.k===tb.hand[0])||{L:[]}).L.find(x=>x.v===tb.hand[1])||{}).label;
   rqSet(T.querySelector(".tbpiles"),P.map(({k,L})=>"<div class='tbpile'><span>"+TB_K[k][0]+(k==="body"||k==="pack"||k==="music"?" · "+L.length:"")+"</span><div>"+L.slice(0,TB_MAX[k]).map(x=>tbItem(k,x)).join("")+(L.length>TB_MAX[k]?"<div class='tbr more"+(tb.more===k?" on":"")+"' role='button' tabindex='0' data-more='"+k+"' title='Show all, with search'>＋"+(L.length-TB_MAX[k])+"</div>":"")+(k==="music"?"<div class='tbr more' role='button' tabindex='0' data-more='+' title='Upload a track'>⤴</div>":L.length?"":"<small>nothing in the Library yet</small>")+"</div></div>").join(""));
-  rqSet(T.querySelector(".tbhint"),tb.hand?"In your hand: <b>"+rqEsc(lab||"")+"</b>. Click a creative or draw over many. Esc = put it down":S?"Click a block: it goes on <b>"+S+"</b> selected"+(tb.variant?", as variants":"")+". The same block again takes it off":"Take a block and draw it over the creatives, or select some first (click, or drag a frame around them)");
+  rqSet(T.querySelector(".tbhint"),tb.hand?"In your hand: <b>"+rqEsc(lab||"")+"</b>. Click a creative or draw over many. Esc = put it down":S?"Click a block: it goes on <b>"+S+"</b> selected"+(tb.variant?", as variants":tb.add?", a body as one more":"")+". The same block again takes it off":"Take a block and draw it over the creatives, or select some first (click, or drag a frame around them)");
   const M=T.querySelector(".tbmore"), p=tb.more&&P.find(x=>x.k===tb.more); M.style.display=p?"":"none"; if(p){const q=tb.q.trim().toLowerCase(); rqSet(M.querySelector("div"),p.L.filter(x=>!q||String(x.label).toLowerCase().includes(q)).map(x=>tbItem(p.k,x)).join("")||"<small>Nothing found</small>"); M.querySelector("input").placeholder="Search: "+TB_K[p.k][0].toLowerCase();}}
 function tbMore(k){if(k==="+"){tbHand(null); rp.tab="music"; if(!rp.open)rpToggle(true); else rpPaint(); const u=document.querySelector("#rowPanel .bkup"); if(u)u.click(); return;}
   tb.more=tb.more===k?null:k; tb.q=""; const I=document.querySelector("#batchStage .tbmore input"); if(I)I.value=""; tbTray(); if(tb.more&&I)I.focus();}
@@ -117,7 +118,7 @@ function renderTableStage(el){const C=tbCards(), PT=new Map(C.map(c=>[c.h,tbPart
   const Ts=C.map(c=>reSeq(c.h).T).filter(Boolean), head=asmViewToggle()+"<div class='tbbar'>"+rowSelBarHTML()+"<span class='tbstat'>"+C.filter(c=>!c.sub).length+" creative"+(C.length===1?"":"s")+(hooks.length>C.length?" · "+hooks.length+" videos":"")+(Ts.length?" · "+f(Math.min(...Ts))+(f(Math.max(...Ts))!==f(Math.min(...Ts))?" – "+f(Math.max(...Ts)):""):"")+" · <i id='tbDone'>"+rqDone()+"</i> rendered</span><span style='flex:1'></span><button type='button' id='tbUndo' class='ghost' title='Undo (⌘Z)'>↶</button><button type='button' id='tbAdd' title='Add clips: each one becomes a creative. You can also drop files on the table'>＋ Add hooks</button>"+(rpOpen()?"":"<button type='button' id='tbRender' class='primary'>🎬 Render</button>"+rqCtlHTML())+"</div>";
   let W=el.querySelector(":scope > .tbwrap");
   if(!W){el.innerHTML="<div class='tbhead'></div><div class='tbwrap'><div class='tbgrid'></div><div class='tblasso'></div></div><div class='tbtray'><div class='tbmore' style='display:none'><input type='search'><div></div></div><div class='tbpiles'></div><div class='hint tbhint'></div></div>"; el._tb=[]; W=el.querySelector(".tbwrap"); tbWire(el,W);}
-  const H=el.querySelector(".tbhead"); if(H._rq!==head){rqSet(H,head); H.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av)); $("tbAdd").onclick=()=>$("batchFiles").click(); $("tbUndo").onclick=()=>asmUndo(); if($("tbRender"))$("tbRender").onclick=()=>{const s=rowSelList(); runBatch(s.length?s:null);};}
+  const H=el.querySelector(".tbhead"); if(H._rq!==head){rqSet(H,head); $("tbAdd").onclick=()=>$("batchFiles").click(); $("tbUndo").onclick=()=>asmUndo(); if($("tbRender"))$("tbRender").onclick=()=>{const s=rowSelList(); runBatch(s.length?s:null);};}
   // only the cards that changed are made anew, and a new card takes over the picture of the old one: nothing blinks
   const G=W.querySelector(".tbgrid"), old=el._tb||[], by=new Map(old.map(o=>[o.h,o])); 
   el._tb=cards.map(({h,s})=>{const o=by.get(h); by.delete(h); if(o&&o.s===s)return o; const t=document.createElement("template"); t.innerHTML=s; const e=t.content.firstElementChild; if(o){const p=o.e.querySelector(".tpo"); p.style.aspectRatio=D[0]+"/"+D[1]; e.querySelector(".tpo").replaceWith(p); ["sel","cur"].forEach(k=>e.classList.toggle(k,o.e.classList.contains(k))); o.e.replaceWith(e);} return {h,s,e};});
@@ -141,10 +142,10 @@ function tbWire(el,W){const T=el.querySelector(".tbtray"), LS=W.querySelector(".
   const cardAt=e=>{const c=e.target.closest(".tcr"); return c?hooks[+c.dataset.ri]:null;};
   T.addEventListener("pointerdown",e=>{const b=e.target.closest(".tbr"); if(!b||e.button)return; e.preventDefault(); if(b.dataset.more){tbNote(4); tbMore(b.dataset.more); return;} tbPick(b,e);});
   T.addEventListener("keydown",e=>{const b=e.target.closest(".tbr"); if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault(); e.stopPropagation(); if(b.dataset.more)tbMore(b.dataset.more); else tbPick(b,null);}});
-  const tbPick=(b,e)=>{const {k,v}=b.dataset; tbDim(); if(rowSelList().length){tbPutAll(k,v); return;} if(tb.hand&&tb.hand[0]===k&&tb.hand[1]===v){tbNote(-5); tbHand(null); return;} tb.sweep=new Set(); tb.snap=false; tbNote(-5); tbHand(k,v,e);};
+  const tbPick=(b,e)=>{tb.shift=!!(e&&e.shiftKey); const {k,v}=b.dataset; tbDim(); if(rowSelList().length){tbPutAll(k,v); return;} if(tb.hand&&tb.hand[0]===k&&tb.hand[1]===v){tbNote(-5); tbHand(null); return;} tb.sweep=new Set(); tb.snap=false; tbNote(-5); tbHand(k,v,e);};
   T.querySelector("input").oninput=e=>{tb.q=e.target.value; tbTray();};
   W.addEventListener("pointerdown",e=>{if(e.button||e.target.closest("a,button,[data-rqe]"))return; if(tb.more)tbMore(tb.more); const h=cardAt(e), b=e.target.closest(".tbr"); if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
-    if(tb.hand){e.preventDefault(); tb.sweep=new Set(); tb.snap=false; if(h){tb.sweep.add(h); tbPutOn(h,tb.hand[0],tb.hand[1],true);} return;}
+    if(tb.hand){e.preventDefault(); tb.shift=e.shiftKey; tb.sweep=new Set(); tb.snap=false; if(h){tb.sweep.add(h); tbPutOn(h,tb.hand[0],tb.hand[1],true);} return;}
     if(h){e.preventDefault(); tb.drag={h,b,x:e.clientX,y:e.clientY,on:false,shift:e.shiftKey}; return;}
     const r=W.getBoundingClientRect(); if(e.clientX>r.right-14)return; e.preventDefault(); tb.box={x:e.clientX-r.left+W.scrollLeft,y:e.clientY-r.top+W.scrollTop,base:e.shiftKey||e.metaKey?new Set(rowSel):new Set(),on:false};});
   const tap=d=>{const h=d.h, M=tbMem(h); if(d.b){const {k,v}=d.b.dataset; rowSel.clear(); rp.only=null; tbSelect(hooks.filter(x=>tbHas(x,k,v)),true); tb.cur=h; rp.tab=TB_K[k][1]; tbNote(4); rowSelPaint(); return;}
@@ -163,6 +164,7 @@ function tbWire(el,W){const T=el.querySelector(".tbtray"), LS=W.querySelector(".
   el.addEventListener("contextmenu",e=>{if(!tbOn())return; if(tb.hand){e.preventDefault(); tbNote(-5); tbHand(null); return;} const h=cardAt(e); if(h){e.preventDefault(); tb.cur=h; tbMark(); tbMenu(e,h,e.target.closest(".tbr"));}});
   const over=e=>{if(!tbOn()||tb.hand||tb.box||tb.drag)return; const b=e.target.closest(".tbr"); if(b&&b.dataset.k&&!(rowSelList().length&&T.contains(b)))tbDim(b.dataset.k,b.dataset.v); else tbDim();}; W.addEventListener("pointerover",over); T.addEventListener("pointerover",over); [W,T].forEach(x=>x.addEventListener("pointerleave",()=>tbDim()));
   W.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return; e.preventDefault(); tb.z=Math.round(Math.max(76,Math.min(260,(tb.z||tb.w)*Math.exp(-(e.deltaMode?e.deltaY*30:e.deltaY)*0.004)))); tbSize(el); try{localStorage.setItem("cs_tbZ",tb.z);}catch(_){}},{passive:false});
+  const B=document.querySelector("#rowPanel .rpbig"); if(B){B.title="Double-click = this moment in Edit"; B.ondblclick=()=>{const R=rpRows(), h=R.includes(tb.cur)?tb.cur:R[0]; if(h)rpEdit(h,null,!h.capsOff&&h.words&&h.words.length?hookCapMid(h):0);};}
   // Library cards and files from the Finder
   const ty=e=>e.dataTransfer?[...e.dataTransfer.types]:[]; W.addEventListener("dragover",e=>{if(ty(e).includes("text/x-lib")||ty(e).includes("Files"))e.preventDefault();});
   W.addEventListener("drop",e=>{if(ty(e).includes("Files")&&e.dataTransfer.files.length){e.preventDefault(); e.stopPropagation(); addHookFiles([...e.dataTransfer.files]); return;} let d=null; try{d=JSON.parse(e.dataTransfer.getData("text/x-lib")||"null");}catch(_){} if(!d)return; e.preventDefault(); const h=cardAt(e), k=d.type==="packshot"?"pack":d.type==="body"?"body":d.type==="music"?"music":null; if(k&&h)tbPutOn(h,k,d.base,false);});}

@@ -193,8 +193,7 @@ function renderRowsStage(el){
     if(RE_P&&rowEd){const a=L.querySelector(".rrow.act"); if(a&&a.nextElementSibling!==RE_P)a.after(RE_P);}}
   else {rePark(el); el.innerHTML=head+"<div class='drbox'>"+map+"<div class='drwrap'><div class='drlist'>"+rows.join("")+"</div></div></div>"+html; rePlace(el);}
   Object.assign(el,{_mode:mode,_head:head,_map:map,_rows:rows,_tail:html});
-  if(newHead)el.querySelector(".asmview").insertAdjacentHTML("beforeend",drSwitch()); rowSelPaint();
-  el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
+  rowSelPaint();
   const H=i=>hooks[+i];
   // ☰ v3: click a part = change it (the own hook opens the editor); drag ANY part left / right = new order
   el.querySelectorAll("[data-rq]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); if(b._dragged){b._dragged=false; return;} const [i,k]=b.dataset.rq.split(":").map(Number), h=H(i);
@@ -580,7 +579,9 @@ function reWire(){const L=$("reLane"); if(!L||L._wired)return; L._wired=true;
   $("reUndo").onclick=()=>asmUndo(false); $("reClose").onclick=reClose;
   $("reMag").onclick=()=>reMagToggle(); $("reMag").classList.toggle("on",reMagnet);
   $("reSplitB").onclick=reSplit; $("reQ").onclick=()=>reTrimSide(true); $("reW").onclick=()=>reTrimSide(false);
-  $("rowEdPrev").onclick=()=>rePlay();
+  let t0=0, tap=0;   // two clicks also start and stop the playing: the moment before the first one is what he was looking at
+  $("rowEdPrev").onclick=()=>{if(performance.now()-tap>450)t0=rowEd?rowEd.t:0; tap=performance.now(); rePlay();};
+  $("rowEdPrev").ondblclick=()=>{if(!rowEd||!rowEd.Q.seq.length)return; rePlay(false); const p=rowEd.Q.seq[reAt(t0)], h=p.s.kind==="hook"?rowEd.h:p.s.hb?hooks.find(x=>(x.clip||x.name)===sessionRefName(p.s.ref)):null; if(!h){reSeek(t0); setStatus("This moment is «"+rqEsc(p.s.label)+"» from the Library: it has no captions of ours, its cut is here on the timeline.","err"); return;} rpEdit(h,null,p.in+(t0-p.t0)*p.sp);};
   L.addEventListener("contextmenu",ev=>{if(!rowEd)return; const pc=ev.target.closest(".repc"); if(!pc)return; ev.preventDefault(); const p=rowEd.Q.seq[+pc.dataset.k]; rowEd.sel={key:p.s.key,ri:p.ri};
     L.querySelectorAll(".repc").forEach(e=>e.classList.toggle("sel",e===pc)); reMenu(ev,p);});}
 document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
@@ -604,9 +605,12 @@ document.addEventListener("keydown",e=>{if(currentMode!=="asm")return;
 function hookStem(x){return String(x.clip||x.name||"").replace(/\.[^.]+$/,"").replace(/^dub_/i,"").replace(/_(en|es|fr|de|it|pt|pl|tr|ja|ko|zh|nl|sv|uk)(?=_|$)/ig,"_").replace(/_(dub|vo)$/i,"").toLowerCase();}
 let asmView=(()=>{try{const v=localStorage.getItem("cs_asmView")||"matrix"; return v==="macro"?"pack":v;}catch(_){return "matrix";}})();
 function asmViewSet(v){rpFlush(); rp.live=null; rp.only=null; if(tb.hand)tbHand(null); asmView=v; try{localStorage.setItem("cs_asmView",v);}catch(_){} renderBatchStage();}
-function asmViewToggle(){return "<div class='asmview'>"+[["pack","▤ Pack","The table: the whole pack at once. Take a body, a packshot, music or a look and put it on one creative or on many"],["rows","◎ Creative","One creative at a time, large: its timeline, captions, music and cuts"],["matrix","▦ Matrix","Many hooks × the same body and packshot"]].map(([v,t,h])=>"<button type='button' data-av='"+v+"' class='"+(asmView===v?"on":"")+"' title='"+h+"'>"+t+"</button>").join("")+"</div>";}
+// 2.12.1: the tabs are ONE element over the board, in the middle of the window: they don't move when you switch, with or without the panel
+const asmViewToggle=()=>"<div class='asmview'></div>";   // the empty place under them
+function asmTabs(){let T=$("asmTabs"); if(!T){T=document.createElement("div"); T.id="asmTabs"; document.body.appendChild(T); T.addEventListener("click",e=>{const v=e.target.closest("[data-av]"); if(v&&v.dataset.av!==asmView)asmViewSet(v.dataset.av);});} T.style.display=hooks.length?"":"none";
+  rqSet(T,[["pack","▤ Pack","The table: the whole pack at once. Take a body, a packshot, music or a look and put it on one creative or on many"],["rows","◎ Creative","One creative at a time, large: its timeline, captions, music and cuts"],["matrix","▦ Matrix","Many hooks × the same body and packshot"]].map(([v,t,h])=>"<button type='button' data-av='"+v+"' class='"+(asmView===v?"on":"")+"' title='"+h+"'>"+t+"</button>").join("")+(asmView==="rows"?drSwitch():""));}
 function renderBatchStage(){
-  const el=$("batchStage");if(!el)return;
+  const el=$("batchStage");if(!el)return; asmTabs();
   if(rowEd&&(asmView!=="rows"||currentMode!=="asm"))setTimeout(reClose,0);
   el.classList.toggle("drum",drOn()); el.classList.toggle("table",tbOn()); updateBuildBtn(); if(!(hooks.length&&asmView!=="matrix"))rowSelPaint();   // the selection bar belongs to ☰ Rows
   if(hooks.length&&asmView==="rows"){renderRowsStage(el); return;}
@@ -685,7 +689,6 @@ function renderBatchStage(){
       +"<textarea id='nameBox' rows='"+Math.min(Math.max(finals.length,2),8)+"' style='width:100%;font-size:12px;font-family:monospace'>"+finals.map(f=>creativeName(f.file)).join("\n").replace(/</g,"&lt;")+"</textarea></div>";}
   html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";   // ⏱ time board — at the BOTTOM of the board, one card per operation
   el.innerHTML=html;
-  el.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>asmViewSet(b.dataset.av));
   if($("nameBox")){const finals=shown.map(h=>batchFinals[clipKey(h)]).filter(Boolean);
     $("nameBox").oninput=()=>{const ls=$("nameBox").value.split("\n");finals.forEach((f,i)=>{const v=(ls[i]||"").trim();if(v)creativeNames[f.file]=v;else delete creativeNames[f.file];});};}
   function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}

@@ -1577,5 +1577,12 @@ window.I18N_UA={
 "Show the languages:": "Показати мови:",
 "Changed since this file was rendered": "Змінено після рендеру цього файлу",
 "Add clips: each one becomes a creative. You can also drop files on the table": "Додати кліпи: кожен стане креативом. Файли можна й перетягнути на стіл",
-"Select everything (⌘A). Shift+click = a range": "Вибрати все (⌘A). Shift+клік = діапазон"
+"Select everything (⌘A). Shift+click = a range": "Вибрати все (⌘A). Shift+клік = діапазон",
+"Click = play / pause · double-click = this moment in Edit": "Клік — грати / пауза · подвійний клік — цей момент в Edit",
+"Double-click = this moment in Edit": "Подвійний клік — цей момент в Edit",
+"Take this one off, the others stay": "Зняти цей, решта лишається",
+"Click = this body instead. ＋ on a picture = one more after it.": "Клік — це боді замість того, що є. ＋ на картинці — ще одне після нього.",
+"One more body, after the ones that are there": "Ще одне боді, після тих, що вже є",
+"A body goes after the one that is there: two or more bodies in a row. Shift + click does it once": "Боді стає після того, що вже є: два чи більше боді підряд. Shift + клік робить це один раз",
+", a body as one more": ", боді як ще одне"
 };

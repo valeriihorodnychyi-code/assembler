@@ -40,6 +40,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    selected → the block is in the hand, click or draw over creatives; a click on a block = everyone who has it; frame selection;
    Replace / ＋ Variant; double-click = ◎ Creative. More than the prototype: drag to reorder, languages as a stack, search in the tray,
    right-click menu, render state on every card. Macro is gone, the views are called ▤ Pack · ◎ Creative · ▦ Matrix. Waits for his test.
+   2.12.1 (his remarks on 2.11): tabs in one fixed place (`asmTabs`), double-click on a picture = that moment in Edit, a hook used as a
+   body is a body (replaced and animated like one), two bodies: ＋ on a picture, numbers, ✕; in Pack «＋ Second body» or Shift.
    **NEXT** (3) Library into the panel (search, add, languages; then the left drawer goes); (4) ▣ Render in place of Matrix;
    (5) formats in the stack. For (5): today a project has ONE `ratio` (global), the queue keys a job by the row's name, so the same row
    in two formats would replace each other; the engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Creative.

@@ -53,10 +53,12 @@ const BULK={
     if(c.vol!=null)m.vol=c.vol; if(c.duck!=null)m.duck=c.duck; if(c.at!=null)m.at=c.at; h.row=h.row||{}; h.row.music=m;},
   body:(h,c)=>{if(c.dflt){if(!rowOwn(h))return; const follow=!rowHasSeq(h)&&typeof h.row.pack!=="string", s=rowSeqOwn(h), i0=s.findIndex(it=>it.ref!=="self"&&it.role!=="pack"); let at=i0<0?undefined:i0;
       for(let i=s.length-1;i>=0;i--)if(s[i].ref!=="self"&&s[i].role!=="pack")rowItemDel(h,i); bodyParts.filter(Boolean).forEach(r=>{rowItemAdd(h,r,"body",at); if(at!=null)at++;}); rowMirror(h); bkFollow(h,follow); return;}
-    const now=rowSeq(h).filter(it=>it.role==="body"), refs=(c.refs||[]).filter(r=>r!==SESSION_PREFIX+(h.clip||h.name)); if(c.refs&&c.refs.length&&!refs.length)return;   // a hook isn't its own body
+    const mid=it=>it.ref!=="self"&&it.role!=="pack", now=rowSeq(h).filter(mid), refs=(c.refs||[]).filter(r=>r!==SESSION_PREFIX+(h.clip||h.name)); if(c.refs&&c.refs.length&&!refs.length)return;   // a hook isn't its own body
+    if(c.del){const s=rowSeq(h).find(it=>mid(it)&&it.ref===c.del); if(s)rowItemDel(h,s.idx); return;}   // one of them goes, the others stay
     if(c.add){refs.forEach(r=>{const key=rowItemAdd(h,r,"body"); if(c.cut){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}}); return;}
     if(now.map(it=>it.ref).join("|")===refs.join("|")&&!c.cut&&!now.some(it=>h.row&&h.row.cut&&h.row.cut[it.key]))return;
-    const s=rowSeqOwn(h), at=s.findIndex(it=>it.role==="body"); for(let i=s.length-1;i>=0;i--)if(s[i].role==="body")rowItemDel(h,i);
+    const s=rowSeqOwn(h), at=s.findIndex(mid); for(let i=s.length-1;i>=0;i--)if(mid(s[i]))rowItemDel(h,i);   // 2.12.1: a hook used as a body is a body too, it is replaced like one
+   
     refs.forEach((r,k)=>{const key=rowItemAdd(h,r,"body",at<0?undefined:at+k); if(c.cut&&!k){h.row.cut=h.row.cut||{}; h.row.cut[key]=reClone(c.cut);}}); rowMirror(h);},
   pack:(h,c)=>{const s0=rowSeq(h).filter(it=>it.role==="pack"), dfl=!rowHasSeq(h)&&!(h.row&&typeof h.row.pack==="string");
     if(c.dflt?(dfl||(s0.length===1&&s0[0].dflt)):(s0.map(it=>it.ref).join("|")===(c.ref||"")&&!(s0[0]&&s0[0].dflt)))return;
@@ -121,7 +123,7 @@ function rowToEdit(h,what){if(!what||!bkOpen(h))return; const v=variants[activeV
 
 // ----- pieces the panel (19_rowpanel.js) is made of -----
 const bkDiscTexts=()=>[...new Set(hooks.map(h=>{const t=bkTitles(h).find(bkDisc); return t?titleText(t,bkLang(h)).trim():"";}).concat("Generative AI used. For illustrative purposes only.").filter(Boolean))].slice(0,4);   // the ones already on the rows + the placeholder
-const bkTile=(id,label,inner,on,title)=>"<button type='button' class='bktile"+(on?" on":"")+"' data-v='"+rqEsc(id)+"' title='"+rqEsc(title||label)+"'>"+inner+"<span>"+rqEsc(label)+"</span></button>";
+const bkTile=(id,label,inner,on,title,add,num)=>"<button type='button' class='bktile"+(on?" on":"")+"' data-v='"+rqEsc(id)+"' title='"+rqEsc(title||label)+"'>"+inner+(num?"<u>"+num+"</u>":"")+(add?"<b class='bkadd' title='One more body, after the ones that are there'>＋</b>":"")+"<span>"+rqEsc(label)+"</span></button>";
 function bkMoment(p,ch){   // a moment that shows what changes: inside the headline's time, on a caption if there is one
   const t=(titlesForHook(p.after).list||[]).find(x=>!bkDisc(x)), a=ch.headline&&t?+t.in||0:0, b=ch.headline&&t&&t.out!==""&&t.out!=null?+t.out:1e9, lo=Math.max(a,p.h.trim?+p.h.trim[0]:0), ws=(p.h.capsOff?[]:p.h.words||[]).filter(w=>+w.start>=lo&&+w.end<=b);
   if(ws.length){const w=ws[Math.min(ws.length-1,Math.max(2,Math.floor(ws.length*0.12)))]; return (+w.start+ +w.end)/2;} return Math.min(b-0.05,lo+0.5);}
