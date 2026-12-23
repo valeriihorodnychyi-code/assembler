@@ -1,6 +1,7 @@
 // ---------- trim (per-clip in/out, baked at assemble) — visual handle bar ----------
 function pf(v,d){const n=parseFloat(String(v).replace(",","."));return isNaN(n)?d:n;}
 function syncTrim(){
+  if(vidHold.on&&!(video.duration>0))return;   // the next clip is being read: the timeline stays, this runs again when its length is known
   const dur=video.duration||0;
   const t=(variants[activeVar]&&variants[activeVar].trim)||null;
   $("trimIn").value=t?t[0]:0;

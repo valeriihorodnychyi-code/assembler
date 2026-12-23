@@ -301,6 +301,17 @@ function saveActiveHook(){
   h.titles=cloneTitles();h.titlesOn=titlesOn();          // titles belong to THIS clip
   h.trim=(variants.en&&variants.en.trim)||h.trim||null;   // and so does the trim
 }
+// 2.14.1 · another clip opens → a <video> without a file has no size: the preview shrank to a small black box, the timeline went away
+// and everything jumped until the file was read. Now the last picture and the size stay until the new clip shows its first frame.
+// Every place that changes video.src goes through here (the setter of this one element).
+const vidHold={on:false,cv:null,t:0};
+function vidHoldStart(){try{const vp=$("viewport"), r=video.getBoundingClientRect(); if(video.hidden||!(video.videoWidth>0)||r.width<10)return; clearTimeout(vidHold.t); vidHold.t=setTimeout(vidHoldEnd,3000); if(vidHold.on)return; vidHold.on=true;
+    if(!vp.classList.contains("cardv")){video.style.width=r.width+"px"; video.style.height=r.height+"px"; const k=Math.min(2,devicePixelRatio||1), c=vidHold.cv=document.createElement("canvas"); c.id="vidHold"; c.width=Math.round(r.width*k); c.height=Math.round(r.height*k); const x=c.getContext("2d"); x.drawImage(video,0,0,c.width,c.height); if(!canvas.hidden)try{x.drawImage(canvas,0,0,c.width,c.height);}catch(_){} vp.appendChild(c);}}catch(_){}}
+function vidHoldEnd(){clearTimeout(vidHold.t); if(!vidHold.on)return; vidHold.on=false; video.style.width=video.style.height=""; const c=vidHold.cv; vidHold.cv=null; if(c)requestAnimationFrame(()=>requestAnimationFrame(()=>c.remove())); if(!(video.duration>0)&&typeof syncTrim==="function")syncTrim();}
+(function(){const D=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src"); if(!D||!D.set)return;
+  Object.defineProperty(video,"src",{configurable:true,get(){return D.get.call(this);},set(v){if(v)vidHoldStart(); D.set.call(this,v);}});
+  video.addEventListener("loadeddata",vidHoldEnd); video.addEventListener("error",vidHoldEnd);})();
+const _stripPic=new WeakMap();   // hook → its picture in the strip: a redrawn card starts with it, not with an empty one
 function selectHook(i){
   if(i<0||i>=editPack.length)return;
   editingHook=null;
@@ -373,6 +384,7 @@ function mkHookCard(i,mini,nLoc){
   const h=editPack[i];
   const card=document.createElement("div");card.className="fcard"+(i===activeHook?" active":"")+(mini?" fmini":"");card.title="Edit hook "+(i+1);
   const cv=document.createElement("canvas");cv.width=180;cv.height=320;card.appendChild(cv);
+  {const o=_stripPic.get(h); if(o)try{cv.getContext("2d").drawImage(o,0,0,180,320);}catch(_){} _stripPic.set(h,cv);}
   if(!mini){const badge=document.createElement("div");badge.className="fb";badge.textContent=(packGroups().findIndex(g=>g.idx[0]===i)+1)||(i+1);card.appendChild(badge);}   // a language card says its language at the bottom
   if(!mini&&h.titles&&h.titles.length){const tb=document.createElement("div");   // this clip has its own titles
     tb.textContent="T"+(h.titles.length>1?h.titles.length:"");tb.title=h.titles.length+" title(s) on this clip";
