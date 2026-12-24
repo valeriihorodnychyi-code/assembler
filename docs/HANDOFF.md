@@ -65,6 +65,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
+- **NEXT idea (Val, 2026-12-24, not started, he will come back to it): a caption becomes the title.** 2.17–2.19 titles are «raw»
+  for him (accents only by *stars*, no shadow in looks, the panel / frame / text split). Plan agreed in words: right-click a caption →
+  «Title»: all its words at once, its own place, styled with the Style tab (phrase style / preset), edges stretch past the speech,
+  click a word = accent (as Kinetic's right-click), own text allowed. Open questions: does editing the title's text change the captions
+  of those words; carrying the mark to dubbed languages; the disclaimer stays an old title; old titles / templates / Motion stay, maybe
+  hidden for new projects; in Macro the template = a caption preset + «first sentence = title».
 - **Titles on the frame, 2.19.0** (Val: «the same keys as Kinetic, no new menus»): `wireTitleDrag` (04): drag = title, Shift = line
   (`lines[i].dx/dy`), S = line size (`k`), S + Alt = title size, R = line tilt (`rot`), R + Alt = title tilt; double-click / right-click
   (16_headlines) = role down / up, on A⁺ right-click = its plate. ⌘Z: these snapshots carry `titles` (`txtSnap(label,true)`). Motion:
