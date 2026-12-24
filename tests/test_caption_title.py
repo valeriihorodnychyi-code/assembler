@@ -127,3 +127,20 @@ def test_title_lines_measure_an_accent_in_its_own_font():
 def test_a_title_paragraph_does_not_end_on_one_lonely_word():
     e = _title("I beg you to try this workout for forty two days", 99, {"font_size": 64, "font_name": "Poppins-Bold.ttf"})
     assert all(len(l) > 1 for l in e["lines"]), [[w["text"] for w in l] for l in e["lines"]]
+
+
+def test_shift_backspace_glue_keeps_a_title_line_whole():
+    """2.21.1 · Val: «Only 10 min a day to / become» — Shift+Backspace on «become» glued it up, the title ignored it."""
+    ws = words("We're looking for ladies only ten minutes a day to become unrecognizable and make it")
+    for w in ws:
+        w["title"] = "t1"
+    s = {"font_size": 69, "font_name": "Poppins-Bold.ttf", "text_case": ""}
+    e0 = C.build_timeline(ws, [{"start": 0, "end": None, "style": st.normalize(s)}], fmt="9:16")[0][0]
+    L0 = [[w["text"] for w in l] for l in e0["lines"]]
+    li = next(k for k, l in enumerate(L0) if k and len(l) and l[0] != L0[0][0])   # glue line 1 + line 2 like capJoinLine does
+    n0 = sum(len(l) for l in L0[:li - 1]) if li > 1 else 0
+    for k in range(n0, n0 + len(L0[li - 1]) + len(L0[li]) - 1):
+        ws[k]["brk"] = "glue"
+    e1 = C.build_timeline(ws, [{"start": 0, "end": None, "style": st.normalize(s)}], fmt="9:16")[0][0]
+    L1 = [[w["text"] for w in l] for l in e1["lines"]]
+    assert L1[li - 1] == L0[li - 1] + L0[li], (L0, L1)

@@ -75,6 +75,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   ≥ 2 selected captions shows tabs ⚡ Kinetic · ▤ Title · 🎨 Own style left of the Text panel (`capPoolPaint`, `capStyleMany`).
   2.20.3: a title's words keep one region in `build_timeline` (majority wins), the timeline edge drag moves the caption's own
   phrase record with it, and `recFor(create)` widens a near match — dragging a title's left edge no longer splits off its first word.
+  2.21.1: `_title_wrap` never splits glued words (`brk "glue"`, Shift+Backspace = `capJoinLine`, which also turns a stray `soft` inside a title into glue).
   2.21.0 · two-font titles: accent case `typed` (Aa = as typed; `build_events` keeps `otext`, `/api/layout` passes it, `drawCaptions`
   aCase uses it); `_title_wrap` measures each word in its accent's font / scale / case / tracking and moves one word down instead of a
   lone last word; Alt + right-click a word on the frame = accent for its whole line (`_capHit.pos[].li`); presets named «Title - …» in

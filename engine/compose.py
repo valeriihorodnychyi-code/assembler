@@ -171,7 +171,8 @@ def _title_wrap(event, style, fmt):
     """▤ 2.20.2 · a title's lines by the real width of its text in the frame, not by «Max chars» (so the other captions keep
     theirs); ↵ (brk "nl") still breaks. The preview gets these lines from /api/layout.
     2.21 · each word is measured in its OWN font (an accent: its font, size, case, letter spacing — a script line is wider
-    than the caps above it), and a paragraph does not end on one lonely word when the line above can give it company."""
+    than the caps above it), and a paragraph does not end on one lonely word when the line above can give it company.
+    2.21.1 · glued words (brk "glue", Shift+Backspace in Captions) are never split, even past the width."""
     from .subtitles import load_font
     words = [w for line in event["lines"] for w in line]
     if not words:
@@ -213,7 +214,7 @@ def _title_wrap(event, style, fmt):
         L = [(w, wlen(w)) for w in para]
         pl, cw, row = [], 0.0, []
         for w, ww in L:
-            if row and cw + sp + ww > maxw:
+            if row and cw + sp + ww > maxw and row[-1][0].get("brk") != "glue":   # 2.21.1: ⤒ Shift+Backspace glued these lines — they stay one
                 pl.append(row)
                 row, cw = [], 0.0
             cw = ww if not row else cw + sp + ww
@@ -221,7 +222,7 @@ def _title_wrap(event, style, fmt):
         if row:
             pl.append(row)
         # no lonely last word: the line above gives it its last word, if that still fits and leaves it 2+ words
-        if len(pl) > 1 and len(pl[-1]) == 1 and len(pl[-2]) >= 3:
+        if len(pl) > 1 and len(pl[-1]) == 1 and len(pl[-2]) >= 3 and pl[-2][-2][0].get("brk") != "glue":
             mv = pl[-2][-1]
             if mv[1] + sp + pl[-1][0][1] <= maxw:
                 pl[-2] = pl[-2][:-1]

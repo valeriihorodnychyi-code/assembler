@@ -297,7 +297,7 @@ function capJoinLine(i){const c=(_caps||[]).find(c=>c.words.some(w=>w.i===i)); i
     const own=c.lines[0].filter(w=>w.i>=0); if(own.length>1&&own.slice(0,-1).every(w=>ws[w.i]&&ws[w.i].brk==="glue")){if(typeof txtSnap==="function")txtSnap("⤓ unjoin line"); own.slice(0,-1).forEach(w=>{delete ws[w.i].brk;}); commitWords(ws); setStatus("⤓ The line wraps by itself again.","ok");}
     else setStatus("⤒ «"+(ws[i]&&ws[i].word)+"» is on the first line — select a word on the line BELOW to join it up.",""); return;}
   const both=c.lines[li-1].concat(c.lines[li]).filter(w=>w.i>=0); if(typeof txtSnap==="function")txtSnap("⤒ join lines");
-  both.slice(0,-1).forEach(w=>{const b=ws[w.i].brk; if(!b||b==="nl")ws[w.i].brk="glue";});   // a ↵ of yours between them goes too
+  both.slice(0,-1).forEach(w=>{const b=ws[w.i].brk; if(!b||b==="nl"||(b==="soft"&&ws[w.i].title))ws[w.i].brk="glue";});   // a ↵ of yours between them goes too (2.21.1: and a stray Enter inside a title)
   _capWR=[i,i]; _wSel=i; commitWords(ws);
   setStatus("⤒ «"+both.map(w=>w.text).join(" ")+"» — one line. Shift+Backspace on its first line — let it wrap again. Cmd+Z to undo.","ok");}
 function capBreakBefore(i,kind){

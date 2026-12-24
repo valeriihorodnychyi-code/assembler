@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: in a title, Shift+Backspace on the first word of a line now joins it to the line above and the title keeps it as one line (before, the title wrapped it back by width; a stray Enter inside a title stopped it too) (2.21.1)
 - **2026-12-24** — Two-font titles: an accent can keep the word as typed (Case → Aa) inside an UPPERCASE title; a title's lines are measured in each word's own font and don't end on one lonely word; Alt + right-click a word on the paused frame makes its whole line an accent; seven ready «Title - …» presets (Caps + Script, Sans + Script, Sans + Serif, Lilac Caps + Script, Serif + Script, Handwritten, White Band) — the ▤ Titles group of Style presets, on top while you style a title (2.21.0)
 - **2026-12-24** — Fix: dragging a title's (or any styled caption's) left edge on the timeline no longer cuts its first word off into a caption of its own; the caption's style moves with its edge, and a title's words always stay together — projects already split this way join back by themselves (2.20.3)
 - **2026-12-24** — ▤ A title's lines now go by the width of the frame, not by «Max chars», so the other captions keep their lines; Enter in the text still breaks a line. ☑ Select two or more captions (Shift / ⌘ + click the cards): three tabs slide out to the left of them — ⚡ Kinetic, ▤ Title, 🎨 Own style. A click works on all the selected ones, again — off (2.20.2)
