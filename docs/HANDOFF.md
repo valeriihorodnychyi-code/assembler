@@ -65,7 +65,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
-- **NEXT idea (Val, 2026-12-24, not started, he will come back to it): a caption becomes the title.** 2.17–2.19 titles are «raw»
+- **Caption = title, 2.20.0 (step 1 of Val's idea below):** right-click a caption → «▤ Title · this caption» puts `w.title` (id) on its
+  words: engine `build_events` / lyrics `split_blocks` make it ONE event with every word (`title` on the event, `/api/layout` passes it),
+  `compose._title_style` = no karaoke / word animation (In / Out stay); the preview does the same (`drawCaptions`, ev.title). It opens
+  «✎ this caption's style» right away. Right-click a word of a plain caption on the paused frame = accent 1 → 2 → … → none (`_capHit`).
+  Not yet: Macro «first sentence = title» for many creatives, carrying the mark to dubbed languages, a long edge past the next caption.
+- **The idea (Val, 2026-12-24): a caption becomes the title.** 2.17–2.19 titles are «raw»
   for him (accents only by *stars*, no shadow in looks, the panel / frame / text split). Plan agreed in words: right-click a caption →
   «Title»: all its words at once, its own place, styled with the Style tab (phrase style / preset), edges stretch past the speech,
   click a word = accent (as Kinetic's right-click), own text allowed. Open questions: does editing the title's text change the captions

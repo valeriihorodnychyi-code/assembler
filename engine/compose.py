@@ -167,6 +167,16 @@ def _tag_sides(tagged):
     return tagged
 
 
+def _title_style(style):
+    """▤ 2.20 · a caption marked as a title: the same style, but nothing word by word (no karaoke, no word animation);
+    its In / Out (the caption's appear / leave) stays. = web/js/01_caption_rules.js drawCaptions (ev.title)."""
+    s = dict(style)
+    s["karaoke"] = dict(style.get("karaoke") or {}, enabled=False)
+    s["karaoke_plate"] = dict(style.get("karaoke_plate") or {}, enabled=False)
+    s["animation"] = dict(style.get("animation") or {}, type="none")
+    return s
+
+
 def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     """Return events sorted by time, each tagged with the style that applies to it.
 
@@ -195,10 +205,11 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     tagged = []
     for i, r in enumerate(regions):
         style = st.normalize(r["style"])
+        tst = _title_style(style)
         if (style.get("lyrics") or {}).get("enabled"):      # 🎵 Lyrics (SUNO): free kinetic layout
             from . import lyrics as _ly
             for e in _ly.build_lyric_events(groups[i], (dict(style, _frame=fmt) if fmt else style), cuts):   # ⚡ kinetic knows the frame (16:9 / 1:1 → the whole width)
-                tagged.append((e, style))
+                tagged.append((e, tst if e.get("title") else style))
             continue
         _wm = style.get("wrap_mode", "chars")
         _lim = style.get("words_per_line", 3) if _wm == "words" else style.get("max_chars_per_line", 15)
@@ -215,7 +226,7 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
             punctuation=style.get("punctuation", False),
         )
         for e in evs:
-            tagged.append((e, style))
+            tagged.append((e, tst if e.get("title") else style))
     tagged.sort(key=lambda es: es[0]["start"])
     # A region (a caption / sentence / voice with its own style) is laid out on its own, so its LAST
     # caption used to end as if the clip ended there — it vanished early instead of holding until the

@@ -230,7 +230,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
                           **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once)
-                          **({"cend": float(w["cend"])} if w.get("cend") is not None else {})})   # ⇥ the designer set where this caption ends
+                          **({"cend": float(w["cend"])} if w.get("cend") is not None else {}),   # ⇥ the designer set where this caption ends
+                          **({"title": str(w["title"])} if w.get("title") else {})})   # ▤ 2.20: the words of a caption marked as a title
 
     if not clean:
         return []
@@ -288,6 +289,12 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         LEAD = 0.6   # a word that starts this close BEFORE a cut is the new shot's first word (J-cut / sloppy word timing)
         phrases, cur = [], []
         for w in clean:
+            if cur and (cur[-1].get("title") or w.get("title")):   # ▤ a title is one caption: never split inside, always apart from the rest
+                if cur[-1].get("title") != w.get("title"):
+                    phrases.append(cur)
+                    cur = []
+                cur.append(w)
+                continue
             if cur:
                 prev = cur[-1]
                 other = (prev["ends_sentence"] or prev.get("brk") == "soft" or (w["start"] - prev["end"]) > pause_gap)
@@ -368,7 +375,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                    and sum(len(g) for g in glines[-1]) < minw and len(glines[-2]) > 1):
                 glines[-1].insert(0, glines[-2].pop())
             lines = [[w for g in line for w in g] for line in glines]   # flatten groups -> words
-            step = max(1, int(max_lines))
+            step = max(1, len(lines)) if phrase[0].get("title") else max(1, int(max_lines))   # ▤ a title: all its lines at once
             for j in range(0, len(lines), step):
                 chunks.append(lines[j:j + step])
 
@@ -378,6 +385,10 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         if not all_words:
             continue
         chunk_end = all_words[-1]["end"]
+        if all_words[0].get("title"):   # ▤ one event, every word on screen from the first one (no karaoke, no word by word)
+            events.append({"start": all_words[0]["start"], "end": max(chunk_end, all_words[0]["start"] + 0.1), "lines": chunk,
+                           "active_word_index": len(all_words) - 1, "manual": manual_layout, "title": all_words[0]["title"]})
+            continue
         for i, w in enumerate(all_words):
             start_time = w["start"]
             end_time = all_words[i + 1]["start"] if i + 1 < len(all_words) else chunk_end

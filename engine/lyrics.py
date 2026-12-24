@@ -311,6 +311,11 @@ def split_blocks(words, cfg, cuts=None):
         nx = words[k + 1] if k + 1 < len(words) else None
         if nx is None:
             break
+        if w.get("title") or nx.get("title"):   # ▤ 2.20: a title is one block, apart from the rest
+            if w.get("title") != nx.get("title"):
+                blocks.append(cur)
+                cur = []
+            continue
         t = str(w.get("word") or w.get("text") or "")
         gap = float(nx["start"]) - float(w["end"])
         cut = bool(cfg.get("cut_split")) and any(float(w["start"]) < c <= float(nx["start"]) for c in cl)
@@ -906,6 +911,12 @@ def build_lyric_events(words, style, cuts=None):
         from .subtitles import _clean_display as _cd
         lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": (w.get("accent") or False), "paint": w.get("paint") or None} for w in block]]
+        if block[0].get("title"):   # ▤ the whole block on screen from its first word
+            events.append({"start": float(block[0]["start"]), "end": max(float(block[0]["start"]) + 0.1, bend), "lines": lines,
+                           "active_word_index": len(block) - 1, "lyric": lay, "title": str(block[0]["title"])})
+            if bi == len(blocks) - 1 and ce is None:
+                events[-1]["_nat_end"] = last_end
+            continue
         for k, w in enumerate(block):
             s = float(w["start"])
             e = float(block[k + 1]["start"]) if k + 1 < len(block) else bend

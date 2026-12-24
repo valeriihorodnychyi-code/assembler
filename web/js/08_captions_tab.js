@@ -19,6 +19,17 @@ function capText(k){const c=_caps[k]; return c?c.lines.map(l=>l.map(w=>w.text).j
 function capRec(k){const c=_caps[k]; return c?recFor(c.a,c.next,false):null;}
 // ⚡ one caption Kinetic (or plain, when the clip is Kinetic) — a per-caption style diff on the
 // same time regions every render uses (preview = render). Undo: ↺ «Style like the others».
+// ▤ 2.20 · a caption marked as a TITLE: all its words at once (no karaoke / word by word), its own style (✎ this caption's
+// style = the whole Style tab), its own place, its edge on the Captions lane, accents and Kinetic as any caption. The mark lives on
+// the words (w.title = an id), so it travels with them (cuts, the pack, Macro). Old ▤ Titles stay as they were.
+const capIsTitle=c=>!!(c&&c.words.length&&c.words.every(w=>(realWords||[])[w.i]&&(realWords||[])[w.i].title));
+function capTitleSet(k,on){const c=_caps[k]; if(!c||!c.words.length)return; if(typeof txtSnap==="function")txtSnap(on?"▤ title":"Aa caption again");
+  const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c.a).toFixed(2);
+  c.words.forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title;});
+  commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
+  if(on){setTimeout(()=>{const n=(_caps||[]).findIndex(x=>Math.abs(x.a-c.a)<0.02); if(n>=0)sentEditStart(n,undefined,[_caps[n].a,_caps[n].next]);},350);
+    setStatus("▤ Caption "+(k+1)+" is a title: all its words at once. The Style tab now edits only it (✓ Done — back to all). Its end: drag the edge on the Captions lane.","ok");}
+  else setStatus("Aa Caption "+(k+1)+" is a caption again, word by word.","ok");}
 function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
@@ -43,6 +54,7 @@ function renderCapsView(force){
     const dots=CH.length?"<div class='cdots'>"+CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-cdot='"+p.id+"' data-ck='"+k+"' title='"+esc(p.name)+(cp===p.id?" (click again to remove)":"")+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")+"</div>":"";
     return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+((k===_capSel||_capMulti.has(k))?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +dots+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Play this caption'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" s</span>"
+      +(capIsTitle(c)?"<span class='cstyle ctitle' title='A title: all its words at once. Right-click — a caption again'>▤ TITLE</span>":"")
       +(m?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
           return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Keep this block on screen while the next one plays (click again — next two, again — off). For dates, workout names'>"+(h?"📌 +"+h:"📌 hold")+"</button>";})())
@@ -377,6 +389,8 @@ function capContext(e,kForce){
     !charsOn()?null:{label:"🎭 Caption character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"Caption character "+(k+1)}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>paintWords(c.words.map(w=>w.i),p.id,"cap")})),[{label:"⊘ No character",on:()=>paintWords(c.words.map(w=>w.i),null,"cap")},{label:"＋ New character…",on:()=>{const nm=(prompt("Character name:","")||"").trim(); if(nm)paintWords(c.words.map(w=>w.i),newPaint(nm).id,"cap");}}])),0)},
     (i0>=0&&charsOn())?{label:"🎭 Word character ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:"«"+ws.slice(i0,i1+1).map(w=>w.word).join(" ").slice(0,24)+"»"}].concat(readPalette().map(p=>({label:"<i style='display:inline-block;width:10px;height:10px;border-radius:50%;background:"+p.color+";margin-right:6px'></i>"+String(p.name).replace(/</g,"&lt;"),on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,p.id,"word");}})),[{label:"⊘ No character",on:()=>{const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);paintWords(idx,null,"word");}}])),0)}:null,
     "-",
+    capIsTitle(c)?{label:"Aa Caption again · word by word",title:"No longer a title: its words come one by one again",on:()=>capTitleSet(k,false)}
+      :{label:"▤ Title · this caption",title:"All its words at once, its own style and place — instead of an extra text layer. Make it the words you want first (⊕ merge, ✎ text)",on:()=>capTitleSet(k,true)},
     (()=>{const cur=(m?phraseCtrl(m):readControls()), on=!!cur.lyrOn;
       return {label:on?"Aa Plain · this caption":"⚡ Kinetic · this caption",title:on?"This caption in regular style, the rest as is":"Only this caption as kinetic (look and settings from Style → ⚡ Kinetic), the rest as is",on:()=>capKineticOne(k,!on)};})(),
     (typeof lyricsOn==="function"&&lyricsOn()&&k<_caps.length-1)?(()=>{const fw=c.words[0]&&c.words[0].i>=0?ws[c.words[0].i]:null, h=+(fw&&fw.lhold)||0;

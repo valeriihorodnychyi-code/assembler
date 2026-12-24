@@ -411,12 +411,24 @@ function render(t,dur){
   drawCaptions(t,dur,oc,VW_,1920);
   ctx.drawImage(_capOff,col.x0,0,col.cw,H);
   const cd=$("capDrag"); if(cd&&cd.style.display!=="none"){cd.style.left=(col.x0/W*100)+"%"; cd.style.width=(col.cw/W*100)+"%";}}
+var _capHit=null;
+// ✦ 2.20 · right-click a word of a caption (or a caption-title) on the paused frame: no accent → accent 1 → accent 2 … → none.
+// Kinetic captions keep their own right-click (a step up, then the colour). Old ▤ Titles keep theirs.
+(function capAccentClick(){const vp=$("viewport"); if(!vp)return;
+  vp.addEventListener("contextmenu",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!videoLoaded||!video.paused||!_capHit||!(realWords||[]).length)return;
+    if(typeof titleAt==="function"&&titleAt(e))return; if((serverLayout||[]).some(x=>x.lyric&&video.currentTime>=x.start&&video.currentTime<x.end))return;
+    if(Math.abs((_capHit.t||0)-(video.currentTime||0))>0.05)return;
+    const r=canvas.getBoundingClientRect(), x=(e.clientX-r.left)*canvas.width/r.width, y=(e.clientY-r.top)*canvas.height/r.height;
+    const p=_capHit.pos.find(q=>x>=q.x-6&&x<=q.x+q.w+6&&y>=q.y-4&&y<=q.y+q.h+4); if(!p)return;
+    const i=(realWords||[]).findIndex(w=>Math.abs(+w.start-(+p.start))<0.005); if(i<0)return; e.preventDefault(); e.stopPropagation();
+    const ids=accList().map(a=>a.id), cur=realWords[i].accent, k=cur?ids.indexOf(cur===true?"a1":cur):-1, nx=k+1<ids.length?ids[k+1]:null;
+    sentAccent(i,i,nx===null?null:(nx==="a1"?true:nx),true);},true);})();
 function drawCaptions(t,dur,ctx,W,H){
   const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};   // on THIS context (the 9:16 column canvas too)
   _capRange=null;   // current on-screen caption time range (for the Words-view highlight)
   {const _cd=$("capDrag");if(_cd){_cd.style.display="none"; _cd.style.left=""; _cd.style.width="";}}   // #3 drag-band hidden unless a caption is actually on screen (set below)
   if(capsOffNow())return;          // 🚫 our captions OFF for this clip
-  const s=styleAt(t);
+  let s=styleAt(t);
   const cw=(typeof capWin==="function")?capWin():{in:null,out:null};   // hide captions outside the in/out window
   if((cw.in!=null&&t<cw.in)||(cw.out!=null&&t>=cw.out))return;
   const scale=1;   // no per-format scaling — caption px absolute, identical in every format (matches engine)
@@ -440,6 +452,7 @@ function drawCaptions(t,dur,ctx,W,H){
   let ev=events.find(e=>t>=e.start&&t<e.end);
   if(!ev){if(_scFac>0){const r=_scrimRect||fallbackRect();paintScrim(r.y0,r.Hh,_scFac);}return;} // in a gap / pre-roll: keep the scrim, no text
   {var _fw=ev.lines.reduce((a,l)=>a.concat(l),[]); _capRange=_fw.length?[_fw[0].start,_fw[_fw.length-1].end]:[ev.start,ev.end];}
+  if(ev.title)s={...s,karaokeOn:false,kpOn:false,animType:"none"};   // ▤ 2.20: a caption marked as a title: all of it at once, nothing word by word (= engine _title_style)
   if(ev.lyric){drawLyric(ev,t,s,W,H,(typeof video!=="undefined"&&video&&videoLoaded&&!video.paused),events);return;}   // 🎵 Lyrics: placed by the server   // whole caption phrase range → highlight the full phrase, not one word
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)
   // several accents: word.accent = true / "a1" → the main one (s.acc*), "a2"… → s.accentsX (same field names)
@@ -488,6 +501,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
     const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
     pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
+  if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
   const posM=pos.filter(p=>p.fx2==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; const tau=lyrFxTau(t-(+p.start||0),p.fxs,p.fxf), kp=p.fx2==="pulse"?lyrFxPulse(p.fxa,tau,!!p.fxo):1, fa=p.fx2==="flicker"?lyrFxFlicker(p.fxa,tau,!!p.fxo):1;

@@ -1652,5 +1652,8 @@ window.I18N_UA={
 "How it comes in. Lines: one line after another": "Як з’являється. Lines: рядки по черзі",
 "How it goes away": "Як зникає",
 "How long it takes": "Скільки триває",
+"No longer a title: its words come one by one again": "Більше не тайтл: слова знову з’являються по одному",
+"All its words at once, its own style and place — instead of an extra text layer. Make it the words you want first (⊕ merge, ✎ text)": "Усі слова одразу, свій стиль і місце — замість окремого шару тексту. Спершу зроби потрібні слова (⊕ merge, ✎ текст)",
+"A title: all its words at once. Right-click — a caption again": "Тайтл: усі слова одразу. Правий клік — знову титр",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };

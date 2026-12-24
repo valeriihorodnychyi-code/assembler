@@ -3423,6 +3423,7 @@ def api_layout(req: LayoutReq):
                        for w in line] for line in e.get("lines", [])],
             **({"lyric": e["lyric"]} if e.get("lyric") else {}),
             **({"side": e["side"]} if e.get("side") else {}),
+            **({"title": e["title"]} if e.get("title") else {}),   # ▤ 2.20: a caption marked as a title
         })
     return {"events": events}
 
