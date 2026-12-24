@@ -1434,6 +1434,41 @@ def _official_names():
     return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json"))
 
 
+# ☆ 2.18 · title templates: a title saved in Edit, to put on any clip / creative later. On this Mac, in every project
+# (~/.assembler/title_templates.json); not in the shared styles folder, so nothing reaches the team by itself.
+_TPL_FILE = os.path.join(_ASSEMBLER_HOME, "title_templates.json")
+
+
+def _tpl_read():
+    try:
+        with open(_TPL_FILE, encoding="utf-8") as f:
+            d = _json.load(f)
+        return d if isinstance(d, list) else []
+    except Exception:  # noqa: BLE001  (no file yet / broken)
+        return []
+
+
+class TplReq(BaseModel):
+    list: List[dict]
+
+
+@app.get("/api/title_templates")
+def get_title_templates():
+    return {"list": _tpl_read()}
+
+
+@app.post("/api/title_templates")
+def post_title_templates(req: TplReq):
+    if len(req.list) > 200:
+        raise HTTPException(400, "Too many templates (200 at most).")
+    os.makedirs(_ASSEMBLER_HOME, exist_ok=True)
+    tmp = _TPL_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        _json.dump(req.list, f, ensure_ascii=False)
+    os.replace(tmp, _TPL_FILE)
+    return {"list": req.list}
+
+
 @app.get("/api/styles")
 def get_styles():
     # `official` = the shipped defaults (repo styles/); the UI shows these WITHOUT a ★.

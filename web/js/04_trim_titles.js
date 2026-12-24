@@ -558,7 +558,7 @@ function renderTitles(){
     "<div style='padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)'>"
     +"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'>"
     +"<b style='font-size:11.5px;color:var(--accent2)'>Title "+(i+1)+" · text for "+L+"</b>"
-    +"<span><span data-tcopy='"+i+"' title='Take font/color/outline/shadow/box from the current caption style' style='cursor:pointer;color:var(--accent2);font-size:11px;margin-right:9px'>⧉ style from captions</span>"
+    +"<span><span data-tsave='"+i+"' title='Save this title as a template: for other clips here and for ▤ Macro' style='cursor:pointer;color:#fbbf24;font-size:11px;margin-right:9px'>☆ template</span><span data-tcopy='"+i+"' title='Take font/color/outline/shadow/box from the current caption style' style='cursor:pointer;color:var(--accent2);font-size:11px;margin-right:9px'>⧉ style from captions</span>"
     +"<span data-trm='"+i+"' title='Remove title' style='cursor:pointer;color:var(--muted);font-size:13px'>✕</span></span></div>"
     +"<textarea data-ttext='"+i+"' rows='2' placeholder='LIMITED OFFER&#10;ENDS MARCH 14' style='width:100%;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;font-family:inherit;resize:vertical'>"
     +String(titleText(t,tLang())||"").replace(/</g,"&lt;")+"</textarea>"
@@ -626,6 +626,7 @@ function renderTitles(){
   upd("data-tppx","platePadX",Number); upd("data-tppy","platePadY",Number); upd("data-tpr","plateRadius",Number);
   hlCardWire(box);
   box.querySelectorAll("[data-tcopy]").forEach(x=>x.onclick=()=>{copyCaptionStyleToTitle(+x.dataset.tcopy);});
+  box.querySelectorAll("[data-tsave]").forEach(x=>x.onclick=()=>ttplSave(+x.dataset.tsave));
   box.querySelectorAll("[data-trm]").forEach(x=>x.onclick=()=>{titles.splice(+x.dataset.trm,1);syncTitlesToClip();renderTitles();renderLocTitles();
     if(typeof scheduleExact==="function")scheduleExact();});
 }

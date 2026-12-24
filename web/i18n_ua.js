@@ -1641,5 +1641,13 @@ window.I18N_UA={
 "The colour of this line": "Колір цього рядка",
 "A plate under this line": "Плашка під цим рядком",
 "The colour of its plate": "Колір його плашки",
+"Save this title as a template: for other clips here and for ▤ Macro": "Зберегти цей тайтл як шаблон: для інших кліпів тут і для ▤ Macro",
+"The text of the clip: its first sentence (the captions of those words step aside)": "Текст кліпу: його перше речення (титри цих слів поступаються)",
+"The text saved in the template, the same everywhere": "Текст, збережений у шаблоні, однаковий усюди",
+"＋ Put it on this clip": "＋ Поставити на цей кліп",
+"Remove the template": "Видалити шаблон",
+"None yet: ☆ on a title card saves it as a template.": "Поки немає: ☆ на картці тайтла зберігає його як шаблон.",
+"A Condensed title with the first sentence of the clip, shown while it is said; the captions of those words step aside": "Тайтл Condensed з першим реченням кліпу, видно поки його говорять; титри цих слів поступаються",
+"The text a ☆ template gets on a creative. Click to switch": "Який текст отримує ☆ шаблон на креативі. Клік — перемкнути",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };

@@ -35,7 +35,11 @@ function bkTitles(h){const {list,on}=titlesForHook(h); return on?cloneTitles(lis
 function bkPut(h,list){h.titles=list; h.titlesOn=list.length>0;}
 function bkText(t,h,v){const L=bkLang(h); t.texts=Object.assign({},t.texts); t.texts[L]=v; if(!t.texts.en)t.texts.en=v;}
 const BULK={
-  headline:(h,c)=>{let own=bkTitles(h); if(c.like!==undefined){const s=c.like, t=own.find(x=>!bkDisc(x)), L=bkLang(h), has=(s.texts||{})[L]; if(!s)return; const n=Object.assign(reClone(c.look||!t?s:t),{id:t?t.id:newTitle().id}); if(t&&!(c.text&&has))n.texts=reClone(t.texts); else if(t&&c.text)n.texts=Object.assign({},t.texts,{[L]:has}); if(t)own[own.indexOf(t)]=n; else own.unshift(n); bkPut(h,own); return;}   // 🖌 the look (and the text) of another creative; an own text in its own language stays
+  headline:(h,c)=>{let own=bkTitles(h);
+    if(c.tpl){const tp=ttplGet(c.tpl); if(!tp)return; const t=own.find(x=>!bkDisc(x)), keep=ttplMode; ttplMode=c.mode||"creo";   // ☆ 2.18: a saved title, its text by the mode of the moment it was put
+      const r=ttplMake(tp,h.words,h.trim,bkLang(h),h.titles!=null?t:null);   /* a title it only shows from the open clip is not its own text */ ttplMode=keep; r.t.id=t?t.id:r.t.id; if(t)own[own.indexOf(t)]=r.t; else own.unshift(r.t);
+      if(r.capIn!=null)h.cap_in=Math.max(h.cap_in!=null?+h.cap_in:0,r.capIn); bkPut(h,own); return;}
+    if(c.like!==undefined){const s=c.like, t=own.find(x=>!bkDisc(x)), L=bkLang(h), has=(s.texts||{})[L]; if(!s)return; const n=Object.assign(reClone(c.look||!t?s:t),{id:t?t.id:newTitle().id}); if(t&&!(c.text&&has))n.texts=reClone(t.texts); else if(t&&c.text)n.texts=Object.assign({},t.texts,{[L]:has}); if(t)own[own.indexOf(t)]=n; else own.unshift(n); bkPut(h,own); return;}   // 🖌 the look (and the text) of another creative; an own text in its own language stays
    if(c.set){const t=own.find(x=>!bkDisc(x)); if(t){Object.assign(t,c.set); bkPut(h,own);} return;}   // size / place / colour, the text stays
     if(c.off){bkPut(h,own.filter(bkDisc)); return;}
     const v=c.own&&c.own.has(c.row||h)?c.own.get(c.row||h):c.text; if(!String(v||"").trim())return;

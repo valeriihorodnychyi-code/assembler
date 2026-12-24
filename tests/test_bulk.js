@@ -16,12 +16,15 @@ const R = new Function("env", `
   const libAssets=()=>({A:[{lang:"en"}],B:[{lang:"en"},{lang:"es"}]}), libItemFor=()=>({lang:"en"});
   const rowMusic=h=>h&&h.row&&h.row.music||null;
   ${rows}
+  let ttplMode="creo", ttpl=[], _titleSeq=100; const tLang=()=>"en";
+  ${part(js("07_gen_parts.js"), "const sentEnd=", "const _fmtT")}
+  ${part(js("24_title_tpl.js"), "const ttplGet=", "// Edit: ＋")}
   ${part(bulk, "const bkName", "function rowSelPaint")}
   ${part(bulk, "const bkDisc=", "function bulkApply")}
   const rp={live:1}, rowToEdit=()=>{}, tbOn=()=>false, tbNo=()=>"", setStatus=()=>{};
   ${part(js("23_table.js"), "function tbUp", "// 2.14")}
   ${part(js("23_table.js"), "const _fw=", "// ----- ✕ off the pack")}
-  return {tbFollow, bulkPlan, bulkRun, rowSeq, setHooks:h=>hooks=h, body:b=>bodyParts=b};`)(env);
+  return {tbFollow, bulkPlan, bulkRun, rowSeq, setHooks:h=>hooks=h, body:b=>bodyParts=b, tpl:l=>{ttpl.length=0; ttpl.push(...l);}};`)(env);
 const parts = h => R.rowSeq(h).map(x => x.ref + (x.dflt ? "*" : "")).join(" ");
 const strip = h => JSON.stringify([h.titles && h.titles.map(t => ({ ...t, id: 0 })), h.titlesOn, h.style, h.ctrl, R.rowSeq(h).map(x => [x.ref, !!x.dflt]), (h.row || {}).music]);
 const run = (h, ch) => { const was = JSON.stringify(h), p = R.bulkPlan([h], ch)[0]; assert.strictEqual(JSON.stringify(h), was, "the preview must not touch the row"); R.bulkRun(h, ch, h); assert.strictEqual(strip(p.after), strip(h), "preview = result"); return p; };
@@ -72,4 +75,15 @@ const hl = (text, look, own) => ({ headline: { text, look: look || "keep", own: 
   run(o, { pack: { ref: "P3" } }); R.tbFollow(); run(o, { pack: { ref: "P5" } }); R.tbFollow(); assert.deepStrictEqual([parts(v), parts(w)], ["self A P3", "self A P5"], "its own stays its own, also after the original was the same for a while");
   run(v, { pack: { ref: "P5" } }); R.tbFollow(); run(o, { pack: { ref: "P4" } }); R.tbFollow(); assert.strictEqual(parts(v), "self A P4", "set back to the original by hand: follows again");
   assert.strictEqual(R.tbFollow().length, 0); run(v, { body: { refs: ["B"] } }); assert.strictEqual(R.tbFollow().length, 0, "the original doesn't follow the variant"); assert.strictEqual(parts(o), "self A P4"); }
+{ // ☆ 2.18 · a template: «text of the creative» = its own headline, else its first sentence (captions after it); «the template's» = its own text
+  R.tpl([{ id: "T", name: "Give", t: { texts: { en: "Give me 32 days" }, preset: "condensed", y: .3, in: "", out: "2.2", lines: { 0: { plate: "#e5342b" } } } }]);
+  const W = s => s.split(" ").map((w, k) => ({ word: w, start: .3 + k * .45, end: .7 + k * .45 }));
+  const a = { lang: "en", words: W("Stop dieting today! Walk instead.") }; run(a, { headline: { tpl: "T", mode: "creo" } });
+  assert.deepStrictEqual([a.titles[0].texts.en, a.titles[0].out, a.titles[0].preset, a.titles[0].lines[0].plate, a.cap_in], ["Stop dieting today!", "1.75", "condensed", "#e5342b", 1.75]);
+  const b = { lang: "en", words: W("Hi there."), titles: [{ texts: { en: "My own" }, in: "1", out: "3" }] }; run(b, { headline: { tpl: "T", mode: "creo" } });
+  assert.deepStrictEqual([b.titles[0].texts.en, b.titles[0].in, b.titles[0].preset, b.cap_in], ["My own", "1", "condensed", undefined], "its own text and time stay");
+  const c = { lang: "es", words: W("Hola amigas.") }; run(c, { headline: { tpl: "T", mode: "custom" } });
+  assert.deepStrictEqual([c.titles[0].texts.en, c.titles[0].out, c.cap_in], ["Give me 32 days", "2.2", undefined]);
+  const d = { lang: "en", words: W("a b c d e f g"), trim: [1.2, 3.2] }; run(d, { headline: { tpl: "T", mode: "creo" } });
+  assert.strictEqual(d.titles[0].texts.en, "c d e f", "the speech after the trim In"); }
 console.log("bulk: all passed");
