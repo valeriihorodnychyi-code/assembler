@@ -27,9 +27,21 @@ function capTitleSet(k,on){const c=_caps[k]; if(!c||!c.words.length)return; if(t
   const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c.a).toFixed(2);
   c.words.forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title;});
   commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
-  if(on){setTimeout(()=>{const n=(_caps||[]).findIndex(x=>Math.abs(x.a-c.a)<0.02); if(n>=0)sentEditStart(n,undefined,[_caps[n].a,_caps[n].next]);},350);
+  if(on){const R=[c.a,c.next]; setTimeout(()=>sentEditStart(k,undefined,R),350);
     setStatus("▤ Caption "+(k+1)+" is a title: all its words at once. The Style tab now edits only it (✓ Done — back to all). Its end: drag the edge on the Captions lane.","ok");}
   else setStatus("Aa Caption "+(k+1)+" is a caption again, word by word.","ok");}
+// ▤ 2.20.1 · several captions → ONE title (one paragraph): every caption from the first to the last selected gets the same mark,
+// so they come as one, without ⊕ merge. Their style: the first one that has its own (else the captions' style), over the whole title.
+function capTitleMany(ks,on){ks=ks.slice().sort((a,b)=>a-b); const k0=ks[0], k1=ks[ks.length-1], c0=_caps[k0], c1=_caps[k1]; if(!c0||!c1)return;
+  if(typeof txtSnap==="function")txtSnap(on?"▤ title of "+(k1-k0+1)+" captions":"Aa captions again");
+  const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c0.a).toFixed(2), span=[];
+  for(let k=k0;k<=k1;k++)(_caps[k]?_caps[k].words:[]).forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title; span.push(k);});
+  if(on){let src=null; for(let k=k0;k<=k1&&!src;k++){const m=recFor(_caps[k].a,_caps[k].next,false); if(m&&(m.name||Object.keys(m.diff||{}).length||m.ctrl))src=JSON.parse(JSON.stringify(m));}
+    const m=recFor(c0.a,c1.next,true); if(m&&src){if(src.ctrl&&!src.diff){src.diff=ctrlDiff(src.ctrl,readPanel());} m.diff=src.diff||{}; m.name=src.name||null;}}
+  _capMulti=new Set(); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
+  if(on){const R=[c0.a,c1.next]; setTimeout(()=>sentEditStart(k0,undefined,R),400);   // the whole title's range, not the layout of a moment ago
+    setStatus("▤ "+(k1-k0+1)+" captions are one title now: all the words at once. The Style tab edits only it (✓ Done — back to all), Enter in the text — a new line.","ok");}
+  else setStatus("Aa "+(k1-k0+1)+" captions again, word by word.","ok");}
 function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
@@ -369,6 +381,8 @@ function capContext(e,kForce){
   e.preventDefault();
   if(_capMulti.size>1&&_capMulti.has(k)){const ks=[..._capMulti].sort((a,b)=>a-b);   // ☑ several captions: one action for all
     ctxMenu(e,[{head:ks.length+" captions · "+(ks[0]+1)+"–"+(ks[ks.length-1]+1)},
+      (ks.every(q=>capIsTitle(_caps[q]))?{label:"Aa Captions again · these "+ks.length,on:()=>capTitleMany(ks,false)}
+        :{label:"▤ Title · these "+ks.length+" as one",title:"One title, one paragraph: all their words at once, one style — no need to ⊕ merge them first"+(ks[ks.length-1]-ks[0]+1>ks.length?". The captions between them go in too":""),on:()=>capTitleMany(ks,true)}),
       {label:"⚡ Kinetic · these "+ks.length,title:"Each of them as kinetic (look: Style → ⚡ Kinetic); Alt+drag on the picture moves a block",on:()=>capKineticMany(ks,true)},
       {label:"Aa Plain · these "+ks.length,on:()=>capKineticMany(ks,false)},
       {label:"🎨 Style from preset ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:ks.length+" captions in style"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>capPresetMany(ks,n)})))),0)},

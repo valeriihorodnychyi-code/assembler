@@ -240,7 +240,7 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         nxt = float(tagged[k + 1][0]["start"])
         gap = nxt - float(nat)
         end = nxt if gap <= 1.5 else min(nxt, float(nat) + 0.4)
-        for c in cl:                                  # never across a scene cut
+        for c in ([] if e.get("title") else cl):      # never across a scene cut (a title: through them)
             if e["start"] < c < end:
                 end = c
                 break

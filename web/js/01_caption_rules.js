@@ -492,7 +492,8 @@ function drawCaptions(t,dur,ctx,W,H){
   const lgOf=l=>{let g=0; l.forEach(w=>{if(w.ak){const v=(+AC(w.ak).accLineGap||0)*scale; if(Math.abs(v)>Math.abs(g))g=v;}}); return g;};
   const LG=lines.map(lgOf), LT=[]; {let yy=0; for(let i=0;i<lines.length;i++){if(i){const a=LG[i-1],b=LG[i]; yy+=lineH+lineSp+(Math.abs(a)>=Math.abs(b)?a:b);} LT.push(yy);}}
   const totalH=lines.length?LT[lines.length-1]+lineH:0;
-  const startY=(H-s.marginBottom*(H/1920))-totalH/2;   // = engine: Bottom margin is in 1920-tall units (a 16:9 / 1:1 full-width caption sat lower in the render than in the preview)
+  let startY=(H-s.marginBottom*(H/1920))-totalH/2;
+  if(ev.title)startY=totalH<H*0.88?Math.max(H*0.06,Math.min(startY,H*0.94-totalH)):(H-totalH)/2;   // ▤ a tall title stays inside the frame (= engine)   // = engine: Bottom margin is in 1920-tall units (a 16:9 / 1:1 full-width caption sat lower in the render than in the preview)
   const spaceW=ctx.measureText(" ").width;
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
   const pos=[];let y=startY;

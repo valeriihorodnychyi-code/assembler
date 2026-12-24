@@ -421,7 +421,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
     if events:
         L = events[-1]
         L["_nat_end"] = L["end"]       # build_timeline re-bridges it to the NEXT region's first caption
-        L["end"] = min(L["end"], L["start"] + HOLD_MAX)
+        if not L.get("title"):         # ▤ a title is on screen all the time its words are said (and then its tail)
+            L["end"] = min(L["end"], L["start"] + HOLD_MAX)
         if L["end"] <= L["start"]:
             L["end"] = L["start"] + 0.4
 
@@ -434,6 +435,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             # a caption the designer merged ACROSS a cut (brk "join") stays on through it: the next
             # event is the same caption, so its words must not blink off at the cut
             if k + 1 < len(events) and _first(events[k + 1]) is not None and _first(events[k + 1]) == _first(e):
+                continue
+            if e.get("title"):                         # ▤ a title stays on through the scene cuts inside it
                 continue
             for c in cl:
                 if e["start"] < c < e["end"]:
@@ -1065,6 +1068,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     total_height = (line_tops[-1] + line_height) if lines else 0
     margin_bottom = int(int(style_cfg.get("margin_bottom", 300)) * (height / 1920.0) * scale_factor)
     start_y = (height - margin_bottom) - (total_height / 2)
+    if event.get("title"):   # ▤ 2.20.1: a tall title stays inside the frame (6 % from the top / bottom) = drawCaptions
+        start_y = max(height * 0.06, min(start_y, height * 0.94 - total_height)) if total_height < height * 0.88 else (height - total_height) / 2
     # box nudge: moves plate/highlight boxes up(+)/down(-) without moving the text
     box_off = int(int(style_cfg.get("box_offset_y", 0)) * scale_factor)
 

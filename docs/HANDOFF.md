@@ -69,6 +69,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   words: engine `build_events` / lyrics `split_blocks` make it ONE event with every word (`title` on the event, `/api/layout` passes it),
   `compose._title_style` = no karaoke / word animation (In / Out stay); the preview does the same (`drawCaptions`, ev.title). It opens
   «✎ this caption's style» right away. Right-click a word of a plain caption on the paused frame = accent 1 → 2 → … → none (`_capHit`).
+  2.20.1: several selected captions → one title (`capTitleMany`, one phrase record over the whole range); a title is not cut at scene
+  cuts nor capped at 1.5 s, and a tall one is kept 6 % inside the frame (engine `render_subtitle_png` = `drawCaptions`).
   Not yet: Macro «first sentence = title» for many creatives, carrying the mark to dubbed languages, a long edge past the next caption.
 - **The idea (Val, 2026-12-24): a caption becomes the title.** 2.17–2.19 titles are «raw»
   for him (accents only by *stars*, no shadow in looks, the panel / frame / text split). Plan agreed in words: right-click a caption →

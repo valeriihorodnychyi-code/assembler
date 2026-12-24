@@ -895,7 +895,7 @@ def build_lyric_events(words, style, cuts=None):
             bend = float(nxt["start"]) if gap <= 1.5 else last_end + 0.4
         else:
             bend = last_end + 0.4
-        if cfg.get("cut_split"):
+        if cfg.get("cut_split") and not block[0].get("title"):   # ▤ a title stays on through the cuts
             for c in cl:
                 if float(block[0]["start"]) < c < bend:
                     bend = c

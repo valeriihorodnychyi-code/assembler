@@ -47,3 +47,15 @@ def test_without_the_mark_nothing_changes():
     s = st.normalize({})
     a = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}])
     assert all(not e.get("title") for e, _ in a) and a[0][0]["active_word_index"] == 0
+
+
+def test_a_long_title_stays_through_cuts_and_till_its_last_word():
+    ws = words("We are looking for ladies only ten min a day to become unrecognizable and make the year you stick to it", 0.1)
+    for w in ws:
+        w["title"] = "t"
+    for kin in (False, True):
+        s = st.normalize({})
+        if kin:
+            s["lyrics"] = dict(s.get("lyrics") or {}, enabled=True, cut_split=True)
+        e = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}], cuts=[1.6, 3.2])[0][0]
+        assert e["start"] == ws[0]["start"] and e["end"] >= ws[-1]["end"] - 1e-6, (kin, e["end"])

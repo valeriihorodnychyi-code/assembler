@@ -1655,5 +1655,7 @@ window.I18N_UA={
 "No longer a title: its words come one by one again": "Більше не тайтл: слова знову з’являються по одному",
 "All its words at once, its own style and place — instead of an extra text layer. Make it the words you want first (⊕ merge, ✎ text)": "Усі слова одразу, свій стиль і місце — замість окремого шару тексту. Спершу зроби потрібні слова (⊕ merge, ✎ текст)",
 "A title: all its words at once. Right-click — a caption again": "Тайтл: усі слова одразу. Правий клік — знову титр",
+"One title, one paragraph: all their words at once, one style — no need to ⊕ merge them first": "Один тайтл, один абзац: усі їхні слова одразу, один стиль — ⊕ merge не потрібен",
+". The captions between them go in too": ". Титри між ними теж увійдуть",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };
