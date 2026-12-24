@@ -59,3 +59,15 @@ def test_a_long_title_stays_through_cuts_and_till_its_last_word():
             s["lyrics"] = dict(s.get("lyrics") or {}, enabled=True, cut_split=True)
         e = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}], cuts=[1.6, 3.2])[0][0]
         assert e["start"] == ws[0]["start"] and e["end"] >= ws[-1]["end"] - 1e-6, (kin, e["end"])
+
+
+def test_title_lines_go_by_width_not_by_max_chars():
+    ws = words("We are looking for ladies only ten min a day to become unrecognizable", 0.1)
+    for w in ws:
+        w["title"] = "t"
+    ws[4]["brk"] = "nl"
+    s = st.normalize({"font_size": 70, "max_chars_per_line": 10})
+    e = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}], fmt="9:16")[0][0]
+    L = [" ".join(w["text"] for w in l) for l in e["lines"]]
+    assert any(x.endswith("LADIES") for x in L) and not any("LADIES ONLY" in x for x in L)   # the ↵ after «ladies»
+    assert max(len(x) for x in L) > 10                                       # longer than Max chars

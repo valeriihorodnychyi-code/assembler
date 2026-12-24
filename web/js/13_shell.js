@@ -18,7 +18,8 @@ function syncBoardFromEdit(){ try{
       h.capsOff=!!v.capsOff; if(ctrl&&!h.ownStyle){h.ctrl=JSON.parse(JSON.stringify(ctrl)); h.style=toEngineStyle(h.ctrl);}   // ownStyle (2.7): the row got its style on the board
       if(!h.titles&&titles&&titles.length&&same){h.titles=cloneTitles(); h.titlesOn=titlesOn();}});});
 }catch(e){console.warn("syncBoardFromEdit",e);} }
-function setMode(m){
+function setMode(m){if(typeof capPoolPaint==="function")setTimeout(capPoolPaint,0);   // ☑ the caption-pool tabs belong to Edit
+
   if(typeof sentToolHide==="function")sentToolHide();   // the word bar of Captions stays in Edit
   if(currentMode==="edit"&&(m==="asm"||m==="loc"))syncBoardFromEdit();
   if(m==="loc")m="asm";   // 2.1.29: the LOC tab is gone (dubbing → MarTech); old calls land on Assemble
@@ -724,7 +725,7 @@ function buildInspector(){
   {const gc=$("groupCol"), pcx=$("previewCol"); if(gc&&pcx){gc.classList.add("pstrip"); pcx.insertBefore(gc,pcx.firstChild); if(typeof renderHookStrip==="function")renderHookStrip();}}   // Projects: a strip over the video, only when there is more than one clip
   const rail=mk("button","ilrail","<span>Text ›</span>"); rail.type="button"; rail.id="ilRail"; rail.title="Expand text panel"; L.appendChild(rail);
   const pc=$("previewCol"); if(pc&&pc.parentElement)pc.parentElement.insertBefore(L,pc);
-  const colSet=c=>{L.classList.toggle("col",c);document.body.classList.toggle("ilcol",c);try{localStorage.setItem("cs_ilCol",c?"1":"0");}catch(_){}setTimeout(()=>{if(typeof fitVideo==="function")fitVideo();if(typeof drawLanes==="function")drawLanes();},320);};
+  const colSet=c=>{if(typeof capPoolPaint==="function")setTimeout(capPoolPaint,340); L.classList.toggle("col",c);document.body.classList.toggle("ilcol",c);try{localStorage.setItem("cs_ilCol",c?"1":"0");}catch(_){}setTimeout(()=>{if(typeof fitVideo==="function")fitVideo();if(typeof drawLanes==="function")drawLanes();},320);};
   L.querySelector("#ilCol").onclick=()=>colSet(true);
   rail.onclick=()=>{colSet(false);   // Sub_: opening Text on a clip without words starts the transcribe right away
     const tb=$("transcribeBtn"); if(SUB&&videoLoaded&&!(realWords&&realWords.length)&&tb&&!tb.disabled)setTimeout(()=>tb.click(),60);};

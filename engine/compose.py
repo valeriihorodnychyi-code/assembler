@@ -167,6 +167,33 @@ def _tag_sides(tagged):
     return tagged
 
 
+def _title_wrap(event, style, fmt):
+    """▤ 2.20.2 · a title's lines by the real width of its text in the frame, not by «Max chars» (so the other captions keep
+    theirs); ↵ (brk "nl") still breaks. The preview gets these lines from /api/layout."""
+    from .subtitles import load_font
+    words = [w for line in event["lines"] for w in line]
+    if not words:
+        return event["lines"]
+    W = (ff.DIMS.get(fmt) or (1080, 1920))[0] if fmt else 1080
+    size = int(style.get("font_size", 80))
+    f = load_font(st.resolve_font(style.get("font_name")), size)
+    maxw, sp = W * 0.86, f.getlength(" ")
+    lines, cur, cw = [], [], 0.0
+    for w in words:
+        ww = f.getlength(str(w.get("text", "")))
+        if cur and cw + sp + ww > maxw:
+            lines.append(cur)
+            cur, cw = [], 0.0
+        cw = ww if not cur else cw + sp + ww
+        cur.append(w)
+        if w.get("brk") == "nl":
+            lines.append(cur)
+            cur, cw = [], 0.0
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 def _title_style(style):
     """▤ 2.20 · a caption marked as a title: the same style, but nothing word by word (no karaoke, no word animation);
     its In / Out (the caption's appear / leave) stays. = web/js/01_caption_rules.js drawCaptions (ev.title)."""
@@ -226,6 +253,8 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
             punctuation=style.get("punctuation", False),
         )
         for e in evs:
+            if e.get("title"):
+                e["lines"] = _title_wrap(e, style, fmt)
             tagged.append((e, tst if e.get("title") else style))
     tagged.sort(key=lambda es: es[0]["start"])
     # A region (a caption / sentence / voice with its own style) is laid out on its own, so its LAST

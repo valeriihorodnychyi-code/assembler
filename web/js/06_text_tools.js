@@ -5,7 +5,7 @@ $("txtViewSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   const ta=$("transcript"), box=$("transcriptWords");
   if($("wordTools"))$("wordTools").style.display=(txtView==="words")?"flex":"none";
   const sb=$("transcriptSents"); if(sb)sb.style.display=(txtView==="sents")?"flex":"none";
-  const cb=$("transcriptCaps"); if(cb)cb.style.display=(txtView==="caps")?"flex":"none";
+  const cb=$("transcriptCaps"); if(cb)cb.style.display=(txtView==="caps")?"flex":"none"; if(typeof capPoolPaint==="function")setTimeout(capPoolPaint,0);
   if(txtView==="caps"){ if(ta)ta.style.display="none"; if(box)box.style.display="none"; renderCapsView(true); }
   capsHelp();
   if($("sentBar"))$("sentBar").style.display="none";

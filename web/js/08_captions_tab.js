@@ -38,10 +38,33 @@ function capTitleMany(ks,on){ks=ks.slice().sort((a,b)=>a-b); const k0=ks[0], k1=
   for(let k=k0;k<=k1;k++)(_caps[k]?_caps[k].words:[]).forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title; span.push(k);});
   if(on){let src=null; for(let k=k0;k<=k1&&!src;k++){const m=recFor(_caps[k].a,_caps[k].next,false); if(m&&(m.name||Object.keys(m.diff||{}).length||m.ctrl))src=JSON.parse(JSON.stringify(m));}
     const m=recFor(c0.a,c1.next,true); if(m&&src){if(src.ctrl&&!src.diff){src.diff=ctrlDiff(src.ctrl,readPanel());} m.diff=src.diff||{}; m.name=src.name||null;}}
-  _capMulti=new Set(); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
+  _capMulti=new Set(); setTimeout(capPoolPaint,0); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   if(on){const R=[c0.a,c1.next]; setTimeout(()=>sentEditStart(k0,undefined,R),400);   // the whole title's range, not the layout of a moment ago
     setStatus("▤ "+(k1-k0+1)+" captions are one title now: all the words at once. The Style tab edits only it (✓ Done — back to all), Enter in the text — a new line.","ok");}
   else setStatus("Aa "+(k1-k0+1)+" captions again, word by word.","ok");}
+// 🎨 2.20.2 · one own style for several captions: one phrase record over them all, the Style tab edits it (they stay captions)
+function capStyleMany(ks){ks=ks.slice().sort((a,b)=>a-b); const c0=_caps[ks[0]], c1=_caps[ks[ks.length-1]]; if(!c0||!c1)return;
+  let src=null; for(const k of ks){const m=recFor(_caps[k].a,_caps[k].next,false); if(m&&(m.name||Object.keys(m.diff||{}).length)){src=JSON.parse(JSON.stringify(m)); break;}}
+  const R=[c0.a,c1.next], m=recFor(R[0],R[1],true); if(m&&src){m.diff=src.diff||{}; m.name=src.name||null;}
+  _capMulti=new Set(); capPoolPaint(); sentEditStart(ks[0],undefined,R);
+  setStatus("🎨 "+ks.length+" captions share one style now: the Style tab edits only them. ✓ Done — back to all.","ok");}
+// ☑ 2.20.2 · picked a pool of captions → three tabs slide out to the left of them: ⚡ Kinetic · ▤ Title · 🎨 Own style (a click = all of them)
+function capPoolPaint(){let P=$("capPool"); const ks=[..._capMulti].sort((a,b)=>a-b), box=$("transcriptCaps"), L=$("insLeft");
+  const show=ks.length>1&&typeof txtView!=="undefined"&&txtView==="caps"&&box&&box.offsetParent!==null&&!(L&&L.classList.contains("col"))&&currentMode==="edit";
+  if(!show){if(P)P.classList.remove("on"); return;}
+  if(!P){P=document.createElement("div"); P.id="capPool"; document.body.appendChild(P);
+    P.addEventListener("click",e=>{const b=e.target.closest("[data-cpool]"); if(!b)return; const ks2=[..._capMulti].sort((a,b)=>a-b); if(ks2.length<2)return; const v=b.dataset.cpool, on=b.classList.contains("act");
+      if(v==="kin")capKineticMany(ks2,!on); else if(v==="title")capTitleMany(ks2,!on); else capStyleMany(ks2); setTimeout(capPoolPaint,450);});}
+  const cards=ks.map(k=>box.querySelector(".ccard[data-c='"+k+"']")).filter(Boolean); if(!cards.length){P.classList.remove("on"); return;}
+  const r0=cards[0].getBoundingClientRect(), r1=cards[cards.length-1].getBoundingClientRect(), lr=(L||box).getBoundingClientRect(), br=box.getBoundingClientRect();
+  const kin=ks.every(k=>{const c=_caps[k], m=c&&recFor(c.a,c.next,false); return !!(m?phraseCtrl(m):readControls()).lyrOn;}), tit=ks.every(k=>capIsTitle(_caps[k]));
+  const h=P.innerHTML, n=ks.length, x="<button type='button' data-cpool='kin' class='kin"+(kin?" act":"")+"' title='"+(kin?"The selected captions back to the plain style":"The selected captions as Kinetic")+"'>⚡ "+(kin?"Kinetic ✓":"Kinetic")+"</button>"
+    +"<button type='button' data-cpool='title' class='tit"+(tit?" act":"")+"' title='"+(tit?"The selected captions are captions again":"The selected captions as ONE title: all the words at once, lines by the width of the frame")+"'>▤ "+(tit?"Title ✓":"Title")+"</button>"
+    +"<button type='button' data-cpool='style' class='sty' title='One own style for the selected captions (the Style tab edits only them)'>🎨 Own style</button>";
+  if(h!==x)P.innerHTML=x;
+  const mid=Math.max(br.top+20,Math.min(br.bottom-20,(Math.max(r0.top,br.top)+Math.min(r1.bottom,br.bottom))/2));
+  P.style.top=Math.round(mid-P.offsetHeight/2)+"px"; P.style.left=Math.round(lr.left-P.offsetWidth-8)+"px"; P.classList.add("on");}
+document.addEventListener("scroll",()=>{if(_capMulti.size>1)capPoolPaint();},true); window.addEventListener("resize",()=>capPoolPaint());
 function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
@@ -83,7 +106,7 @@ function renderCapsView(force){
   if(_capsCaret!=null){const sp=box.querySelector("[data-wi='"+_capsCaret+"']"); _capsCaret=null;
     if(sp){const card=sp.closest(".ctext"); card.focus(); const r=document.createRange(); r.setStart(sp.firstChild||sp,0); r.collapse(true); const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);}}
   else if(focused){/* the caret was lost by the rebuild — leave focus on the box */}
-  capsHelp(); requestAnimationFrame(fitTextList);
+  capsHelp(); requestAnimationFrame(fitTextList); requestAnimationFrame(capPoolPaint);
 }
 // the word BEFORE the caret (a break goes after it) — inside one caption card
 function capCaretWord(card){
@@ -387,7 +410,7 @@ function capContext(e,kForce){
       {label:"Aa Plain · these "+ks.length,on:()=>capKineticMany(ks,false)},
       {label:"🎨 Style from preset ▸",on:()=>setTimeout(()=>ctxMenu(e,[{head:ks.length+" captions in style"}].concat(presetNames().map(n=>({label:String(n).replace(/</g,"&lt;"),on:()=>capPresetMany(ks,n)})))),0)},
       {label:"↺ Same style as others",on:()=>capResetMany(ks)},
-      "-",{label:"✕ Clear the selection",on:()=>{_capMulti=new Set(); document.querySelectorAll("#transcriptCaps .ccard").forEach(x=>x.classList.toggle("csel",+x.dataset.c===_capSel));}}]);
+      "-",{label:"✕ Clear the selection",on:()=>{_capMulti=new Set(); setTimeout(capPoolPaint,0); document.querySelectorAll("#transcriptCaps .ccard").forEach(x=>x.classList.toggle("csel",+x.dataset.c===_capSel));}}]);
     return;}
   const S=sentSelWords(), sel=S&&S.cap&&S.k===k?S:null, ws=realWords||[];
   const wEl=e.target.closest&&e.target.closest("[data-wi]"), wi=wEl?+wEl.dataset.wi:-1;
@@ -442,7 +465,7 @@ function capContext(e,kForce){
       if(!(e.shiftKey&&wsel&&e.target.closest("[data-wi]"))){window.getSelection().removeAllRanges(); _capWR=null; sentToolHide();
         if(e.shiftKey&&_capSel>=0){const a=Math.min(_capSel,k), b=Math.max(_capSel,k); _capMulti=new Set(); for(let j=a;j<=b;j++)_capMulti.add(j);}
         else {if(!_capMulti.size&&_capSel>=0)_capMulti.add(_capSel); if(_capMulti.has(k))_capMulti.delete(k); else _capMulti.add(k); _capSel=k;}
-        box.querySelectorAll(".ccard").forEach(x=>x.classList.toggle("csel",_capMulti.has(+x.dataset.c)));
+        box.querySelectorAll(".ccard").forEach(x=>x.classList.toggle("csel",_capMulti.has(+x.dataset.c))); capPoolPaint();
         setStatus("☑ "+_capMulti.size+" caption(s) selected — right-click one of them: ⚡ Kinetic / Aa Plain / 🎨 preset for all.","");
         return;}}
     if(card&&!e.target.closest("[data-wi]")&&window.getSelection().isCollapsed){   // a click on the card's free space = select this caption

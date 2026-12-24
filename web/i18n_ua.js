@@ -1657,5 +1657,10 @@ window.I18N_UA={
 "A title: all its words at once. Right-click — a caption again": "Тайтл: усі слова одразу. Правий клік — знову титр",
 "One title, one paragraph: all their words at once, one style — no need to ⊕ merge them first": "Один тайтл, один абзац: усі їхні слова одразу, один стиль — ⊕ merge не потрібен",
 ". The captions between them go in too": ". Титри між ними теж увійдуть",
+"The selected captions back to the plain style": "Вибрані титри — знову звичайний стиль",
+"The selected captions as Kinetic": "Вибрані титри — кінетичні",
+"The selected captions are captions again": "Вибрані титри — знову титри",
+"The selected captions as ONE title: all the words at once, lines by the width of the frame": "Вибрані титри — ОДИН тайтл: усі слова одразу, рядки за шириною кадру",
+"One own style for the selected captions (the Style tab edits only them)": "Один власний стиль для вибраних титрів (Style змінює тільки їх)",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };
