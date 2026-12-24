@@ -547,10 +547,16 @@ async function deleteStyle(name){
 function renderPresetRail(){
   const pw=$("presets");if(!pw)return;pw.innerHTML="";
   const shown=new Set();
+  /* 2.21: «Title - …» presets (two-font titles) are their own ▤ Titles group: first while Style edits a caption-title, last otherwise */
+  const isTP=n=>/^title\s*-/i.test(n), tEd=!!(typeof _sentEdit!=="undefined"&&_sentEdit&&_sentEdit.cap&&typeof capIsTitle==="function"&&typeof _caps!=="undefined"&&capIsTitle(_caps[_sentEdit.k]));
+  const tCards=[]; Object.keys(savedStyles).sort().forEach(name=>{if(!isTP(name)||_hiddenPresets.has(name))return; const e=savedStyles[name]; tCards.push(presetCard(name,styleSampleCSS(e),!officialNames.has(name),()=>writeControls(fromEngineStyle(e))));});
+  const tGroup=()=>{if(!tCards.length)return; const h=document.createElement("div"); h.className="hint keep tpGroup"; h.textContent="▤ Titles · two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line)"; pw.appendChild(h); tCards.forEach(c=>pw.appendChild(c));};
+  if(tEd)tGroup();
   // Folder presets first (styles/ official + Drive/local customs) — a same-named folder preset WINS.
-  Object.keys(savedStyles).forEach(name=>{shown.add(name);if(_hiddenPresets.has(name))return;const e=savedStyles[name];const isOff=officialNames.has(name);pw.appendChild(presetCard(name,styleSampleCSS(e),!isOff,()=>writeControls(fromEngineStyle(e))));});   // official (shipped) → no ★; team customs → ★ + ✕
+  Object.keys(savedStyles).forEach(name=>{shown.add(name);if(isTP(name)||_hiddenPresets.has(name))return;const e=savedStyles[name];const isOff=officialNames.has(name);pw.appendChild(presetCard(name,styleSampleCSS(e),!isOff,()=>writeControls(fromEngineStyle(e))));});   // official (shipped) → no ★; team customs → ★ + ✕
   // Built-in baseline (baked into the app JS) fills any names the folders didn't deliver — guaranteed for EVERYONE, no ★.
   Object.keys(BUILTIN_STYLES).forEach(name=>{if(shown.has(name)||_hiddenPresets.has(name))return;const e=BUILTIN_STYLES[name];pw.appendChild(presetCard(name,styleSampleCSS(e),false,()=>writeControls(fromEngineStyle(e))));});
+  if(!tEd)tGroup();
   if(_hiddenPresets.size){const sh=document.createElement("div");sh.className="hint";sh.style.cssText="grid-column:1/-1;cursor:pointer;text-decoration:underline dotted;text-align:center";
     sh.textContent="show hidden ("+_hiddenPresets.size+")";sh.onclick=()=>{_hiddenPresets.clear();_saveHidden();renderPresetRail();};pw.appendChild(sh);}
   const act=document.createElement("div");act.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";

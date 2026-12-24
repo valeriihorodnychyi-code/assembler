@@ -414,15 +414,17 @@ function render(t,dur){
 var _capHit=null;
 // ✦ 2.20 · right-click a word of a caption (or a caption-title) on the paused frame: no accent → accent 1 → accent 2 … → none.
 // Kinetic captions keep their own right-click (a step up, then the colour). Old ▤ Titles keep theirs.
+// 2.21 · Alt + right-click: the same for the whole LINE of that word (a two-font title: «on December 21st» in one click).
 (function capAccentClick(){const vp=$("viewport"); if(!vp)return;
-  vp.addEventListener("contextmenu",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!videoLoaded||!video.paused||!_capHit||!(realWords||[]).length)return;
+  vp.addEventListener("contextmenu",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!videoLoaded||!video.paused||!_capHit||!(realWords||[]).length)return;
     if(typeof titleAt==="function"&&titleAt(e))return; if((serverLayout||[]).some(x=>x.lyric&&video.currentTime>=x.start&&video.currentTime<x.end))return;
     if(Math.abs((_capHit.t||0)-(video.currentTime||0))>0.05)return;
     const r=canvas.getBoundingClientRect(), x=(e.clientX-r.left)*canvas.width/r.width, y=(e.clientY-r.top)*canvas.height/r.height;
     const p=_capHit.pos.find(q=>x>=q.x-6&&x<=q.x+q.w+6&&y>=q.y-4&&y<=q.y+q.h+4); if(!p)return;
     const i=(realWords||[]).findIndex(w=>Math.abs(+w.start-(+p.start))<0.005); if(i<0)return; e.preventDefault(); e.stopPropagation();
     const ids=accList().map(a=>a.id), cur=realWords[i].accent, k=cur?ids.indexOf(cur===true?"a1":cur):-1, nx=k+1<ids.length?ids[k+1]:null;
-    sentAccent(i,i,nx===null?null:(nx==="a1"?true:nx),true);},true);})();
+    let i0=i,i1=i; if(e.altKey){const st=_capHit.pos.filter(q=>q.li===p.li).map(q=>(realWords||[]).findIndex(w=>Math.abs(+w.start-(+q.start))<0.005)).filter(j=>j>=0); if(st.length){i0=Math.min(...st); i1=Math.max(...st);}}
+    sentAccent(i0,i1,nx===null?null:(nx==="a1"?true:nx),true);},true);})();
 function drawCaptions(t,dur,ctx,W,H){
   const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};   // on THIS context (the 9:16 column canvas too)
   _capRange=null;   // current on-screen caption time range (for the Words-view highlight)
@@ -461,8 +463,8 @@ function drawCaptions(t,dur,ctx,W,H){
   const AC=k=>AXS[k]||s;
   const aFam=k=>{const a=AC(k);return a.accFont?a.accFont.replace(/\.(ttf|otf|ttc)$/i,""):s.fontFamily;};
   const aSc=k=>Math.max(0.3,Math.min(3,(+AC(k).accScale||100)/100));
-  const aCase=(w,k)=>{const c=AC(k).accCase;return c==="uppercase"?w.toUpperCase():(c==="lowercase"?w.toLowerCase():w);};
-  const lines=ev.lines.map(l=>l.map(w=>{const d=applyCase(w.text,s.textCase), k=AK(w);return {...w,ak:k,disp:k?aCase(d,k):d};}));
+  const aCase=(w,k,o)=>{const c=AC(k).accCase;return c==="uppercase"?w.toUpperCase():(c==="lowercase"?w.toLowerCase():(c==="typed"?((o&&o.otext)||w):w));};   /* 2.21: typed = Aa, as typed (= engine) */
+  const lines=ev.lines.map(l=>l.map(w=>{const d=applyCase(w.text,s.textCase), k=AK(w);return {...w,ak:k,disp:k?aCase(d,k,w):d};}));
   let fs=s.fontSize*scale;
   const bFont=()=>`${fs}px "${s.fontFamily}"`, aFont=k=>`${Math.max(8,Math.floor(fs*aSc(k)))}px "${aFam(k)}"`;
   const fs0=s.fontSize*scale;
@@ -501,8 +503,8 @@ function drawCaptions(t,dur,ctx,W,H){
     const _A=w.ak?AC(w.ak):{}; let _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fx2=(w.fx2!=null)?w.fx2:(w.ak?(_A.accMotion2||""):""); if(LYR_LOOK.includes(_fxk)&&!_fx2){_fx2=_fxk;_fxk="";}
     const _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
     const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
-    pos.push({x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
-  if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
+    pos.push({li,x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
+  if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({li:p.li,x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
   const posM=pos.filter(p=>p.fx2==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; const tau=lyrFxTau(t-(+p.start||0),p.fxs,p.fxf), kp=p.fx2==="pulse"?lyrFxPulse(p.fxa,tau,!!p.fxo):1, fa=p.fx2==="flicker"?lyrFxFlicker(p.fxa,tau,!!p.fxo):1;

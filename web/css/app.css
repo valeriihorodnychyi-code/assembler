@@ -1321,3 +1321,6 @@ header .logo{cursor:pointer;user-select:none}
   #capPool .kin{background:color-mix(in srgb,#a855f7 22%,#15161c);border-color:#a855f7;color:#d8b4fe} #capPool .tit{background:color-mix(in srgb,#fbbf24 20%,#15161c);border-color:#fbbf24;color:#fde68a}
   #capPool .sty{background:color-mix(in srgb,#3b82f6 22%,#15161c);border-color:#3b82f6;color:#bfdbfe} #capPool button:hover{filter:brightness(1.25);transform:translateX(-3px)} #capPool button{transition:transform .12s,filter .12s}
   #capPool .act{color:#fff} #capPool .kin.act{background:#7e22ce} #capPool .tit.act{background:#b45309} #capPool button:nth-child(2){transition-delay:.03s} #capPool button:nth-child(3){transition-delay:.06s}
+
+/* 2.21: ▤ Titles preset group in the Style rail */
+#presets .tpGroup{grid-column:1/-1;margin:8px 0 2px;font-size:10.5px;line-height:1.35;color:#fbbf24;border-top:1px solid rgba(251,191,36,.35);padding-top:6px}

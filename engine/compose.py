@@ -169,7 +169,9 @@ def _tag_sides(tagged):
 
 def _title_wrap(event, style, fmt):
     """▤ 2.20.2 · a title's lines by the real width of its text in the frame, not by «Max chars» (so the other captions keep
-    theirs); ↵ (brk "nl") still breaks. The preview gets these lines from /api/layout."""
+    theirs); ↵ (brk "nl") still breaks. The preview gets these lines from /api/layout.
+    2.21 · each word is measured in its OWN font (an accent: its font, size, case, letter spacing — a script line is wider
+    than the caps above it), and a paragraph does not end on one lonely word when the line above can give it company."""
     from .subtitles import load_font
     words = [w for line in event["lines"] for w in line]
     if not words:
@@ -177,20 +179,54 @@ def _title_wrap(event, style, fmt):
     W = (ff.DIMS.get(fmt) or (1080, 1920))[0] if fmt else 1080
     size = int(style.get("font_size", 80))
     f = load_font(st.resolve_font(style.get("font_name")), size)
+    accs = {"a1": style.get("accent") or {}}
+    for a in (style.get("accents") or []):
+        if isinstance(a, dict) and a.get("id") and a.get("id") != "a1":
+            accs[str(a["id"])] = dict(accs["a1"], **a)
+    fonts = {}
+
+    def wlen(w):
+        t, a = str(w.get("text", "")), w.get("accent")
+        if not a:
+            return f.getlength(t)
+        A = accs.get("a1" if a is True else str(a)) or accs["a1"]
+        cs = A.get("case") or ""
+        t = t.upper() if cs == "uppercase" else (t.lower() if cs == "lowercase" else ((w.get("otext") or t) if cs == "typed" else t))
+        sz = max(8, int(size * max(0.3, min(3.0, float(A.get("scale", 1.0) or 1.0)))))
+        fn = A.get("font_name") or style.get("font_name")
+        k = (fn, sz)
+        if k not in fonts:
+            fonts[k] = load_font(st.resolve_font(fn) or st.resolve_font(style.get("font_name")), sz)
+        return fonts[k].getlength(t) + float(A.get("tracking", 0) or 0) * len(t)
+
     maxw, sp = W * 0.86, f.getlength(" ")
-    lines, cur, cw = [], [], 0.0
+    paras, cur = [], []
     for w in words:
-        ww = f.getlength(str(w.get("text", "")))
-        if cur and cw + sp + ww > maxw:
-            lines.append(cur)
-            cur, cw = [], 0.0
-        cw = ww if not cur else cw + sp + ww
         cur.append(w)
         if w.get("brk") == "nl":
-            lines.append(cur)
-            cur, cw = [], 0.0
+            paras.append(cur)
+            cur = []
     if cur:
-        lines.append(cur)
+        paras.append(cur)
+    lines = []
+    for para in paras:
+        L = [(w, wlen(w)) for w in para]
+        pl, cw, row = [], 0.0, []
+        for w, ww in L:
+            if row and cw + sp + ww > maxw:
+                pl.append(row)
+                row, cw = [], 0.0
+            cw = ww if not row else cw + sp + ww
+            row.append((w, ww))
+        if row:
+            pl.append(row)
+        # no lonely last word: the line above gives it its last word, if that still fits and leaves it 2+ words
+        if len(pl) > 1 and len(pl[-1]) == 1 and len(pl[-2]) >= 3:
+            mv = pl[-2][-1]
+            if mv[1] + sp + pl[-1][0][1] <= maxw:
+                pl[-2] = pl[-2][:-1]
+                pl[-1] = [mv] + pl[-1]
+        lines.extend([[w for w, _ in r] for r in pl])
     return lines
 
 

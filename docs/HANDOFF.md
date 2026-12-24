@@ -73,6 +73,14 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   cuts nor capped at 1.5 s, and a tall one is kept 6 % inside the frame (engine `render_subtitle_png` = `drawCaptions`).
   2.20.2: a title's lines by the real width (`compose._title_wrap`, 86 % of the frame, ↵ still breaks), not «Max chars»; a pool of
   ≥ 2 selected captions shows tabs ⚡ Kinetic · ▤ Title · 🎨 Own style left of the Text panel (`capPoolPaint`, `capStyleMany`).
+  2.20.3: a title's words keep one region in `build_timeline` (majority wins), the timeline edge drag moves the caption's own
+  phrase record with it, and `recFor(create)` widens a near match — dragging a title's left edge no longer splits off its first word.
+  2.21.0 · two-font titles: accent case `typed` (Aa = as typed; `build_events` keeps `otext`, `/api/layout` passes it, `drawCaptions`
+  aCase uses it); `_title_wrap` measures each word in its accent's font / scale / case / tracking and moves one word down instead of a
+  lone last word; Alt + right-click a word on the frame = accent for its whole line (`_capHit.pos[].li`); presets named «Title - …» in
+  `styles/` are the ▤ Titles group of the Style rail, first while `_sentEdit` is a caption-title. Decided with Val: free moving stays
+  Kinetic's; the Title tab's tools move into Style step by step (2.22 align + motion, 2.23 free text + Macro templates, then decide
+  whether the Title tab goes).
   Not yet: Macro «first sentence = title» for many creatives, carrying the mark to dubbed languages, a long edge past the next caption.
 - **The idea (Val, 2026-12-24): a caption becomes the title.** 2.17–2.19 titles are «raw»
   for him (accents only by *stars*, no shadow in looks, the panel / frame / text split). Plan agreed in words: right-click a caption →

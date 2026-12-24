@@ -220,12 +220,13 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         text = _clean_display(raw, punctuation)
         for old, new in replacements.items():
             text = re.sub(r"\b" + re.escape(old) + r"\b", new, text, flags=re.IGNORECASE)
+        typed = text   # 2.21: the word as typed, for an accent whose case is «as typed» (Aa)
         if text_case == "uppercase":
             text = text.upper()
         elif text_case == "lowercase":
             text = text.lower()
         if text:
-            clean.append({"text": text, "start": float(w["start"]), "end": float(w["end"]),
+            clean.append({"text": text, **({"otext": typed} if typed != text else {}), "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
@@ -1021,6 +1022,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 t = t.upper()
             elif cs == "lowercase":
                 t = t.lower()
+            elif cs == "typed":   # 2.21: Aa — as typed, even in an UPPERCASE caption («IF YOU START» + «on December 21st»)
+                t = w.get("otext") or t
         return t
 
     def _wfs(w, f, fs):

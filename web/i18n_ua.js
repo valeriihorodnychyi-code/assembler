@@ -1662,5 +1662,7 @@ window.I18N_UA={
 "The selected captions are captions again": "Вибрані титри — знову титри",
 "The selected captions as ONE title: all the words at once, lines by the width of the frame": "Вибрані титри — ОДИН тайтл: усі слова одразу, рядки за шириною кадру",
 "One own style for the selected captions (the Style tab edits only them)": "Один власний стиль для вибраних титрів (Style змінює тільки їх)",
-": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
+": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається",
+"As typed: the accent keeps the word's own letters, even in an UPPERCASE caption": "Як набрано: акцент лишає слово як є, навіть у титрі капсом",
+"▤ Titles · two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line)": "▤ Тайтли · два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок)"
 };

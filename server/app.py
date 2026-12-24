@@ -3419,6 +3419,7 @@ def api_layout(req: LayoutReq):
             "active": e.get("active_word_index", 0), "manual": bool(e.get("manual", False)),
             "lines": [[{"text": w.get("text", ""), "start": w.get("start", 0), "end": w.get("end", 0),
                         "accent": (w.get("accent") or False), "paint": w.get("paint") or None,
+                        **({"otext": w["otext"]} if w.get("otext") else {}),   # 2.21: the word as typed (accent case Aa)
                         **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None}}   # ✦ word effect
                        for w in line] for line in e.get("lines", [])],
             **({"lyric": e["lyric"]} if e.get("lyric") else {}),
