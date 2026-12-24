@@ -228,6 +228,21 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         ri = next((i for i, r in enumerate(regions)
                    if ws >= r["start"] and (r.get("end") is None or ws < r["end"])), len(regions) - 1)
         groups[ri].append(w)
+    # ▤ 2.20.3 · a title stays whole: its words go to the region most of them are in, even when a word's
+    # time was dragged out of the title's style (its first word moved to 0.00 s → it was a caption of its own)
+    _tid = {}
+    for i, g in groups.items():
+        for w in g:
+            if w.get("title"):
+                _tid.setdefault(w["title"], {}).setdefault(i, []).append(w)
+    for _t, by in _tid.items():
+        if len(by) > 1:
+            keep = max(by, key=lambda i: (len(by[i]), i))
+            for i, ws_ in by.items():
+                if i != keep:
+                    groups[i] = [w for w in groups[i] if w.get("title") != _t]
+                    groups[keep].extend(ws_)
+            groups[keep].sort(key=lambda w: float(w["start"]))
 
     tagged = []
     for i, r in enumerate(regions):

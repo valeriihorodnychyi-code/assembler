@@ -662,6 +662,7 @@ const fl3=x=>Math.floor((+x+1e-9)*1000)/1000;   // region edges just BELOW a wor
 function recFor(a,b,create){
   const arr=curPhraseStyles();
   let m=arr.find(x=>Math.abs(x.start-a)<0.02&&Math.abs(x.end-b)<0.05);
+  if(m&&create&&a<m.start)m.start=fl3(a);   /* 2.20.3: «almost the same start» still covers the first word (0.00 s vs 0.017 s) */
   if(!m&&create){for(let j=arr.length-1;j>=0;j--)if(arr[j].end>a&&arr[j].start<b)arr.splice(j,1);
     m={start:fl3(a),end:fl3(b-0.0005),diff:{}}; arr.push(m); arr.sort((x,y)=>x.start-y.start);}
   return m;

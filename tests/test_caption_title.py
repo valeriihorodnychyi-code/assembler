@@ -71,3 +71,20 @@ def test_title_lines_go_by_width_not_by_max_chars():
     L = [" ".join(w["text"] for w in l) for l in e["lines"]]
     assert any(x.endswith("LADIES") for x in L) and not any("LADIES ONLY" in x for x in L)   # the ↵ after «ladies»
     assert max(len(x) for x in L) > 10                                       # longer than Max chars
+
+
+def test_a_title_word_dragged_before_its_style_stays_in_the_title():
+    """2.20.3 · Val dragged the title's left edge to 0.00 s: «We're» moved before the title's own style (0.017 s)
+    and became a caption of its own (merge could not join it back). A title's words keep together."""
+    ws = words("We're looking for ladies only ten minutes a day. Then walk more", t0=0.0)
+    for w in ws[:9]:
+        w["title"] = "t1"
+    base, own = st.normalize({}), st.normalize({"font_size": 120})
+    tg = C.build_timeline(ws, [{"start": 0, "end": 0.017, "style": base},
+                               {"start": 0.017, "end": 3.6, "style": own},
+                               {"start": 3.6, "end": None, "style": base}])
+    t = [e for e, _ in tg if e.get("title")]
+    assert len(t) == 1
+    flat = [w["text"].lower() for l in t[0]["lines"] for w in l]
+    assert flat[0].startswith("we") and len(flat) == 9
+    assert next(s for e, s in tg if e.get("title"))["font_size"] == 120
