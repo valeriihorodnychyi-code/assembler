@@ -536,21 +536,36 @@ def hl_words(line):
     return out
 
 
+def hl_line(hl, i):
+    """2.17 · one line's own look: {font_name, k (size × the title size), color, plate, case}; {} = as the title."""
+    return ((hl or {}).get("lines") or {}).get(str(i)) or {}
+
+
+def _hl_case(s, case):
+    case = (case or "").lower()
+    return s.upper() if case == "uppercase" else (s.lower() if case == "lowercase" else s)
+
+
 def headline_layout(text, width, height, font_path, cfg):
     hl = cfg.get("hl") or {}
     preset = hl.get("preset") or "pills"
     base = float(cfg.get("size", 66))
     case = (cfg.get("case") or "").lower()
     src = str(text or "").replace("\r", "")
-    src = src.upper() if case == "uppercase" else (src.lower() if case == "lowercase" else src)
     paras = [p for p in src.split("\n") if hl_words(p)]
     max_w = float(cfg.get("max_width", 0.9)) * width
     boxed = preset in ("pills", "bars")
     rows = []
     for i, para in enumerate(paras):
+        L = hl_line(hl, i)
+        para = _hl_case(para, L.get("case") or case)
         role = hl_role(preset, hl.get("roles"), i, len(paras))
-        size = int(round(base * HL_ROLE[role]))
-        f = load_font(font_path, size)
+        size = int(round(base * (float(L["k"]) if L.get("k") else HL_ROLE[role])))
+        fp = font_path
+        if L.get("font_name"):
+            from engine import styles as _st   # lazy: styles doesn't import us
+            fp = _st.resolve_font(L["font_name"]) or font_path
+        f = load_font(fp, size)
         pad = size * 0.42 if boxed else 0.0
         cur = []
         for wd in hl_words(para) + [None]:
@@ -558,17 +573,24 @@ def headline_layout(text, width, height, font_path, cfg):
                 cur.append(wd)
                 continue
             line = " ".join(w for w, _ in cur)
-            rows.append({"src": i, "role": role, "size": size, "words": cur, "w": f.getlength(line) + 2 * pad, "pad": pad,
+            rows.append({"src": i, "role": role, "size": size, "words": cur, "w": f.getlength(line) + 2 * pad, "pad": pad, "fp": fp, "L": L,
                          "h": size * (1.42 if boxed else (1.25 if preset == "disclaimer" else 1.08)), "cap": -f.getbbox("H", anchor="ls")[1]})
             cur = [wd]
     gap = base * {"pills": 0.08, "bars": 0.14}.get(preset, 0.02)
     total = sum(r["h"] for r in rows) + gap * max(0, len(rows) - 1)
     y = float(cfg.get("y", 0.22)) * height - total / 2
     cx = float(cfg["x"] if cfg.get("x") not in (None, "") else 0.5) * width
+    la = (cfg.get("line_align") or "center").lower()     # 2.17: the lines to the left / right edge of the block
+    bw = max([r["w"] for r in rows] or [0])
     for r in rows:
-        r["x"], r["y"] = cx - r["w"] / 2, y
+        r["x"] = cx - bw / 2 if la == "left" else (cx + bw / 2 - r["w"] if la == "right" else cx - r["w"] / 2)
+        r["y"] = y
         y += r["h"] + gap
     return preset, rows
+
+
+def _rgba(c, d):
+    return tuple(int(v) for v in list(c)[:3]) + (255,) if c else d
 
 
 def render_headline_look(text, width, height, font_path, cfg):
@@ -576,18 +598,28 @@ def render_headline_look(text, width, height, font_path, cfg):
     hl = cfg.get("hl") or {}
     acc = tuple((hl.get("accent") or [22, 200, 40])[:3]) + (255,)
     boxed = preset in ("pills", "bars")
+    ink_c = _rgba(hl.get("ink"), (17, 17, 20, 255) if boxed else (255, 255, 255, 255))   # 2.17: the text colour of the look
+    plate_c = _rgba(hl.get("plate"), (255, 255, 255, 255))
     shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     boxes = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ds, db, di = ImageDraw.Draw(shade), ImageDraw.Draw(boxes), ImageDraw.Draw(ink)
     for r in rows:
-        f = load_font(font_path, r["size"])
+        f = load_font(r.get("fp", font_path), r["size"])
         base_y = r["y"] + r["h"] / 2 + r["cap"] / 2
         hero = r["role"] == "hero"
-        if boxed:
-            rad = r["h"] / 2 if preset == "pills" else r["size"] * 0.14
-            rect = [r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]]
-            db.rounded_rectangle(rect, radius=int(rad), fill=acc if hero else (255, 255, 255, 255))
+        L = r.get("L") or {}
+        lc = _rgba(L.get("color"), None)
+        lp = _rgba(L.get("plate"), None)
+        if boxed or lp:
+            if boxed:
+                rad = r["h"] / 2 if preset == "pills" else r["size"] * 0.14
+                rect = [r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]]
+            else:   # a line of its own on a plate (Condensed / Disclaimer)
+                px, py = r["size"] * 0.3, r["size"] * 0.08
+                rad = r["size"] * 0.14
+                rect = [r["x"] - px, r["y"] - py, r["x"] + r["w"] + px, r["y"] + r["h"] + py]
+            db.rounded_rectangle(rect, radius=int(rad), fill=lp or (acc if hero else plate_c))
             off = r["size"] * 0.06
             ds.rounded_rectangle([rect[0], rect[1] + off, rect[2], rect[3] + off], radius=int(rad), fill=(0, 0, 0, 75))
         x0 = r["x"] + r["pad"]
@@ -596,9 +628,9 @@ def render_headline_look(text, width, height, font_path, cfg):
             x = x0 + f.getlength(prefix)
             prefix += w + " "
             if boxed:
-                col = (255, 255, 255, 255) if hero else (acc if key else (17, 17, 20, 255))
+                col = (lc or (255, 255, 255, 255)) if hero else (acc if key else (lc or ink_c))
             else:
-                col = acc if (key or hero) else (255, 255, 255, 255)
+                col = acc if key else (lc or (acc if hero else ink_c))
                 ds.text((x, base_y + r["size"] * 0.05), w, font=f, fill=(0, 0, 0, 190), anchor="ls")
             di.text((x, base_y), w, font=f, fill=col, anchor="ls")
     blur = float(cfg.get("size", 66)) * (0.12 if boxed else 0.07)
@@ -669,8 +701,15 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
     xc = cfg.get("x")
     xc = float(xc) if xc not in (None, "") else None
 
+    la = (cfg.get("line_align") or "center").lower()   # 2.17: the lines to the left / right edge of the block (the old `align` still does nothing here)
+    bw_ = max(widths) if widths else 0
+
     def line_x(w):
         if xc is not None:
+            if la == "left":
+                return int(xc * width - bw_ / 2)
+            if la == "right":
+                return int(xc * width + bw_ / 2 - w)
             return int(xc * width - w / 2)
         if align == "left":
             return int((width - max_w) / 2)

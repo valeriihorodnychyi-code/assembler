@@ -326,7 +326,9 @@ function titleCfgOf(t,lang,on,capFont){   // capFont = the caption font of the c
   const font=t.font||capFont||customFontName||(($("fontFamily")?$("fontFamily").value:"Poppins-Bold")+".ttf");
   const sRGB=hexToRgb(t.strokeColor||"#000000"), pRGB=hexToRgb(t.plateColor||"#000000"), shRGB=hexToRgb(t.shColor||"#000000");
   const acc=hexToRgb(t.accent||"#16c828");
-  return {hl:t.preset?{preset:t.preset,accent:[acc[0],acc[1],acc[2]],roles:t.roles||{}}:null,text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
+  const rgbOf=h=>{if(!h)return null; const v=hexToRgb(h); return [v[0],v[1],v[2]];}, lines={};
+  Object.entries(t.lines||{}).forEach(([k,L])=>{if(!L)return; const o={}; if(L.font)o.font_name=L.font; if(L.k)o.k=+L.k; if(L.color)o.color=rgbOf(L.color); if(L.plate)o.plate=rgbOf(L.plate); if(L.caseMode)o.case=L.caseMode; if(Object.keys(o).length)lines[k]=o;});
+  return {hl:t.preset?{preset:t.preset,accent:[acc[0],acc[1],acc[2]],roles:t.roles||{},ink:rgbOf(t.ink),plate:rgbOf(t.plateC),lines}:null,line_align:t.lalign||"center",text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
     in:(t.in===""||t.in==null)?null:parseFloat(t.in),
     out:(t.out===""||t.out==null)?null:parseFloat(t.out),
     case:t.caseMode||"uppercase",line_spacing:(t.lineSpacing!=null?+t.lineSpacing:8),
@@ -437,7 +439,8 @@ function drawOneTitle(c,idx){
   const total=lines.length*lh+(lines.length-1)*c.line_spacing;
   let top=c.y*H-total/2;
   const cRGB=a=>"rgb("+a[0]+","+a[1]+","+a[2]+")";
-  const lineX=w=>(c.x!=null)?(c.x*W-w/2):(c.align==="left"?(W-maxW)/2:(c.align==="right"?(W-(W-maxW)/2-w):(W/2-w/2)));
+  const _bw0=Math.max(0,...lines.map(l=>ctx.measureText(l).width)), _la=c.line_align||"center";   // 2.17: the lines to one edge of the block
+  const lineX=w=>(c.x!=null)?(_la==="left"?c.x*W-_bw0/2:(_la==="right"?c.x*W+_bw0/2-w:c.x*W-w/2)):(c.align==="left"?(W-maxW)/2:(c.align==="right"?(W-(W-maxW)/2-w):(W/2-w/2)));
   if(c.angle){   // tilt around the block's own centre — same pivot as the engine
     const _bw=Math.max(0,...lines.map(l=>ctx.measureText(l).width));
     const _cx=lineX(_bw)+_bw/2, _cy=top+total/2;
@@ -483,7 +486,7 @@ function drawOneTitle(c,idx){
     e.preventDefault(); e.stopPropagation();   // don't let the caption-height drag also start
     const r=vp.getBoundingClientRect(), [W,H]=DIMS[ratio];
     const sx=e.clientX, sy=e.clientY, x0=(t.x!=null?+t.x:0.5), y0=(+t.y||0.16);
-    _dragT=t; vp.style.cursor="grabbing";
+    _dragT=t; vp.style.cursor="grabbing"; if(typeof _hlSel!=="undefined"){_hlSel=t.id; _hlSig="";}   // 2.17: grabbed = selected (C / Q / W)
     const size0=+t.size||110, sizing=_sKey;
     const mv=e2=>{
       if(sizing){t.size=Math.max(30,Math.min(240,Math.round(size0*Math.pow(2,-(e2.clientY-sy)*(H/r.height)/500))));
@@ -501,6 +504,32 @@ function drawOneTitle(c,idx){
     document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   },true);
 })();
+// ⊞ 2.17 · align like in After Effects: the block to an edge / the middle of the frame, the lines to an edge of the block
+const TICO={L:"<path d='M2.5 2v14'/><rect x='5' y='4' width='10' height='3.5' rx='.6'/><rect x='5' y='10.5' width='6' height='3.5' rx='.6'/>",
+  CX:"<path d='M9 2v14'/><rect x='3' y='4' width='12' height='3.5' rx='.6'/><rect x='5.5' y='10.5' width='7' height='3.5' rx='.6'/>",
+  R:"<path d='M15.5 2v14'/><rect x='3' y='4' width='10' height='3.5' rx='.6'/><rect x='7' y='10.5' width='6' height='3.5' rx='.6'/>",
+  T:"<path d='M2 2.5h14'/><rect x='4' y='5' width='3.5' height='10' rx='.6'/><rect x='10.5' y='5' width='3.5' height='6' rx='.6'/>",
+  CY:"<path d='M2 9h14'/><rect x='4' y='3' width='3.5' height='12' rx='.6'/><rect x='10.5' y='5.5' width='3.5' height='7' rx='.6'/>",
+  B:"<path d='M2 15.5h14'/><rect x='4' y='3' width='3.5' height='10' rx='.6'/><rect x='10.5' y='7' width='3.5' height='6' rx='.6'/>",
+  left:"<path d='M2 4h14M2 9h9M2 14h12'/>",center:"<path d='M2 4h14M4.5 9h9M3 14h12'/>",right:"<path d='M2 4h14M7 9h9M4 14h12'/>"};
+const tIco=k=>"<svg viewBox='0 0 18 18' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round'>"+TICO[k].replace(/<rect /g,"<rect fill='currentColor' stroke='none' ")+"</svg>";
+function titleAlignHTML(t,i){const b=(k,ti,on)=>"<button type='button' class='tico"+(on?" on":"")+"' data-tal='"+i+":"+k+"' title='"+ti+"'>"+tIco(k)+"</button>", la=t.lalign||"center";
+  return "<div class='row tal'><label>Align</label><span class='ticos'>"+b("L","To the left edge of the frame")+b("CX","To the middle, left ↔ right")+b("R","To the right edge of the frame")+"<i class='tsep'></i>"
+    +b("T","To the top of the frame")+b("CY","To the middle of the height")+b("B","To the bottom of the frame")+"<i class='tsep'></i>"
+    +b("left","Lines: to the left edge of the title",la==="left")+b("center","Lines: centred",la==="center")+b("right","Lines: to the right edge of the title",la==="right")+"</span></div>";}
+// where the title stands now (canvas px): the last drawn box, or laid out again when it is not on screen at this moment
+function titleBoxOf(i){const b=_titleBoxes.find(x=>x.i===i); if(b)return b; const t=titles[i], c=t&&titleCfgOf(t,tLang(),true); if(!c)return null; const [W,H]=DIMS[ratio];
+  if(c.hl){const rows=hlLayout(c,W,H).rows; if(!rows.length)return null; const x0=Math.min(...rows.map(r=>r.x)), x1=Math.max(...rows.map(r=>r.x+r.w)); return {x:x0,y:rows[0].y,w:x1-x0,h:rows[rows.length-1].y+rows[rows.length-1].h-rows[0].y};}
+  const fam=(c.font_name||"").replace(/\.(ttf|otf|ttc)$/i,""); ctx.save(); ctx.font=c.size+'px "'+fam+'"'; let n=0, bw=0;
+  String(c.text).replace(/\r/g,"").split("\n").forEach(p=>{const ws=(c.case==="uppercase"?p.toUpperCase():p).split(/\s+/).filter(Boolean); let cur=""; if(!ws.length){n++; return;}
+    ws.forEach(w=>{const cand=(cur?cur+" ":"")+w; if(cur&&ctx.measureText(cand).width>c.max_width*W){bw=Math.max(bw,ctx.measureText(cur).width); n++; cur=w;} else cur=cand;}); bw=Math.max(bw,ctx.measureText(cur).width); n++;});
+  ctx.restore(); const h=n*c.size*1.2+(n-1)*c.line_spacing; return {x:c.x*W-bw/2,y:c.y*H-h/2,w:bw,h};}
+function titleAlign(i,k){const t=titles[i]; if(!t)return; const [W,H]=DIMS[ratio], mx=0.05, my=0.06, cl=v=>Math.max(0.02,Math.min(0.98,+v.toFixed(3)));
+  if(["left","center","right"].includes(k))t.lalign=k;
+  else{const b=titleBoxOf(i)||{w:W*0.6,h:H*0.1}, hw=b.w/W/2, hh=b.h/H/2;
+    if(k==="L")t.x=cl(mx+hw); else if(k==="R")t.x=cl(1-mx-hw); else if(k==="CX")t.x=0.5;
+    else if(k==="T")t.y=cl(my+hh); else if(k==="B")t.y=cl(1-my-hh); else if(k==="CY")t.y=0.5;}
+  syncTitlesToClip(); renderTitles(); if(typeof scheduleExact==="function")scheduleExact();}
 // ---- Titles UI: one card per title (text for the active language + look + timing) ----
 function fontOptionsHTML(sel){
   const src=$("fontSelect");if(!src)return "";
@@ -535,13 +564,13 @@ function renderTitles(){
     +String(titleText(t,tLang())||"").replace(/</g,"&lt;")+"</textarea>"
     +"<div class='row' style='margin-top:6px'><label>Look</label><select data-thl='"+i+"' style='flex:1.3;font-size:11.5px'><option value=''>Plain text</option>"
     +Object.entries(HL_PRESETS).map(([k,p])=>"<option value='"+k+"'"+(t.preset===k?" selected":"")+">"+p.label+"</option>").join("")+"</select>"
-    +(t.preset?"<input type='color' data-tacc2='"+i+"' title='Accent colour' value='"+(t.accent||"#16c828")+"' style='margin-left:6px'>":"")+"</div>"
-    +(t.preset?"<div class='hint'>Enter — new line · *word* — accent colour · double-click a line on the frame — its size · S + drag — whole size.</div>":"")
+    +"</div>"
+    +(t.preset?hlColorsHTML(t,i)+"<div class='hint'>Enter — new line: each line gets its own font, size, colour and plate below · *word* — accent colour · S + drag on the frame — whole size.</div>":"")
     +"<div class='row' style='margin-top:6px'><label>Font</label><select data-tfont='"+i+"' style='flex:1.3;font-size:11.5px'>"+fontOptionsHTML(t.font)+"</select></div>"
     +"<div class='row'><label>Size</label><input type='range' data-tsize='"+i+"' min='30' max='240' value='"+(t.size||110)+"'><span class='val'>"+(t.size||110)+"</span></div>"
     +"<div class='row'><label>Vertical</label><input type='range' data-ty='"+i+"' min='0.03' max='0.95' step='0.01' value='"+(t.y||0.16)+"'><span class='val'>"+(t.y||0.16)+"</span></div>"
     +"<div class='row'><label>Horizontal</label><input type='range' data-tx='"+i+"' min='0.02' max='0.98' step='0.01' value='"+(t.x!=null?t.x:0.5)+"'><span class='val'>"+(t.x!=null?t.x:0.5)+"</span></div>"
-    +"<div class='row tcen'><label>To the centre</label><button type='button' class='tmini' data-tcen='"+i+":x' title='Centre left ↔ right'>↔</button><button type='button' class='tmini' data-tcen='"+i+":y' title='Middle of the height'>↕</button><button type='button' class='tmini' data-tcen='"+i+":xy' title='The very middle of the frame'>✛ Middle of the frame</button></div>"
+    +titleAlignHTML(t,i)+(t.preset?hlLinesHTML(t,i):"")
     +"<div class='row'><label>Tilt °</label><input type='range' data-tang='"+i+"' min='-45' max='45' step='1' value='"+(t.angle||0)+"'><span class='val'>"+(t.angle||0)+"</span></div>"
     +"<div class='row'><label>Color</label><input type='color' data-tcolor='"+i+"' value='"+(t.color||"#ffffff")+"'>"
     +"<label style='flex:0 0 auto;margin-left:10px'>Plate</label><label class='switch'><input type='checkbox' data-tplate='"+i+"'"+(t.plate?" checked":"")+"><span class='slider'></span></label></div>"
@@ -571,8 +600,7 @@ function renderTitles(){
     +"</div></details>"
     +"</div>").join("");
   titles.forEach((t,i)=>{const D=titleDefaults(t); Object.keys(D).forEach(a=>{const el=box.querySelector("["+a+"='"+i+"']"); if(el)el.dataset.def=D[a];});});   // double-click a slider = this
-  box.querySelectorAll("[data-tcen]").forEach(el=>el.onclick=()=>{const [i,ax]=el.dataset.tcen.split(":"), t=titles[+i]; if(!t)return;
-    if(ax.includes("x")){t.x=0.5; t.align="center";} if(ax.includes("y"))t.y=0.5; syncTitlesToClip(); renderTitles(); if(typeof scheduleExact==="function")scheduleExact();});
+  box.querySelectorAll("[data-tal]").forEach(el=>el.onclick=()=>{const [i,ax]=el.dataset.tal.split(":"); titleAlign(+i,ax);});
   const upd=(sel,key,cast)=>box.querySelectorAll("["+sel+"]").forEach(el=>{
     const i=+el.getAttribute(sel);
     const h=()=>{titles[i][key]=cast?cast(el.type==="checkbox"?el.checked:el.value):el.value;
@@ -580,11 +608,11 @@ function renderTitles(){
       syncTitlesToClip();
       if(typeof scheduleExact==="function")scheduleExact();};
     el.oninput=h; if(el.tagName==="SELECT")el.onchange=h;});
-  box.querySelectorAll("[data-ttext]").forEach(el=>el.oninput=()=>{
-    titles[+el.dataset.ttext].texts[tLang()]=el.value;
+  box.querySelectorAll("[data-ttext]").forEach(el=>{el.onchange=()=>{if(titles[+el.dataset.ttext]&&titles[+el.dataset.ttext].preset)renderTitles();}; el.oninput=()=>{   // 2.17: a new line → its row below
+    titles[+el.dataset.ttext].texts[tLang()]=el.value; const _n=el.closest("div").querySelector(".tlns"); if(_n&&titles[+el.dataset.ttext].preset){const k=hlParas(el.value).length; if(k!==_n.querySelectorAll(".tln").length){clearTimeout(el._rt); el._rt=setTimeout(()=>{const pos=el.selectionStart; renderTitles(); const n=$("titleList").querySelector("[data-ttext='"+el.dataset.ttext+"']"); if(n){n.focus(); n.setSelectionRange(pos,pos);}},500);}}
     syncTitlesToClip();
     if(typeof scheduleExact==="function")scheduleExact();
-    if(typeof renderLocTitles==="function")renderLocTitles();});
+    if(typeof renderLocTitles==="function")renderLocTitles();};});
   upd("data-tfont","font"); upd("data-tsize","size",Number); upd("data-ty","y",Number);
   upd("data-tcolor","color"); upd("data-tstroke","stroke",Number); upd("data-tang","angle",Number); upd("data-tx","x",Number);
   upd("data-tplate","plate",Boolean); upd("data-tin","in"); upd("data-tout","out"); upd("data-tfade","fade",Number);

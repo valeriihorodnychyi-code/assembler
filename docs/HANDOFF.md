@@ -65,6 +65,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
+- **Titles, 2.17.0** (Val, the season of text overlays): a look has `t.ink`, `t.plateC`; a line (paragraph index) has `t.lines[i]` =
+  {font, k, color, plate, caseMode} → engine `hl.lines`; `t.lalign` → `line_align` (the old `align` still does nothing when x is set —
+  kept so old titles don't move). Plain titles have no line looks: to style parts, use a look. Edit: Q / W (`edTrimSide`), C / Q / W on a
+  selected title (`hlSplitAt`, `hlEdgeAt`; `_hlSel` survives the ruler / transport). Not done: an icon row for the plain «More styling».
 - **Captions bake, 2.15.1**: Val came back with a 10-min render (two Luxe hooks of ~30 s: a move on every word + tilt 5°). 75 % was Pillow turning
   the whole frame for every word; now only the part with the word (`lyrics._affine / _turn / _blur`, checked pixel for pixel on his project):
   ~1.0 s → ~0.1 s per picture in the VM. Not done: plain captions with an italic moving accent still slant the whole frame (`subtitles.py`,

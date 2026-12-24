@@ -671,7 +671,8 @@ async function partsFromAll(){const ps=partZones(); for(const pc of ps){$("trimI
   document.addEventListener("keydown",e=>{const tg=e.target, tag=(tg&&tg.tagName)||"";
     if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
     if(currentMode!=="edit"||!videoLoaded||e.metaKey||e.ctrlKey||e.altKey)return;
-    if(e.code==="KeyC"){e.preventDefault();splitAtPlayhead();}
+    if(e.code==="KeyC"){e.preventDefault();edSplit();}
+    else if(e.code==="KeyQ"||e.code==="KeyW"){e.preventDefault();edTrimSide(e.code==="KeyQ");}   // 2.17: as in Micro (a selected title: its start / end)
     else if(e.code==="KeyP"&&typeof _capSel!=="undefined"&&_capSel>=0&&typeof lyricsOn==="function"&&lyricsOn()&&_caps[_capSel]&&_capSel<_caps.length-1){
       e.preventDefault(); const c=_caps[_capSel], fw=c.words[0]&&c.words[0].i>=0?(realWords||[])[c.words[0].i]:null; lyrHoldSet(_capSel,(fw&&fw.lhold)?0:1);}});
   if($("addOwnBtn"))$("addOwnBtn").onclick=pickOwnMusic;

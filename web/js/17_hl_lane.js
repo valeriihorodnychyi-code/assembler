@@ -48,7 +48,31 @@ function hlWireLane(B){
       _hlSig=""; drawHlLane();};
     document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up); document.addEventListener("pointercancel",up);});
 }
-document.addEventListener("pointerdown",e=>{if(_hlSel&&!(e.target.closest&&e.target.closest("#laneHl")))_hlSel=null;},true);
+// 2.17 · a title stays selected while you move the playhead (ruler, transport, the C / Q / W buttons, its card) — then C / Q / W work on it.
+// A click on the picture track, on another track or anywhere else lets it go. A click on a title card or on the title in the frame selects it.
+document.addEventListener("pointerdown",e=>{const g=e.target; if(!g||!g.closest)return;
+  const card=g.closest("#titleList > div"); if(card){const x=card.querySelector("[data-ttext]"), t=x&&titles[+x.dataset.ttext]; if(t&&t.id!==_hlSel){_hlSel=t.id; _hlSig="";} return;}
+  if(_hlSel&&!g.closest("#laneHl,#tlRuler,.lruler,#tlTools,#transport,#viewport,#zoomBtn")){_hlSel=null; _hlSig="";}},true);
+function hlSelTitle(){return _hlSel!=null?titles.find(t=>t.id===_hlSel)||null:null;}
+function hlDone(msg){syncTitlesToClip(); renderTitles(); if(typeof renderLocTitles==="function")renderLocTitles(); _hlSig=""; drawHlLane(); if(typeof scheduleExact==="function")scheduleExact(); setStatus(msg,"ok");}
+// Q / W: the selected title starts / ends at the playhead (W: the frame you see is its last one)
+function hlEdgeAt(t,left){const f=curFrame()/fps(), [a,b]=hlSpan(t);
+  if(left?f>=b-0.1:f<=a+0.1){setStatus("▤ "+(left?"Q":"W")+" · move the playhead inside the title first.","err"); return;}
+  if(left)hlSetSpan(t,f,b); else hlSetSpan(t,a,f+1/fps()-hlHalf()); delete t.cutTrim;
+  hlDone(left?"▤ Q · the title starts at "+tc(f)+".":"▤ W · the title ends at "+tc(f)+".");}
+// C: the selected title in two at the playhead — the second part is a copy, ready for another text
+function hlSplitAt(t){const f=curFrame()/fps(), [a,b]=hlSpan(t);
+  if(f<=a+0.1||f>=b-0.1){setStatus("▤ C · move the playhead inside the title first.","err"); return;}
+  const i=titles.indexOf(t), n=Object.assign(JSON.parse(JSON.stringify(t)),{id:++_titleSeq}); delete n.cutTrim; delete t.cutTrim;
+  hlSetSpan(t,a,f-hlHalf()); hlSetSpan(n,f,b); titles.splice(i+1,0,n); _hlSel=n.id;
+  hlDone("▤ C · the title is in two at "+tc(f)+": the second one is selected, change its text in Extras.");}
+// Q / W without a title: like in Micro — Q removes from the start of the piece under the playhead to it, W from it to the end
+function edTrimSide(left){if(!videoLoaded||SUB)return; const t=hlSelTitle(); if(t&&titlesOn()){hlEdgeAt(t,left); return;}
+  const dur=video.duration||0, fr=1/fps(), now=curFrame()/fps(), ps=pieces(), p=pieceAt(now)||[0,dur];
+  if(ps.length<2||(left?p[0]<fr/2:p[1]>dur-fr/2)){setTrimFromPlayhead(left?"in":"out"); setStatus(left?"⇤ Q · the clip starts at the playhead ("+tc(now)+").":"W ⇥ · the clip ends at the playhead ("+tc(now)+").","ok"); return;}
+  if(left?now-p[0]<fr:p[1]-now<fr){setStatus((left?"Q":"W")+" · nothing to remove on that side of the playhead.","err"); return;}
+  doCut([left?[p[0],now]:[now+fr,p[1]]],false,{label:(left?"⇤ Q · removed ":"W ⇥ · removed ")+tc(left?now-p[0]:p[1]-now-fr)}).then(()=>{if(typeof drawSplits==="function")drawSplits();});}
+function edSplit(){const t=hlSelTitle(); if(t&&titlesOn())hlSplitAt(t); else splitAtPlayhead();}
 document.addEventListener("keydown",e=>{if(!_hlSel||(e.key!=="Delete"&&e.key!=="Backspace"))return; const g=e.target, tag=(g&&g.tagName)||"";
   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(g&&g.isContentEditable))return; const i=titles.findIndex(t=>t.id===_hlSel); if(i<0)return;
   e.preventDefault(); e.stopImmediatePropagation(); hlRemove(i);},true);

@@ -533,7 +533,9 @@ function buildDock(){
   const cutG=top.querySelector(".dcut"); if(cutG){cutG.style.display="none";}   // ✂ blade + right-click replace From / To
   const grid=mk("div","tlGrid"), left=mk("div","tlTools"), main=mk("div","tlMain"), right=mk("div","tlActs");
   left.id="tlTools";
-  left.innerHTML="<button type='button' class='ttool' id='splitBtn' title='Cut at the playhead (C key). Right-click a segment to delete / make it a part'>✂<small>C</small></button>"
+  left.innerHTML="<button type='button' class='ttool' id='splitBtn' title='Cut at the playhead (C key). A selected title: in two. Right-click a segment to delete / make it a part'>✂<small>C</small></button>"
+    +"<div class='tqw'><button type='button' id='edQ' title='Q · remove from the start of the piece to the playhead (no cuts: the clip starts here). A selected title: it starts here'>⇤<small>Q</small></button>"
+    +"<button type='button' id='edW' title='W · remove from the playhead to the end of the piece (no cuts: the clip ends here). A selected title: it ends here'>⇥<small>W</small></button></div>"
     +"<button type='button' class='ttool' id='clrSplits' style='display:none' title='Remove all cuts (for a single one — double-click it)'>↺<small>0 ✕</small></button>"
     +"<div class='tzoom'><button type='button' id='zoomBtn' title='Timeline zoom: Alt + wheel (or trackpad pinch) at cursor · = / − · \\ — whole clip'>1×</button>"
     +"<button type='button' id='bigBtn' title='Large timeline: taller full-width tracks'>⤢</button></div>";
@@ -544,7 +546,7 @@ function buildDock(){
   if(q("tbStatus"))right.appendChild(q("tbStatus"));
   const dt=bot.querySelector(".dtools"); if(dt)dt.remove();
   grid.appendChild(left); grid.appendChild(main); grid.appendChild(right); D.insertBefore(grid,D.firstChild); D.classList.add("v2dock");
-  left.querySelector("#splitBtn").onclick=splitAtPlayhead; left.querySelector("#clrSplits").onclick=clearSplits;
+  left.querySelector("#splitBtn").onclick=edSplit; left.querySelector("#edQ").onclick=()=>edTrimSide(true); left.querySelector("#edW").onclick=()=>edTrimSide(false); left.querySelector("#clrSplits").onclick=clearSplits;
   left.querySelector("#zoomBtn").onclick=ev=>ctxMenu(ev,[{head:"🔍 Timeline zoom"},{label:"Fit — whole clip",key:"\\",on:()=>tlSetZoom(1)},
     {label:"2×",on:()=>tlSetZoom(2)},{label:"4×",on:()=>tlSetZoom(4)},{label:"8×",on:()=>tlSetZoom(8)},{label:"16×",on:()=>tlSetZoom(16)}]);
   left.querySelector("#bigBtn").onclick=()=>tlSize((tlSizeNow()+1)%3);
