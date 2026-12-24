@@ -1649,5 +1649,8 @@ window.I18N_UA={
 "None yet: ☆ on a title card saves it as a template.": "Поки немає: ☆ на картці тайтла зберігає його як шаблон.",
 "A Condensed title with the first sentence of the clip, shown while it is said; the captions of those words step aside": "Тайтл Condensed з першим реченням кліпу, видно поки його говорять; титри цих слів поступаються",
 "The text a ☆ template gets on a creative. Click to switch": "Який текст отримує ☆ шаблон на креативі. Клік — перемкнути",
+"How it comes in. Lines: one line after another": "Як з’являється. Lines: рядки по черзі",
+"How it goes away": "Як зникає",
+"How long it takes": "Скільки триває",
 ": it fills the frame, the rest is cut off": ": заповнює кадр, зайве обрізається"
 };

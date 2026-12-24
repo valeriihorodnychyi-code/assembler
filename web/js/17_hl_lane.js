@@ -58,11 +58,13 @@ function hlDone(msg){syncTitlesToClip(); renderTitles(); if(typeof renderLocTitl
 // Q / W: the selected title starts / ends at the playhead (W: the frame you see is its last one)
 function hlEdgeAt(t,left){const f=curFrame()/fps(), [a,b]=hlSpan(t);
   if(left?f>=b-0.1:f<=a+0.1){setStatus("▤ "+(left?"Q":"W")+" · move the playhead inside the title first.","err"); return;}
+  if(typeof txtSnap==="function")txtSnap(left?"Q · title start":"W · title end",true);
   if(left)hlSetSpan(t,f,b); else hlSetSpan(t,a,f+1/fps()-hlHalf()); delete t.cutTrim;
   hlDone(left?"▤ Q · the title starts at "+tc(f)+".":"▤ W · the title ends at "+tc(f)+".");}
 // C: the selected title in two at the playhead — the second part is a copy, ready for another text
 function hlSplitAt(t){const f=curFrame()/fps(), [a,b]=hlSpan(t);
   if(f<=a+0.1||f>=b-0.1){setStatus("▤ C · move the playhead inside the title first.","err"); return;}
+  if(typeof txtSnap==="function")txtSnap("C · title in two",true);
   const i=titles.indexOf(t), n=Object.assign(JSON.parse(JSON.stringify(t)),{id:++_titleSeq}); delete n.cutTrim; delete t.cutTrim;
   hlSetSpan(t,a,f-hlHalf()); hlSetSpan(n,f,b); titles.splice(i+1,0,n); _hlSel=n.id;
   hlDone("▤ C · the title is in two at "+tc(f)+": the second one is selected, change its text in Extras.");}

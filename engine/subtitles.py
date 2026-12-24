@@ -586,6 +586,9 @@ def headline_layout(text, width, height, font_path, cfg):
         r["x"] = cx - bw / 2 if la == "left" else (cx + bw / 2 - r["w"] if la == "right" else cx - r["w"] / 2)
         r["y"] = y
         y += r["h"] + gap
+    for r in rows:   # 2.19: a line moved by hand (Shift + drag on the frame), in frame px
+        r["x"] += float(r["L"].get("dx") or 0)
+        r["y"] += float(r["L"].get("dy") or 0)
     return preset, rows
 
 
@@ -593,7 +596,8 @@ def _rgba(c, d):
     return tuple(int(v) for v in list(c)[:3]) + (255,) if c else d
 
 
-def render_headline_look(text, width, height, font_path, cfg):
+def render_headline_look(text, width, height, font_path, cfg, only=None):
+    """only = the index of one line (its rows): that line alone, where it stands in the whole title (title motion «Lines»)."""
     preset, rows = headline_layout(text, width, height, font_path, cfg)
     hl = cfg.get("hl") or {}
     acc = tuple((hl.get("accent") or [22, 200, 40])[:3]) + (255,)
@@ -603,14 +607,21 @@ def render_headline_look(text, width, height, font_path, cfg):
     shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     boxes = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ds, db, di = ImageDraw.Draw(shade), ImageDraw.Draw(boxes), ImageDraw.Draw(ink)
+    tshade = Image.new("RGBA", (width, height), (0, 0, 0, 0))   # 2.19: the text shadows lie OVER the plates (= the canvas preview)
+    main = (shade, boxes, ink, tshade)
     for r in rows:
+        if only is not None and r["src"] != only:
+            continue
+        rot = float((r.get("L") or {}).get("rot") or 0)   # 2.19: a line tilted by hand (R + drag): drawn apart, turned around its middle
+        lay = tuple(Image.new("RGBA", (width, height), (0, 0, 0, 0)) for _ in range(4)) if abs(rot) > 0.01 else main
+        ds, db, di, dt = (ImageDraw.Draw(x) for x in lay)
         f = load_font(r.get("fp", font_path), r["size"])
         base_y = r["y"] + r["h"] / 2 + r["cap"] / 2
         hero = r["role"] == "hero"
         L = r.get("L") or {}
         lc = _rgba(L.get("color"), None)
         lp = _rgba(L.get("plate"), None)
+        kc = (lc or ink_c) if (lp and lp[:3] == acc[:3]) else acc   # *words* on a plate of the accent colour: the text colour, or they'd vanish
         if boxed or lp:
             if boxed:
                 rad = r["h"] / 2 if preset == "pills" else r["size"] * 0.14
@@ -628,14 +639,20 @@ def render_headline_look(text, width, height, font_path, cfg):
             x = x0 + f.getlength(prefix)
             prefix += w + " "
             if boxed:
-                col = (lc or (255, 255, 255, 255)) if hero else (acc if key else (lc or ink_c))
+                col = (lc or (255, 255, 255, 255)) if hero else (kc if key else (lc or ink_c))
             else:
-                col = acc if key else (lc or (acc if hero else ink_c))
-                ds.text((x, base_y + r["size"] * 0.05), w, font=f, fill=(0, 0, 0, 190), anchor="ls")
+                col = kc if key else (lc or (acc if hero else ink_c))
+                dt.text((x, base_y + r["size"] * 0.05), w, font=f, fill=(0, 0, 0, 190), anchor="ls")
             di.text((x, base_y), w, font=f, fill=col, anchor="ls")
+        if lay is not main:
+            pv = (r["x"] + r["w"] / 2, r["y"] + r["h"] / 2)
+            for m, x in zip(main, lay):
+                m.alpha_composite(x.rotate(-rot, resample=Image.BICUBIC, center=pv))
     blur = float(cfg.get("size", 66)) * (0.12 if boxed else 0.07)
     img = shade.filter(ImageFilter.GaussianBlur(blur))
     img.alpha_composite(boxes)
+    if tshade.getbbox():
+        img.alpha_composite(tshade.filter(ImageFilter.GaussianBlur(blur)))
     img.alpha_composite(ink)
     ang = float(cfg.get("angle", 0) or 0)
     if abs(ang) > 0.01 and rows:
@@ -644,7 +661,94 @@ def render_headline_look(text, width, height, font_path, cfg):
     return img
 
 
-def render_headline_png(text, filename, width, height, font_path, cfg):
+# 🎬 2.19 · title motion: how a part of a title comes in / goes out. = web/js/16_headlines.js titleMotion()
+TITLE_STAGGER = 0.12   # «Lines»: each next line starts this much later
+
+
+def _ease(p):
+    return 1 - (1 - p) ** 3
+
+
+def _back(p):
+    c = 1.70158
+    q = p - 1
+    return 1 + (c + 1) * q ** 3 + c * q ** 2
+
+
+def motion_state(kind, p, height):
+    """(alpha, dy px, scale) of a part at progress p (0 = not there yet / gone, 1 = in place)."""
+    p = max(0.0, min(1.0, p))
+    if kind == "fade":
+        return p, 0.0, 1.0
+    if kind in ("up", "lines"):           # comes up from below / leaves downwards
+        return p, (1 - _ease(p)) * 0.045 * height, 1.0
+    if kind == "down":                    # comes down from above / leaves upwards
+        return p, -(1 - _ease(p)) * 0.045 * height, 1.0
+    if kind == "pop":
+        return min(1.0, p * 2.2), 0.0, 0.55 + 0.45 * _back(p)
+    return 1.0, 0.0, 1.0
+
+
+def title_motion(cfg, t, dur, n, height):
+    """[(alpha, dy, scale)] for each of n parts at clip time t, or None when the title is not on screen."""
+    lo = float(cfg["in"]) if cfg.get("in") is not None else 0.0
+    hi = float(cfg["out"]) if cfg.get("out") is not None else float(dur)
+    if t < lo or t > hi:
+        return None
+    m = cfg.get("motion") or {}
+    kin, kout = m.get("in") or "", m.get("out") or ""
+    d = min(float(m.get("d") or 0.35), max(0.05, (hi - lo) / 2.0))
+    out = []
+    for i in range(max(1, n)):
+        st_ = TITLE_STAGGER * i if kin == "lines" else 0.0
+        a, dy, s = 1.0, 0.0, 1.0
+        if kin and t < lo + st_ + d:
+            a, dy, s = motion_state(kin, (t - lo - st_) / d, height)
+        if kout and t > hi - d:
+            a2, dy2, s2 = motion_state({"up": "down", "down": "up"}.get(kout, kout), (hi - t) / d, height)
+            a, dy, s = a * a2, dy + dy2, s * s2
+        out.append((a, dy, s))
+    return out
+
+
+def title_parts(text, width, height, font_path, cfg):
+    """[(image, (cx, cy))]: the whole title as one part, or each line apart for «Lines». The middle = the middle of its rows."""
+    if not cfg.get("hl"):
+        tmp = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        render_headline_png(text, None, width, height, font_path, cfg, img_out=tmp)
+        return [(tmp, (float(cfg.get("x", 0.5) if cfg.get("x") not in (None, "") else 0.5) * width, float(cfg.get("y", 0.18)) * height))]
+    _, rows = headline_layout(text, width, height, font_path, cfg)
+    if not rows:
+        return []
+    mid = lambda rs: ((min(r["x"] for r in rs) + max(r["x"] + r["w"] for r in rs)) / 2, (min(r["y"] for r in rs) + max(r["y"] + r["h"] for r in rs)) / 2)
+    if ((cfg.get("motion") or {}).get("in")) != "lines":
+        return [(render_headline_look(text, width, height, font_path, cfg), mid(rows))]
+    srcs = sorted({r["src"] for r in rows})
+    return [(render_headline_look(text, width, height, font_path, cfg, only=s), mid([r for r in rows if r["src"] == s])) for s in srcs]
+
+
+def title_frame(parts, states, width, height):
+    """One frame of a moving title: every part with its alpha, offset and scale (around its own middle)."""
+    out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    for (img, (cx, cy)), (a, dy, s) in zip(parts, states):
+        if a <= 0.002:
+            continue
+        box = img.getbbox()
+        if not box:
+            continue
+        crop = img.crop(box)
+        x, y = box[0], box[1]
+        if abs(s - 1) > 0.002:
+            nw, nh = max(1, int(round(crop.width * s))), max(1, int(round(crop.height * s)))
+            crop = crop.resize((nw, nh), Image.LANCZOS)
+            x, y = cx + (box[0] - cx) * s, cy + (box[1] - cy) * s
+        if a < 0.999:
+            crop.putalpha(crop.getchannel("A").point(lambda v, _a=a: int(v * _a)))
+        out.alpha_composite(crop, (int(round(x)), int(round(y + dy))))   # alpha_composite takes ints only
+    return out
+
+
+def render_headline_png(text, filename, width, height, font_path, cfg, img_out=None):
     """Render a static TEXT overlay (a headline) to a full-frame transparent PNG.
 
     Unlike captions this is not word-timed: it's a fixed block of text the designer places
@@ -656,7 +760,11 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
           max_width (0..1 of width, for auto-wrap), line_spacing, case}
     """
     if cfg.get("hl"):
-        render_headline_look(text, width, height, font_path, cfg).save(filename)
+        im = render_headline_look(text, width, height, font_path, cfg)
+        if img_out is not None:
+            img_out.alpha_composite(im)
+        else:
+            im.save(filename)
         return
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -670,7 +778,7 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
     elif case == "lowercase":
         txt = txt.lower()
     if not txt.strip():
-        img.save(filename)
+        (img_out.alpha_composite(img) if img_out is not None else img.save(filename))
         return
     # wrap: honour explicit newlines, then greedily fit each paragraph into max_width
     max_w = float(cfg.get("max_width", 0.86)) * width
@@ -763,7 +871,10 @@ def render_headline_png(text, filename, width, height, font_path, cfg):
         cx = line_x(bw) + bw / 2.0
         cy = top + total / 2.0
         img = img.rotate(-ang, resample=Image.BICUBIC, center=(cx, cy))
-    img.save(filename)
+    if img_out is not None:
+        img_out.alpha_composite(img)
+    else:
+        img.save(filename)
 
 
 CAP_COL_X = {"left": 1 / 6.0, "center": 0.5, "right": 5 / 6.0}

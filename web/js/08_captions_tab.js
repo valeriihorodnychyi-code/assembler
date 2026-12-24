@@ -135,15 +135,16 @@ function unmergeAt(t){
 // ↩ Text undo for Captions edits (words, breaks, merges, characters, accents): Cmd+Z / Cmd+Shift+Z.
 // Clip-level steps (cut, re-voice, Seedance) keep their own history.
 var _txtUndo=[], _txtRedo=[];
-function txtState(){return {v:variants[activeVar],words:(realWords||[]).map(w=>({...w})),ps:JSON.parse(JSON.stringify(curPhraseStyles()))};}
-function txtSnap(label){const st=txtState(); st.label=label||""; _txtUndo.push(st); if(_txtUndo.length>100)_txtUndo.shift(); _txtRedo=[];}
-function txtApply(st){const arr=curPhraseStyles(); arr.splice(0,arr.length,...JSON.parse(JSON.stringify(st.ps))); _effCache={k:"",t:0,v:null};
+function txtState(withTitles){const s={v:variants[activeVar],words:(realWords||[]).map(w=>({...w})),ps:JSON.parse(JSON.stringify(curPhraseStyles()))}; if(withTitles)s.titles=cloneTitles(titles); return s;}   // 2.19: a title gesture keeps the titles too
+function txtSnap(label,withTitles){const st=txtState(withTitles); st.label=label||""; _txtUndo.push(st); if(_txtUndo.length>100)_txtUndo.shift(); _txtRedo=[];}
+function txtApply(st){if(st.titles){titles.splice(0,titles.length,...cloneTitles(st.titles)); syncTitlesToClip(); renderTitles(); if(typeof renderLocTitles==="function")renderLocTitles(); if(typeof scheduleExact==="function")scheduleExact();}
+  const arr=curPhraseStyles(); arr.splice(0,arr.length,...JSON.parse(JSON.stringify(st.ps))); _effCache={k:"",t:0,v:null};
   _capWR=null; sentToolHide(); commitWords(st.words.map(w=>({...w}))); if(typeof saveProjectSoon==="function")saveProjectSoon();}
 function txtUndo(){const v=variants[activeVar]; while(_txtUndo.length&&_txtUndo[_txtUndo.length-1].v!==v)_txtUndo.pop();
   const st=_txtUndo.pop(); if(!st){setStatus("↩ Nothing to undo in captions.","");return false;}
-  const cur=txtState(); cur.label=st.label; _txtRedo.push(cur); txtApply(st); setStatus("↩ Restored"+(st.label?": "+st.label:"")+". Cmd+Shift+Z — redo.","ok"); return true;}
+  const cur=txtState(!!st.titles); cur.label=st.label; _txtRedo.push(cur); txtApply(st); setStatus("↩ Restored"+(st.label?": "+st.label:"")+". Cmd+Shift+Z — redo.","ok"); return true;}
 function txtRedo(){const v=variants[activeVar]; while(_txtRedo.length&&_txtRedo[_txtRedo.length-1].v!==v)_txtRedo.pop();
-  const st=_txtRedo.pop(); if(!st)return false; const cur=txtState(); cur.label=st.label; _txtUndo.push(cur); txtApply(st); setStatus("↪ Redo"+(st.label?": "+st.label:"")+".","ok"); return true;}
+  const st=_txtRedo.pop(); if(!st)return false; const cur=txtState(!!st.titles); cur.label=st.label; _txtUndo.push(cur); txtApply(st); setStatus("↪ Redo"+(st.label?": "+st.label:"")+".","ok"); return true;}
 // 🎭 the caption's character = the paint all its words share (null if mixed / none)
 function capPaint(c){const ws=realWords||[]; let id; for(const w of c.words){const p=(w.i>=0&&ws[w.i]&&ws[w.i].paint)||null; if(id===undefined)id=p; else if(id!==p)return null;} return id||null;}
 function capSetChar(k,id){const c=_caps[k]; if(!c)return; const off=capPaint(c)===id; const P=readPalette().find(p=>p.id===id);

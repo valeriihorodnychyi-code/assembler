@@ -27,32 +27,58 @@ function hlLayout(c,W,H){const preset=c.hl.preset, ff=n=>{const f=String(n||"").
   const gap=c.size*({pills:0.08,bars:0.14}[preset]||0.02), total=rows.reduce((a,r)=>a+r.h,0)+gap*Math.max(0,rows.length-1);
   let y=c.y*H-total/2; const cx=(c.x!=null?c.x:0.5)*W, la=c.line_align||"center", bw=Math.max(0,...rows.map(r=>r.w));
   rows.forEach(r=>{r.x=la==="left"?cx-bw/2:(la==="right"?cx+bw/2-r.w:cx-r.w/2); r.y=y; y+=r.h+gap;});
+  rows.forEach(r=>{r.x+=+(r.L.dx||0); r.y+=+(r.L.dy||0);});   // 2.19: a line moved by hand (Shift + drag)
   return {preset,rows,total};}
-function drawHeadline(c,idx){const [W,H]=DIMS[ratio], L=hlLayout(c,W,H), rows=L.rows; if(!rows.length)return;
+// 🎬 2.19 · title motion = engine subtitles.title_motion: [alpha, dy, scale] of every part (the title, or each line for «Lines»)
+const TITLE_STAGGER=0.12, _eo=p=>1-Math.pow(1-p,3), _bk=p=>{const c=1.70158,q=p-1; return 1+(c+1)*q*q*q+c*q*q;};
+function motionState(k,p,H){p=Math.max(0,Math.min(1,p)); if(k==="fade")return [p,0,1]; if(k==="up"||k==="lines")return [p,(1-_eo(p))*0.045*H,1];
+  if(k==="down")return [p,-(1-_eo(p))*0.045*H,1]; if(k==="pop")return [Math.min(1,p*2.2),0,0.55+0.45*_bk(p)]; return [1,0,1];}
+function titleMotion(c,t,dur,n,H){const lo=c.in!=null?+c.in:0, hi=c.out!=null?+c.out:dur; if(t<lo||t>hi)return null;
+  const m=c.motion||{}, ki=m.in||"", ko=m.out||"", d=Math.min(+(m.d||0.35),Math.max(0.05,(hi-lo)/2)), out=[];
+  for(let i=0;i<Math.max(1,n);i++){const s0=ki==="lines"?TITLE_STAGGER*i:0; let [a,dy,s]=[1,0,1];
+    if(ki&&t<lo+s0+d)[a,dy,s]=motionState(ki,(t-lo-s0)/d,H);
+    if(ko&&t>hi-d){const [a2,d2,s2]=motionState({up:"down",down:"up"}[ko]||ko,(hi-t)/d,H); a*=a2; dy+=d2; s*=s2;} out.push([a,dy,s]);}
+  return out;}
+const hlPartsOf=(c,rows)=>(c.motion&&c.motion.in==="lines")?[...new Set(rows.map(r=>r.src))].sort((a,b)=>a-b):[null];   // «Lines»: one part per line
+const rowsMid=rs=>[(Math.min(...rs.map(r=>r.x))+Math.max(...rs.map(r=>r.x+r.w)))/2,(Math.min(...rs.map(r=>r.y))+Math.max(...rs.map(r=>r.y+r.h)))/2];
+function drawHeadline(c,idx,MS){const [W,H]=DIMS[ratio], L=hlLayout(c,W,H), rows=L.rows; if(!rows.length)return;
   const a=c.hl.accent||[22,200,40], acc="rgb("+a[0]+","+a[1]+","+a[2]+")", boxed=L.preset==="pills"||L.preset==="bars", rgb=v=>v?"rgb("+v[0]+","+v[1]+","+v[2]+")":null;
   const ink=rgb(c.hl.ink)||(boxed?"#111114":"#fff"), plateC=rgb(c.hl.plate)||"#fff";
   const x0=Math.min(...rows.map(r=>r.x)), x1=Math.max(...rows.map(r=>r.x+r.w)), y0=rows[0].y, y1=rows[rows.length-1].y+rows[rows.length-1].h;
   ctx.save(); ctx.textBaseline="alphabetic";
-  if(c.angle){const px=rows[0].x+rows[0].w/2, py=(y0+y1)/2; ctx.translate(px,py); ctx.rotate(c.angle*Math.PI/180); ctx.translate(-px,-py);}
+  // every row: its part's motion (outside), then the tilt of the title, then its own tilt — the order the engine composes them in
+  const P=hlPartsOf(c,rows), mid=P.map(s=>rowsMid(s==null?rows:rows.filter(r=>r.src===s))), pv=[rows[0].x+rows[0].w/2,(y0+y1)/2];
+  const place=r=>{const k=P[0]==null?0:P.indexOf(r.src), st=MS&&MS[k]; if(st){if(st[0]<=0.002)return false; const [cx,cy]=mid[k]; ctx.globalAlpha*=st[0]; ctx.translate(cx,cy+st[1]); ctx.scale(st[2],st[2]); ctx.translate(-cx,-cy);}
+    if(c.angle){ctx.translate(pv[0],pv[1]); ctx.rotate(c.angle*Math.PI/180); ctx.translate(-pv[0],-pv[1]);}
+    const ro=+(r.L.rot||0); if(ro){const qx=r.x+r.w/2, qy=r.y+r.h/2; ctx.translate(qx,qy); ctx.rotate(ro*Math.PI/180); ctx.translate(-qx,-qy);} return true;};
   const shadow=(al,dy,blur)=>{ctx.shadowColor="rgba(0,0,0,"+al+")"; ctx.shadowOffsetX=0; ctx.shadowOffsetY=dy; ctx.shadowBlur=blur;};
-  rows.forEach(r=>{const lp=rgb(r.L.plate); if(!boxed&&!lp)return; ctx.save(); shadow(0.3,r.size*0.06,c.size*0.24); ctx.fillStyle=lp||(r.role==="hero"?acc:plateC);
+  rows.forEach(r=>{const lp=rgb(r.L.plate); if(!boxed&&!lp)return; ctx.save(); if(!place(r)){ctx.restore(); return;} shadow(0.3,r.size*0.06,c.size*0.24); ctx.fillStyle=lp||(r.role==="hero"?acc:plateC);
     if(boxed)rr(r.x,r.y,r.w,r.h,L.preset==="pills"?r.h/2:r.size*0.14); else{const px=r.size*0.3, py=r.size*0.08; rr(r.x-px,r.y-py,r.w+2*px,r.h+2*py,r.size*0.14);} ctx.fill(); ctx.restore();});
-  rows.forEach(r=>{ctx.font=r.font; const base=r.y+r.h/2+r.cap/2, hero=r.role==="hero"; let prefix="";
+  rows.forEach(r=>{ctx.save(); if(!place(r)){ctx.restore(); return;} ctx.font=r.font; const base=r.y+r.h/2+r.cap/2, hero=r.role==="hero"; let prefix="";
     r.words.forEach(([w,key])=>{const x=r.x+r.pad+ctx.measureText(prefix).width; prefix+=w+" ";
       ctx.save(); if(!boxed)shadow(0.75,r.size*0.05,c.size*0.14);
-      const lc=rgb(r.L.color); ctx.fillStyle=boxed?(hero?(lc||"#fff"):(key?acc:(lc||ink))):(key?acc:(lc||(hero?acc:ink))); ctx.fillText(w,x,base); ctx.restore();});});
+      const lc=rgb(r.L.color), lp=r.L.plate, kc=(lp&&lp[0]===a[0]&&lp[1]===a[1]&&lp[2]===a[2])?(lc||ink):acc;   // *words* on a plate of the accent colour: the text colour
+      ctx.fillStyle=boxed?(hero?(lc||"#fff"):(key?kc:(lc||ink))):(key?kc:(lc||(hero?acc:ink))); ctx.fillText(w,x,base); ctx.restore();}); ctx.restore();});
   ctx.restore();
-  if(idx!=null)_titleBoxes.push({i:idx,x:x0,y:y0,w:x1-x0,h:y1-y0,rows:rows.map(r=>({y:r.y,h:r.h,src:r.src,role:r.role}))});}
+  if(idx!=null)_titleBoxes.push({i:idx,x:x0,y:y0,w:x1-x0,h:y1-y0,rows:rows.map(r=>({x:r.x,y:r.y,w:r.w,h:r.h,src:r.src,role:r.role}))});}
 // the title under a pointer event (canvas px) — titles sit on top of the captions, so they win
 function titleAt(e){const vp=$("viewport"); if(!vp||!_titleBoxes.length)return null; const r=vp.getBoundingClientRect(), [W,H]=DIMS[ratio];
   const px=(e.clientX-r.left)*(W/r.width), py=(e.clientY-r.top)*(H/r.height);
   for(let k=_titleBoxes.length-1;k>=0;k--){const b=_titleBoxes[k]; if(px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h)return Object.assign({py},b);} return null;}
 (function wireHeadlines(){const vp=$("viewport");
   if(vp)vp.addEventListener("dblclick",e=>{const b=titleAt(e); if(!b||!b.rows)return; const t=titles[b.i]; if(!t)return;
-    const row=b.rows.find(r=>b.py>=r.y&&b.py<=r.y+r.h); if(!row)return; e.preventDefault(); e.stopPropagation();
+    const row=b.rows.find(r=>b.py>=r.y&&b.py<=r.y+r.h); if(!row)return; e.preventDefault(); e.stopPropagation(); if(typeof txtSnap==="function")txtSnap("✦ line size",true);
     const next={hero:"mid",mid:"small",small:"hero"}[row.role]; t.roles=Object.assign({},t.roles,{[row.src]:next}); if(t.lines&&t.lines[row.src]){t.lines=Object.assign({},t.lines); t.lines[row.src]=Object.assign({},t.lines[row.src]); delete t.lines[row.src].k;} renderTitles();
     syncTitlesToClip(); if(typeof scheduleExact==="function")scheduleExact();
-    setStatus("▤ Line "+(row.src+1)+" → "+{hero:"big accent",mid:"normal",small:"small"}[next]+". Double-click again — next.","ok");},true);
+    setStatus("▤ Line "+(row.src+1)+" → "+{hero:"A⁺",mid:"A",small:"a"}[next]+". Double-click = one step down, right-click = one step up, ⌘Z — undo.","ok");},true);
+  // 🖱 2.19 · right-click a line = one step UP (a → A → A⁺), on A⁺ its own plate on / off — as Kinetic's right-click
+  if(vp)vp.addEventListener("contextmenu",e=>{if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey)return; const b=titleAt(e); if(!b||!b.rows)return; const t=titles[b.i]; if(!t)return;
+    const row=b.rows.find(r=>b.py>=r.y&&b.py<=r.y+r.h); if(!row)return; e.preventDefault(); e.stopPropagation(); if(typeof txtSnap==="function")txtSnap("✦ line",true); const j=row.src;
+    if(row.role!=="hero"){const up=row.role==="small"?"mid":"hero"; t.roles=Object.assign({},t.roles,{[j]:up}); if(t.lines&&t.lines[j]){t.lines=Object.assign({},t.lines); t.lines[j]=Object.assign({},t.lines[j]); delete t.lines[j].k;}
+      setStatus("▤ Line "+(j+1)+" → "+(up==="hero"?"A⁺. Right-click again — a plate under it":"A. Right-click again — A⁺")+", double-click — down, ⌘Z — undo.","ok");}
+    else{hlLineSet(b.i+":"+j,(L,tt)=>{if(L.plate){L.plate=""; return;} L.plate=tt.accent||"#e5342b"; if(!L.color){const v=hexToRgb(L.plate); L.color=(0.299*v[0]+0.587*v[1]+0.114*v[2])>150?"#111114":"#ffffff";}});
+      setStatus("▤ Line "+(j+1)+": plate "+(((t.lines||{})[j]||{}).plate?"on":"off")+". Right-click again — "+(((t.lines||{})[j]||{}).plate?"off":"on")+", ⌘Z — undo.","ok");}
+    syncTitlesToClip(); renderTitles(); if(typeof scheduleExact==="function")scheduleExact();},true);
   document.querySelectorAll("[data-hladd]").forEach(x=>x.onclick=()=>{const t=newHeadline(x.dataset.hladd); if(t.preset!=="disclaimer")hlFitScene(t); titles.push(t); if($("hlOn"))$("hlOn").checked=true;
     syncTitlesToClip(); renderTitles(); renderLocTitles(); if(typeof scheduleExact==="function")scheduleExact(); setStatus(t.preset==="disclaimer"?"▤ Disclaimer added — edit the text in Extras.":"▤ Headline added — type the text on the left, set its time on the ▤ Headlines track.","ok");});
 })();

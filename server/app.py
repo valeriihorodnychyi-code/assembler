@@ -3356,6 +3356,13 @@ def api_preview_frame(req: PreviewFrameReq):
             tp = tempfile.mktemp(suffix=".png")
             subtitles.render_headline_png(t["text"], tp, TW, TH, st.resolve_font(t.get("font_name")), t)
             layer = _Img.open(tp).convert("RGBA")
+            _m = t.get("motion") or {}
+            if _m.get("in") or _m.get("out"):   # 🎬 2.19: a moving title at this very moment, as the render draws it
+                parts = subtitles.title_parts(t["text"], TW, TH, st.resolve_font(t.get("font_name")), t)
+                S = subtitles.title_motion(t, req.time, float(req.dur or 1e9), len(parts), TH)
+                if S:
+                    base.alpha_composite(subtitles.title_frame(parts, S, TW, TH))
+                continue
             # same alpha fade the render applies, so 'exact' agrees during the fade too
             fade = float(t.get("fade", 0) or 0)
             if fade > 0.01:

@@ -327,13 +327,13 @@ function titleCfgOf(t,lang,on,capFont){   // capFont = the caption font of the c
   const sRGB=hexToRgb(t.strokeColor||"#000000"), pRGB=hexToRgb(t.plateColor||"#000000"), shRGB=hexToRgb(t.shColor||"#000000");
   const acc=hexToRgb(t.accent||"#16c828");
   const rgbOf=h=>{if(!h)return null; const v=hexToRgb(h); return [v[0],v[1],v[2]];}, lines={};
-  Object.entries(t.lines||{}).forEach(([k,L])=>{if(!L)return; const o={}; if(L.font)o.font_name=L.font; if(L.k)o.k=+L.k; if(L.color)o.color=rgbOf(L.color); if(L.plate)o.plate=rgbOf(L.plate); if(L.caseMode)o.case=L.caseMode; if(Object.keys(o).length)lines[k]=o;});
+  Object.entries(t.lines||{}).forEach(([k,L])=>{if(!L)return; const o={}; if(L.font)o.font_name=L.font; if(L.dx)o.dx=+L.dx; if(L.dy)o.dy=+L.dy; if(L.rot)o.rot=+L.rot; if(L.k)o.k=+L.k; if(L.color)o.color=rgbOf(L.color); if(L.plate)o.plate=rgbOf(L.plate); if(L.caseMode)o.case=L.caseMode; if(Object.keys(o).length)lines[k]=o;});
   return {hl:t.preset?{preset:t.preset,accent:[acc[0],acc[1],acc[2]],roles:t.roles||{},ink:rgbOf(t.ink),plate:rgbOf(t.plateC),lines}:null,line_align:t.lalign||"center",text:txt,size:+t.size||110,color:[rgb[0],rgb[1],rgb[2],255],y:+t.y||0.16,
     in:(t.in===""||t.in==null)?null:parseFloat(t.in),
     out:(t.out===""||t.out==null)?null:parseFloat(t.out),
     case:t.caseMode||"uppercase",line_spacing:(t.lineSpacing!=null?+t.lineSpacing:8),
     max_width:(t.maxWidth!=null?+t.maxWidth:0.86),align:t.align||"center",angle:+(t.angle||0),x:(t.x!=null?+t.x:0.5),
-    fade:+(t.fade||0),
+    fade:+(t.fade||0),motion:(t.mIn||t.mOut)?{in:t.mIn||"",out:t.mOut||"",d:+(t.mD||0.35)}:null,
     font_name:font,
     stroke:{width:+t.stroke||0,color:[sRGB[0],sRGB[1],sRGB[2],255]},
     shadow:{enabled:!!t.shadow,offset_x:+(t.shX||0),offset_y:+(t.shY!=null?t.shY:8),
@@ -405,6 +405,9 @@ let _titleBoxes=[];   // {i,x,y,w,h} in canvas px — lets you grab a title righ
 function drawTitles(t){
   _titleBoxes=[];
   titlesCfg(tLang()).forEach((c,i)=>{
+    if(c.motion){const [W,H]=DIMS[ratio], tm=(Math.floor(t*fps()+1e-4)+0.5)/fps(), dur=video.duration||1e9;   // 🎬 the state at the middle of the frame, as the render
+      const n=c.hl&&c.motion.in==="lines"?new Set(hlLayout(c,W,H).rows.map(r=>r.src)).size:1, S=titleMotion(c,tm,dur,n,H); if(!S)return;
+      ctx.save(); drawOneTitle(c,i,S); ctx.restore(); return;}
     if((c.in!=null&&t<c.in)||(c.out!=null&&t>c.out))return;
     // mirror the engine's alpha fade so the preview shows the same soft in/out
     let a=1;
@@ -419,9 +422,10 @@ function drawTitles(t){
     ctx.save();ctx.globalAlpha=a;drawOneTitle(c,i);ctx.restore();
   });
 }
-function drawOneTitle(c,idx){
-  if(c.hl)return drawHeadline(c,idx);
+function drawOneTitle(c,idx,MS){
+  if(c.hl)return drawHeadline(c,idx,MS);
   const[W,H]=DIMS[ratio];
+  if(MS&&MS[0]){const [a,dy,s]=MS[0], cx=(c.x!=null?c.x:0.5)*W, cy=c.y*H; ctx.globalAlpha*=a; ctx.translate(cx,cy+dy); ctx.scale(s,s); ctx.translate(-cx,-cy);}   // 🎬 a plain title moves as one
   const fam=(c.font_name||"").replace(/\.(ttf|otf|ttc)$/i,"")||($("fontFamily")?$("fontFamily").value:"Poppins-Bold");
   ctx.save();ctx.font=c.size+'px "'+fam+'"';ctx.textBaseline="alphabetic";
   const maxW=c.max_width*W, lines=[];
@@ -466,41 +470,52 @@ function drawOneTitle(c,idx){
     const bx=lineX(bw), by=(c.y*H-total/2);
     _titleBoxes.push({i:idx,x:bx,y:by,w:bw||120,h:total||c.size});}
 }
-// Drag a title anywhere on the preview (like the stickers): grabs the title under the cursor and
-// moves it in BOTH axes; the Horizontal/Vertical sliders follow live.
+// ✋ 2.19 · a title on the frame is handled with the gestures of Kinetic captions (02_kinetic.js), its smallest part being a line:
+//   drag = the title · Shift + drag = this line · Alt + drag = the title
+//   S + drag ↑↓ = the size of this line · S + Alt = the whole title     R + drag = the tilt of this line · R + Alt = the whole title
+//   double-click a line = one step smaller (A⁺ → A → a) · right-click = one step bigger, then its plate on / off · ⌘Z = undo
+var _rKeyT=false;
 (function wireTitleDrag(){
   const vp=$("viewport");if(!vp)return;
-  const hit=(cx,cy)=>{
-    const r=vp.getBoundingClientRect();const[W,H]=DIMS[ratio];
-    const px=(cx-r.left)*(W/r.width), py=(cy-r.top)*(H/r.height);
-    for(let k=_titleBoxes.length-1;k>=0;k--){const b=_titleBoxes[k];
-      const pad=Math.max(18,b.h*0.25);
-      if(px>=b.x-pad&&px<=b.x+b.w+pad&&py>=b.y-pad&&py<=b.y+b.h+pad)return b;}
-    return null;
-  };
-  vp.addEventListener("pointermove",e=>{ if(!_dragT)vp.style.cursor=hit(e.clientX,e.clientY)?"move":""; });
+  const typing=g=>g&&(g.isContentEditable||g.tagName==="TEXTAREA"||(g.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|color|file)$/i.test(g.type||"")));
+  document.addEventListener("keydown",e=>{if(e.code==="KeyR"&&!e.metaKey&&!e.ctrlKey&&!typing(e.target)){_rKeyT=true; if(titlesOn())e.preventDefault();}},true);
+  document.addEventListener("keyup",e=>{if(e.code==="KeyR")_rKeyT=false;},true); window.addEventListener("blur",()=>{_rKeyT=false;});
+  const frame=e=>{const r=vp.getBoundingClientRect(), [W,H]=DIMS[ratio]; return {x:(e.clientX-r.left)*(W/r.width),y:(e.clientY-r.top)*(H/r.height),k:H/r.height};};
+  const hit=(cx,cy)=>{const p=frame({clientX:cx,clientY:cy});
+    for(let k=_titleBoxes.length-1;k>=0;k--){const b=_titleBoxes[k]; const pad=Math.max(18,b.h*0.25);
+      if(p.x>=b.x-pad&&p.x<=b.x+b.w+pad&&p.y>=b.y-pad&&p.y<=b.y+b.h+pad)return b;}
+    return null;};
+  const rowOf=(b,p)=>b&&b.rows?(b.rows.find(r=>p.y>=r.y&&p.y<=r.y+r.h)||b.rows.reduce((a,r)=>Math.abs(p.y-(r.y+r.h/2))<Math.abs(p.y-(a.y+a.h/2))?r:a,b.rows[0])):null;
+  const redraw=()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}};
+  const setVal=(i,a,v)=>{const el=$("titleList")&&$("titleList").querySelector("["+a+"='"+i+"']"); if(el){el.value=v; const q=el.parentElement.querySelector(".val"); if(q)q.textContent=v;}};
+  vp.addEventListener("pointermove",e=>{ if(!_dragT)vp.style.cursor=hit(e.clientX,e.clientY)?(_sKey?"ns-resize":_rKeyT?"alias":"move"):""; });
   let _dragT=null;
   vp.addEventListener("pointerdown",e=>{
-    const b=hit(e.clientX,e.clientY); if(!b)return;
+    if(e.button!==0)return; const b=hit(e.clientX,e.clientY); if(!b)return;
     const t=titles[b.i]; if(!t)return;
     e.preventDefault(); e.stopPropagation();   // don't let the caption-height drag also start
-    const r=vp.getBoundingClientRect(), [W,H]=DIMS[ratio];
-    const sx=e.clientX, sy=e.clientY, x0=(t.x!=null?+t.x:0.5), y0=(+t.y||0.16);
-    _dragT=t; vp.style.cursor="grabbing"; if(typeof _hlSel!=="undefined"){_hlSel=t.id; _hlSig="";}   // 2.17: grabbed = selected (C / Q / W)
-    const size0=+t.size||110, sizing=_sKey;
-    const mv=e2=>{
-      if(sizing){t.size=Math.max(30,Math.min(240,Math.round(size0*Math.pow(2,-(e2.clientY-sy)*(H/r.height)/500))));
-        const el=$("titleList")&&$("titleList").querySelector("[data-tsize='"+b.i+"']"); if(el){el.value=t.size;const v=el.parentElement.querySelector(".val");if(v)v.textContent=t.size;} return;}
-      t.x=Math.max(0.02,Math.min(0.98,x0+(e2.clientX-sx)/r.width));
-      t.y=Math.max(0.02,Math.min(0.98,y0+(e2.clientY-sy)/r.height));
-      const box=$("titleList");                                 // keep the sliders in sync live
-      if(box){const xs=box.querySelector("[data-tx='"+b.i+"']"),ys=box.querySelector("[data-ty='"+b.i+"']");
-        if(xs){xs.value=t.x.toFixed(2);const v=xs.parentElement.querySelector(".val");if(v)v.textContent=t.x.toFixed(2);}
-        if(ys){ys.value=t.y.toFixed(2);const v=ys.parentElement.querySelector(".val");if(v)v.textContent=t.y.toFixed(2);}}
-    };
-    const up=()=>{_dragT=null;vp.style.cursor="";document.removeEventListener("pointermove",mv);
-      document.removeEventListener("pointerup",up);syncTitlesToClip();
-      if(typeof scheduleExact==="function")scheduleExact();};
+    const p0=frame(e), row=e.altKey?null:rowOf(b,p0), j=row?row.src:null, L0=row?Object.assign({},(t.lines||{})[j]):null;
+    const mode=_sKey?(row?"lsize":"size"):_rKeyT?(row?"lrot":"rot"):(e.shiftKey&&row?"line":"move");
+    const pre=typeof txtState==="function"?txtState(true):null, x0=(t.x!=null?+t.x:0.5), y0=(+t.y||0.16), size0=+t.size||110, ang0=+t.angle||0;
+    const P=hlParas(titleText(t,tLang())), k0=row?(+(L0.k)||HL_ROLE[hlRole(t.preset,t.roles,j,P.length)]):1;
+    const piv=row?{x:row.x+row.w/2,y:row.y+row.h/2}:{x:b.x+b.w/2,y:b.y+b.h/2}, a0=Math.atan2(p0.y-piv.y,p0.x-piv.x);
+    _dragT=t; _hlSel=t.id; _hlSig=""; vp.style.cursor=mode.includes("size")?"ns-resize":mode.includes("rot")?"alias":"grabbing"; let moved=false;
+    const setLine=fn=>{t.lines=Object.assign({},t.lines); const L=Object.assign({},L0); fn(L); Object.keys(L).forEach(q=>{if(L[q]===""||L[q]==null||L[q]===0)delete L[q];}); if(Object.keys(L).length)t.lines[j]=L; else delete t.lines[j];};
+    const mv=e2=>{const p=frame(e2), dx=p.x-p0.x, dy=p.y-p0.y; if(Math.abs(dx)+Math.abs(dy)>2)moved=true; if(!moved)return;
+      const f=Math.pow(2,-dy/500), stick=v=>Math.abs(v-1)<0.03?1:v;
+      if(mode==="size"){t.size=Math.max(30,Math.min(240,Math.round(size0*f))); setVal(b.i,"data-tsize",t.size); setStatus("⤢ Title: "+t.size,"");}
+      else if(mode==="lsize"){const v=+stick(Math.max(0.3,Math.min(2.5,k0*f))).toFixed(2); setLine(L=>{L.k=v;}); setStatus("⤢ Line "+(j+1)+": "+Math.round(v*100)+"%","");}
+      else if(mode==="rot"||mode==="lrot"){let da=(Math.atan2(p.y-piv.y,p.x-piv.x)-a0)*180/Math.PI; if(da>180)da-=360; if(da<-180)da+=360; da=Math.round(da*2)/2;
+        if(mode==="rot"){t.angle=Math.max(-45,Math.min(45,ang0+da)); setVal(b.i,"data-tang",t.angle); setStatus("↻ Title: "+t.angle+"°","");}
+        else{const v=Math.max(-45,Math.min(45,(+L0.rot||0)+da)); setLine(L=>{L.rot=Math.abs(v)<0.25?0:v;}); setStatus("↻ Line "+(j+1)+": "+v+"°","");}}
+      else if(mode==="line"){setLine(L=>{L.dx=Math.round((+L0.dx||0)+dx); L.dy=Math.round((+L0.dy||0)+dy);}); setStatus("✋ Line "+(j+1),"");}
+      else{t.x=Math.max(0.02,Math.min(0.98,x0+dx/DIMS[ratio][0])); t.y=Math.max(0.02,Math.min(0.98,y0+dy/DIMS[ratio][1])); setVal(b.i,"data-tx",t.x.toFixed(2)); setVal(b.i,"data-ty",t.y.toFixed(2));}
+      redraw();};
+    const up=()=>{_dragT=null;vp.style.cursor="";document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);
+      if(!moved)return; if(pre){pre.label={size:"⤢ title size",lsize:"⤢ line size",rot:"↻ title tilt",lrot:"↻ line tilt",line:"✋ line",move:"✋ title"}[mode]; _txtUndo.push(pre); if(_txtUndo.length>100)_txtUndo.shift(); _txtRedo=[];}
+      syncTitlesToClip(); if(mode!=="move")renderTitles(); if(typeof scheduleExact==="function")scheduleExact();
+      setStatus({size:"⤢ Title: "+t.size+". S + drag — this line, ⌘Z — undo.",lsize:"⤢ Line "+(j+1)+". S + Alt — the whole title, ⌘Z — undo.",rot:"↻ Title: "+t.angle+"°. R + drag — this line, ⌘Z — undo.",
+        lrot:"↻ Line "+(j+1)+". R + Alt — the whole title, ⌘Z — undo.",line:"✋ Line "+(j+1)+" moved. Alt + drag — the whole title, ⌘Z — undo.",move:"✋ Title moved. Shift + drag — one line, S — size, R — tilt, ⌘Z — undo."}[mode],"ok");};
     document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   },true);
 })();
@@ -517,6 +532,15 @@ function titleAlignHTML(t,i){const b=(k,ti,on)=>"<button type='button' class='ti
   return "<div class='row tal'><label>Align</label><span class='ticos'>"+b("L","To the left edge of the frame")+b("CX","To the middle, left ↔ right")+b("R","To the right edge of the frame")+"<i class='tsep'></i>"
     +b("T","To the top of the frame")+b("CY","To the middle of the height")+b("B","To the bottom of the frame")+"<i class='tsep'></i>"
     +b("left","Lines: to the left edge of the title",la==="left")+b("center","Lines: centred",la==="center")+b("right","Lines: to the right edge of the title",la==="right")+"</span></div>";}
+// 🎬 2.19 · how the title comes in and goes out (= engine title_motion). An old «Fade in/out» shows as Fade / Fade
+function titleMotionHTML(t,i){const old=!t.mIn&&!t.mOut&&+t.fade>0.01, mi=old?"fade":(t.mIn||""), mo=old?"fade":(t.mOut||""), d=old?+t.fade:+(t.mD||0.35);
+  const sel=(k,v,L,ti)=>"<select data-tmo='"+i+":"+k+"' title='"+ti+"' style='flex:1;min-width:0;font-size:11.5px'>"+L.map(([x,l])=>"<option value='"+x+"'"+(String(v)===String(x)?" selected":"")+">"+l+"</option>").join("")+"</select>";
+  return "<div class='row tmot'><label>Motion</label>"+sel("mIn",mi,[["","In: —"],["fade","In: Fade"],["up","In: Up"],["down","In: Down"],["pop","In: Pop"]].concat(t.preset?[["lines","In: Lines"]]:[]),"How it comes in. Lines: one line after another")
+    +sel("mOut",mo,[["","Out: —"],["fade","Out: Fade"],["down","Out: Down"],["up","Out: Up"],["pop","Out: Pop"]],"How it goes away")
+    +sel("mD",[0.2,0.35,0.5,0.8].includes(d)?d:0.35,[[0.2,"0.2 s"],[0.35,"0.35 s"],[0.5,"0.5 s"],[0.8,"0.8 s"]],"How long it takes")+"</div>";}
+// play the start of the title once, to see the motion
+function titlePlayIn(i){const t=titles[i]; if(!t||!videoLoaded||!(t.mIn||t.mOut))return; const a=(t.in===""||t.in==null)?0:+t.in, b=(t.out===""||t.out==null)?(video.duration||0):+t.out;
+  video.currentTime=Math.max(0,a-0.1); if(typeof _sentStopAt!=="undefined")_sentStopAt=Math.min(b,a+1.2); video.play().catch(()=>{});}
 // where the title stands now (canvas px): the last drawn box, or laid out again when it is not on screen at this moment
 function titleBoxOf(i){const b=_titleBoxes.find(x=>x.i===i); if(b)return b; const t=titles[i], c=t&&titleCfgOf(t,tLang(),true); if(!c)return null; const [W,H]=DIMS[ratio];
   if(c.hl){const rows=hlLayout(c,W,H).rows; if(!rows.length)return null; const x0=Math.min(...rows.map(r=>r.x)), x1=Math.max(...rows.map(r=>r.x+r.w)); return {x:x0,y:rows[0].y,w:x1-x0,h:rows[rows.length-1].y+rows[rows.length-1].h-rows[0].y};}
@@ -575,7 +599,7 @@ function renderTitles(){
     +"<div class='row'><label>Color</label><input type='color' data-tcolor='"+i+"' value='"+(t.color||"#ffffff")+"'>"
     +"<label style='flex:0 0 auto;margin-left:10px'>Plate</label><label class='switch'><input type='checkbox' data-tplate='"+i+"'"+(t.plate?" checked":"")+"><span class='slider'></span></label></div>"
     +"<div class='row'><label>Outline</label><input type='range' data-tstroke='"+i+"' min='0' max='24' value='"+(t.stroke||0)+"'><span class='val'>"+(t.stroke||0)+"</span></div>"
-    +"<div class='row'><label title='Smooth title fade in/out (0 = hard cut, as before)'>Fade in/out (s)</label><input type='range' data-tfade='"+i+"' min='0' max='1.5' step='0.05' value='"+(t.fade||0)+"'><span class='val'>"+(t.fade||0)+"</span></div>"
+    +titleMotionHTML(t,i)
     +"<div class='row'><label>Show from / to (s)</label>"
     +"<input type='number' step='0.1' data-tin='"+i+"' value='"+(t.in!==""&&t.in!=null?t.in:"")+"' placeholder='0' style='flex:1'>"
     +"<input type='number' step='0.1' data-tout='"+i+"' value='"+(t.out!==""&&t.out!=null?t.out:"")+"' placeholder='end' style='flex:1;margin-left:6px'></div>"
@@ -600,6 +624,9 @@ function renderTitles(){
     +"</div></details>"
     +"</div>").join("");
   titles.forEach((t,i)=>{const D=titleDefaults(t); Object.keys(D).forEach(a=>{const el=box.querySelector("["+a+"='"+i+"']"); if(el)el.dataset.def=D[a];});});   // double-click a slider = this
+  box.querySelectorAll("[data-tmo]").forEach(el=>el.onchange=()=>{const [i,k]=el.dataset.tmo.split(":"), t=titles[+i]; if(!t)return;
+    if(!t.mIn&&!t.mOut&&+t.fade>0.01){t.mIn="fade"; t.mOut="fade"; t.mD=+t.fade;} t[k]=k==="mD"?+el.value:el.value; t.fade=0;   // an old Fade becomes Fade in / Fade out
+    syncTitlesToClip(); renderTitles(); if(typeof scheduleExact==="function")scheduleExact(); titlePlayIn(+i);});
   box.querySelectorAll("[data-tal]").forEach(el=>el.onclick=()=>{const [i,ax]=el.dataset.tal.split(":"); titleAlign(+i,ax);});
   const upd=(sel,key,cast)=>box.querySelectorAll("["+sel+"]").forEach(el=>{
     const i=+el.getAttribute(sel);

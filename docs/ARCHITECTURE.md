@@ -51,7 +51,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `12_queue.js` | 🎬 render queue: sends rows, shows job states on the board and in the dock, «N at once» |
 | `12_rows.js` | ☰ a row = a free sequence of parts (`rowSeq` and its writers) |
 | `15_init.js` | overlays (stickers), `init()` |
-| `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look`; 2.17: a look per line (`t.lines`), text / plate colour |
+| `16_headlines.js` | ▤ headline looks (Pills / Bars / Condensed / Disclaimer), mirror of `subtitles.render_headline_look`; 2.17: a look per line (`t.lines`), text / plate colour; 2.19: lines moved / tilted, `titleMotion` = engine `title_motion` |
 | `16_sound.js` | ♪ UI sounds |
 | `17_hl_lane.js` | ▤ Headlines track on the timeline |
 | `18_bulk.js` | ☰ several rows at once: the selection and what a change does to a row. `bulkRun(h, change)` edits a row, `bulkPlan` runs the same on a copy (notes, «changed or not»). `rowToEdit` passes a board change to the clip open in Edit (else its autosave writes the old look back) |

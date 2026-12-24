@@ -18,7 +18,7 @@ from contextlib import contextmanager
 
 from . import ffmpeg_utils as ff
 from . import styles as st
-from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png
+from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png, title_parts, title_frame, title_motion
 from . import lyrics as lyrics_mod
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
 
@@ -522,6 +522,14 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
     _titles = headline if isinstance(headline, (list, tuple)) else ([headline] if headline else [])
     _titles = [t for t in _titles if t and str(t.get("text", "")).strip()]
     for _ti, _t in enumerate(_titles):
+        _m = _t.get("motion") or {}
+        if _m.get("in") or _m.get("out"):   # 🎬 2.19: a moving title = its own picture track, frame by frame where it moves
+            _sep = "" if (not fc.strip() or fc.strip().endswith(";")) else "; "
+            cmd += ["-f", "concat", "-safe", "0", "-i", _title_track(_t, _ti, sub_dir, TARGET_W, TARGET_H, render_duration)]
+            fc += f"{_sep}{last_v}[{sub_idx}:v]overlay=0:0:format=auto[hl{_ti}]"
+            last_v = f"[hl{_ti}]"
+            sub_idx += 1
+            continue
         hl_png = os.path.join(sub_dir, f"title_{_ti}.png")
         render_headline_png(_t["text"], hl_png, TARGET_W, TARGET_H,
                             st.resolve_font(_t.get("font_name")), _t)
@@ -589,6 +597,46 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
     if os.path.exists(temp_hook):
         os.remove(temp_hook)
     return output_path
+
+
+def _title_track(cfg, ti, sub_dir, W, H, dur):
+    """🎬 2.19 · the concat list of a moving title: blank → frames while it comes in → the still title → frames while it
+    leaves → blank. Every frame is the same title_frame() the 'exact' preview draws (= the canvas preview's titleMotion)."""
+    parts = title_parts(cfg["text"], W, H, st.resolve_font(cfg.get("font_name")), cfg)
+    n, fps = len(parts), ff.FPS_OUT
+    blank = os.path.join(sub_dir, f"tm{ti}_blank.png")
+    Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank, compress_level=1)
+    still = os.path.join(sub_dir, f"tm{ti}_still.png")
+    title_frame(parts, [(1.0, 0.0, 1.0)] * n, W, H).save(still, compress_level=1)
+    N = ff.frames_out(dur)
+    seq, made = [], {}
+    for k in range(N):   # the state at the middle of every output frame
+        t = (k + 0.5) / fps
+        S = title_motion(cfg, t, dur, n, H)
+        if S is None:
+            key = "blank"
+        elif all(a >= 0.999 and abs(dy) < 0.25 and abs(s - 1) < 0.002 for a, dy, s in S):
+            key = "still"
+        else:
+            key = json.dumps([[round(a, 3), round(dy, 1), round(s, 4)] for a, dy, s in S])
+            if key not in made:
+                p = os.path.join(sub_dir, f"tm{ti}_{len(made)}.png")
+                title_frame(parts, S, W, H).save(p, compress_level=1)
+                made[key] = p
+        if seq and seq[-1][0] == key:
+            seq[-1][1] += 1
+        else:
+            seq.append([key, 1])
+    path = {"blank": blank, "still": still}
+    lst = os.path.join(sub_dir, f"tm{ti}.txt")
+    with open(lst, "w") as f:
+        done = 0
+        for key, cnt in seq:   # cumulative, so 3-decimal durations don't drift
+            a, b = done / fps, (done + cnt) / fps
+            f.write(f"file '{os.path.basename(path.get(key) or made[key])}'\nduration {b - a:.6f}\n")
+            done += cnt
+        f.write(f"file '{os.path.basename(path.get(seq[-1][0]) or made[seq[-1][0]])}'\n")
+    return lst
 
 
 def _concat_body(hook, body, fmt, output_path, work_dir, bitrates):

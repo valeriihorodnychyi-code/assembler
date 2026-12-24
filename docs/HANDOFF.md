@@ -65,6 +65,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
+- **Titles on the frame, 2.19.0** (Val: «the same keys as Kinetic, no new menus»): `wireTitleDrag` (04): drag = title, Shift = line
+  (`lines[i].dx/dy`), S = line size (`k`), S + Alt = title size, R = line tilt (`rot`), R + Alt = title tilt; double-click / right-click
+  (16_headlines) = role down / up, on A⁺ right-click = its plate. ⌘Z: these snapshots carry `titles` (`txtSnap(label,true)`). Motion:
+  `t.mIn / mOut / mD` → `motion` {in,out,d}; engine `title_motion` + `title_parts` + `title_frame`, the render gets a concat track
+  (`compose._title_track`), 'exact' the same frame; an old `fade` without motion keeps the old ffmpeg fade. The text shadow of a look
+  now lies over the plates (was under them: only lines with their own plate looked different).
 - **Title templates, 2.18.0** (`24_title_tpl.js`): ☆ on a title card → `/api/title_templates` (~/.assembler/title_templates.json, this Mac,
   every project, not the shared styles folder). Edit: ☆ Templates row + «＋ Title from the speech». Macro: templates are «☆ name» blocks in the
   Headline pile; the chip next to «Headline» = `ttplMode`: «text of the creative» (its own h.titles headline, else its first sentence →
