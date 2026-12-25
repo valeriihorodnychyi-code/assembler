@@ -997,9 +997,24 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             from .styles import DEFAULT_STYLE as _DS, _deep_merge as _dm
             _acc_list[str(_a["id"])] = _dm(_DS["accent"], _a)
     _afonts = {}
+    # ▬ 2.22 · karaoke by LINE: the line being spoken gets its own font (Regular → Bold) and the karaoke colour. It is drawn
+    # by the accent pass (key "_kl"): own font, own widths, the line stays centred. A real accent word keeps its own look.
+    _ka = style_cfg.get("karaoke") or {}
+    _kl_ids = set()
+    if _ka.get("enabled") and _ka.get("scope") == "line" and not event.get("title"):
+        from .styles import DEFAULT_STYLE as _DS2, _deep_merge as _dm2
+        _acc_list["_kl"] = _dm2(_DS2["accent"], {"color": list(_ka.get("active_color") or [255, 255, 255, 255]),
+                                                  "font_name": _ka.get("font_name") or "", "case": "", "scale": 1.0})
+        _n = 0
+        for _ln in lines:
+            if _n <= int(active_idx) < _n + len(_ln):
+                _kl_ids = {id(_w) for _w in _ln}
+            _n += len(_ln)
 
     def _akey(w):
         a = w.get("accent")
+        if not a and id(w) in _kl_ids:
+            return "_kl"
         return None if not a else ("a1" if (a is True or str(a) not in _acc_list) else str(a))
 
     def _afont_k(key, fs):
@@ -1151,7 +1166,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None))
                 _fx = (_fx[:4] + ("",)) if _fx[0] else None   # the word itself is drawn as usual (its move stays); the stripe passes over it at the end
             if _keep:
-                if w.get("accent"):   # same baseline as the caption, its own font
+                if _akey(w):   # same baseline as the caption, its own font (2.22: or the karaoke line «_kl»)
                     _k = _akey(w)
                     _aa = _afont_k(_k, font_size).getmetrics()[0]
                     acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k, _trk(w), _fx))

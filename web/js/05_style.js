@@ -34,6 +34,8 @@ video.addEventListener("seeked",scheduleExact);
 video.addEventListener("pause",scheduleExact);
 $("panelContent").addEventListener("input",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();});
 $("panelContent").addEventListener("change",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();presetBarSync();});
+/* 2.22: karaoke Highlight word / line + the line font (the group can live outside panelContent) */
+document.addEventListener("change",e=>{const id=e.target&&e.target.id; if(id!=="karaokeScope"&&id!=="karaokeFont")return; accUiSync(); saveLastStyle(); if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();});
 
 // ---------- fonts ----------
 // register a font file from the server so the canvas preview uses the SAME file the engine renders with
@@ -451,7 +453,7 @@ function fromEngineStyle(e){
     strokeOn:(e.stroke_on!==false),
     plateShadowOn:!!(e.plate_shadow&&e.plate_shadow.enabled),pshX:+g(e.plate_shadow||{},"offset_x",0),pshY:+g(e.plate_shadow||{},"offset_y",8),pshBlur:+g(e.plate_shadow||{},"glow_blur",0),pshColor:hx((e.plate_shadow&&e.plate_shadow.color)||[0,0,0,255]),
     plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
-    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
+    karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),karaokeScope:ka.scope||"word",karaokeFont:ka.font_name||"",accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
     accentsX:(e.accents||[]).filter(a=>a&&a.id&&a.id!=="a1").map(a=>({id:a.id,name:a.name||"",accentColor:hx(a.color||[255,90,44,255]),...accentFromEngine(a,hx)})),
     palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),charsOn:e.palette_on!==false,...lyrFromEngine(e.lyrics,hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
     gradC0:hx((gr.colors&&gr.colors[0])||[255,90,44,255]),gradC1:hx((gr.colors&&gr.colors[1])||[255,212,0,255]),gradDir:gr.direction||"vertical",gradText:!!gr.on_text,gradActive:!!gr.on_active,gradPlate:!!gr.on_plate,
@@ -634,9 +636,9 @@ function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate
     accMotion:(["marker","pulse","glow","flicker"].includes(a.motion)?"":(a.motion||"")),accMotion2:a.motion2||(["marker","pulse","glow","flicker"].includes(a.motion)?a.motion:""),accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0),accMotionLoop:!a.motion_once,
     accColorOn:!a.keep_color,accUlOn:!!(a.underline&&a.underline.enabled),accUlSame:!(a.underline&&a.underline.same===false),accUlColor:hx((a.underline&&a.underline.color)||[255,255,255,255]),
     accUlTh:n(a.underline&&a.underline.thickness,8),accUlOff:n(a.underline&&a.underline.offset,10)};}
-function fillAccFont(){const sel=$("accFont"),src=$("fontSelect"); if(!sel||!src)return; const cur=sel.value;
+function fillAccFont(){const src=$("fontSelect"); if(!src)return; ["accFont","karaokeFont"].forEach(id=>{const sel=$(id); if(!sel)return; const cur=sel.value;   /* 2.22: + the karaoke line's font */
   if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
-  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;});}
 function accUiSync(){
   const v=k=>$(k)?($(k).type==="checkbox"?$(k).checked:$(k).value):"";
   document.querySelectorAll(".accOwnStroke").forEach(r=>r.style.display=v("accStroke")==="own"?"":"none");
@@ -648,6 +650,7 @@ function accUiSync(){
   {const c=$("accentColor"); if(c){c.style.opacity=v("accColorOn")?"":"0.3"; c.disabled=!v("accColorOn");} const u=$("accUlColor"); if(u){u.style.display=v("accUlSame")?"none":"";}}
   if($("accCaseSeg"))$("accCaseSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.v===(v("accCase")||"")));
   const f=v("accFont"); if(f&&typeof registerServerFont==="function")registerServerFont(f);
+  {const kf=v("karaokeFont"); if(kf&&typeof registerServerFont==="function")registerServerFont(kf); document.querySelectorAll(".kLineRow").forEach(r=>r.style.display=v("karaokeScope")==="line"?"":"none");}
 }
 function fillAccFrom(){const sel=$("accFrom"); if(!sel)return;
   sel.innerHTML="<option value=''>— preset —</option>"+presetNames().map(n=>"<option>"+String(n).replace(/</g,"&lt;")+"</option>").join("");}

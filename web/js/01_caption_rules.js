@@ -459,7 +459,10 @@ function drawCaptions(t,dur,ctx,W,H){
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)
   // several accents: word.accent = true / "a1" → the main one (s.acc*), "a2"… → s.accentsX (same field names)
   const AXS={a1:s}; (s.accentsX||[]).forEach(x=>{if(x&&x.id&&x.id!=="a1")AXS[x.id]={...s,...x};});
-  const AK=w=>!w.accent?null:((w.accent===true||!AXS[w.accent])?"a1":w.accent);
+  /* ▬ 2.22 karaoke by LINE: the spoken line in its own font + karaoke colour, drawn as an accent «_kl» (= engine) */
+  let KL=null; if(s.karaokeOn&&s.karaokeScope==="line"&&!ev.title){let n=0; for(const l of ev.lines){if(ev.active>=n&&ev.active<n+l.length)KL=new Set(l); n+=l.length;}
+    AXS._kl={...s,...ACC_DEF,accentColor:s.karaokeColor,accFont:s.karaokeFont||"",accColorOn:true,accMotion:"",accMotion2:"",accUlOn:false};}
+  const AK=w=>!w.accent?((KL&&KL.has(w))?"_kl":null):((w.accent===true||!AXS[w.accent])?"a1":w.accent);
   const AC=k=>AXS[k]||s;
   const aFam=k=>{const a=AC(k);return a.accFont?a.accFont.replace(/\.(ttf|otf|ttc)$/i,""):s.fontFamily;};
   const aSc=k=>Math.max(0.3,Math.min(3,(+AC(k).accScale||100)/100));

@@ -532,6 +532,8 @@
       <summary><span data-i18n="secKaraoke">Karaoke (word highlight)</span> <label class="switch hdrsw" title="Enable Karaoke highlight" onclick="hdrTgl(event,this)"><input type="checkbox" id="karaokeOn" checked><span class="slider"></span></label><span class="chev">›</span></summary>
       <div class="body">
         <div class="row"><label>Color</label><input type="color" id="karaokeColor" value="#ffd400"></div>
+        <div class="row"><label>Highlight</label><select id="karaokeScope" title="Word: the spoken word changes colour. Line: the whole spoken line changes colour and font (Regular → Bold)"><option value="word">word</option><option value="line">line</option></select></div>
+        <div class="row kLineRow" style="display:none"><label>Line font</label><select id="karaokeFont" title="The font of the line being spoken (e.g. the Bold of the caption's font)"><option value="">as caption</option></select></div>
         <div class="row"><label>Word plate</label><label class="switch"><input type="checkbox" id="kpOn"><span class="slider"></span></label></div>
         <div class="row"><label>Plate color</label><input type="color" id="kpColor" value="#ff3a22"></div>
         <div class="row"><label>Padding X</label><input type="range" id="kpPadX" min="0" max="100" value="14"><span class="val" id="kpPadXV">14</span></div>
