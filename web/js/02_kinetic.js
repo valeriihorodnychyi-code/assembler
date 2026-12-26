@@ -36,7 +36,7 @@ function animEff(s){if(!s||!s.lyrOn)return s; const o={...s};
   if(s.lyrAnimIn)o.animIn=s.lyrAnimIn; if(s.lyrAnimType)o.animType=s.lyrAnimType; if(s.lyrAnimOut)o.animOut=s.lyrAnimOut; if(+s.lyrAnimSpeed>0)o.animSpeed=+s.lyrAnimSpeed; return o;}
 function lyrToEngine(s,arr,holder){ if(!s.lyrOn)return {enabled:false};
   const L=LYR_LOOKS[s.lyrLook]||LYR_LOOKS.serif_bold, z=String(s.lyrZone||"0.3,0.62").split(",").map(Number);
-  const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||s.lyrFontText||L.fm||L.ft, fh=s.lyrFontHero||L.fh;
+  const fs=s.lyrFontText||L.fs||L.ft, fm=s.lyrFontMid||L.fm||s.lyrFontText||L.ft, fh=s.lyrFontHero||L.fh;   /* 2.22.5: A «as look» = the look's own mid font, not the a font you picked */
   return {enabled:true,look:s.lyrLook,align:s.lyrAlign||"auto",zone:z,base:+s.lyrBase||L.base,pause:+s.lyrPause||0.6,seed:+s.lyrSeed||0,
     fonts:{small:fs,mid:fm,hero:fh},colors:{small:arr(s.lyrSmall||L.small),mid:arr(s.lyrMid||L.mid),hero:[arr(s.lyrHero1||L.hero[0]),arr(s.lyrHero2||L.hero[1])]},
     hero_grad:s.lyrHeroGrad||"",shadow:{enabled:s.lyrShadow!==false},cut_split:!!s.lyrCut,tilt:+s.lyrTilt||0,
@@ -47,10 +47,10 @@ function lyrToEngine(s,arr,holder){ if(!s.lyrOn)return {enabled:false};
     ...(s.lyrAvoid?{avoid_faces:true,faces:faceList(holder)}:{}),
     ...((typeof safeOn!=="undefined"&&safeOn)?{safe:(SAFE_MARGINS[ratio]||SAFE_MARGINS["9:16"])}:{})};}
 function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
-  const c=l.colors||{}, h=c.hero||[], f=l.fonts||{};
+  const c=l.colors||{}, h=c.hero||[], f=l.fonts||{}, LL=LYR_LOOKS[l.look]||LYR_LOOKS.serif_bold;
   return {lyrOn:true,lyrLook:l.look||"serif_bold",lyrAlign:l.align||"auto",lyrZone:(l.zone||[0.3,0.62]).join(","),lyrBase:+l.base||150,lyrPause:+l.pause||0.6,lyrSeed:+l.seed||0,
     lyrHero1:h[0]?hx(h[0]):"#4aa3ff",lyrHero2:h[1]?hx(h[1]):(h[0]?hx(h[0]):"#f7c948"),lyrHeroGrad:l.hero_grad||"",lyrMid:c.mid?hx(c.mid):"#f7c948",lyrSmall:c.small?hx(c.small):"#ffffff",
-    lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==f.small)?f.mid:"",lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
+    lyrFontHero:f.hero||"",lyrFontMid:(f.mid&&f.mid!==(LL.fm||f.small))?f.mid:"",   /* 2.22.5: a saved mid that isn't the look's stays yours (old projects look the same) */lyrFontText:f.small||f.mid||"",lyrShadow:!(l.shadow&&l.shadow.enabled===false),lyrCut:!!l.cut_split,lyrTilt:+l.tilt||0,
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
     lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces,
     lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0),lyrFps:+(l.fps||0),
