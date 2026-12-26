@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix (run.command): after Quit, Enter now closes the Terminal window as well — macOS used to keep it open with «[Process completed]», so it looked like nothing happened. The first time macOS may ask to let Terminal control Terminal: allow it (2.22.10)
 - **2026-12-24** — Presets move: karaoke_pop and double stroke karaoke pop in and kick the spoken word; highlight_box, shdw_boxkaraoke and neon_glow fade in and kick the spoken word; Fatface Glow rises in; bold_plate, white_per-line_plate and Clean White fade in and out; every title preset rises in and fades out. All smooth (no 12 fps). Old projects keep their own animation; to switch it off: Style → Animation → In / Out «—» (2.22.9)
 - **2026-12-24** — Titles are apart from captions: Style has its own ▤ Title section (like ⚡ Kinetic). While you style a title it shows the title presets (each card shows its two fonts) and «Aa Caption again»; with captions selected it offers «▤ Title · this caption / these N as one». The caption preset list (and the preset menus in Captions, Rows and the table) shows captions only (2.22.8)
 - **2026-12-24** — The 🖍 Marker has its own colour: select the word, turn on Marker, and next to tempo / frames pick a colour (or «auto»: the word's colour, yellow under a dark word). The letters on it go dark on a light stripe and light on a dark one. Each word can have its own; it carries over to the translations (2.22.7)
