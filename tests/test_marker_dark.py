@@ -24,3 +24,11 @@ def test_a_dark_caption_word_gets_a_yellow_stripe():
     S.render_subtitle_png(e, p, 1080, 1920, st.resolve_font(s2["font_name"]), s2, 1.0, fx_t=0.9)
     cols = {px[:3] for px in Image.open(p).convert("RGBA").getdata() if px[3] == 255}
     assert (255, 226, 77) in cols and (30, 26, 34) in cols
+
+
+def test_own_marker_colour():
+    """2.22.7 · the word's own marker colour (fxc): that stripe, dark ink on a light one, white / the word on a dark one."""
+    assert L.marker_colors([30, 26, 34, 255], "#3ad1ff") == ((58, 209, 255, 255), L.MARKER_INK)
+    assert L.marker_colors([30, 26, 34, 255], "#202060") == ((32, 32, 96, 255), (255, 255, 255, 255))
+    assert L.marker_colors([255, 255, 255, 255], "#202060")[1] == (255, 255, 255, 255)
+    assert L.marker_colors([255, 255, 255, 255], "bad") == ((255, 255, 255, 255), L.MARKER_INK)

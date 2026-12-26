@@ -505,7 +505,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const _A=w.ak?AC(w.ak):{}; let _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fx2=(w.fx2!=null)?w.fx2:(w.ak?(_A.accMotion2||""):""); if(LYR_LOOK.includes(_fxk)&&!_fx2){_fx2=_fxk;_fxk="";}
     const _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
     const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
-    pos.push({li,x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
+    pos.push({fxc:w.fxc||null,li,x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
   if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({li:p.li,x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
   const posM=pos.filter(p=>p.fx2==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
@@ -610,7 +610,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const col=a?(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c")):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;
     const wl=ctx.measureText(p.disp).width+(p.trk||0)*Math.max(0,p.disp.length-1), px=12*scale, py=4*scale, w2=(wl+2*px)*mf;
-    const _h=String(col||"#ffffff").replace("#",""), MC=markerCols([parseInt(_h.slice(0,2),16)||0,parseInt(_h.slice(2,4),16)||0,parseInt(_h.slice(4,6),16)||0,255]);   /* 2.22.6 = engine */
+    const _h=String(col||"#ffffff").replace("#",""), MC=markerCols([parseInt(_h.slice(0,2),16)||0,parseInt(_h.slice(2,4),16)||0,parseInt(_h.slice(4,6),16)||0,255],p.fxc);   /* 2.22.6 = engine */
     if(w2>1){ctx.fillStyle="rgba("+MC[0].slice(0,3).join(",")+",1)"; rr(p.x-px,base-ga-py,w2,ga+gd+2*py,Math.min(6*scale,w2/2)); ctx.fill();}
     if(mf<1){ctx.beginPath(); ctx.rect(0,0,p.x+(wl+24*scale)*mf,H); ctx.clip();}
     ctx.fillStyle="rgba("+MC[1].slice(0,3).join(",")+",1)"; FXT("fillText",{...p,fx2:""},p.x,base,p.trk); ctx.restore();}   // the ink moves with the letters

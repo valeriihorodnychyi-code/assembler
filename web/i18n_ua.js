@@ -1666,5 +1666,6 @@ window.I18N_UA={
 "As typed: the accent keeps the word's own letters, even in an UPPERCASE caption": "Як набрано: акцент лишає слово як є, навіть у титрі капсом",
 "▤ Titles · two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line)": "▤ Тайтли · два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок)",
 "Word: the spoken word changes colour. Line: the whole spoken line changes colour and font (Regular → Bold)": "Word: колір міняє слово, яке звучить. Line: увесь рядок, що звучить, міняє колір і шрифт (Regular → Bold)",
-"The font of the line being spoken (e.g. the Bold of the caption's font)": "Шрифт рядка, який звучить (наприклад, Bold того ж шрифту)"
+"The font of the line being spoken (e.g. the Bold of the caption's font)": "Шрифт рядка, який звучить (наприклад, Bold того ж шрифту)",
+"The marker stripe colour. auto: the word colour, or yellow under a dark word": "Колір смужки маркера. auto: колір слова, а під темним словом — жовтий"
 };

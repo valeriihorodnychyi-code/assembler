@@ -51,7 +51,7 @@ function batchHintHide(){const h=$("batchHint");if(h)h.style.display="none";}
 // user then picks a model and hits "Transcribe pack" (Whisper auto-detects language).
 // ✦ 2.2.36 · a localized clip (song / dub / VO) takes the accents, A⁺ and word effects of its original: per
 // accented word — a word with the same digits («25th» → «25.»), else the word sung / said at the same time
-const LOC_CARRY=["accent","fx","fxa","fxs","fxf","fxo"];
+const LOC_CARRY=["accent","fx","fxa","fxs","fxf","fxo","fxc"];
 function locCarryAccents(h){
   if(!h||!h.locOf||!(h.words&&h.words.length))return 0;
   const par=(editPack||[]).concat(typeof hooks!=="undefined"?hooks:[]).find(x=>x&&x.uid===h.locOf&&x!==h); const src=par&&par.words;

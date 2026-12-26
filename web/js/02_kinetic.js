@@ -415,7 +415,10 @@ const lyrFxFlicker=(amt,tau,once)=>{tau=Math.max(0,tau); if(once&&tau>0.9)return
 const lyrFxGlow=(amt,tau,once)=>{tau=Math.max(0,tau); const a=Math.max(0,Math.min(1.5,amt==null?1:+amt)); return once?a*Math.min(1,tau/0.4):a*(0.55+0.45*Math.sin(2*Math.PI*0.9*tau));};
 const lyrFxTau=(tau,sp,fps)=>{tau=Math.max(0,tau); fps=+fps||0; if(fps>0)tau=Math.floor(tau*fps+1e-6)/fps; return tau*Math.max(0.05,sp==null?1:+sp);};   // ✦ = engine lyrics.fx_tau
 /* 🖍 2.22.6 = engine marker_colors: [stripe, ink] — a dark word gets a yellow stripe and keeps its own colour */
-function markerCols(c){c=c||[255,255,255,255]; const l=(0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255; return l<0.45?[[255,226,77,255],[c[0],c[1],c[2],255]]:[c,[17,18,22,255]];}
+function markerCols(c,own){c=c||[255,255,255,255]; const L=q=>(0.2126*q[0]+0.7152*q[1]+0.0722*q[2])/255, word=[c[0],c[1],c[2],255];
+  if(own&&/^#?[0-9a-f]{6}$/i.test(own)){const h=own.replace('#',''), m=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),255];   /* 2.22.7: the word's own marker colour */
+    return [m, L(m)>=0.45?[17,18,22,255]:(L(c)>=0.45?word:[255,255,255,255])];}
+  return L(c)<0.45?[[255,226,77,255],word]:[c,[17,18,22,255]];}
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
 function lyrFxChar(kind,amt,tau,i,once){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau); const Z={dx:0,dy:0,k:1};   // once: one pass, then the word rests (= engine)
@@ -477,7 +480,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     const ftau=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));   // ✦ the word effect's own clock
     const mkFx=LK==="marker"&&!mk&&!p.plate, mfx=mkFx?lyrFxMarker(ftau):0;   // 🖍 the word's own Marker: a stripe passes OVER the word
     if(p.uline){const U=p.uline, th=(+U.th||8)*sc, yb=y+(+U.off||0)*sc, q=U.color||c; ctx.save(); ctx.fillStyle="rgba("+q[0]+","+q[1]+","+q[2]+","+((q[3]!=null?q[3]:255)/255)+")"; rr(x,yb,wlen,th,th>=2?th/2:0); ctx.fill(); ctx.restore();}   // ＿ = engine
-    if(p.plate||mk){const P=p.plate||{color:markerCols(c)[0],pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
+    if(p.plate||mk){const P=p.plate||{color:markerCols(c,p.fxc)[0],pad_x:12,pad_y:4,radius:6}, m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, xr=p.italic?ga*ACCENT_ITALIC*0.5:0;   // ✦ accent plate
       const pw=(wlen+xr+P.pad_x*2*sc)*ST.mf;
       if(pw>1){ctx.save(); ctx.fillStyle="rgba("+P.color[0]+","+P.color[1]+","+P.color[2]+","+((P.color[3]!=null?P.color[3]:255)/255)+")";
       rr(x-P.pad_x*sc,y-ga-P.pad_y*sc,pw,ga+gd+P.pad_y*2*sc,Math.min(P.radius*sc,pw/2)); ctx.fill(); ctx.restore();}
@@ -488,14 +491,14 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(sh.enabled&&!p.noshadow){const scol=sh.color||[0,0,0,150]; ctx.shadowColor="rgba("+scol[0]+","+scol[1]+","+scol[2]+","+((scol[3]!=null?scol[3]:150)/255)+")"; ctx.shadowBlur=(+sh.blur||0)*2*sc; ctx.shadowOffsetX=(+sh.dx||0)*sc; ctx.shadowOffsetY=(+sh.dy||0)*sc;}
     const ks=mk?{width:0}:(p.astroke||sk);
     if(+ks.width>0){ctx.lineJoin="round"; ctx.lineWidth=ks.width*2*sc; const q=ks.color||[0,0,0,255]; ctx.strokeStyle="rgba("+q[0]+","+q[1]+","+q[2]+",1)"; T("strokeText",x,y);}
-    const fc=mk?markerCols(c)[1]:c;
+    const fc=mk?markerCols(c,p.fxc)[1]:c;
     ctx.fillStyle="rgba("+fc[0]+","+fc[1]+","+fc[2]+","+((fc[3]!=null?fc[3]:255)/255)+")";
     if(p.grad&&!mk){const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*sc*0.75, gd=m.actualBoundingBoxDescent||0, G=p.grad, q=k=>"rgba("+G[k][0]+","+G[k][1]+","+G[k][2]+","+((G[k][3]!=null?G[k][3]:255)/255)+")";   // 🌈 = engine _grad_fill
       const gr=G[2]==="h"?ctx.createLinearGradient(x,0,x+wlen,0):ctx.createLinearGradient(0,y-ga,0,y+gd); gr.addColorStop(0,q(0)); gr.addColorStop(1,q(1)); ctx.fillStyle=gr;}
     T("fillText",x,y);
     if(mkFx&&mfx>0.002){ctx.restore(); if(p.italic)ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
       const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;
-      const MC=markerCols(c), ms=MC[0], mi=MC[1];
+      const MC=markerCols(c,p.fxc), ms=MC[0], mi=MC[1];
       if(w2>1){ctx.fillStyle="rgba("+ms[0]+","+ms[1]+","+ms[2]+","+((ms[3]!=null?ms[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
       ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}
       ctx.fillStyle="rgba("+mi[0]+","+mi[1]+","+mi[2]+",1)"; const FX0=FX; T("fillText",x,y); ctx.restore();}

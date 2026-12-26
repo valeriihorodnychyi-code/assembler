@@ -230,7 +230,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
-                          **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once)
+                          **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo", "fxc") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once, marker colour)
                           **({"cend": float(w["cend"])} if w.get("cend") is not None else {}),   # ⇥ the designer set where this caption ends
                           **({"title": str(w["title"])} if w.get("title") else {})})   # ▤ 2.20: the words of a caption marked as a title
 
@@ -1163,7 +1163,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                         else (tuple(style_cfg.get("karaoke", {}).get("active_color", [255, 0, 0, 255])) if (style_cfg.get("karaoke", {}).get("enabled") and _is_act)
                               else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
                 _aa = _mf.getmetrics()[0]
-                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None))
+                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None, w.get("fxc")))
                 _fx = (_fx[:4] + ("",)) if _fx[0] else None   # the word itself is drawn as usual (its move stays); the stripe passes over it at the end
             if _keep:
                 if _akey(w):   # same baseline as the caption, its own font (2.22: or the karaoke line «_kl»)
@@ -1406,8 +1406,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
-    for x, y, text, mfont, trk, col, mf, mv in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
-        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv)
+    for x, y, text, mfont, trk, col, mf, mv, mcol in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
+        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv, own=mcol)
     final_img.save(filename)
 
 
@@ -1477,7 +1477,7 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
         x += f.getlength(ch) + trk
 
 
-def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, mv=None):
+def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, mv=None, own=None):
     """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1) OVER the word (drawn as
     usual before), the glyphs in dark ink where the stripe already is — like a real highlighter."""
     if mf <= 0.002:
@@ -1491,7 +1491,7 @@ def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, m
     lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     dd = ImageDraw.Draw(lay)
     from .lyrics import marker_colors as _mc   # 2.22.6: a dark word → a yellow stripe, the word's own colour on it
-    _mst, _mink = _mc(col)
+    _mst, _mink = _mc(col, own)   # 2.22.7: own = the word's own marker colour
     if rect[2] > rect[0] + 1:
         (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=_mst) if rad > 0 else dd.rectangle(rect, fill=_mst))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))

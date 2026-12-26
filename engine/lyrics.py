@@ -567,6 +567,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
                 _on = w.get("fxo") if w.get("fxo") is not None else A_.get("motion_once")
                 if _on:
                     rec["fxo"] = True   # ▶ play once (default: loop)
+            if w.get("fxc"):
+                rec["fxc"] = str(w["fxc"])   # 🖍 2.22.7: the word's own marker colour
             placed.append(rec)
             _f = _font(wf, L["size"]) if wf != fname else f
             if wlen is None:
@@ -1122,12 +1124,26 @@ MARKER_INK = (17, 18, 22, 255)
 MARKER_LIGHT = (255, 226, 77, 255)   # 2.22.6: a highlighter yellow under a DARK word
 
 
-def marker_colors(col):
+def _lum(c):
+    return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255.0
+
+
+def marker_colors(col, own=None):
     """🖍 (stripe, ink). A light word: a stripe in its own colour, dark ink on it. A dark word (Ink look, black text):
-    a yellow stripe and the word's own colour — before, a dark stripe + dark ink = a black box (Val, 2026-12-26)."""
+    a yellow stripe and the word's own colour — before, a dark stripe + dark ink = a black box (Val, 2026-12-26).
+    2.22.7 · `own` = the word's own marker colour («#rrggbb», fxc): that stripe; the ink is dark on a light stripe, else the
+    word's colour when it is light, else white."""
     c = list(col or [255, 255, 255, 255])
-    lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255.0
-    return (MARKER_LIGHT, (int(c[0]), int(c[1]), int(c[2]), 255)) if lum < 0.45 else (tuple(c), MARKER_INK)
+    word = (int(c[0]), int(c[1]), int(c[2]), 255)
+    if own:
+        h = str(own).lstrip("#")
+        try:
+            m = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+        except (ValueError, IndexError):
+            m = None
+        if m:
+            return m, (MARKER_INK if _lum(m) >= 0.45 else (word if _lum(c) >= 0.45 else (255, 255, 255, 255)))
+    return (MARKER_LIGHT, word) if _lum(c) < 0.45 else (tuple(c), MARKER_INK)
 
 
 def anim_state(kind, p, word):
@@ -1213,7 +1229,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             du = ImageDraw.Draw(one_p); r_ = [x, yb_, x + wlen, yb_ + th_]
             du.rounded_rectangle(r_, radius=int(th_ / 2), fill=tuple(U["color"])) if th_ >= 2 else du.rectangle(r_, fill=tuple(U["color"]))
         if p.get("plate") or mk:
-            P = p.get("plate") or {"color": list(marker_colors(p["color"])[0]), "pad_x": 12, "pad_y": 4, "radius": 6}
+            P = p.get("plate") or {"color": list(marker_colors(p["color"], p.get("fxc"))[0]), "pad_x": 12, "pad_y": 4, "radius": 6}
             xr = (-t_) * ITALIC_K * 0.5 if p.get("italic") else 0
             x0, x1 = x + min(0, l_) - P["pad_x"] * s, x + wlen + xr + P["pad_x"] * s
             rect = [x0, y + t_ - P["pad_y"] * s, x0 + (x1 - x0) * mf_, y + b_ + P["pad_y"] * s]
@@ -1222,7 +1238,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 dd = ImageDraw.Draw(one_p)
                 (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(P["color"])) if rad > 0 else dd.rectangle(rect, fill=tuple(P["color"])))
             if mk:
-                fill, sw = marker_colors(p["color"])[1], 0
+                fill, sw = marker_colors(p["color"], p.get("fxc"))[1], 0
         _fx = None
         if fx_t is not None and p.get("fx") in MOVE_KINDS:   # ✦ the word's own move, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
@@ -1250,10 +1266,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             rect = [x0, y + t_ - py_, x0 + (wlen + 2 * px_) * mfx, y + b_ + py_]
             if rect[2] > rect[0] + 1:
                 dm = ImageDraw.Draw(one_m)
-                _mst = marker_colors(p["color"])[0]
+                _mst = marker_colors(p["color"], p.get("fxc"))[0]
                 (dm.rounded_rectangle(rect, radius=min(rad_, int((rect[2] - rect[0]) / 2)), fill=_mst) if rad_ > 0 else dm.rectangle(rect, fill=_mst))
             ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fx=_fx, fill=marker_colors(p["color"])[1])   # the ink moves with the letters
+            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fx=_fx, fill=marker_colors(p["color"], p.get("fxc"))[1])   # the ink moves with the letters
             if mfx < 1.0:
                 cut = Image.new("L", (width, height), 0)
                 ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mfx), height], fill=255)
