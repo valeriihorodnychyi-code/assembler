@@ -32,3 +32,18 @@ def test_own_marker_colour():
     assert L.marker_colors([30, 26, 34, 255], "#202060") == ((32, 32, 96, 255), (255, 255, 255, 255))
     assert L.marker_colors([255, 255, 255, 255], "#202060")[1] == (255, 255, 255, 255)
     assert L.marker_colors([255, 255, 255, 255], "bad") == ((255, 255, 255, 255), L.MARKER_INK)
+
+
+def test_marker_stripes_of_one_line_have_one_height():
+    """2.22.11 · «come» and «on!» each with a Marker: one band (no staircase from the «!»)."""
+    ws = [{"word": "come", "start": 0.0, "end": 0.4, "fx2": "marker"}, {"word": "on!", "start": 0.4, "end": 0.9, "fx2": "marker"}]
+    s = st.normalize({"text_color": [30, 26, 34, 255], "karaoke": {"enabled": False}, "stroke": {"width": 0}, "punctuation": "all"})
+    e, s2 = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}])[-1]
+    p = tempfile.mktemp(suffix=".png")
+    S.render_subtitle_png(e, p, 1080, 1920, st.resolve_font(s2["font_name"]), s2, 1.0, fx_t=2.0)
+    im = Image.open(p).convert("RGBA")
+    xs = [x for x in range(1080) if any(im.getpixel((x, y))[:3] == (255, 226, 77) for y in range(0, 1920, 3))]
+    mid = (min(xs) + max(xs)) // 2
+    def top(x0, x1):
+        return min(y for y in range(1920) for x in range(x0, x1, 4) if im.getpixel((x, y))[:3] == (255, 226, 77))
+    assert abs(top(min(xs), mid - 40) - top(mid + 40, max(xs))) <= 2

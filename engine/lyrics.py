@@ -1124,6 +1124,13 @@ MARKER_INK = (17, 18, 22, 255)
 MARKER_LIGHT = (255, 226, 77, 255)   # 2.22.6: a highlighter yellow under a DARK word
 
 
+def marker_band(font):
+    """🖍 the stripe's top / bottom against the baseline: the same for every word of one font and size — from the capital
+    height to just under the baseline, so «come» and «on!» sit on one stripe line (Val: a staircase from the «!»)."""
+    _, t, _, b = font.getbbox("Hx", anchor="ls")
+    return t, max(b, 0) + 0.06 * getattr(font, "size", 60)
+
+
 def _lum(c):
     return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255.0
 
@@ -1263,7 +1270,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if mkfx and mfx > 0.002:
             px_, py_, rad_ = 12 * s, 4 * s, int(6 * s)
             x0 = x + min(0, l_) - px_
-            rect = [x0, y + t_ - py_, x0 + (wlen + 2 * px_) * mfx, y + b_ + py_]
+            _rt, _rb = marker_band(f)   # 2.22.11: one height for every word of this font / size (no steps from «!» or «l»)
+            rect = [x0, y + _rt - py_, x0 + (wlen + 2 * px_) * mfx, y + _rb + py_]
             if rect[2] > rect[0] + 1:
                 dm = ImageDraw.Draw(one_m)
                 _mst = marker_colors(p["color"], p.get("fxc"))[0]

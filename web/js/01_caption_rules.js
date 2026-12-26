@@ -608,7 +608,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const mf=lyrFxMarker(lyrFxTau(t-(+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c")):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
-    ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText(p.disp), ga=m.actualBoundingBoxAscent||fs*0.75, gd=m.actualBoundingBoxDescent||0;
+    ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText("Hx"), _fsz=parseFloat(ctx.font)||fs, ga=m.actualBoundingBoxAscent||fs*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*_fsz;   /* 2.22.11 = engine: one band per font / size */
     const wl=ctx.measureText(p.disp).width+(p.trk||0)*Math.max(0,p.disp.length-1), px=12*scale, py=4*scale, w2=(wl+2*px)*mf;
     const _h=String(col||"#ffffff").replace("#",""), MC=markerCols([parseInt(_h.slice(0,2),16)||0,parseInt(_h.slice(2,4),16)||0,parseInt(_h.slice(4,6),16)||0,255],p.fxc);   /* 2.22.6 = engine */
     if(w2>1){ctx.fillStyle="rgba("+MC[0].slice(0,3).join(",")+",1)"; rr(p.x-px,base-ga-py,w2,ga+gd+2*py,Math.min(6*scale,w2/2)); ctx.fill();}

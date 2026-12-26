@@ -497,7 +497,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
       const gr=G[2]==="h"?ctx.createLinearGradient(x,0,x+wlen,0):ctx.createLinearGradient(0,y-ga,0,y+gd); gr.addColorStop(0,q(0)); gr.addColorStop(1,q(1)); ctx.fillStyle=gr;}
     T("fillText",x,y);
     if(mkFx&&mfx>0.002){ctx.restore(); if(p.italic)ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
-      const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=m.actualBoundingBoxDescent||0, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;
+      const m=ctx.measureText("Hx"), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*p.size*sc, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;   /* 2.22.11 = engine marker_band */
       const MC=markerCols(c,p.fxc), ms=MC[0], mi=MC[1];
       if(w2>1){ctx.fillStyle="rgba("+ms[0]+","+ms[1]+","+ms[2]+","+((ms[3]!=null?ms[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
       ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}

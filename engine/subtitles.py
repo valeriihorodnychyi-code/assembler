@@ -1484,6 +1484,8 @@ def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, m
         return
     d0 = ImageDraw.Draw(final_img)
     l_, t_, r_, b_ = d0.textbbox((x, y), text, font=font)
+    _ht, _hb = d0.textbbox((x, y), "Hx", font=font)[1], d0.textbbox((x, y), "Hx", font=font)[3]   # 2.22.11: one band per font / size
+    t_, b_ = _ht, _hb + 0.06 * getattr(font, "size", 60)
     wlen = font.getlength(text) + trk * max(0, len(text) - 1)
     px, py, rad = 12 * sf, 4 * sf, int(6 * sf)
     x0 = min(x, l_) - px
