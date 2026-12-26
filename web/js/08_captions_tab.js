@@ -49,11 +49,14 @@ function capStyleMany(ks){ks=ks.slice().sort((a,b)=>a-b); const c0=_caps[ks[0]],
   _capMulti=new Set(); capPoolPaint(); sentEditStart(ks[0],undefined,R);
   setStatus("🎨 "+ks.length+" captions share one style now: the Style tab edits only them. ✓ Done — back to all.","ok");}
 // ☑ 2.20.2 · picked a pool of captions → three tabs slide out to the left of them: ⚡ Kinetic · ▤ Title · 🎨 Own style (a click = all of them)
-function capPoolPaint(){let P=$("capPool"); const ks=[..._capMulti].sort((a,b)=>a-b), box=$("transcriptCaps"), L=$("insLeft");
-  const show=ks.length>1&&typeof txtView!=="undefined"&&txtView==="caps"&&box&&box.offsetParent!==null&&!(L&&L.classList.contains("col"))&&currentMode==="edit";
+/* 2.22.4: the tabs follow what you see selected — several (Shift / Cmd) or ONE caption (a click); nothing selected → no tabs */
+function capPoolKeys(){if(_capMulti.size)return [..._capMulti].sort((a,b)=>a-b); const el=document.querySelector("#transcriptCaps .ccard.csel"); return el?[+el.dataset.c]:[];}
+function capPoolClear(){_capMulti=new Set(); _capSel=-1; document.querySelectorAll("#transcriptCaps .ccard.csel").forEach(x=>x.classList.remove("csel")); capPoolPaint();}
+function capPoolPaint(){let P=$("capPool"); const ks=capPoolKeys(), box=$("transcriptCaps"), L=$("insLeft");
+  const show=ks.length>0&&typeof txtView!=="undefined"&&txtView==="caps"&&box&&box.offsetParent!==null&&!(L&&L.classList.contains("col"))&&currentMode==="edit";
   if(!show){if(P)P.classList.remove("on"); return;}
   if(!P){P=document.createElement("div"); P.id="capPool"; document.body.appendChild(P);
-    P.addEventListener("click",e=>{const b=e.target.closest("[data-cpool]"); if(!b)return; const ks2=[..._capMulti].sort((a,b)=>a-b); if(ks2.length<2)return; const v=b.dataset.cpool, on=b.classList.contains("act");
+    P.addEventListener("click",e=>{const b=e.target.closest("[data-cpool]"); if(!b)return; const ks2=capPoolKeys(); if(!ks2.length)return; const v=b.dataset.cpool, on=b.classList.contains("act");
       if(v==="kin")capKineticMany(ks2,!on); else if(v==="title")capTitleMany(ks2,!on); else capStyleMany(ks2); setTimeout(capPoolPaint,450);});}
   const cards=ks.map(k=>box.querySelector(".ccard[data-c='"+k+"']")).filter(Boolean); if(!cards.length){P.classList.remove("on"); return;}
   const r0=cards[0].getBoundingClientRect(), r1=cards[cards.length-1].getBoundingClientRect(), lr=(L||box).getBoundingClientRect(), br=box.getBoundingClientRect();
@@ -64,7 +67,7 @@ function capPoolPaint(){let P=$("capPool"); const ks=[..._capMulti].sort((a,b)=>
   if(h!==x)P.innerHTML=x;
   const mid=Math.max(br.top+20,Math.min(br.bottom-20,(Math.max(r0.top,br.top)+Math.min(r1.bottom,br.bottom))/2));
   P.style.top=Math.round(mid-P.offsetHeight/2)+"px"; P.style.left=Math.round(lr.left-P.offsetWidth-8)+"px"; P.classList.add("on");}
-document.addEventListener("scroll",()=>{if(_capMulti.size>1)capPoolPaint();},true); window.addEventListener("resize",()=>capPoolPaint());
+document.addEventListener("scroll",()=>{if(capPoolKeys().length)capPoolPaint();},true); window.addEventListener("resize",()=>capPoolPaint());
 function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
@@ -445,6 +448,8 @@ function capContext(e,kForce){
   const box=$("transcriptCaps"); if(!box)return;
   box.addEventListener("contextmenu",e=>{if(e.target.closest(".ccard"))capContext(e);});
   box.addEventListener("mousedown",e=>{if((e.shiftKey||e.metaKey||e.ctrlKey)&&e.target.closest&&e.target.closest(".ccard"))e.preventDefault();});
+  /* 2.22.4: every click in the list repaints the tabs (a plain click on one caption left the old ones hanging); a click on the empty list = deselect */
+  box.addEventListener("click",e=>{if(!e.target.closest(".ccard")){capPoolClear(); return;} setTimeout(capPoolPaint,0);});
   box.addEventListener("click",e=>{
     const go=e.target.closest("[data-cgo]"); if(go){const c=_caps[+go.dataset.cgo]; if(c&&videoLoaded){video.currentTime=Math.max(0,c.a);_sentStopAt=c.b;video.play();} return;}
     const mg=e.target.closest("[data-cmerge]"); if(mg){mg.blur();capMerge(+mg.dataset.cmerge);return;}
@@ -464,7 +469,7 @@ function capContext(e,kForce){
     if(card&&(e.shiftKey||e.metaKey||e.ctrlKey)){const k=+card.dataset.c, wsel=_capWR&&card.querySelector("[data-wi='"+_capWR[0]+"']");
       if(!(e.shiftKey&&wsel&&e.target.closest("[data-wi]"))){window.getSelection().removeAllRanges(); _capWR=null; sentToolHide();
         if(e.shiftKey&&_capSel>=0){const a=Math.min(_capSel,k), b=Math.max(_capSel,k); _capMulti=new Set(); for(let j=a;j<=b;j++)_capMulti.add(j);}
-        else {if(!_capMulti.size&&_capSel>=0)_capMulti.add(_capSel); if(_capMulti.has(k))_capMulti.delete(k); else _capMulti.add(k); _capSel=k;}
+        else {if(!_capMulti.size&&_capSel>=0)_capMulti.add(_capSel); if(_capMulti.has(k))_capMulti.delete(k); else _capMulti.add(k); _capSel=_capMulti.size?k:-1;}   /* the last one off = nothing selected */
         box.querySelectorAll(".ccard").forEach(x=>x.classList.toggle("csel",_capMulti.has(+x.dataset.c))); capPoolPaint();
         setStatus("☑ "+_capMulti.size+" caption(s) selected — right-click one of them: ⚡ Kinetic / Aa Plain / 🎨 preset for all.","");
         return;}}
@@ -488,7 +493,7 @@ function capContext(e,kForce){
     if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&_capWR&&!e.metaKey&&!e.altKey){e.preventDefault(); capWordStep(e.key==="ArrowLeft"?-1:1,e.shiftKey); return;}
     if(e.key==="["||e.key==="]"){e.preventDefault(); const spans=[...card.querySelectorAll("[data-wi]")], j=capCaretWord(card), i=_wSel>=0?_wSel:(j>=0?+spans[j].dataset.wi:-1);
       if(i>=0){_wSel=i; setWordEdge(e.key==="["?"start":"end");} return;}
-    if(e.key==="Escape"){if(_capWR){capWordSel(-1);return;} card.blur();return;}
+    if(e.key==="Escape"){if(_capWR){capWordSel(-1);return;} card.blur(); capPoolClear(); return;}   /* 2.22.4: Esc = nothing selected, the tabs go */
     if(e.key==="Backspace"&&e.shiftKey&&_capWR){e.preventDefault(); capJoinLine(_capWR[0]); return;}   // ⤒ one line with the line above
     if((e.key==="Backspace"||e.key==="Delete")&&_capWR&&card.querySelector("[data-wi='"+_capWR[0]+"']")){e.preventDefault(); const R=_capWR; capWordSel(-1); capDeleteWords(R[0],R[1]); return;}
     if((e.key==="Backspace"||e.key==="Delete")&&_wSel>=0&&card.querySelector("[data-wi='"+_wSel+"']")){e.preventDefault(); capDeleteWord(_wSel); return;}

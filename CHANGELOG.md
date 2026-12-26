@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: the ⚡ Kinetic · ▤ Title · 🎨 Own style tabs now show up for ONE selected caption as well (a click on it), follow a plain click to another caption, and go away when nothing is selected (Esc, a click on the empty list, or Cmd+click the last one off) — before they needed Shift and then stayed on screen (2.22.4)
 - **2026-12-24** — Fix: a big caption shrinks until it fits the frame again, however big the size (before it stopped at 55 % and a line like «on the mountain» at size 243 went off both edges), also when you set the line breaks yourself. Captions that already fit keep their size (2.22.3)
 - **2026-12-24** — Caption presets are tidied: all of them now sit at the same height on the frame and their letters are the same visible size (a condensed or a wide font no longer looks bigger or smaller when you switch presets). Title presets keep their place higher up. Old projects keep their own sizes (2.22.2)
 - **2026-12-24** — Fix: Karaoke → Line font showed only «as caption» when the fonts loaded slower than the last style (on a Mac, at start); the list now fills when the fonts arrive and when you open it, and a font chosen earlier (also Accent → Font) is put back instead of being lost (2.22.1)
