@@ -89,6 +89,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   ≥ 2 selected captions shows tabs ⚡ Kinetic · ▤ Title · 🎨 Own style left of the Text panel (`capPoolPaint`, `capStyleMany`).
   2.20.3: a title's words keep one region in `build_timeline` (majority wins), the timeline edge drag moves the caption's own
   phrase record with it, and `recFor(create)` widens a near match — dragging a title's left edge no longer splits off its first word.
+- **Fonts without the letters, 2.22.14:** 28 of the 53 bundled fonts have no Cyrillic (Poppins = the default, Figtree,
+  Bebas, Anton, Lato, Dancing Script, Space Grotesk, Syne, DM Serif, Instrument Serif, Abril, Archivo Black, Bungee, Permanent Marker,
+  Shrikhand, Francois One). `styles.font_covers` / `font_for_text` (no new library: a missing letter = the font's .notdef bitmap) +
+  `FONT_FALLBACK` (nearest font of the same feel that has them); `compose._fit_fonts` swaps the region's font, accents, karaoke line
+  and Kinetic's three, and puts the change on the events (`e["fonts"]` → /api/layout → `drawCaptions` ev.fonts); old titles swap in
+  `headline_layout` / `render_headline_png` (their canvas preview still uses the browser's own fallback).
 - **Style → ▤ Title, 2.22.8 (Val: «тайтл – це тайтл, титри – це титри»):** a section like ⚡ Kinetic (`#grpTitleSt`,
   `renderTitleGroup`): editing a caption-title → the «Title - …» presets (cards show the font pair) + «Aa Caption again»; captions
   selected → «▤ Title · this caption / these N as one»; nothing → how to start. `isTitlePreset` keeps them out of the caption preset

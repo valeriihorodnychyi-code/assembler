@@ -241,6 +241,51 @@ def _title_style(style):
     return s
 
 
+def _fit_fonts(style, words):
+    """🔤 2.22.14 · a font that can't draw the text of this region (Cyrillic in Poppins, Bebas, Figtree…) is swapped for the
+    nearest one that can (styles.font_for_text) — the caption's font, its accents, the karaoke line, Kinetic's three. Returns
+    (style, {what changed}) — the change goes to the preview with the events (/api/layout «fonts»)."""
+    t = " ".join(str(w.get("word") or w.get("text") or "") for w in words)
+    t = t + " " + t.upper()
+    out, s = {}, style
+    f0 = s.get("font_name")
+    f1 = st.font_for_text(f0, t)
+    if f1 != f0:
+        s = dict(s, font_name=f1)
+        out["base"] = f1
+    acc = s.get("accent") or {}
+    if acc.get("font_name"):
+        a1 = st.font_for_text(acc["font_name"], t)
+        if a1 != acc["font_name"]:
+            s = dict(s, accent=dict(acc, font_name=a1))
+            out.setdefault("acc", {})["a1"] = a1
+    if s.get("accents"):
+        new, ch = [], False
+        for a in s["accents"]:
+            if isinstance(a, dict) and a.get("font_name"):
+                a2 = st.font_for_text(a["font_name"], t)
+                if a2 != a["font_name"]:
+                    a, ch = dict(a, font_name=a2), True
+                    out.setdefault("acc", {})[str(a.get("id"))] = a2
+            new.append(a)
+        if ch:
+            s = dict(s, accents=new)
+    ka = s.get("karaoke") or {}
+    if ka.get("font_name"):
+        k1 = st.font_for_text(ka["font_name"], t)
+        if k1 != ka["font_name"]:
+            s = dict(s, karaoke=dict(ka, font_name=k1))
+            out["kl"] = k1
+    if (s.get("lyrics") or {}).get("enabled"):
+        from . import lyrics as _ly
+        fonts = dict((_ly.config(s).get("fonts") or {}))
+        fx = {k: st.font_for_text(v, t) for k, v in fonts.items()}
+        if fx != fonts:
+            s = dict(s, lyrics=dict(s["lyrics"], fonts=fx))
+            out["lyr"] = fx
+    return s, out
+
+
 def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     """Return events sorted by time, each tagged with the style that applies to it.
 
@@ -284,11 +329,16 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     tagged = []
     for i, r in enumerate(regions):
         style = st.normalize(r["style"])
+        style, _ff = _fit_fonts(style, groups[i])   # 🔤 2.22.14: fonts that have the letters of this text
+        _n0 = len(tagged)
         tst = _title_style(style)
         if (style.get("lyrics") or {}).get("enabled"):      # 🎵 Lyrics (SUNO): free kinetic layout
             from . import lyrics as _ly
             for e in _ly.build_lyric_events(groups[i], (dict(style, _frame=fmt) if fmt else style), cuts):   # ⚡ kinetic knows the frame (16:9 / 1:1 → the whole width)
                 tagged.append((e, tst if e.get("title") else style))
+            if _ff:
+                for e, _ in tagged[_n0:]:
+                    e["fonts"] = _ff
             continue
         _wm = style.get("wrap_mode", "chars")
         _lim = style.get("words_per_line", 3) if _wm == "words" else style.get("max_chars_per_line", 15)
@@ -307,6 +357,8 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         for e in evs:
             if e.get("title"):
                 e["lines"] = _title_wrap(e, style, fmt)
+            if _ff:
+                e["fonts"] = _ff   # the preview draws with the same fonts
             tagged.append((e, tst if e.get("title") else style))
     tagged.sort(key=lambda es: es[0]["start"])
     # A region (a caption / sentence / voice with its own style) is laid out on its own, so its LAST

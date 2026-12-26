@@ -454,6 +454,9 @@ function drawCaptions(t,dur,ctx,W,H){
   let ev=events.find(e=>t>=e.start&&t<e.end);
   if(!ev){if(_scFac>0){const r=_scrimRect||fallbackRect();paintScrim(r.y0,r.Hh,_scFac);}return;} // in a gap / pre-roll: keep the scrim, no text
   {var _fw=ev.lines.reduce((a,l)=>a.concat(l),[]); _capRange=_fw.length?[_fw[0].start,_fw[_fw.length-1].end]:[ev.start,ev.end];}
+  if(ev.fonts){const F=ev.fonts, bare=f=>String(f).replace(/\.(ttf|otf|ttc)$/i,""), reg=f=>{if(typeof registerServerFont==="function")registerServerFont(f);};   /* 🔤 2.22.14: the render's fonts for this text (Cyrillic in Poppins…) */
+    s={...s}; if(F.base){reg(F.base); s.fontFamily=bare(F.base);} if(F.kl){reg(F.kl); s.karaokeFont=F.kl;}
+    if(F.acc){if(F.acc.a1){reg(F.acc.a1); s.accFont=F.acc.a1;} if(s.accentsX)s.accentsX=s.accentsX.map(x=>(x&&F.acc[x.id])?(reg(F.acc[x.id]),{...x,accFont:F.acc[x.id]}):x);}}
   if(ev.title)s={...s,karaokeOn:false,kpOn:false,animType:"none"};   // ▤ 2.20: a caption marked as a title: all of it at once, nothing word by word (= engine _title_style)
   if(ev.lyric){drawLyric(ev,t,s,W,H,(typeof video!=="undefined"&&video&&videoLoaded&&!video.paused),events);return;}   // 🎵 Lyrics: placed by the server   // whole caption phrase range → highlight the full phrase, not one word
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)

@@ -165,3 +165,70 @@ def resolve_font(font_name: str, fonts_dir: str = None):
             if base in files:
                 return os.path.join(dirpath, base)
     return None
+
+
+# ---- 2.22.14 · fonts without the letters of the text (Val: Cyrillic captions in Poppins → ☒☒☒ boxes in the render;
+# the browser preview quietly used a system font, so it looked fine there). A font that lacks a letter of the caption is
+# swapped, for that caption only, for the nearest font of the same feel that has all of them. The preview gets the same
+# names from /api/layout (event "fonts"), Kinetic gets them in its placed words — preview = render.
+FONT_FALLBACK = {
+    "AbrilFatface-Regular": "PlayfairDisplay-ExtraBold.ttf", "Anton-Regular": "Oswald-Bold.ttf",
+    "ArchivoBlack-Regular": "Montserrat/Montserrat-Black.ttf", "BebasNeue-Regular": "Oswald-Bold.ttf",
+    "Bungee-Regular": "Unbounded/static/Unbounded-Black.ttf", "DMSerifDisplay-Regular": "PlayfairDisplay-ExtraBold.ttf",
+    "DMSerifDisplay-Italic": "Lora/Lora-BoldItalic.ttf", "DancingScript-Bold": "Caveat-Bold.ttf",
+    "Figtree-Regular": "Montserrat/Montserrat-Regular.ttf", "Figtree-Bold": "Inter_24pt-Bold.ttf",
+    "Figtree-ExtraBold": "Raleway/Raleway-ExtraBold.ttf", "Figtree-Black": "Montserrat/Montserrat-Black.ttf",
+    "FrancoisOne-Regular": "Oswald-Bold.ttf", "InstrumentSerif-Regular": "Lora/Lora-Bold.ttf",
+    "InstrumentSerif-Italic": "Lora/Lora-BoldItalic.ttf", "Lato-Black": "Roboto/Roboto-ExtraBold.ttf",
+    "PermanentMarker-Regular": "Caveat-Bold.ttf", "Poppins-Bold": "Montserrat/Montserrat-SemiBold.ttf",
+    "Shrikhand-Regular": "Rubik/Rubik-Black.ttf", "SpaceGrotesk-Regular": "Montserrat/Montserrat-Regular.ttf",
+    "SpaceGrotesk-Medium": "Montserrat/Montserrat-Regular.ttf", "SpaceGrotesk-SemiBold": "Rubik/Rubik-SemiBold.ttf",
+    "SpaceGrotesk-Bold": "Inter_24pt-Bold.ttf", "Syne-SemiBold": "Unbounded/static/Unbounded-SemiBold.ttf",
+    "Syne-Bold": "Unbounded/static/Unbounded-SemiBold.ttf", "Syne-ExtraBold": "Unbounded/static/Unbounded-Bold.ttf",
+    "SyneMono-Regular": "Rubik/Rubik-SemiBold.ttf", "SyneTactile-Regular": "Caveat-Bold.ttf",
+}
+_FB_LAST = ("Montserrat/Montserrat-SemiBold.ttf", "Roboto/Roboto-ExtraBold.ttf", "Inter_24pt-Bold.ttf")
+_COVER = {}
+
+
+def font_covers(font_name, text):
+    """True when the font draws every letter of `text` (spaces, digits and marks it lacks count as well).
+    No extra library: a missing letter renders as the font's «.notdef» box — the same bitmap as a private-use char."""
+    path = resolve_font(font_name)
+    if not path:
+        return True   # the renderer's own fallback — nothing better to offer
+    chars = {c for c in str(text or "") if not c.isspace()}
+    if not chars:
+        return True
+    from PIL import ImageFont
+    k = path
+    ent = _COVER.get(k)
+    if ent is None:
+        try:
+            f = ImageFont.truetype(path, 48)
+            nd = bytes(f.getmask("\ue000"))   # what «missing» looks like in this font
+        except Exception:
+            return True
+        ent = _COVER[k] = {"font": f, "nd": nd, "ok": {}}
+    for c in chars:
+        r = ent["ok"].get(c)
+        if r is None:
+            try:
+                r = bytes(ent["font"].getmask(c)) != ent["nd"] or c == "\ue000"
+            except Exception:
+                r = True
+            ent["ok"][c] = r
+        if not r:
+            return False
+    return True
+
+
+def font_for_text(font_name, text):
+    """The font to draw `text` with: its own when it has all the letters, else the nearest one that does."""
+    if not font_name or font_covers(font_name, text):
+        return font_name
+    stem = os.path.splitext(os.path.basename(str(font_name)))[0]
+    for cand in ((FONT_FALLBACK.get(stem),) + _FB_LAST):
+        if cand and font_covers(cand, text):
+            return cand
+    return font_name

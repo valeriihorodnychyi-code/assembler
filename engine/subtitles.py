@@ -576,10 +576,9 @@ def headline_layout(text, width, height, font_path, cfg):
         para = _hl_case(para, L.get("case") or case)
         role = hl_role(preset, hl.get("roles"), i, len(paras))
         size = int(round(base * (float(L["k"]) if L.get("k") else HL_ROLE[role])))
-        fp = font_path
-        if L.get("font_name"):
-            from engine import styles as _st   # lazy: styles doesn't import us
-            fp = _st.resolve_font(L["font_name"]) or font_path
+        from engine import styles as _st   # lazy: styles doesn't import us
+        fp = (_st.resolve_font(L["font_name"]) or font_path) if L.get("font_name") else font_path
+        fp = _st.resolve_font(_st.font_for_text(fp, para + " " + para.upper())) or fp   # 🔤 2.22.14: a font that has the letters
         f = load_font(fp, size)
         pad = size * 0.42 if boxed else 0.0
         cur = []
@@ -784,6 +783,8 @@ def render_headline_png(text, filename, width, height, font_path, cfg, img_out=N
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     size = int(cfg.get("size", 90))
+    from engine import styles as _st
+    font_path = _st.resolve_font(_st.font_for_text(font_path, str(text or "") + " " + str(text or "").upper())) or font_path   # 🔤 2.22.14
     font = load_font(font_path, size)
     col = tuple(cfg.get("color", [255, 255, 255, 255]))
     case = (cfg.get("case") or "").lower()
