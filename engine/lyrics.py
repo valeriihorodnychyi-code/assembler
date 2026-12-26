@@ -1119,6 +1119,15 @@ def _eoc(x):
 
 LYRIC_ANIMS = ("slam", "slide", "marker", "letters")
 MARKER_INK = (17, 18, 22, 255)
+MARKER_LIGHT = (255, 226, 77, 255)   # 2.22.6: a highlighter yellow under a DARK word
+
+
+def marker_colors(col):
+    """🖍 (stripe, ink). A light word: a stripe in its own colour, dark ink on it. A dark word (Ink look, black text):
+    a yellow stripe and the word's own colour — before, a dark stripe + dark ink = a black box (Val, 2026-12-26)."""
+    c = list(col or [255, 255, 255, 255])
+    lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255.0
+    return (MARKER_LIGHT, (int(c[0]), int(c[1]), int(c[2]), 255)) if lum < 0.45 else (tuple(c), MARKER_INK)
 
 
 def anim_state(kind, p, word):
@@ -1204,7 +1213,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             du = ImageDraw.Draw(one_p); r_ = [x, yb_, x + wlen, yb_ + th_]
             du.rounded_rectangle(r_, radius=int(th_ / 2), fill=tuple(U["color"])) if th_ >= 2 else du.rectangle(r_, fill=tuple(U["color"]))
         if p.get("plate") or mk:
-            P = p.get("plate") or {"color": list(p["color"]), "pad_x": 12, "pad_y": 4, "radius": 6}
+            P = p.get("plate") or {"color": list(marker_colors(p["color"])[0]), "pad_x": 12, "pad_y": 4, "radius": 6}
             xr = (-t_) * ITALIC_K * 0.5 if p.get("italic") else 0
             x0, x1 = x + min(0, l_) - P["pad_x"] * s, x + wlen + xr + P["pad_x"] * s
             rect = [x0, y + t_ - P["pad_y"] * s, x0 + (x1 - x0) * mf_, y + b_ + P["pad_y"] * s]
@@ -1213,7 +1222,7 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                 dd = ImageDraw.Draw(one_p)
                 (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(P["color"])) if rad > 0 else dd.rectangle(rect, fill=tuple(P["color"])))
             if mk:
-                fill, sw = MARKER_INK, 0
+                fill, sw = marker_colors(p["color"])[1], 0
         _fx = None
         if fx_t is not None and p.get("fx") in MOVE_KINDS:   # ✦ the word's own move, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
@@ -1241,9 +1250,10 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             rect = [x0, y + t_ - py_, x0 + (wlen + 2 * px_) * mfx, y + b_ + py_]
             if rect[2] > rect[0] + 1:
                 dm = ImageDraw.Draw(one_m)
-                (dm.rounded_rectangle(rect, radius=min(rad_, int((rect[2] - rect[0]) / 2)), fill=tuple(p["color"])) if rad_ > 0 else dm.rectangle(rect, fill=tuple(p["color"])))
+                _mst = marker_colors(p["color"])[0]
+                (dm.rounded_rectangle(rect, radius=min(rad_, int((rect[2] - rect[0]) / 2)), fill=_mst) if rad_ > 0 else dm.rectangle(rect, fill=_mst))
             ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fx=_fx, fill=MARKER_INK)   # the ink moves with the letters
+            _draw_word(ImageDraw.Draw(ink), (x, y), text, f, trk, fx=_fx, fill=marker_colors(p["color"])[1])   # the ink moves with the letters
             if mfx < 1.0:
                 cut = Image.new("L", (width, height), 0)
                 ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mfx), height], fill=255)

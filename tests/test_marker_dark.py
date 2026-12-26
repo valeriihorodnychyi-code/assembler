@@ -1,0 +1,26 @@
+"""2.22.6 · 🖍 Marker on a DARK word: a yellow stripe and the word's own colour (before: a dark stripe + dark ink = a black box).
+
+Run from the repo root:   python3 -m pytest tests/test_marker_dark.py
+"""
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from PIL import Image  # noqa: E402
+from engine import compose as C, styles as st, subtitles as S, lyrics as L  # noqa: E402
+
+
+def test_colours():
+    assert L.marker_colors([30, 26, 34, 255]) == (L.MARKER_LIGHT, (30, 26, 34, 255))
+    assert L.marker_colors([255, 255, 255, 255]) == ((255, 255, 255, 255), L.MARKER_INK)
+
+
+def test_a_dark_caption_word_gets_a_yellow_stripe():
+    ws = [{"word": "Grandpa", "start": 0.0, "end": 0.6, "fx2": "marker"}, {"word": "come", "start": 0.6, "end": 1.0}]
+    s = st.normalize({"text_color": [30, 26, 34, 255], "karaoke": {"enabled": False}, "stroke": {"width": 0}})
+    e, s2 = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}])[-1]
+    p = tempfile.mktemp(suffix=".png")
+    S.render_subtitle_png(e, p, 1080, 1920, st.resolve_font(s2["font_name"]), s2, 1.0, fx_t=0.9)
+    cols = {px[:3] for px in Image.open(p).convert("RGBA").getdata() if px[3] == 255}
+    assert (255, 226, 77) in cols and (30, 26, 34) in cols

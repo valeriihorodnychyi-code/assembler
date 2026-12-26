@@ -1490,10 +1490,12 @@ def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, m
     rect = [x0, t_ - py, x0 + (wlen + 2 * px) * mf, b_ + py]
     lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     dd = ImageDraw.Draw(lay)
+    from .lyrics import marker_colors as _mc   # 2.22.6: a dark word → a yellow stripe, the word's own colour on it
+    _mst, _mink = _mc(col)
     if rect[2] > rect[0] + 1:
-        (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=tuple(col)) if rad > 0 else dd.rectangle(rect, fill=tuple(col)))
+        (dd.rounded_rectangle(rect, radius=min(rad, int((rect[2] - rect[0]) / 2)), fill=_mst) if rad > 0 else dd.rectangle(rect, fill=_mst))
     ink = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    _wtext(ImageDraw.Draw(ink), (x, y), text, font, mv, trk, fill=MARKER_INK)   # the ink moves with the letters (a move + Marker)
+    _wtext(ImageDraw.Draw(ink), (x, y), text, font, mv, trk, fill=_mink)   # the ink moves with the letters (a move + Marker)
     if mf < 1.0:
         cut = Image.new("L", (width, height), 0)
         ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * sf) * mf), height], fill=255)
