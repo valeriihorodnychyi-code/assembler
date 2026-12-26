@@ -66,6 +66,14 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    (~25 %, ~95 a week). Plan: stay an app for now, a thin MCP over the same `/api` (read + frame first; then edit + render; paid steps
    only with a confirmation and the price; keys never leave the app; a log of what the LLM did); later, when many people use it, the
    engine headless in the cloud. Open: who gets the keyed app (IT), a style picker / bridge for people who only talk to Claude.
+   **Waiting for Val (2026-12-26):** Alena wrote that Slava (key engineer) and Alex (CEO) plan agents instead of freelancers for date /
+   text updates, and Assembler could be the base. Idea: Val brings Slava a one-page doc — (1) the numbers above, (2) Alena's case
+   (WCP-34136…34140), (3) what Assembler already does (revoice with timing, captions as the original, presets, preview = render, naming,
+   ADAM), (4) how an agent plugs in (MCP over `/api` now, headless engine in the cloud later), (5) roles: engineering = hosting, keys,
+   access, monitoring; MD team = owners of the styles, quality rules and the check of what agents ship, (6) open questions: cloud (CTO),
+   keys (IT), who pays the credits. Val comes back with the go and the language (UA / EN) — don't write it before that.
+   Style picker for chat-only people, agreed as the first MCP piece: one image = their own frame with 6–9 numbered presets («take 3»);
+   later «like this creative» (style from a reference) and a bridge both ways (an «Open in Assembler» link · a «⧉ For Claude» code).
 
 ## Open threads
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
