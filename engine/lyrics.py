@@ -1197,6 +1197,16 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if pick is not None and not pick(p):   # 📌 only a part of the block (io_groups)
             continue
         vis.append(p)
+    # 🖍 2.22.12: neighbouring Marker words of one line share ONE stripe across the space (no seam between «come» and «on!»)
+    def _mkw(q):
+        return (q.get("fx2") or (q.get("fx") if q.get("fx") in LOOK_KINDS else "")) == "marker" and not (marker_look and q.get("role") == "hero" and not q.get("plate"))
+    _mk_next = {}
+    for q in vis:
+        if _mkw(q):
+            for r in vis:
+                if (int(r["i"]) == int(q["i"]) + 1 and r.get("ln") == q.get("ln") and _mkw(r) and abs(float(r["size"]) - float(q["size"])) < 0.5
+                        and marker_colors(r["color"], r.get("fxc"))[0] == marker_colors(q["color"], q.get("fxc"))[0]):
+                    _mk_next[int(q["i"])] = r
     for p in vis:
         i = int(p["i"])
         st_ = anim_state(anim["kind"], anim["p"], p) if (anim and i == act) else (1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
@@ -1272,6 +1282,9 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
             x0 = x + min(0, l_) - px_
             _rt, _rb = marker_band(f)   # 2.22.11: one height for every word of this font / size (no steps from «!» or «l»)
             rect = [x0, y + _rt - py_, x0 + (wlen + 2 * px_) * mfx, y + _rb + py_]
+            _nq = _mk_next.get(i)
+            if _nq is not None and mfx >= 1.0:   # 🖍 reach into the next word's stripe: one band over the space
+                rect[2] = max(rect[2], cx + float(_nq["x"]) * s - px_ + 2 * rad_)
             if rect[2] > rect[0] + 1:
                 dm = ImageDraw.Draw(one_m)
                 _mst = marker_colors(p["color"], p.get("fxc"))[0]

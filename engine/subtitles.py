@@ -1163,7 +1163,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                         else (tuple(style_cfg.get("karaoke", {}).get("active_color", [255, 0, 0, 255])) if (style_cfg.get("karaoke", {}).get("enabled") and _is_act)
                               else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else tuple(style_cfg["text_color"]))))
                 _aa = _mf.getmetrics()[0]
-                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None, w.get("fxc")))
+                marker_items.append((current_x, current_y + (ascent - _aa), _disp(w), _mf, _trk(w), _col, _fxm(_fx[2]), (_fx[:4] + ("",)) if _fx[0] else None, w.get("fxc"), word_counter, i))
                 _fx = (_fx[:4] + ("",)) if _fx[0] else None   # the word itself is drawn as usual (its move stays); the stripe passes over it at the end
             if _keep:
                 if _akey(w):   # same baseline as the caption, its own font (2.22: or the karaoke line «_kl»)
@@ -1406,8 +1406,14 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
-    for x, y, text, mfont, trk, col, mf, mv, mcol in marker_items:   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
-        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv, own=mcol)
+    from .lyrics import marker_colors as _mcs
+    for _k, (x, y, text, mfont, trk, col, mf, mv, mcol, _wc, _ln) in enumerate(marker_items):   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
+        _nx = marker_items[_k + 1] if _k + 1 < len(marker_items) else None
+        _br = None   # 2.22.12: the next word of the same line has a Marker of the same colour and size → one band over the space
+        if (_nx is not None and _nx[9] == _wc + 1 and _nx[10] == _ln and getattr(_nx[3], "size", 0) == getattr(mfont, "size", 0)
+                and _mcs(_nx[5], _nx[8])[0] == _mcs(col, mcol)[0]):
+            _br = _nx[0]
+        _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv, own=mcol, bridge=_br)
     final_img.save(filename)
 
 
@@ -1477,7 +1483,7 @@ def _wtext(draw, xy, text, font, fx=None, trk=0.0, **kw):
         x += f.getlength(ch) + trk
 
 
-def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, mv=None, own=None):
+def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, mv=None, own=None, bridge=None):
     """🖍 a highlighter stripe in the word's colour, growing left → right (mf 0..1) OVER the word (drawn as
     usual before), the glyphs in dark ink where the stripe already is — like a real highlighter."""
     if mf <= 0.002:
@@ -1490,6 +1496,8 @@ def _draw_marker(final_img, x, y, text, font, trk, col, mf, sf, width, height, m
     px, py, rad = 12 * sf, 4 * sf, int(6 * sf)
     x0 = min(x, l_) - px
     rect = [x0, t_ - py, x0 + (wlen + 2 * px) * mf, b_ + py]
+    if bridge is not None and mf >= 1.0:   # 2.22.12: one band with the next Marker word
+        rect[2] = max(rect[2], bridge - px + 2 * rad)
     lay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     dd = ImageDraw.Draw(lay)
     from .lyrics import marker_colors as _mc   # 2.22.6: a dark word → a yellow stripe, the word's own colour on it

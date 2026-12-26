@@ -446,6 +446,9 @@ function drawLyric(ev,t,s,W,H,playing,events){
       rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
   const aType=playing?s.animType:"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
   const FPS=+s.lyrFps||0, tq=FPS>0?ev.start+Math.floor((t-ev.start)*FPS+1e-6)/FPS:t;   // 🎞 «on twos»: the moves step at FPS (= the render's frames)
+  /* 🖍 2.22.12 = engine _mk_next: neighbouring Marker words of one line share one stripe */
+  const _mkw=q=>(q.fx2||(LYR_LOOK.includes(q.fx)?q.fx:""))==="marker"&&!(s.animType==="marker"&&q.role==="hero"&&!q.plate), _mkN={};
+  {const V=L.words.filter(q=>+q.i<=act); V.forEach(q=>{if(!_mkw(q))return; const r=V.find(r=>+r.i===+q.i+1&&r.ln===q.ln&&_mkw(r)&&Math.abs(+r.size-+q.size)<0.5&&String(markerCols(r.color,r.fxc)[0])===String(markerCols(q.color,q.fxc)[0])); if(r)_mkN[+q.i]=r;});}
   for(const p of L.words){ if(+p.i>act)continue;
     const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
     ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
@@ -498,8 +501,8 @@ function drawLyric(ev,t,s,W,H,playing,events){
     T("fillText",x,y);
     if(mkFx&&mfx>0.002){ctx.restore(); if(p.italic)ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
       const m=ctx.measureText("Hx"), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*p.size*sc, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;   /* 2.22.11 = engine marker_band */
-      const MC=markerCols(c,p.fxc), ms=MC[0], mi=MC[1];
-      if(w2>1){ctx.fillStyle="rgba("+ms[0]+","+ms[1]+","+ms[2]+","+((ms[3]!=null?ms[3]:255)/255)+")"; rr(x-px,y-ga-py,w2,ga+gd+2*py,Math.min(6*sc,w2/2)); ctx.fill();}
+      const MC=markerCols(c,p.fxc), ms=MC[0], mi=MC[1]; let _w2=w2; {const nq=_mkN[+p.i]; if(nq&&mfx>=1)_w2=Math.max(w2,(cx+nq.x*sc-px+12*sc)-(x-px));}
+      if(_w2>1){ctx.fillStyle="rgba("+ms[0]+","+ms[1]+","+ms[2]+","+((ms[3]!=null?ms[3]:255)/255)+")"; rr(x-px,y-ga-py,_w2,ga+gd+2*py,Math.min(6*sc,_w2/2)); ctx.fill();}
       ctx.save(); if(mfx<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*mfx,H); ctx.clip();}
       ctx.fillStyle="rgba("+mi[0]+","+mi[1]+","+mi[2]+",1)"; const FX0=FX; T("fillText",x,y); ctx.restore();}
     ctx.restore();}

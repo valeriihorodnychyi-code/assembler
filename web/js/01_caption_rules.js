@@ -611,7 +611,9 @@ function drawCaptions(t,dur,ctx,W,H){
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText("Hx"), _fsz=parseFloat(ctx.font)||fs, ga=m.actualBoundingBoxAscent||fs*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*_fsz;   /* 2.22.11 = engine: one band per font / size */
     const wl=ctx.measureText(p.disp).width+(p.trk||0)*Math.max(0,p.disp.length-1), px=12*scale, py=4*scale, w2=(wl+2*px)*mf;
     const _h=String(col||"#ffffff").replace("#",""), MC=markerCols([parseInt(_h.slice(0,2),16)||0,parseInt(_h.slice(2,4),16)||0,parseInt(_h.slice(4,6),16)||0,255],p.fxc);   /* 2.22.6 = engine */
-    if(w2>1){ctx.fillStyle="rgba("+MC[0].slice(0,3).join(",")+",1)"; rr(p.x-px,base-ga-py,w2,ga+gd+2*py,Math.min(6*scale,w2/2)); ctx.fill();}
+    let _w2=w2; {const k=pos.indexOf(p), nq=pos[k+1]; if(mf>=1&&nq&&nq.fx2==="marker"&&nq.li===p.li&&nq.ak===p.ak){const _hq=String((nq.ak?(AC(nq.ak).accColorOn===false?s.textColor:(AC(nq.ak).accentColor||"#ff5a2c")):((s.karaokeOn&&nq.active)?s.karaokeColor:((nq.paint&&PAL[nq.paint]&&PAL[nq.paint].color)||s.textColor)))||"#ffffff").replace("#",""), MQ=markerCols([parseInt(_hq.slice(0,2),16)||0,parseInt(_hq.slice(2,4),16)||0,parseInt(_hq.slice(4,6),16)||0,255],nq.fxc);
+      if(String(MQ[0])===String(MC[0]))_w2=Math.max(w2,(nq.x-px+2*Math.min(6*scale,99))-(p.x-px));}}
+    if(_w2>1){ctx.fillStyle="rgba("+MC[0].slice(0,3).join(",")+",1)"; rr(p.x-px,base-ga-py,_w2,ga+gd+2*py,Math.min(6*scale,_w2/2)); ctx.fill();}
     if(mf<1){ctx.beginPath(); ctx.rect(0,0,p.x+(wl+24*scale)*mf,H); ctx.clip();}
     ctx.fillStyle="rgba("+MC[1].slice(0,3).join(",")+",1)"; FXT("fillText",{...p,fx2:""},p.x,base,p.trk); ctx.restore();}   // the ink moves with the letters
   ctx.restore();

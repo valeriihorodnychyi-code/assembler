@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — 🖍 Marker: when neighbouring words of one line both have a Marker (same colour, same size), the stripe runs across the space between them as one band — no seam between «come» and «on!». Words in different colours keep separate stripes (2.22.12)
 - **2026-12-24** — Fix: 🖍 Marker stripes on neighbouring words no longer make a staircase — the stripe takes its height from the font and size, not from the letters of the word, so «come» and «on!» (with a tall «!») sit on one band (2.22.11)
 - **2026-12-24** — Fix (run.command): after Quit, Enter now closes the Terminal window as well — macOS used to keep it open with «[Process completed]», so it looked like nothing happened. The first time macOS may ask to let Terminal control Terminal: allow it (2.22.10)
 - **2026-12-24** — Presets move: karaoke_pop and double stroke karaoke pop in and kick the spoken word; highlight_box, shdw_boxkaraoke and neon_glow fade in and kick the spoken word; Fatface Glow rises in; bold_plate, white_per-line_plate and Clean White fade in and out; every title preset rises in and fades out. All smooth (no 12 fps). Old projects keep their own animation; to switch it off: Style → Animation → In / Out «—» (2.22.9)

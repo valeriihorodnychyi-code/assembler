@@ -47,3 +47,18 @@ def test_marker_stripes_of_one_line_have_one_height():
     def top(x0, x1):
         return min(y for y in range(1920) for x in range(x0, x1, 4) if im.getpixel((x, y))[:3] == (255, 226, 77))
     assert abs(top(min(xs), mid - 40) - top(mid + 40, max(xs))) <= 2
+
+
+def test_neighbouring_marker_words_share_one_band():
+    """2.22.12 · «come on!» both with a Marker: no gap in the stripe between them."""
+    ws = [{"word": "come", "start": 0.0, "end": 0.4, "fx2": "marker"}, {"word": "on!", "start": 0.4, "end": 0.9, "fx2": "marker"}]
+    s = st.normalize({"text_color": [30, 26, 34, 255], "karaoke": {"enabled": False}, "stroke": {"width": 0}, "punctuation": "all"})
+    e, s2 = C.build_timeline(ws, [{"start": 0, "end": None, "style": s}])[-1]
+    p = tempfile.mktemp(suffix=".png")
+    S.render_subtitle_png(e, p, 1080, 1920, st.resolve_font(s2["font_name"]), s2, 1.0, fx_t=2.0)
+    im = Image.open(p).convert("RGBA")
+    Y = (255, 226, 77)
+    rows = [y for y in range(1920) if any(im.getpixel((x, y))[:3] == Y for x in range(0, 1080, 6))]
+    yb = rows[-1] - 3   # a row near the bottom of the band, under the letters
+    xs = [x for x in range(1080) if im.getpixel((x, yb))[:3] == Y]
+    assert xs and max(xs) - min(xs) + 1 == len(xs), "the stripe has a gap"
