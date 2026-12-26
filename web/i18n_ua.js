@@ -1669,5 +1669,6 @@ window.I18N_UA={
 "The font of the line being spoken (e.g. the Bold of the caption's font)": "Шрифт рядка, який звучить (наприклад, Bold того ж шрифту)",
 "The marker stripe colour. auto: the word colour, or yellow under a dark word": "Колір смужки маркера. auto: колір слова, а під темним словом — жовтий",
 "A title = a caption (or several) shown all at once, styled here. Select a caption in <b>Captions</b>, then ▤ Title.": "Тайтл — це титр (або кілька), показаний цілком одразу і оформлений тут. Вибери титр у <b>Captions</b>, потім ▤ Title.",
-"Two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line). Lines: Shift+Enter / Shift+Backspace in Captions.": "Два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок). Рядки: Shift+Enter / Shift+Backspace у Captions."
+"Two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line). Lines: Shift+Enter / Shift+Backspace in Captions.": "Два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок). Рядки: Shift+Enter / Shift+Backspace у Captions.",
+"How far the word moves or grows: Kick, Pop, Rise. 1 = as before, 0.3 = a light touch": "Наскільки слово рухається або росте: Kick, Pop, Rise. 1 = як раніше, 0.3 = ледь помітно"
 };

@@ -1675,16 +1675,18 @@ def _ease_out_back(x):
     return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
 
 
-def anim_word_state(kind, prog, scale_factor=1.0):
+def anim_word_state(kind, prog, scale_factor=1.0, strength=1.0):
     """(alpha, scale, dy) for an animating word — the SAME curves the live preview uses,
-    so what you watch is what gets rendered. Mirrors animAt() in web/index.html."""
+    so what you watch is what gets rendered. Mirrors animAt() in web/index.html.
+    2.22.13 · `strength` (Style → Animation → Word strength, 1 = as before): how far the word moves / grows."""
     p = max(0.0, min(1.0, float(prog)))
+    k = max(0.0, min(2.0, float(1.0 if strength is None else strength)))
     if kind == "rise":
-        return p, 1.0, (1 - _ease_out_cubic(p)) * 22.0 * scale_factor
+        return p, 1.0, (1 - _ease_out_cubic(p)) * 22.0 * scale_factor * k
     if kind == "pop":
-        return p, 0.55 + 0.45 * _ease_out_back(p), 0.0
+        return p, 1.0 - 0.45 * k * (1 - _ease_out_back(p)), 0.0
     if kind == "pulse":   # the spoken word kicks: grows and settles back, always visible
-        return 1.0, 1.0 + 0.22 * math.sin(math.pi * p), 0.0
+        return 1.0, 1.0 + 0.22 * k * math.sin(math.pi * p), 0.0
     return 1.0, 1.0, 0.0
 
 
@@ -1739,7 +1741,7 @@ def transform_caption_png(src_png, out_png, a, sc, dy):
     return out_png
 
 
-def compose_anim_frame(base_png, word_png, out_png, kind="pop", prog=1.0, scale_factor=1.0):
+def compose_anim_frame(base_png, word_png, out_png, kind="pop", prog=1.0, scale_factor=1.0, strength=1.0):
     """One animation frame: the settled part of the caption + the new word transformed.
 
     `base_png` is the caption WITHOUT the new word (plate, scrim and already-spoken words),
@@ -1748,7 +1750,7 @@ def compose_anim_frame(base_png, word_png, out_png, kind="pop", prog=1.0, scale_
     """
     base = Image.open(base_png).convert("RGBA")
     layer = Image.open(word_png).convert("RGBA")
-    a, sc, dy = anim_word_state(kind, prog, scale_factor)
+    a, sc, dy = anim_word_state(kind, prog, scale_factor, strength)
     box = layer.getbbox()
     if box is None or a <= 0:
         base.save(out_png)

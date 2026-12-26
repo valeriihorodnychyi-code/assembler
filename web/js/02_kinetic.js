@@ -463,7 +463,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     let ST={a:1,sc:1,dx:0,dy:0,lf:1,mf:1};
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
-      else {let a=prog,k=1,dy=0; if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22; else if(aType==="pulse"){a=1;k=1+0.22*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
+      else {let a=prog,k=1,dy=0; const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22*K; else if(aType==="pulse"){a=1;k=1+0.22*K*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
     const LK=p.fx2||(LYR_LOOK.includes(p.fx)?p.fx:""), ftau0=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));
     if(LK==="pulse")ST={...ST,sc:ST.sc*lyrFxPulse(p.fxa,ftau0,!!p.fxo)};
     if(LK==="flicker")ST={...ST,a:ST.a*lyrFxFlicker(p.fxa,ftau0,!!p.fxo)};

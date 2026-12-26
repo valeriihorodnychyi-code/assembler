@@ -45,3 +45,13 @@ if __name__ == "__main__":
         if k.startswith("test_"):
             f(); print("✓", k); n += 1
     print(f"{n}/{n} passed")
+
+
+def test_word_strength_softens_kick_pop_rise():
+    """2.22.13 · Style → Animation → Word strength: 1 = as before, smaller = a lighter move (Val: Kick is too strong)."""
+    from engine.subtitles import anim_word_state as A
+    assert A("pulse", 0.5) == A("pulse", 0.5, strength=1.0)
+    full, soft = A("pulse", 0.5)[1] - 1, A("pulse", 0.5, strength=0.3)[1] - 1
+    assert abs(soft - 0.3 * full) < 1e-6
+    assert abs((1 - A("pop", 0.2, strength=0.3)[1]) - 0.3 * (1 - A("pop", 0.2)[1])) < 1e-6
+    assert abs(A("rise", 0.2, strength=0.5)[2] - 0.5 * A("rise", 0.2)[2]) < 1e-6

@@ -534,9 +534,10 @@ function drawCaptions(t,dur,ctx,W,H){
     if(animType==="type")return{a:(t>=ws)?1:0,sc:1,dy:0};
     const prog=Math.max(0,Math.min(1,(t-ws)/animDur));
     if(!isFinite(prog))return{a:1,sc:1,dy:0};
-    if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale};
-    if(animType==="pulse")return p.active?{a:1,sc:1+0.22*Math.sin(Math.PI*prog),dy:0}:{a:1,sc:1,dy:0};
-    return{a:prog,sc:0.55+0.45*_eOutBack(prog),dy:0};   // pop (scale-in with slight overshoot)
+    const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength));   /* 2.22.13: Word strength (= engine anim_word_state) */
+    if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale*K};
+    if(animType==="pulse")return p.active?{a:1,sc:1+0.22*K*Math.sin(Math.PI*prog),dy:0}:{a:1,sc:1,dy:0};
+    return{a:prog,sc:1-0.45*K*(1-_eOutBack(prog)),dy:0};   // pop (scale-in with slight overshoot)
   }
   function awrap(p,fn){const st=animAt(p);if(st.a<=0)return;
     if(st.a===1&&st.sc===1&&st.dy===0){fn();return;}    // static word → draw directly (no overhead)

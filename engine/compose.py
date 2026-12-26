@@ -543,7 +543,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                             _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
                                                 word_filter=lambda idx, act: act)
                             _join(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
-                                                             prog=min(1.0, (_k + 1) / max(1, round(_d * _F))), scale_factor=scale)
+                                                             prog=min(1.0, (_k + 1) / max(1, round(_d * _F))), scale_factor=scale,
+                                                             strength=_an.get("strength", 1.0))   # 2.22.13: Word strength
                         else:
                             _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
                                                 draw_scrim=not use_scrim, fx_t=_tk)
@@ -573,7 +574,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _fr = f"sub_{i}_{_k}.png"
                         _join(_base, _wp, os.path.join(sub_dir, _fr),
                                                          kind=_atype, prog=(_k + 1) / _steps,
-                                                         scale_factor=scale)
+                                                         scale_factor=scale, strength=_an.get("strength", 1.0))
                         segs.append((_fr, _step_d))
                     _rest = _ev_len - _d
                     if _rest > 0.02:
