@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Caption presets are tidied: all of them now sit at the same height on the frame and their letters are the same visible size (a condensed or a wide font no longer looks bigger or smaller when you switch presets). Title presets keep their place higher up. Old projects keep their own sizes (2.22.2)
 - **2026-12-24** — Fix: Karaoke → Line font showed only «as caption» when the fonts loaded slower than the last style (on a Mac, at start); the list now fills when the fonts arrive and when you open it, and a font chosen earlier (also Accent → Font) is put back instead of being lost (2.22.1)
 - **2026-12-24** — Karaoke by line: Style → Karaoke → Highlight «line» — the whole line being spoken changes to its own font (e.g. Regular → ExtraBold) and colour, the other line stays as it is; new preset «Line Bold» (Figtree Regular / ExtraBold, white, two lines) (2.22.0)
 - **2026-12-24** — Fix: in a title, Shift+Backspace on the first word of a line now joins it to the line above and the title keeps it as one line (before, the title wrapped it back by width; a stray Enter inside a title stopped it too) (2.21.1)
