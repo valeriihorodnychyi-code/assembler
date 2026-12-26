@@ -35,6 +35,9 @@ video.addEventListener("pause",scheduleExact);
 $("panelContent").addEventListener("input",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();});
 $("panelContent").addEventListener("change",()=>{saveLastStyle();scheduleExact();presetDirtyCheck();presetBarSync();});
 /* 2.22: karaoke Highlight word / line + the line font (the group can live outside panelContent) */
+/* 2.22.1: the Line font list is filled when you open it (it was filled only by a preset — empty after a plain start) */
+["pointerdown","focusin"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.id==="karaokeFont")fillAccFont();},true));
+document.addEventListener("change",e=>{const t=e.target; if(t&&(t.id==="karaokeFont"||t.id==="accFont"))t.dataset.want=t.value;},true);   /* your pick wins over the remembered one */
 document.addEventListener("change",e=>{const id=e.target&&e.target.id; if(id!=="karaokeScope"&&id!=="karaokeFont")return; accUiSync(); saveLastStyle(); if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();});
 
 // ---------- fonts ----------
@@ -81,6 +84,7 @@ async function populateFonts(fonts){
   });
   const pref=fonts.find(f=>/poppins-bold/i.test(f))||fonts.find(f=>/bold/i.test(f))||fonts[0];
   sel.value=pref;await setFont(pref);
+  if(typeof fillAccFont==="function")fillAccFont();   /* 2.22.1: the font lists of accents / the karaoke line, once the fonts are here */
 }
 $("fontSelect").onchange=e=>setFont(e.target.value);
 // 🔤 2.2.45 · font lists show every font IN its own face (a native <select> can't): a button with the
@@ -636,7 +640,7 @@ function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate
     accMotion:(["marker","pulse","glow","flicker"].includes(a.motion)?"":(a.motion||"")),accMotion2:a.motion2||(["marker","pulse","glow","flicker"].includes(a.motion)?a.motion:""),accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0),accMotionLoop:!a.motion_once,
     accColorOn:!a.keep_color,accUlOn:!!(a.underline&&a.underline.enabled),accUlSame:!(a.underline&&a.underline.same===false),accUlColor:hx((a.underline&&a.underline.color)||[255,255,255,255]),
     accUlTh:n(a.underline&&a.underline.thickness,8),accUlOff:n(a.underline&&a.underline.offset,10)};}
-function fillAccFont(){const src=$("fontSelect"); if(!src)return; ["accFont","karaokeFont"].forEach(id=>{const sel=$(id); if(!sel)return; const cur=sel.value;   /* 2.22: + the karaoke line's font */
+function fillAccFont(){const src=$("fontSelect"); if(!src)return; ["accFont","karaokeFont"].forEach(id=>{const sel=$(id); if(!sel)return; const cur=sel.value||sel.dataset.want||"";   /* want: a value written before the list existed */   /* 2.22: + the karaoke line's font */
   if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;});}
 function accUiSync(){

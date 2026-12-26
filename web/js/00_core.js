@@ -469,7 +469,8 @@ function readPanel(){
     punct:punctMode($("punct")?$("punct").value:"qe"),...accMainRead(),accentsX:readAccentsX(),palette:readPalette(),charsOn:$("charsOn")?$("charsOn").checked:true,...lyrRead()};
 }
 function writeControls(s){
-  const set=(id,v)=>{const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v;const l=$(id+"V");if(l){if(l.tagName==="INPUT")l.value=v;else l.textContent=v;}};
+  const set=(id,v)=>{const el=$(id);if(!el)return;if(el.tagName==="SELECT")el.dataset.want=v==null?"":v;   /* 2.22.1: kept for a list filled later (fonts load slowly) */
+    if(el.type==="checkbox")el.checked=!!v;else el.value=v;const l=$(id+"V");if(l){if(l.tagName==="INPUT")l.value=v;else l.textContent=v;}};
   if(typeof fillAccFont==="function")fillAccFont();
   if(typeof lyrFillFonts==="function")lyrFillFonts();
   if(typeof accBeforeWrite==="function")accBeforeWrite(s);
