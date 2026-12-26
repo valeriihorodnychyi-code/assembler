@@ -1062,10 +1062,10 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     _fs0 = font_size
     _maxw = max((sum(_wlen(w, font, _fs0) for w in line) + (len(line) - 1) * _sp
                  for line in lines), default=0)
-    # Skip auto-shrink for MANUAL layouts (the user controls line breaks — respect their
-    # size; if a line overflows they add a break). Otherwise shrink but never below 55%.
-    if _maxw > safe_w > 0 and not event.get("manual"):
-        font_size = max(8, int(font_size * max(safe_w / _maxw, 0.55)))
+    # 2.22.3: ALWAYS fit (Val: size 243 → «on the mountain» went off the frame). Before, it never went below 55 % and
+    # skipped MANUAL layouts, so a big size or your own line breaks could push a line past the edge.
+    if _maxw > safe_w > 0:
+        font_size = max(8, int(font_size * (safe_w / _maxw)))
         font = load_font(font_path, font_size)
         _shr[0] = font_size / float(_fs0)
     ascent, descent = font.getmetrics()

@@ -476,11 +476,10 @@ function drawCaptions(t,dur,ctx,W,H){
   // text with letter spacing — one glyph at a time, like the engine's _ttext
   const tTxt=(fn,txt,x,y,tr)=>{if(!tr){ctx[fn](txt,x,y);return;} for(const ch of txt){ctx[fn](ch,x,y); x+=ctx.measureText(ch).width+tr;}};
   ctx.font=bFont();
-  // shrink-to-fit: keep a caption within the safe frame width. Skip for MANUAL layouts
-  // (user controls breaks) and never shrink below 55% (so the size slider still works).
-  if(!ev.manual){const SAFE=W*0.92,sw=ctx.measureText(" ").width;
+  // shrink-to-fit: a caption line ALWAYS stays within the safe frame width (= engine, 2.22.3: no 55 % floor, manual layouts too)
+  {const SAFE=W*0.92,sw=ctx.measureText(" ").width;
    const mw=Math.max(0,...lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*sw));
-   if(mw>SAFE&&mw>0){fs=Math.max(8,Math.floor(fs*Math.max(SAFE/mw,0.55)));ctx.font=bFont();}}
+   if(mw>SAFE&&mw>0){fs=Math.max(8,Math.floor(fs*(SAFE/mw)));ctx.font=bFont();}}
   ctx.textBaseline="alphabetic";
   const mkey=(customFontName||(s.fontFamily+".ttf"))+"|"+Math.round(fs);
   const em=fontMetricsCache[mkey];
