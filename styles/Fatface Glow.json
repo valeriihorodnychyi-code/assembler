@@ -189,7 +189,7 @@
   "animation": {
     "type": "pulse",
     "speed": 0.3,
-    "in": "fade",
+    "in": "rise",
     "out": "fade",
     "io": 0.2
   }

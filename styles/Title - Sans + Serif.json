@@ -185,5 +185,12 @@
     "pad_x": 14,
     "pad_y": 6,
     "border_radius": 10
+  },
+  "animation": {
+    "type": "none",
+    "speed": 0.25,
+    "in": "rise",
+    "out": "fade",
+    "io": 0.3
   }
 }

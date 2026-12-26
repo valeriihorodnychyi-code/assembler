@@ -138,5 +138,12 @@
     "pad_x": 21,
     "pad_y": 11,
     "border_radius": 10
+  },
+  "animation": {
+    "type": "pulse",
+    "speed": 0.25,
+    "in": "fade",
+    "out": "fade",
+    "io": 0.2
   }
 }
