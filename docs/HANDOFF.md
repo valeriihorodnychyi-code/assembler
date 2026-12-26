@@ -60,6 +60,12 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    engine itself does 9:16 / 1:1 / 16:9 (no 4:5). The inbox folder is only in ◎ Micro.
 4. **Pack control on the table** (was «2.8 Macro») — draft → checked → ready, languages, warnings, «render only what changed».
 5. Then variants: hooks × headlines × bodies as rows.
+6. **Assembler for any LLM (Val, 2026-12-26: «варто, якнайшвидше»).** Why: a producer (Alena Davydchik) made 5 «same visual, new text»
+   variants of WF_135316 with Claude + Assembler in ~30 min each (WCP-34136…34140, «no motion work»). Volume, Jira WF video Var, last 30 days
+   (counted 2026-12-26, December = date-heavy): 1668 Var, of them 395 `Variable = date-change` + 46 `communication` ≈ 409 text-only
+   (~25 %, ~95 a week). Plan: stay an app for now, a thin MCP over the same `/api` (read + frame first; then edit + render; paid steps
+   only with a confirmation and the price; keys never leave the app; a log of what the LLM did); later, when many people use it, the
+   engine headless in the cloud. Open: who gets the keyed app (IT), a style picker / bridge for people who only talk to Claude.
 
 ## Open threads
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
