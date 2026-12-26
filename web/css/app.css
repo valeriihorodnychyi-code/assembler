@@ -1324,3 +1324,9 @@ header .logo{cursor:pointer;user-select:none}
 
 /* 2.21: ▤ Titles preset group in the Style rail */
 #presets .tpGroup{grid-column:1/-1;margin:8px 0 2px;font-size:10.5px;line-height:1.35;color:#fbbf24;border-top:1px solid rgba(251,191,36,.35);padding-top:6px}
+
+/* 2.22.8: Style → ▤ Title */
+#grpTitleSt .tstate{font-size:10px;color:#fbbf24;margin-left:6px;text-transform:uppercase;letter-spacing:.06em}
+#grpTitleSt .tstGrid{margin-top:8px}
+#grpTitleSt .tstMake,#grpTitleSt .tstOff{width:100%;margin-top:8px;font-size:12px;padding:8px}
+#grpTitleSt .tstMake{border-color:#fbbf24;color:#fbbf24}

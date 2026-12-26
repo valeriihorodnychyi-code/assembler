@@ -52,7 +52,7 @@ function capStyleMany(ks){ks=ks.slice().sort((a,b)=>a-b); const c0=_caps[ks[0]],
 /* 2.22.4: the tabs follow what you see selected — several (Shift / Cmd) or ONE caption (a click); nothing selected → no tabs */
 function capPoolKeys(){if(_capMulti.size)return [..._capMulti].sort((a,b)=>a-b); const el=document.querySelector("#transcriptCaps .ccard.csel"); return el?[+el.dataset.c]:[];}
 function capPoolClear(){_capMulti=new Set(); _capSel=-1; document.querySelectorAll("#transcriptCaps .ccard.csel").forEach(x=>x.classList.remove("csel")); capPoolPaint();}
-function capPoolPaint(){let P=$("capPool"); const ks=capPoolKeys(), box=$("transcriptCaps"), L=$("insLeft");
+function capPoolPaint(){if(typeof renderTitleGroup==="function"&&!titleEditing())renderTitleGroup(); let P=$("capPool"); const ks=capPoolKeys(), box=$("transcriptCaps"), L=$("insLeft");
   const show=ks.length>0&&typeof txtView!=="undefined"&&txtView==="caps"&&box&&box.offsetParent!==null&&!(L&&L.classList.contains("col"))&&currentMode==="edit";
   if(!show){if(P)P.classList.remove("on"); return;}
   if(!P){P=document.createElement("div"); P.id="capPool"; document.body.appendChild(P);

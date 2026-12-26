@@ -692,7 +692,7 @@ async function partsFromAll(){const ps=partZones(); for(const pc of ps){$("trimI
 // a phrase you styled by hand > Body > voice > the base style. Replaces "Style regions".
 const VCOL=["#2dd4bf","#f472b6","#fbbf24","#60a5fa","#a78bfa","#fb923c"];
 function voicesOf(){const o=(typeof cutHolder==="function")?cutHolder():null;return (o&&o.voices)||null;}
-function presetNames(){return [...Object.keys(savedStyles||{}),...Object.keys((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})].filter((x,i,a)=>a.indexOf(x)===i);}
+function presetNames(){return [...Object.keys(savedStyles||{}),...Object.keys((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})].filter((x,i,a)=>a.indexOf(x)===i&&!(typeof isTitlePreset==="function"&&isTitlePreset(x)));}   /* 2.22.8: title presets only in Style → ▤ Title */
 function voiceForRange(V,a,b){
   if(!V||!V.spans||!V.spans.length)return null;
   const fx=V.fix&&V.fix[(+a).toFixed(2)]; if(fx)return fx;

@@ -89,6 +89,11 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   ≥ 2 selected captions shows tabs ⚡ Kinetic · ▤ Title · 🎨 Own style left of the Text panel (`capPoolPaint`, `capStyleMany`).
   2.20.3: a title's words keep one region in `build_timeline` (majority wins), the timeline edge drag moves the caption's own
   phrase record with it, and `recFor(create)` widens a near match — dragging a title's left edge no longer splits off its first word.
+- **Style → ▤ Title, 2.22.8 (Val: «тайтл – це тайтл, титри – це титри»):** a section like ⚡ Kinetic (`#grpTitleSt`,
+  `renderTitleGroup`): editing a caption-title → the «Title - …» presets (cards show the font pair) + «Aa Caption again»; captions
+  selected → «▤ Title · this caption / these N as one»; nothing → how to start. `isTitlePreset` keeps them out of the caption preset
+  list and out of `presetNames()` (caption menus, Rows, the table). The old title in Extras stays until free text + Macro templates move.
+  Animation in presets (agreed 2026-12-26): smooth, as performance ads do; 12 / 8 fps stays a manual choice (word effects, Kinetic).
 - **Presets tidied, 2.22.2:** every caption preset in `styles/` (and its copy in `BUILTIN_STYLES`) has margin_bottom 750 and a font_size
   that gives a 60 px capital H, so switching presets does not jump in height or size; «Title - …» presets keep 1250 and their sizes.
 - **Karaoke by line, 2.22.0 (Val's favourite style, his reference WF_14960):** `karaoke.scope = "line"` + `karaoke.font_name`: the

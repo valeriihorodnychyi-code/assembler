@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Titles are apart from captions: Style has its own ▤ Title section (like ⚡ Kinetic). While you style a title it shows the title presets (each card shows its two fonts) and «Aa Caption again»; with captions selected it offers «▤ Title · this caption / these N as one». The caption preset list (and the preset menus in Captions, Rows and the table) shows captions only (2.22.8)
 - **2026-12-24** — The 🖍 Marker has its own colour: select the word, turn on Marker, and next to tempo / frames pick a colour (or «auto»: the word's colour, yellow under a dark word). The letters on it go dark on a light stripe and light on a dark one. Each word can have its own; it carries over to the translations (2.22.7)
 - **2026-12-24** — Fix: the 🖍 Marker on a dark word (Ink look, black text) drew a dark stripe with dark letters — a black box. A dark word now gets a yellow highlighter stripe and keeps its own colour on it; light words stay as before (their colour as the stripe, dark letters) (2.22.6)
 - **2026-12-24** — Fix (Kinetic): picking a font for the small words (a font) no longer changes the A words too — an A font left «as look» now keeps the look's own font; old projects open as they were (2.22.5)

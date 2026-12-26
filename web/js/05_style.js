@@ -550,19 +550,43 @@ async function deleteStyle(name){
     if(!r.ok)throw new Error("failed");setStatus("Preset deleted: "+name,"ok");await loadSavedStyles();
   }catch(e){setStatus("Delete failed: "+e.message,"err");}
 }
+function isTitlePreset(n){return /^title\s*-/i.test(String(n||""));}
+/* ▤ 2.22.8 · Style → ▤ Title: its own section (like ⚡ Kinetic). Editing a caption-title → its presets; captions selected → make them a
+   title; nothing → how to start. The old title in Extras stays until free text + Macro templates move here. */
+function titleEditing(){return !!(typeof _sentEdit!=="undefined"&&_sentEdit&&_sentEdit.cap&&typeof capIsTitle==="function"&&typeof _caps!=="undefined"&&capIsTitle(_caps[_sentEdit.k]));}
+function renderTitleGroup(){const B=$("titleStBody"); if(!B)return; B.innerHTML="";
+  const tEd=titleEditing(), ks=(typeof capPoolKeys==="function")?capPoolKeys():[];
+  const sum=$("grpTitleSt")&&$("grpTitleSt").querySelector(".tstate"); if(sum)sum.textContent=tEd?"editing":"";
+  if(!tEd){const h=document.createElement("div"); h.className="hint keep";
+    h.innerHTML=ks.length?("Make the selected caption"+(ks.length>1?"s ONE title":" a title")+" — all its words at once, styled here."):"A title = a caption (or several) shown all at once, styled here. Select a caption in <b>Captions</b>, then ▤ Title.";
+    B.appendChild(h);
+    if(ks.length){const b=document.createElement("button"); b.type="button"; b.className="tstMake"; b.textContent="▤ Title · "+(ks.length>1?"these "+ks.length+" as one":"this caption");
+      b.onclick=()=>{if(typeof capTitleMany==="function")capTitleMany(ks,true);}; B.appendChild(b);}
+    return;}
+  const h=document.createElement("div"); h.className="hint keep"; h.textContent="Two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line). Lines: Shift+Enter / Shift+Backspace in Captions.";
+  B.appendChild(h);
+  const g=document.createElement("div"); g.className="presets tstGrid";
+  Object.keys(savedStyles||{}).filter(isTitlePreset).sort().forEach(name=>{if(_hiddenPresets.has(name))return; const e=savedStyles[name];
+    const c=presetCard(name.replace(/^title\s*-\s*/i,""),styleSampleCSS(e),!officialNames.has(name),()=>writeControls(fromEngineStyle(e))); c.dataset.pname=name;
+    /* the card shows the PAIR: «Aa» in the base font + «Aa» in the accent's font and colour */
+    const pv=c.querySelector(".pv span"), fam=f=>String(f||"").replace(/\.(ttf|otf|ttc)$/i,""), A=e.accent||{};
+    if(pv&&e.font_name){registerServerFont(e.font_name); pv.style.fontFamily="'"+fam(e.font_name)+"'"; pv.textContent=e.text_case==="uppercase"?"AA":"Aa";}
+    if(pv&&A.font_name){registerServerFont(A.font_name); const sp=document.createElement("span"); sp.textContent="Aa";
+      sp.style.cssText="margin-left:7px;font-family:'"+fam(A.font_name)+"';color:"+(A.color?"rgb("+A.color.slice(0,3).join(",")+")":"#fff"); pv.after(sp);}
+    g.appendChild(c);});
+  B.appendChild(g);
+  const off=document.createElement("button"); off.type="button"; off.className="tstOff"; off.textContent="Aa Caption again · word by word";
+  off.onclick=()=>{const k=_sentEdit&&_sentEdit.k; if(k==null)return; if(typeof sentEditDone==="function")sentEditDone(); if(typeof capTitleSet==="function")capTitleSet(k,false); renderTitleGroup();};
+  B.appendChild(off);}
 function renderPresetRail(){
   const pw=$("presets");if(!pw)return;pw.innerHTML="";
   const shown=new Set();
-  /* 2.21: «Title - …» presets (two-font titles) are their own ▤ Titles group: first while Style edits a caption-title, last otherwise */
-  const isTP=n=>/^title\s*-/i.test(n), tEd=!!(typeof _sentEdit!=="undefined"&&_sentEdit&&_sentEdit.cap&&typeof capIsTitle==="function"&&typeof _caps!=="undefined"&&capIsTitle(_caps[_sentEdit.k]));
-  const tCards=[]; Object.keys(savedStyles).sort().forEach(name=>{if(!isTP(name)||_hiddenPresets.has(name))return; const e=savedStyles[name]; tCards.push(presetCard(name,styleSampleCSS(e),!officialNames.has(name),()=>writeControls(fromEngineStyle(e))));});
-  const tGroup=()=>{if(!tCards.length)return; const h=document.createElement("div"); h.className="hint keep tpGroup"; h.textContent="▤ Titles · two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line)"; pw.appendChild(h); tCards.forEach(c=>pw.appendChild(c));};
-  if(tEd)tGroup();
+  /* 2.22.8: «Title - …» presets live in Style → ▤ Title only; this list is captions only (Val: «тайтл – це тайтл, титри – це титри») */
+  const isTP=isTitlePreset;
   // Folder presets first (styles/ official + Drive/local customs) — a same-named folder preset WINS.
   Object.keys(savedStyles).forEach(name=>{shown.add(name);if(isTP(name)||_hiddenPresets.has(name))return;const e=savedStyles[name];const isOff=officialNames.has(name);pw.appendChild(presetCard(name,styleSampleCSS(e),!isOff,()=>writeControls(fromEngineStyle(e))));});   // official (shipped) → no ★; team customs → ★ + ✕
   // Built-in baseline (baked into the app JS) fills any names the folders didn't deliver — guaranteed for EVERYONE, no ★.
   Object.keys(BUILTIN_STYLES).forEach(name=>{if(shown.has(name)||_hiddenPresets.has(name))return;const e=BUILTIN_STYLES[name];pw.appendChild(presetCard(name,styleSampleCSS(e),false,()=>writeControls(fromEngineStyle(e))));});
-  if(!tEd)tGroup();
   if(_hiddenPresets.size){const sh=document.createElement("div");sh.className="hint";sh.style.cssText="grid-column:1/-1;cursor:pointer;text-decoration:underline dotted;text-align:center";
     sh.textContent="show hidden ("+_hiddenPresets.size+")";sh.onclick=()=>{_hiddenPresets.clear();_saveHidden();renderPresetRail();};pw.appendChild(sh);}
   const act=document.createElement("div");act.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
@@ -592,7 +616,7 @@ async function loadSavedStyles(){
   try{const d=await(await fetch(API+"/api/styles")).json();const names=d.styles||[];savedStyles={};officialNames=new Set(d.official||[]);
     await Promise.all(names.map(async n=>{try{savedStyles[n]=await(await fetch(API+"/api/styles/"+encodeURIComponent(n))).json();}catch(e){}}));
   }catch(e){}
-  renderPresetRail();
+  renderPresetRail(); renderTitleGroup();
   if(typeof renderVoices==="function"){_effCache.k=null;renderVoices();}   // a new / imported preset shows up in 🗣 Voices at once
 }
 async function saveCurrentStyle(){

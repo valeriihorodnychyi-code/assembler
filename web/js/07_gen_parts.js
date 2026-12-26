@@ -673,7 +673,7 @@ function sentEditStart(k,presetName,capRange){
   if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}   // old snapshot → a diff against today's base
   if(presetName!==undefined){m.name=presetName||null;m.diff={};}
   const base=readPanel();
-  _sentEdit={rec:m,base,k,cap:!!capRange};   if(typeof renderPresetRail==="function")renderPresetRail();   /* 2.21: a title → ▤ Titles presets on top */
+  _sentEdit={rec:m,base,k,cap:!!capRange};   if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function"){renderTitleGroup(); if(titleEditing()&&$("grpTitleSt"))$("grpTitleSt").open=true;}   /* 2.22.8: Style → ▤ Title */
   writeControls({...phraseStart(m,base),...(m.diff||{})});
   if(typeof insTab==="function")insTab("style");
   sentEditBanner(); if(capRange)renderCapsView(true); else renderSentsView(true);
@@ -685,7 +685,7 @@ function sentEditDone(reset){
   const E=_sentEdit; if(!E)return;
   const m=E.rec, start=phraseStart(m,E.base);
   m.diff=ctrlDiff(readPanel(),start);
-  _sentEdit=null; if(typeof renderPresetRail==="function")renderPresetRail();
+  _sentEdit=null; if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function")renderTitleGroup();
   const arr=curPhraseStyles();
   if(reset||(!m.name&&!Object.keys(m.diff).length)){const i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
   writeControls(E.base); _effCache={k:"",t:0,v:null};

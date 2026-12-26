@@ -1667,5 +1667,7 @@ window.I18N_UA={
 "▤ Titles · two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line)": "▤ Тайтли · два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок)",
 "Word: the spoken word changes colour. Line: the whole spoken line changes colour and font (Regular → Bold)": "Word: колір міняє слово, яке звучить. Line: увесь рядок, що звучить, міняє колір і шрифт (Regular → Bold)",
 "The font of the line being spoken (e.g. the Bold of the caption's font)": "Шрифт рядка, який звучить (наприклад, Bold того ж шрифту)",
-"The marker stripe colour. auto: the word colour, or yellow under a dark word": "Колір смужки маркера. auto: колір слова, а під темним словом — жовтий"
+"The marker stripe colour. auto: the word colour, or yellow under a dark word": "Колір смужки маркера. auto: колір слова, а під темним словом — жовтий",
+"A title = a caption (or several) shown all at once, styled here. Select a caption in <b>Captions</b>, then ▤ Title.": "Тайтл — це титр (або кілька), показаний цілком одразу і оформлений тут. Вибери титр у <b>Captions</b>, потім ▤ Title.",
+"Two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line). Lines: Shift+Enter / Shift+Backspace in Captions.": "Два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок). Рядки: Shift+Enter / Shift+Backspace у Captions."
 };
