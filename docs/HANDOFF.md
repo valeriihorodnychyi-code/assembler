@@ -89,6 +89,11 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   ≥ 2 selected captions shows tabs ⚡ Kinetic · ▤ Title · 🎨 Own style left of the Text panel (`capPoolPaint`, `capStyleMany`).
   2.20.3: a title's words keep one region in `build_timeline` (majority wins), the timeline edge drag moves the caption's own
   phrase record with it, and `recFor(create)` widens a near match — dragging a title's left edge no longer splits off its first word.
+- **2.22.17 (Val's first real task):** Macro → Style → «Aa Captions On / Off» for the selected rows (`BULK.style` c.caps → h.capsOff;
+  2.22.15 made the render respect it). The Render board has the creative's name as an input before and after the render (`h.outName`);
+  `deliverName(h)` = that name (or the clip's) + «_nSub» when the video goes out without captions (`hookHasCaps`), used by
+  `creativeName` for the zip / posters / Finished Work. The recipe name stays the clip's: it is the render queue's key.
+  Open: «upload the creative in parts like BODY_UP» — asked Val what BODY_UP is (ADAM hook / body parts?).
 - **Fonts without the letters, 2.22.14:** 28 of the 53 bundled fonts have no Cyrillic (Poppins = the default, Figtree,
   Bebas, Anton, Lato, Dancing Script, Space Grotesk, Syne, DM Serif, Instrument Serif, Abril, Archivo Black, Bungee, Permanent Marker,
   Shrikhand, Francois One). `styles.font_covers` / `font_for_text` (no new library: a missing letter = the font's .notdef bitmap) +

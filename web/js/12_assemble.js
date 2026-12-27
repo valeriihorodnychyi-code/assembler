@@ -133,7 +133,14 @@ let bodyEdits=[];   // ★ edited bodies of this project: [{name, base, cut:[[in
 let bodyParts=[""];   // body segments on the board (base names; "" = empty slot). Concatenated in order.
 let batchFinals={};   // {recipeName: {url, file}} — built creatives, shown on the board
 let creativeNames={};   // {finalFile: custom export name} — applied to video + PNG in the export zip
-function creativeName(file){return creativeNames[file] || String(file||"creative").replace(/^batch_/,"").replace(/\.[^.]+$/,"");}
+/* 2.22.17 · the creative's name (Val: «no place for the names in Render» + «no captions → _nSub»): your own name of the row
+   (h.outName, typed on the Render board, also before the render) or the clip's; «_nSub» at the end when the video goes out without
+   captions, never when it has them. Only the delivered file is named so — the queue keeps its key (the row's clip name). */
+function hookHasCaps(h){const st=hookCapState(h); return st==="ours"||st==="baked"||st==="burned";}
+function deliverName(h){const base=String((h&&h.outName)||clipKey(h)||"creative").replace(/_nSub$/i,"").trim()||"creative"; return hookHasCaps(h)?base:base+"_nSub";}
+function creativeName(file){if(creativeNames[file])return creativeNames[file];
+  const h=hooks.find(x=>{const f=batchFinals[clipKey(x)]; return f&&f.file===file;}); if(h)return deliverName(h);
+  return String(file||"creative").replace(/^batch_/,"").replace(/\.[^.]+$/,"");}
 let musicState={name:null};   // optional music bed for the whole batch (session file OR library id)
 let lastMusicFile=null;        // last uploaded File, for "save to library"
 function langFromName(n){

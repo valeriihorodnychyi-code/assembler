@@ -570,7 +570,7 @@ function renderBatchStage(){
   let html=asmViewToggle()+"<div class='fn'><div class='fnh'><b>"+shown.length+" video"+(shown.length>1?"s":"")+"</b><span>"+rqDone()+" ready"+(nOld?" · <i>"+nOld+" changed since</i>":"")+"</span></div>"
     +shown.map(h=>{const i=hooks.indexOf(h), f=batchFinals[clipKey(h)], m=rowMusic(h), S=SG.get(h), t=(h.words&&h.words.length&&h.words[0].start!=null)?Math.max(0.1,+h.words[0].start+0.2):1.0, up=tbUp(h); rqSigNow(h);
       return "<div class='fnr"+(up?" kid":"")+"'><span class='fnn'>"+tbNo(h)+"</span>"+(hookThumb(h)?"<img src='"+hookThumbCap(h)+"' alt='' data-fop='"+i+"' title='Open it in Micro'>":"<img alt=''>")
-        +"<span class='rlang' style='background:"+langColor(h.lang)+"'>"+rqEsc((h.lang||"?").toUpperCase())+"</span><div class='fnm'>"+(f?"<input type='text' data-fn='"+rqEsc(f.file)+"' value='"+rqEsc(creativeName(f.file))+"' title='The name of the file in the archive and in Finished Work' spellcheck='false'>":"<b title='"+rqEsc(bkName(h))+"'>"+rqEsc(bkName(h))+"</b>")
+        +"<span class='rlang' style='background:"+langColor(h.lang)+"'>"+rqEsc((h.lang||"?").toUpperCase())+"</span><div class='fnm'>"+"<input type='text' data-on='"+i+"' value='"+rqEsc(f&&creativeNames[f.file]?creativeNames[f.file]:deliverName(h))+"' title='The creative’s name: the file in the archive and in Finished Work. Without captions it ends in _nSub by itself' spellcheck='false'>"
         +"<div class='fnb' style='width:"+Math.max(18,tot(h)/mx*100).toFixed(1)+"%'>"+S.map(x=>"<i class='"+x.k+(x.miss?" miss":"")+"' style='flex:"+(x.d||mx*0.05).toFixed(2)+" 1 0' title='"+rqEsc(x.t)+(x.miss?" · not in the Library":x.d?" · "+ft(x.d):"")+"'>"+rqEsc(x.t)+"</i>").join("")+"</div>"+opRowHTML(f,mxW)+"</div>"
         +"<span class='fnt'>"+(S.some(x=>x.d==null)?"≈":"")+ft(tot(h))+(m?" ♪":"")+"</span><span class='rqbox' data-rqb='"+i+"'>"+rqRowHTML(h,i)+"</span>"
         +(f?"<button type='button' class='posterOne' data-file='"+rqEsc(f.file)+"' data-t='"+t+"' title='Preview image (PNG)'>🖼</button>":"<button type='button' class='posterOne' style='visibility:hidden'>🖼</button>")+"<button type='button' class='ghost fnx' data-fx='"+i+"' title='Remove it from the pack'>✕</button></div>";}).join("")+"</div>";
@@ -588,7 +588,9 @@ function renderBatchStage(){
     +(hasFinals?"<div style='text-align:center;font-size:11px;color:var(--muted);margin-top:6px'>video + PNG preview + .srt in one archive · or 🖼 next to each video for a single image</div>":"");
   html+="<div id='opBox'>"+opBreakdownHTML()+"</div>";   // ⏱ time board — at the BOTTOM of the board, one card per operation
   el.innerHTML=html;
-  el.querySelectorAll("[data-fn]").forEach(x=>{x.oninput=()=>{const v=x.value.trim(); if(v)creativeNames[x.dataset.fn]=v; else delete creativeNames[x.dataset.fn];}; x.onkeydown=e=>{if(e.key==="Enter")x.blur();};});
+  el.querySelectorAll("[data-on]").forEach(x=>{const h=hooks[+x.dataset.on]; if(!h)return;   /* 2.22.17: the name of the creative, before and after the render */
+    x.oninput=()=>{const v=x.value.trim().replace(/_nSub$/i,""), f=batchFinals[clipKey(h)]; if(v&&v!==clipKey(h))h.outName=v; else delete h.outName; if(f)delete creativeNames[f.file]; if(typeof saveProjectSoon==="function")saveProjectSoon();};
+    x.onchange=()=>{x.value=deliverName(h);}; x.onkeydown=e=>{if(e.key==="Enter")x.blur();};});
   el.querySelectorAll("[data-fx]").forEach(x=>x.onclick=()=>tbRemove([hooks[+x.dataset.fx]]));
   el.querySelectorAll("[data-fop]").forEach(x=>x.onclick=()=>tbOpen(hooks[+x.dataset.fop]));
   if($("renderNew"))$("renderNew").onclick=()=>runBatch(todo);

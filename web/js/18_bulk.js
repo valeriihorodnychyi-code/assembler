@@ -49,7 +49,8 @@ const BULK={
   disclaimer:(h,c)=>{let own=bkTitles(h); if(c.like){const t=own.find(bkDisc), n=Object.assign(reClone(c.like),{id:t?t.id:newTitle().id}); if(t)own[own.indexOf(t)]=n; else own.push(n); bkPut(h,own); return;}
     if(c.off){bkPut(h,own.filter(t=>!bkDisc(t))); return;}
     if(!String(c.text||"").trim())return; let t=own.find(bkDisc); if(!t){t=newHeadline("disclaimer"); t.texts={}; own.push(t);} bkText(t,h,c.text); bkPut(h,own);},
-  style:(h,c)=>{if(bkStyleOff(h))return;
+  style:(h,c)=>{if(c.caps!=null){h.capsOff=!c.caps; return;}   /* 2.22.17: Aa Captions on / off for the selected rows (Val: one button for all the hooks) */
+    if(bkStyleOff(h))return;
     if(c.kin!=null){const k=reClone(h.ctrl||readControls()); if(!!k.lyrOn===c.kin)return; k.lyrOn=c.kin; h.ctrl=k; h.style=toEngineStyle(k,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true; return;}   // ⚡ on / off, everything else stays
     const src=c.from&&c.from.ctrl, e=!src&&c.preset&&presetEngine(c.preset); if(!src&&!e)return;
     h.ctrl=src?reClone(src):Object.assign(reClone(h.ctrl||readControls()),fromEngineStyle(e)); h.style=toEngineStyle(h.ctrl,h); h.regions=bkRegions(h,bkOpen(c.row||h)); h.ownStyle=true;},
@@ -92,17 +93,19 @@ const bkCut=(s,n)=>{s=String(s||"").replace(/\s*\n\s*/g," / "); return s.length>
 function bkSay(k,h){const T=()=>{const {list,on}=titlesForHook(h); return on?(list||[]).filter(t=>titleText(t,bkLang(h)).trim()):[];};
   if(k==="headline"){const l=T().filter(t=>!bkDisc(t)); return l.length?"«"+bkCut(l.map(t=>titleText(t,bkLang(h))).join(" · "),60)+"»"+(l[0].preset?" · "+HL_PRESETS[l[0].preset].label:""):"none";}
   if(k==="disclaimer"){const t=T().find(bkDisc); return t?"«"+bkCut(titleText(t,bkLang(h)),60)+"»":"none";}
+  if(k==="style"&&h.capsOff)return "captions off";   /* 2.22.17 */
   if(k==="style"){const c=h.ctrl; if(!c)return "no style yet"; const f=x=>String(x||"").split("/").pop().replace(/\.(ttf|otf|ttc)$/i,""), L=c.lyrOn&&LYR_LOOKS[c.lyrLook];
     return c.lyrOn?"⚡ Kinetic · "+f(c.lyrFontHero||(L&&L.fh)||c.fontFamily):f(c.fontFamily)+" · "+c.fontSize;}
   if(k==="music"){const m=rowMusic(h); return m?"♪ "+bkCut(m.label||m.name,34)+" · "+Math.round((m.vol!=null?m.vol:0.25)*100)+"%"+(m.duck!==false?" · duck":"")+(m.at?" · from "+(+m.at).toFixed(1)+"s":""):"none";}
   const it=rowSeq(h).filter(x=>x.role===(k==="pack"?"pack":"body")); if(!it.length)return "none";
   return it.map(x=>x.ref+(h.row&&h.row.cut&&h.row.cut[x.key]?" ✂":"")).join(" + ")+(it.some(x=>x.dflt)||(k==="body"&&!rowOwn(h))?" (default)":"");}
-const bkSig=(k,h)=>k==="style"?JSON.stringify([h.style||null,h.regions||null]):k==="headline"||k==="disclaimer"?JSON.stringify((t=>t.on?(t.list||[]).filter(x=>bkDisc(x)===(k==="disclaimer")).map(x=>Object.assign({},x,{id:0})):[])(titlesForHook(h))):k==="music"?JSON.stringify(rowMusic(h)):JSON.stringify([k==="body"&&!rowOwn(h),rowSeq(h).filter(x=>k==="pack"?x.role==="pack":x.role!=="pack").map(x=>[x.ref,!!x.dflt,h.row&&h.row.cut&&x.ref!=="self"&&h.row.cut[x.key]||0])]);
+const bkSig=(k,h)=>k==="style"?JSON.stringify([h.style||null,h.regions||null,!!h.capsOff]):k==="headline"||k==="disclaimer"?JSON.stringify((t=>t.on?(t.list||[]).filter(x=>bkDisc(x)===(k==="disclaimer")).map(x=>Object.assign({},x,{id:0})):[])(titlesForHook(h))):k==="music"?JSON.stringify(rowMusic(h)):JSON.stringify([k==="body"&&!rowOwn(h),rowSeq(h).filter(x=>k==="pack"?x.role==="pack":x.role!=="pack").map(x=>[x.ref,!!x.dflt,h.row&&h.row.cut&&x.ref!=="self"&&h.row.cut[x.key]||0])]);
 // → [{h, after, lines:[{k, before, after, same}], notes:[…], changed}]
 function bulkPlan(rows,ch){return rows.map(h=>{const after=bkCopy(h), lines=[], notes=[];
     BK_TABS.forEach(([k])=>{const c=ch[k]; if(!c)return; const b=bkSay(k,after), s=bkSig(k,after), {on:wasOn,list:was}=titlesForHook(after), hadReg=!!(after.regions&&after.regions.length);
       BULK[k](after,Object.assign({},c,{row:h})); const same=bkSig(k,after)===s; lines.push({k,before:b,after:bkSay(k,after),same});
-      if(k==="style"&&bkStyleOff(h))notes.push(h.capsOff&&hookCapState(h)!=="baked"&&hookCapState(h)!=="burned"?"captions are off on this row":"captions are in the file: a style can’t change them");
+      if(k==="style"&&c.caps!=null){}   /* captions on / off: nothing to explain */
+      else if(k==="style"&&bkStyleOff(h))notes.push(h.capsOff&&hookCapState(h)!=="baked"&&hookCapState(h)!=="burned"?"captions are off on this row":"captions are in the file: a style can’t change them");
       else if(k==="style"&&!same){if(!(h.words&&h.words.length))notes.push("no captions yet: the style waits for them"); if(hadReg&&!after.regions)notes.push("its per-caption styles go");
         if(after.ctrl.lyrOn&&after.ctrl.lyrAvoid&&!faceList(h).length)notes.push("🙂 faces not looked for yet: open the clip in Edit once");}
       if((k==="headline"||k==="disclaimer")&&!same){if(!wasOn&&(was||[]).length)notes.push("its hidden titles go");

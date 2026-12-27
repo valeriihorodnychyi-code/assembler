@@ -1670,5 +1670,8 @@ window.I18N_UA={
 "The marker stripe colour. auto: the word colour, or yellow under a dark word": "Колір смужки маркера. auto: колір слова, а під темним словом — жовтий",
 "A title = a caption (or several) shown all at once, styled here. Select a caption in <b>Captions</b>, then ▤ Title.": "Тайтл — це титр (або кілька), показаний цілком одразу і оформлений тут. Вибери титр у <b>Captions</b>, потім ▤ Title.",
 "Two fonts: mark the second font's words as ✦ accent (Alt + right-click a word on the frame — its whole line). Lines: Shift+Enter / Shift+Backspace in Captions.": "Два шрифти: слова другого шрифту познач як ✦ акцент (Alt + правий клік по слову на кадрі — весь його рядок). Рядки: Shift+Enter / Shift+Backspace у Captions.",
-"How far the word moves or grows: Kick, Pop, Rise. 1 = as before, 0.3 = a light touch": "Наскільки слово рухається або росте: Kick, Pop, Rise. 1 = як раніше, 0.3 = ледь помітно"
+"How far the word moves or grows: Kick, Pop, Rise. 1 = as before, 0.3 = a light touch": "Наскільки слово рухається або росте: Kick, Pop, Rise. 1 = як раніше, 0.3 = ледь помітно",
+"Our captions on these rows (in the preview and the render)": "Наші титри на цих рядках (у прев'ю і в рендері)",
+"No captions on these rows: the render goes without them, the words stay for later": "Без титрів на цих рядках: рендер іде без них, слова лишаються на потім",
+"The creative’s name: the file in the archive and in Finished Work. Without captions it ends in _nSub by itself": "Назва креативу: так зветься файл в архіві та у Finished Work. Без титрів сама закінчується на _nSub"
 };

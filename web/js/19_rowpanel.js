@@ -103,7 +103,9 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
     if(!D)h+=some(R.filter(x=>bkTitles(x).filter(t=>!bkDisc(t)).length>1),"more than one title: only the first one changes");}
   if(k==="style"){const L=presetNames().filter(n=>!_hiddenPresets.has(n)), S=hooks.filter(x=>x.ctrl&&!bkStyleOff(x)&&x.words&&x.words.length), now=rpSame(R,x=>bkSay("style",x));
     const kin=rpSame(R.filter(x=>!bkStyleOff(x)),x=>String(!!(x.ctrl&&x.ctrl.lyrOn)));
-    h="<div class='rpkin'><b>⚡ Kinetic</b>"+seg([["true","On","Kinetic captions on these rows, with the settings each one has"],["false","Off","Plain captions; the kinetic settings stay for the next time"]],kin)+"</div><div class='bklbl'>Now: <b>"+rqEsc(now===undefined?DIFF:now)+"</b></div>"+(S.length>1?"<select id='rpLike'><option value=''>Like another row…</option>"+S.map(x=>"<option value='"+hooks.indexOf(x)+"'>"+tbNo(x)+" · "+rqEsc(bkSay("style",x))+"</option>").join("")+"</select>":"")
+    const capOn=rpSame(R,x=>String(!x.capsOff));
+    h="<div class='rpkin rpcaps'><b>Aa Captions</b><div class='bkseg'>"+[["true","On","Our captions on these rows (in the preview and the render)"],["false","Off","No captions on these rows: the render goes without them, the words stay for later"]].map(([v,t,ti])=>"<button type='button' data-capon='"+v+"' class='"+(String(capOn)===v?"on":"")+"' title='"+rqEsc(ti)+"'>"+t+"</button>").join("")+"</div></div>"
+      +"<div class='rpkin'><b>⚡ Kinetic</b>"+seg([["true","On","Kinetic captions on these rows, with the settings each one has"],["false","Off","Plain captions; the kinetic settings stay for the next time"]],kin)+"</div><div class='bklbl'>Now: <b>"+rqEsc(now===undefined?DIFF:now)+"</b></div>"+(S.length>1?"<select id='rpLike'><option value=''>Like another row…</option>"+S.map(x=>"<option value='"+hooks.indexOf(x)+"'>"+tbNo(x)+" · "+rqEsc(bkSay("style",x))+"</option>").join("")+"</select>":"")
       +"<div class='bkgrid st'>"+L.map(n=>bkTile(n,n,"<em style='"+rqEsc(styleSampleCSS(presetEngine(n))+rpFontCSS(presetEngine(n)))+"'>Tai Chi</em>",false)).join("")+"</div>"+some(R.filter(x=>bkStyleOff(x)),"captions are in the file or off: a style can’t change them")+some(R.filter(x=>!bkStyleOff(x)&&!(x.words&&x.words.length)),"no captions yet: the style waits for them");}
   if(k==="music"){rp.tracks=muTracks();
     const W=R.filter(x=>rowMusic(x)), cur=rpSame(R,x=>(rowMusic(x)||{}).name||""), g=(f,d)=>rpSame(W,x=>{const v=rowMusic(x)[f]; return v==null?d:v;}), vol=g("vol",0.25), at=g("at",0);
@@ -130,6 +132,7 @@ function rpCtl(C,R){const k=rp.tab, all=rpAll(), DIFF="different"; let h="";
   const q=s=>C.querySelector(s), X=q("#rpText"), D=k==="disclaimer";
   if(X)X.oninput=()=>{C._h=null; const v=X.value; rpSoon(k,v.trim()?{text:v,look:rp.look==null?"keep":rp.look,own:new Map()}:{off:true});};
   C.querySelectorAll(".bkuse").forEach(b=>b.onclick=()=>rpDo(k,{text:b.textContent})); if(q(".rpoff"))q(".rpoff").onclick=()=>rpDo(k,{off:true});
+  C.querySelectorAll("[data-capon]").forEach(b=>b.onclick=()=>rpDo("style",{caps:b.dataset.capon==="true"}));   /* 2.22.17 */
   C.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{const v=b.dataset.seg; if(k==="style"){rpDo(k,{kin:v==="true"}); return;} if(k==="music"){rpDo(k,{duck:v==="true"}); return;}
     if(rpRows().some(x=>rpTitle(x,false))){rp.look=null; rpDo(k,{text:"",look:v,own:new Map(rpRows().map(x=>[x,rpText(x,false)]))});} else {rp.look=v; rpPaint();}});
   if(q("#rpLike"))q("#rpLike").onchange=e=>{const s=hooks[+e.target.value]; e.target.blur(); if(s)rpDo(k,{from:s});};
