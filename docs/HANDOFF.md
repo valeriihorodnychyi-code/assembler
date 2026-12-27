@@ -93,7 +93,13 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   2.22.15 made the render respect it). The Render board has the creative's name as an input before and after the render (`h.outName`);
   `deliverName(h)` = that name (or the clip's) + «_nSub» when the video goes out without captions (`hookHasCaps`), used by
   `creativeName` for the zip / posters / Finished Work. The recipe name stays the clip's: it is the render queue's key.
-  Open: «upload the creative in parts like BODY_UP» — asked Val what BODY_UP is (ADAM hook / body parts?).
+  «BODY_UP» = the creative into ADAM in parts (Val 2026-12-27). Example WCP-34014: Creative Parts «Hook_23578, Body_23292,
+  Body_23545», the creative has _nSub + the final. Val: parts go without captions, but look into WITH ours (custom, not ADAM's
+  auto-subs); packshots are all in ADAM already (add_cta, no packshot part). ADAM connector facts: submit_creative
+  subtitles_burned_in=true keeps our captions (no auto-subs); a hook / body can hold several files (start_creative_part_upload with
+  its part_id, each file Sub or nSub); numbers are reserved only on the final «yes»; set_creative_parts writes the order to Jira.
+  Plan (not built, waiting for Val's go): Assembler renders per creative the hook and each body apart (nSub, optionally Sub);
+  Claude uploads through the ADAM connector after showing every field; the first run on Adam_Stage.
 - **Fonts without the letters, 2.22.14:** 28 of the 53 bundled fonts have no Cyrillic (Poppins = the default, Figtree,
   Bebas, Anton, Lato, Dancing Script, Space Grotesk, Syne, DM Serif, Instrument Serif, Abril, Archivo Black, Bungee, Permanent Marker,
   Shrikhand, Francois One). `styles.font_covers` / `font_for_text` (no new library: a missing letter = the font's .notdef bitmap) +
