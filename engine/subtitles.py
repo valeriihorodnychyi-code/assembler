@@ -939,7 +939,8 @@ def caption_column(width, height, style_cfg, event=None):
 
 
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
-                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None, fx_t=None, pick=None, backdrop=True):
+                        draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None, fx_t=None, pick=None, backdrop=True,
+                        active_plate=False):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
 
     `word_filter(idx, is_active) -> bool` picks WHICH words are drawn (positions are always
@@ -1147,6 +1148,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     # the FULL caption (so the layout never shifts) but words after the active one aren't drawn —
     # this matches the preview, and costs nothing: the engine already renders one PNG per word.
     typewriter = ((style_cfg.get("animation") or {}).get("type") == "type")
+    kp_extra = []   # 2.22.16: the karaoke word plate of the active word when the word itself is left out (it animates on its own layer)
     for i, line in enumerate(lines):
         current_x = cx - (line_widths[i] / 2)
         for w in line:
@@ -1155,6 +1157,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _keep = bool(word_filter(word_counter, _is_act))
             else:
                 _keep = not (typewriter and word_counter > active_idx)
+            if not _keep and active_plate and _is_act and not _akey(w):
+                kp_extra.append((current_x, current_y, w["text"], True))
             _fx = _wfx(w) if _keep else None
             if _keep and _fx and _fx[4] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
                 _k = _akey(w)
@@ -1270,7 +1274,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         kp_py = int(int(kp.get("pad_y", 5)) * scale_factor)
         kp_rad = int(int(kp.get("border_radius", 10)) * scale_factor)
         kp_rects = []
-        for x, y, text, is_active in word_positions:
+        for x, y, text, is_active in word_positions + kp_extra:   # 2.22.16: + the plate of an animating word (= the preview: the plate stays, the word kicks)
             if is_active:
                 bbox = draw.textbbox((x, y), text, font=font)
                 kp_rects.append([bbox[0] - kp_px, bbox[1] - kp_py - box_off, bbox[2] + kp_px, bbox[3] + kp_py - box_off])

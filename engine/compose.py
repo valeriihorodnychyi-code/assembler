@@ -590,7 +590,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _fr = f"sub_{i}_{_k}.png"
                         if _atype in ("pop", "rise", "pulse") and (_k / _F) < _d:
                             _base = os.path.join(sub_dir, f"sub_{i}_{_k}_b.png"); _wp = os.path.join(sub_dir, f"sub_{i}_{_k}_w.png")
-                            _draw(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk,
+                            _draw(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk, active_plate=True,
                                                 word_filter=(lambda idx, act: not act) if _pulse else (lambda idx, act, _a=_ai: idx < _a))
                             _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
                                                 word_filter=lambda idx, act: act)
@@ -615,7 +615,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _pulse = _atype == "pulse"
                     _base = os.path.join(sub_dir, f"sub_{i}_base.png")
                     _draw(event, _base, TARGET_W, TARGET_H, font, style, scale,
-                                        draw_scrim=not use_scrim,
+                                        draw_scrim=not use_scrim, active_plate=True,   # 2.22.16: the active word's karaoke plate stays put
                                         word_filter=(lambda idx, act: not act) if _pulse
                                         else (lambda idx, act, _a=_ai: idx < _a))   # settled words only
                     _wp = os.path.join(sub_dir, f"sub_{i}_w.png")

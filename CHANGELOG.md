@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: with Kick / Pop / Rise and a karaoke word plate (highlight_box, shdw_boxkaraoke…), the plate under the spoken word vanished in the render while the word animated — a dark word on a light video simply disappeared. The plate now stays put and the word kicks on it, as in the preview (2.22.16)
 - **2026-12-24** — Fix: with «On video» switched off in the Text panel, the Render page (and Merge) still burned the captions in. Now a clip with captions off renders clean, the others keep theirs (2.22.15)
 - **2026-12-24** — Fix: Cyrillic (and any other letters a font doesn't have) no longer renders as ☒ boxes. When the chosen font lacks a letter of the text — Poppins (the default), Figtree, Bebas, Anton, Lato, Dancing Script and others — that video's captions use the nearest font of the same feel that has it (Poppins → Montserrat, Bebas / Anton → Oswald, Dancing Script → Caveat …). The preview shows the same font as the render; English captions keep their font (2.22.14)
 - **2026-12-24** — Style → Animation → Word strength: how far the word moves or grows in Kick, Pop and Rise (1 = as before, 0.3 = a light touch). Works for plain and Kinetic captions, in the preview and the render; old projects stay at 1 (2.22.13)
