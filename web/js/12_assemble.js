@@ -181,7 +181,7 @@ async function mergeHooks(list,raw){list=list&&list.length>=2?list:hooks;
   if(!fileId){setStatus("No session.","err");return;}
   const bake=!raw;
   const segs=list.map(h=>{const seg={type:"session",ref:h.clip||h.name};
-    if(bake&&h.words&&h.style){seg.words=h.words;seg.style=h.style;if(h.regions)seg.regions=h.regions;
+    if(bake&&h.words&&h.style&&!h.capsOff){seg.words=h.words;seg.style=h.style;if(h.regions)seg.regions=h.regions;   /* 2.22.15: «On video» off = no captions */
       if(h.cap_in!=null)seg.cap_in=h.cap_in;if(h.cap_out!=null)seg.cap_out=h.cap_out;
       if(h.cuts&&h.cuts.length)seg.cuts=h.cuts;}
     if(h.trim)seg.trim=h.trim;                                   // trim always respected
@@ -489,7 +489,7 @@ function buildRecipes(){
   // one place that turns a board clip into a segment — used for the Hook column AND for a hook
   // reused as a Body part, so a reused hook keeps its captions/titles/trim instead of going in raw
   const segFromHook=(h,ref)=>{const s={type:"session",ref:ref||h.clip||h.name};
-    if(h.words&&h.style){s.words=h.words;s.style=h.style;if(h.regions)s.regions=h.regions;}  // live clip → bake captions now (+ per-phrase overrides)
+    if(h.words&&h.style&&!h.capsOff){s.words=h.words;s.style=h.style;if(h.regions)s.regions=h.regions;}  // live clip → bake captions now (+ per-phrase overrides); 2.22.15: not when «On video» is off
     {const _hl=hookHeadline(h,h.lang);if(_hl)s.headline=_hl;}   // THIS clip's own titles, in THIS clip's language
     if(h.cap_in!=null)s.cap_in=h.cap_in;if(h.cap_out!=null)s.cap_out=h.cap_out;  // caption in/out window
     if(h.cuts&&h.cuts.length)s.cuts=h.cuts;   // scene cuts → captions clipped at cuts

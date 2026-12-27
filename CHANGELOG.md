@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: with «On video» switched off in the Text panel, the Render page (and Merge) still burned the captions in. Now a clip with captions off renders clean, the others keep theirs (2.22.15)
 - **2026-12-24** — Fix: Cyrillic (and any other letters a font doesn't have) no longer renders as ☒ boxes. When the chosen font lacks a letter of the text — Poppins (the default), Figtree, Bebas, Anton, Lato, Dancing Script and others — that video's captions use the nearest font of the same feel that has it (Poppins → Montserrat, Bebas / Anton → Oswald, Dancing Script → Caveat …). The preview shows the same font as the render; English captions keep their font (2.22.14)
 - **2026-12-24** — Style → Animation → Word strength: how far the word moves or grows in Kick, Pop and Rise (1 = as before, 0.3 = a light touch). Works for plain and Kinetic captions, in the preview and the render; old projects stay at 1 (2.22.13)
 - **2026-12-24** — 🖍 Marker: when neighbouring words of one line both have a Marker (same colour, same size), the stripe runs across the space between them as one band — no seam between «come» and «on!». Words in different colours keep separate stripes (2.22.12)
