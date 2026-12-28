@@ -1330,3 +1330,9 @@ header .logo{cursor:pointer;user-select:none}
 #grpTitleSt .tstGrid{margin-top:8px}
 #grpTitleSt .tstMake,#grpTitleSt .tstOff{width:100%;margin-top:8px;font-size:12px;padding:8px}
 #grpTitleSt .tstMake{border-color:#fbbf24;color:#fbbf24}
+
+/* 2.22.18: body / packshot cards in the pack tray */
+.tbtray .tbr.tbcard,#tbHand .tbr.tbcard{--h:auto;width:92px;max-width:92px;flex-direction:column;align-items:stretch;gap:4px;padding:4px 4px 5px;white-space:normal}
+.tbr.tbcard i{flex:0 0 auto;width:100%;height:auto;aspect-ratio:9/16;margin:0;border-radius:5px;background-size:cover;background-position:center}
+.tbr.tbcard b{font-size:10.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word}
+.tbr.tbcard em{position:absolute;top:7px;right:7px;background:rgba(0,0,0,.65);border-radius:9px;padding:1px 6px;font-style:normal;font-size:10px}
