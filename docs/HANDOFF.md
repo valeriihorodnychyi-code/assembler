@@ -76,6 +76,14 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
    later «like this creative» (style from a reference) and a bridge both ways (an «Open in Assembler» link · a «⧉ For Claude» code).
 
 ## Open threads
+- **2.23.0 phrase wrap (Val 2026-12-28):** auto captions are cut by phrases, the way Val cuts them by hand: `subtitles._phrase_wrap`
+  (= `phraseWrap` in 01_caption_rules.js, `tests/test_phrase_wrap.js` checks they match) picks captions and their lines together by
+  cost: a break after a comma / a breath ≥ 0.1 s is free, before «and / but / if…» (strong) 0.5, before «to / is…» (weak) 1,
+  elsewhere 3; a line ending on «I / you're / his…» (no_end) or a strong word +4; a word alone on a line +5, the sentence's last
+  word alone +12; a line may run Max chars + 6 (over_cost 3 per char). Lists and costs live in `caption_rules.json → phrase_wrap`
+  (`on:false` = the old greedy fill; `/api/caption_rules` returns the merged defaults). Measured on Val's body (session
+  ffccd6df112d, his SRT kept outside the repo in ~/w/capt): caption breaks 66 → 79 %, line breaks 49 → 61 % like his edit.
+  Open: that body's transcript had «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.

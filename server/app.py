@@ -3039,7 +3039,9 @@ def api_lipsync(req: LipsyncReq):
 @app.get("/api/caption_rules")
 def get_caption_rules():
     """Shared auto-caption rules (keep_together / glue / no_line_end / widow control)."""
-    return subtitles.load_rules()
+    r = dict(subtitles.load_rules())
+    r["phrase_wrap"] = subtitles._pw_cfg(r)   # ¶ 2.23.0: the browser wraps with the engine's costs
+    return r
 
 
 @app.post("/api/caption_rules")

@@ -34,7 +34,7 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | File | Area |
 |---|---|
 | `00_core.js` | globals, `$`, status/log, busy bar, settings & keys, song localization (Sound → 🎵) |
-| `01_caption_rules.js` | caption grouping (mirror of `engine/subtitles.py`), per-phrase presets |
+| `01_caption_rules.js` | caption grouping (mirror of `engine/subtitles.py`, incl. the phrase wrap `phraseWrap` = `_phrase_wrap`), per-phrase presets |
 | `02_kinetic.js` | 🎵 Kinetic (lyrics) layout + drawing, Avoid faces, Translate captions |
 | `03_video_jira.js` | loading clips, the pack (`editPack`), Jira import, Projects strip |
 | `04_trim_titles.js` | trim bar, audio scrub, ✓ exact preview, Titles overlays |

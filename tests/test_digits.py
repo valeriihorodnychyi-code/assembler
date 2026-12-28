@@ -65,3 +65,12 @@ if __name__ == "__main__":
         if k.startswith("test_"):
             f(); n += 1; print("✓", k)
     print(f"{n}/{n} passed")
+
+
+def test_two_word_swap_keeps_timings():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+    from engine import textrules, subtitles
+    ws = [{"word": w, "start": i, "end": i + .5} for i, w in enumerate("walk into the new year, a whole new man".split())]
+    out = textrules.clean_words(ws, "en", subtitles.load_rules())
+    assert [w["word"] for w in out][3:5] == ["New", "Year,"] and out[4]["start"] == 4

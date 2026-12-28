@@ -198,6 +198,151 @@ def build_groups(words, rules, lang="en", pause_gap=0.5):
 LEAD_CUT = 0.6
 
 
+# ¶ 2.23.0: phrase-aware wrap — the way a designer cuts captions by hand: break at a comma or
+# before «and / but / if / to / that…», never end a line on «the / my / to…» (build_groups glue),
+# never leave one word of a sentence alone on the next line, let a line run a few chars past
+# Max chars rather than split a phrase. A small cost search instead of the old greedy fill.
+_PW_DEF = {
+    "on": True, "overflow": 6,
+    "strong": {"en": ["and", "but", "or", "if", "when", "because", "so", "that", "where", "why",
+                      "while", "than", "without", "until", "unless", "which", "who", "what", "how",
+                      "then", "just", "every", "not"]},
+    "weak": {"en": ["to", "in", "on", "at", "for", "with", "from", "by", "into", "about", "through",
+                    "of", "over", "under", "after", "before", "like", "is", "are", "was", "were",
+                    "am", "be", "been", "has", "have", "had", "will", "would", "can", "could",
+                    "do", "does", "did", "doesn't", "don't", "didn't", "can't", "won't", "isn't",
+                    "aren't", "wasn't", "looks", "feel", "feels"]},
+    "no_end": {"en": ["i", "you", "he", "she", "we", "they", "i'm", "you're", "he's", "she's", "it's",
+                      "we're", "they're", "i've", "you've", "we've", "i'll", "you'll", "his", "her",
+                      "their", "our", "its", "this", "these", "those", "very", "really", "so"]},
+    "breath": 0.1,
+}
+
+
+_PW_NUMWORDS = set("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty hundred".split())
+
+
+def _pw_cfg(rules):
+    c = dict(_PW_DEF)
+    c.update((rules or {}).get("phrase_wrap") or {})
+    return c
+
+
+def _pw_low(w):
+    return re.sub(r"[^\w'’]", "", str(w.get("otext") or w.get("text") or "").lower()).replace("’", "'")
+
+
+def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
+    """groups (atomic word runs) of ONE phrase -> chunks: [[line_of_groups, …], …].
+
+    Lines: ≤ lim chars, up to lim+overflow when that keeps a phrase whole. Every break is priced:
+    after a comma or a short breath 0, before a strong word (and, but, if…) 0.5, before a weak one
+    (to, is…) 1, anywhere else 3; a line ending on «I / you're / it's…» costs more. A word torn off
+    alone onto a line, or a sentence's last word alone on screen, costs a lot. Captions (≤ max_lines
+    lines) and their lines are chosen together, at the lowest total cost."""
+    cfg = _pw_cfg(rules)
+    strong = set((cfg.get("strong") or {}).get(lang, []) or [])
+    weak = set((cfg.get("weak") or {}).get(lang, []) or [])
+    noend = set((cfg.get("no_end") or {}).get(lang, []) or [])
+    breath = float(cfg.get("breath", 0.1) or 0.1)
+    units = set(str(u).lower() for u in ((rules or {}).get("units") or []))
+    hard = lim + max(0, int(cfg.get("overflow", 6) or 0))
+    ml = max(1, int(max_lines))
+    K_LINE, K_CAP = float(cfg.get("line_cost", 1.0)), float(cfg.get("caption_cost", 1.5))
+    K_OVER, K_CAPBP = float(cfg.get("over_cost", 3.0)), float(cfg.get("caption_break", 2.0))
+    n = len(groups)
+    if n == 0:
+        return []
+    glen = [sum(len(w["text"]) for w in g) + len(g) - 1 for g in groups]
+    gwords = [len(g) for g in groups]
+    nwords = sum(gwords)
+
+    def bp(k):   # cost of a break before group k
+        a, b = groups[k - 1][-1], groups[k][0]
+        try:
+            gap = float(b["start"]) - float(a["end"])
+        except (KeyError, TypeError, ValueError):
+            gap = 0.0
+        if a.get("comma") or gap >= breath:
+            c = 0.0
+        else:
+            nb = _pw_low(b)
+            c = 0.5 if nb in strong else 1.0 if nb in weak else 3.0
+        la = _pw_low(a)
+        if la in noend or la in strong:
+            c += 4.0                              # a line never ends on «I / you're / if / and…»
+        if la in _PW_NUMWORDS and _pw_low(b) in units:
+            c += 8.0                              # «seven | min» stays together like «7 min»
+        return c
+
+    forced = [groups[k][-1].get("brk") == "nl" for k in range(n)]   # ↵ the designer's line break after group k
+    INF = float("inf")
+    _lc = {}
+
+    def line_cost(i, j):   # one line of groups i..j-1 (no break cost)
+        key = (i, j)
+        if key in _lc:
+            return _lc[key]
+        L = sum(glen[i:j]) + (j - i - 1)
+        if (j - i > 1 and L > hard) or any(forced[x] for x in range(i, j - 1)):
+            c = INF
+        else:
+            c = K_LINE + max(0, L - lim) * K_OVER
+            w = sum(gwords[i:j])
+            if w == 1 and nwords > 1:
+                c += 12.0 if j == n else 5.0   # a word torn off alone onto its own line (the sentence's last: never)
+            elif L < 7 and nwords > 1:
+                c += 2.0
+        _lc[key] = c
+        return c
+
+    def cap_best(i, j):   # the best split of groups i..j-1 into ≤ ml lines
+        # small: a caption has at most ml lines → try every split (ml is 1..4)
+        res = (INF, None)
+
+        def rec(start, k, acc, cuts):
+            nonlocal res
+            if acc >= res[0]:
+                return
+            for e in range(start + 1, j + 1):
+                c = line_cost(start, e)
+                if c == INF:
+                    if e - start > 1:
+                        break
+                    continue
+                c2 = acc + c + (bp(start) if start > i else 0.0)
+                if e == j:
+                    if c2 < res[0]:
+                        res = (c2, cuts + [(start, e)])
+                elif k + 1 < ml:
+                    rec(e, k + 1, c2, cuts + [(start, e)])
+        rec(i, 0, 0.0, [])
+        return res
+
+    best = [INF] * (n + 1); back = [None] * (n + 1); best[0] = 0.0
+    for j in range(1, n + 1):
+        for i in range(j - 1, -1, -1):
+            if sum(glen[i:j]) + (j - i - 1) > hard * ml + ml:
+                break
+            if best[i] == INF:
+                continue
+            c, cuts = cap_best(i, j)
+            if cuts is None:
+                continue
+            c += best[i] + K_CAP + (bp(i) * K_CAPBP if i > 0 else 0.0)
+            if j == n and i > 0 and sum(gwords[i:j]) == 1:
+                c += 6.0                          # the sentence's last word alone on screen
+            if c < best[j]:
+                best[j] = c; back[j] = (i, cuts)
+    if best[n] == INF:   # can't happen (single groups always fit), but never lose words
+        return [[[g] for g in groups]]
+    out, j = [], n
+    while j > 0:
+        i, cuts = back[j]
+        out.append([groups[a:b] for a, b in cuts]); j = i
+    return list(reversed(out))
+
+
 def build_events(words, limit, text_case="uppercase", replacements=None,
                  pause_gap=0.5, max_lines=2, wrap_mode="chars", lang="en", rules=None,
                  cuts=None, punctuation=False):
@@ -228,6 +373,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         if text:
             clean.append({"text": text, **({"otext": typed} if typed != text else {}), "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
+                          **({"comma": True} if raw[-1:] in ",;:" else {}),   # ¶ 2.23.0: a good place to break
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
                           **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo", "fxc") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once, marker colour)
@@ -251,6 +397,9 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             merged[-1]["end"] = w["end"]
             merged[-1]["ends_sentence"] = w["ends_sentence"]
             merged[-1]["brk"] = w.get("brk")
+            merged[-1].pop("comma", None)
+            if w.get("comma"):
+                merged[-1]["comma"] = True
             merged[-1]["accent"] = merged[-1].get("accent") or w.get("accent") or False
             merged[-1]["paint"] = merged[-1].get("paint") or w.get("paint")
             if merged[-1].get("fx") is None and w.get("fx") is not None:
@@ -354,6 +503,10 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                         line, count = [], 0
                 if line:
                     glines.append(line)
+            elif _pw_cfg(rules).get("on", True) and not phrase[0].get("title"):   # ¶ 2.23.0: wrap by phrases
+                for ch in _phrase_wrap(groups, lim, max_lines, rules, lang):
+                    chunks.append([[w for g in ln for w in g] for ln in ch])
+                continue
             else:                             # wrap by CHARS (default — guarantees width fit)
                 line, line_chars = [], 0
                 for g in groups:

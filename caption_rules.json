@@ -191,9 +191,16 @@
         "minutes": "min",
         "seconds": "sec",
         "okay": "OK",
-        "versus": "vs"
+        "versus": "vs",
+        "new year": "New Year"
       },
-      "fixed_numbers": ["12-3-30"]
+      "fixed_numbers": [
+        "12-3-30"
+      ]
     }
+  },
+  "phrase_wrap": {
+    "_comment": "2.23.0: captions are cut by phrases, as a designer cuts them by hand. on=false brings back the old fill-the-line wrap. Word lists (strong / weak / no_end), costs and overflow can be set here per language; the engine's defaults are used for anything left out.",
+    "on": true
   }
 }

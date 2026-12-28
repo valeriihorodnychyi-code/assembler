@@ -113,6 +113,47 @@ function buildGroups(words,lang,pauseGap){
   for(let i=0;i<n-1;i++){if(bond[i])cur.push(words[i+1]);else{groups.push(cur);cur=[words[i+1]];}}
   groups.push(cur);return groups;
 }
+// ¶ 2.23.0: phrase-aware wrap = engine subtitles._phrase_wrap (same costs, same result)
+const _PW_NUM=new Set("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty hundred".split(" "));
+function _pwLow(w){return String(w.text||"").toLowerCase().replace(/’/g,"'").replace(/[^\p{L}\p{N}_']/gu,"");}
+function phraseWrap(groups,lim,maxLines,lang){
+  const R=CAPTION_RULES||{}, cfg=R.phrase_wrap||{};
+  const S_=k=>new Set(((cfg[k]||{})[lang]||[]).map(x=>String(x).toLowerCase()));
+  const strong=S_("strong"),weak=S_("weak"),noend=S_("no_end");
+  const units=new Set((R.units||[]).map(u=>String(u).toLowerCase()));
+  const breath=+(cfg.breath??0.1)||0.1, hard=lim+Math.max(0,+(cfg.overflow??6)|0), ml=Math.max(1,maxLines|0);
+  const KL=+(cfg.line_cost??1), KC=+(cfg.caption_cost??1.5), KO=+(cfg.over_cost??3), KB=+(cfg.caption_break??2);
+  const n=groups.length; if(!n)return[];
+  const glen=groups.map(g=>g.reduce((a,w)=>a+w.text.length,0)+g.length-1), gw=groups.map(g=>g.length), nw=gw.reduce((a,b)=>a+b,0);
+  const span=(i,j)=>{let L=j-i-1;for(let x=i;x<j;x++)L+=glen[x];return L;};
+  const bp=k=>{const a=groups[k-1][groups[k-1].length-1],b=groups[k][0];const gap=(+b.start)-(+a.end);
+    let c; if(a.comma||gap>=breath)c=0; else{const nb=_pwLow(b);c=strong.has(nb)?0.5:weak.has(nb)?1:3;}
+    const la=_pwLow(a); if(noend.has(la)||strong.has(la))c+=4; if(_PW_NUM.has(la)&&units.has(_pwLow(b)))c+=8; return c;};
+  const forced=groups.map(g=>g[g.length-1].brk==="nl");
+  const lc={}; const lineCost=(i,j)=>{const key=i+","+j; if(key in lc)return lc[key];
+    const L=span(i,j); let c;
+    let f=false;for(let x=i;x<j-1;x++)if(forced[x]){f=true;break;}
+    if((j-i>1&&L>hard)||f)c=Infinity; else{c=KL+Math.max(0,L-lim)*KO;let w=0;for(let x=i;x<j;x++)w+=gw[x];
+      if(w===1&&nw>1)c+=(j===n?12:5); else if(L<7&&nw>1)c+=2;}
+    return lc[key]=c;};
+  const capBest=(i,j)=>{let res=[Infinity,null];
+    const rec=(st,k,acc,cuts)=>{if(acc>=res[0])return;
+      for(let e=st+1;e<=j;e++){const c=lineCost(st,e); if(c===Infinity){if(e-st>1)break;continue;}
+        const c2=acc+c+(st>i?bp(st):0);
+        if(e===j){if(c2<res[0])res=[c2,cuts.concat([[st,e]])];}
+        else if(k+1<ml)rec(e,k+1,c2,cuts.concat([[st,e]]));}};
+    rec(i,0,0,[]);return res;};
+  const best=new Array(n+1).fill(Infinity),back=new Array(n+1).fill(null);best[0]=0;
+  for(let j=1;j<=n;j++)for(let i=j-1;i>=0;i--){
+    if(span(i,j)>hard*ml+ml)break; if(best[i]===Infinity)continue;
+    let [c,cuts]=capBest(i,j); if(!cuts)continue;
+    c+=best[i]+KC+(i>0?bp(i)*KB:0);
+    if(j===n&&i>0){let w=0;for(let x=i;x<j;x++)w+=gw[x];if(w===1)c+=6;}
+    if(c<best[j]){best[j]=c;back[j]=[i,cuts];}}
+  if(best[n]===Infinity)return [groups.map(g=>[g])];
+  const out=[];let j=n;while(j>0){const [i,cuts]=back[j];out.push(cuts.map(([a,b])=>groups.slice(a,b)));j=i;}
+  return out.reverse();
+}
 function buildEvents(dur,limit,maxLines,wordsOverride,wrapMode,lang,cuts,keepPunct){
   const PAUSE=0.5; maxLines=maxLines||2; lang=lang||"en";
   // genuine sentence end: ? ! … always; a trailing '.' only when it is NOT a dotted
@@ -133,11 +174,11 @@ function buildEvents(dur,limit,maxLines,wordsOverride,wrapMode,lang,cuts,keepPun
         raw=txt.map((t,i)=>({r:t,start:i*slot,end:(i+1)*slot,brk:null})); }
   // keep sentence-end flag before stripping punctuation
   const words=[];
-  for(const x of raw){const s=(x.r||"").trim();if(!s)continue;const text=cleanDisp(s);if(text)words.push({text,start:x.start,end:x.end,ends:isEnd(s),brk:x.brk||null});}
+  for(const x of raw){const s=(x.r||"").trim();if(!s)continue;const text=cleanDisp(s);if(text)words.push({text,start:x.start,end:x.end,ends:isEnd(s),brk:x.brk||null,...(/[,;:]$/.test(s)?{comma:true}:{})});}
   if(!words.length)return[];
   // merge dash-joined fragments into one word (e.g. "segunda-feira", "12-" "3-" "30" → "12-3-30")
   const DASHES="-‐‑‒–—−";const de=t=>t&&DASHES.includes(t[t.length-1]);const ds=t=>t&&DASHES.includes(t[0]);const allDash=t=>t&&[...t].every(c=>DASHES.includes(c));
-  const mg=[];for(const w of words){if(mg.length&&(de(mg[mg.length-1].text)||ds(w.text)||allDash(w.text))){mg[mg.length-1].text+=w.text;mg[mg.length-1].end=w.end;mg[mg.length-1].ends=w.ends;mg[mg.length-1].brk=w.brk;}else mg.push(w);}
+  const mg=[];for(const w of words){if(mg.length&&(de(mg[mg.length-1].text)||ds(w.text)||allDash(w.text))){mg[mg.length-1].text+=w.text;mg[mg.length-1].end=w.end;mg[mg.length-1].ends=w.ends;mg[mg.length-1].brk=w.brk;mg[mg.length-1].comma=w.comma;}else mg.push(w);}
   const wordsM=mg;words.length=0;Array.prototype.push.apply(words,wordsM);
   // MANUAL layout (user's own line/chunk breaks) OR automatic phrase+wrap chunking
   let chunks=[];
@@ -160,6 +201,9 @@ function buildEvents(dur,limit,maxLines,wordsOverride,wrapMode,lang,cuts,keepPun
     for(const ph of phrases){
       // group atomic units first (keep_together / numbers / dates / stopwords), then wrap by GROUPS
       const groups=buildGroups(ph,lang,PAUSE);
+      if(wrapMode!=="words"&&((CAPTION_RULES||{}).phrase_wrap||{}).on!==false){   // ¶ 2.23.0: wrap by phrases (= engine)
+        for(const ch of phraseWrap(groups,lim,maxLines,lang))chunks.push(ch.map(ln=>ln.reduce((a,g)=>a.concat(g),[])));
+        continue;}
       let glines=[];
       if(wrapMode==="words"){
         let line=[],count=0;

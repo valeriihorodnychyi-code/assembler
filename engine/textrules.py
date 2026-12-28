@@ -264,6 +264,13 @@ def clean_words(words, lang="en", rules=None):
             i += n
             continue
         k = keys[i]
+        k2 = (k + " " + keys[i + 1]) if i + 1 < len(words) else ""
+        if k2 in repl and len(str(repl[k2]).split()) == 2:   # 2.23.0: a two-word swap word by word («new year» → «New Year»), timings kept
+            a_, b_ = str(repl[k2]).split()
+            out.append({**words[i], "word": a_ + (tails[i] or "")})
+            out.append({**words[i + 1], "word": b_ + (tails[i + 1] or "")})
+            i += 2
+            continue
         if k in repl:
             new = repl[k]
             # glue a symbol onto the preceding number: "50 percent" -> "50%",
