@@ -243,7 +243,7 @@ function wordToolOpen(i0,i1,rect,caps){
     h+=[["wave","Wave — letters rise and fall"],["shake","Shake — nervous jitter"],["ladder","Ladder — letters grow like steps"]]
       .map(([k,tt])=>"<button type='button' class='stfx"+(mv===k?" on":"")+"' data-tfx='"+k+"' title='Move · "+tt+(mv===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("")
       +"<span class='stsep thin'></span>"
-      +[["marker","Marker — a highlighter stripe passes over"]]   /* 2.2.44: Pulse / Glow / Flicker left the UI (old projects still render them) */
+      +[["marker","Marker — a highlighter stripe passes over"],["pulse","Pulse — the word beats"],["glow","Glow — a soft halo"],["flicker","Flicker — neon drop-outs"]]   /* 2.25.3: Pulse / Glow / Flicker back (Val), they were out since 2.2.44 */
       .map(([k,tt])=>"<button type='button' class='stfx look"+(fx2===k?" on":"")+"' data-tfx2='"+k+"' title='Look (mixes with a move) · "+tt+(fx2===k?" — click again to remove":"")+"'>"+IC[k]+"</button>").join("");
     h+="<span class='stsep'></span>";
     // the effect's settings: a quiet second line, only once a word has an effect
