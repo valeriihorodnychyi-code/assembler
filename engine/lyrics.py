@@ -1262,12 +1262,13 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         sw = int(round(float((ast if ast is not None else sk).get("width") or 0) * s))
         sc = tuple((ast if ast is not None else sk).get("color") or (0, 0, 0, 255))
         fill = tuple(p["color"])
-        _fxk = p.get("fx") if (fx_t is not None) else None
+        _said = fx_t is not None and float(fx_t) >= float(p.get("t0") or 0) - 1e-4   # 2.25.2: not said yet → still
+        _fxk = p.get("fx") if _said else None
         mk = marker_look and p.get("role") == "hero" and not p.get("plate")
         _look = p.get("fx2") or (p.get("fx") if p.get("fx") in LOOK_KINDS else "")
         mkfx = _look == "marker" and not mk   # 🖍 the word's own Marker: a stripe passes OVER the word after it starts
         _kfps = int(float(((style_cfg or {}).get("lyrics") or {}).get("fps") or 0))
-        _tau = fx_tau(float(fx_t) - float(p.get("t0") or 0), p.get("fxs", 1.0), p.get("fxf") or _kfps) if fx_t is not None else None
+        _tau = fx_tau(float(fx_t) - float(p.get("t0") or 0), p.get("fxs", 1.0), p.get("fxf") or _kfps) if _said else None
         mfx = (fx_marker(_tau) if _tau is not None else 1.0) if mkfx else 0.0
         _once = bool(p.get("fxo"))
         if _tau is not None and _look == "pulse":     # 💓 the whole word beats

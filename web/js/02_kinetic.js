@@ -464,13 +464,14 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
       else {let a=prog,k=1,dy=0; const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22*K; else if(aType==="pulse"){a=1;k=1+0.22*K*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
-    const LK=p.fx2||(LYR_LOOK.includes(p.fx)?p.fx:""), ftau0=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));
+    const _said=tq>=(+p.t0||0)-1e-4;   // 2.25.2: not said yet → the word stands still (= engine)
+    const LK=_said?(p.fx2||(LYR_LOOK.includes(p.fx)?p.fx:"")):"", ftau0=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));
     if(LK==="pulse")ST={...ST,sc:ST.sc*lyrFxPulse(p.fxa,ftau0,!!p.fxo)};
     if(LK==="flicker")ST={...ST,a:ST.a*lyrFxFlicker(p.fxa,ftau0,!!p.fxo)};
     if(ST.a<=0.002){ctx.restore();continue;}
     if(ST.a<1||ST.sc!==1||ST.dx||ST.dy){ctx.globalAlpha*=ST.a; ctx.translate(x+wlen/2+ST.dx,y-p.size*0.35+ST.dy); ctx.scale(ST.sc,ST.sc); ctx.translate(-(x+wlen/2),-(y-p.size*0.35));}
     const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
-    const FX=LYR_MOVE.includes(p.fx)?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
+    const FX=(_said&&LYR_MOVE.includes(p.fx))?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
       if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i,!!p.fxo)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
         ctx.font=f0; const bw=ch.reduce((a,c)=>a+ctx.measureText(c).width,0);

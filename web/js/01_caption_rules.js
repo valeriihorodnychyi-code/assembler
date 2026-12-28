@@ -556,11 +556,13 @@ function drawCaptions(t,dur,ctx,W,H){
     const _A=w.ak?AC(w.ak):{}; let _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fx2=(w.fx2!=null)?w.fx2:(w.ak?(_A.accMotion2||""):""); if(LYR_LOOK.includes(_fxk)&&!_fx2){_fx2=_fxk;_fxk="";}
     const _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
     const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
-    pos.push({fxc:w.fxc||null,li,x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
+    pos.push({own:(w.fx!=null||w.fx2!=null),fxc:w.fxc||null,li,x,y:w.ak?y+(asc-aascOf(w.ak)):y,disp:w.disp,active:gi===ev.active,accent:!!w.ak,ak:w.ak,trk:w.ak?aTrk(w.ak):0,paint:w.paint||null,wide:ww,start:w.start,fx:LYR_MOVE.includes(_fxk)?_fxk:"",fx2:LYR_LOOK.includes(_fx2)?_fx2:"",fxa:_fxa,fxs:_fxs,fxf:_fxf,fxo:_fxo});x+=ww+spaceW;gi++;}}
+  // 2.25.2: an accent phrase moves as one, from the moment it is said (= engine _fx_t0); not said yet → still
+  {let rk=null,rt=0,rl=-1; for(const p of pos){const own=p.accent&&p.ak&&!p.own; if(own&&p.ak===rk&&p.li===rl)p.t0=rt; else {rk=own?p.ak:null; rt=+p.start||0; rl=p.li; p.t0=rt;}}}
   if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({li:p.li,x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
   const posM=pos.filter(p=>p.fx2==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
-  const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; const tau=lyrFxTau(t-(+p.start||0),p.fxs,p.fxf), kp=p.fx2==="pulse"?lyrFxPulse(p.fxa,tau,!!p.fxo):1, fa=p.fx2==="flicker"?lyrFxFlicker(p.fxa,tau,!!p.fxo):1;
+  const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(t<(p.t0!=null?p.t0:+p.start||0)-1e-4)p={...p,fx:"",fx2:""}; const tau=lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf), kp=p.fx2==="pulse"?lyrFxPulse(p.fxa,tau,!!p.fxo):1, fa=p.fx2==="flicker"?lyrFxFlicker(p.fxa,tau,!!p.fxo):1;
     if(fa<0.999){ctx.save(); ctx.globalAlpha*=fa; FXT(fn,{...p,fx2:""},xx,yb,tr); ctx.restore(); return;}   // 💡 every pass of this word fades the same (= engine)
     if(!LYR_MOVE.includes(p.fx)&&Math.abs(kp-1)<0.002){if(!tr){ctx[fn](p.disp,xx,yb);return;} for(const ch of p.disp){ctx[fn](ch,xx,yb); xx+=ctx.measureText(ch).width+tr;} return;}
     const f0=ctx.font, m=/^([\d.]+)px (.*)$/.exec(f0), sz=m?+m[1]:fs, fam=m?m[2]:'"'+s.fontFamily+'"', ch=[...p.disp];
@@ -628,7 +630,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const top=(p.y+aasc)-ga, xr=a.accItalic?ga*ACCENT_ITALIC*0.5:0;
     rr(p.x-a.accPlatePadX*scale,top-a.accPlatePadY*scale-boff,p.wide+xr+a.accPlatePadX*2*scale,ga+gd+a.accPlatePadY*2*scale,a.accPlateRadius*scale);ctx.fill();
     ctx.font=bFont();ctx.restore();}
-  for(const p of pos){if(p.fx2!=="glow")continue; const g=lyrFxGlow(p.fxa,lyrFxTau(t-(+p.start||0),p.fxs,p.fxf),!!p.fxo); if(g<=0.01)continue;   // ✨ glow under the words (= engine)
+  for(const p of pos){if(p.fx2!=="glow"||t<(p.t0!=null?p.t0:+p.start||0)-1e-4)continue; const g=lyrFxGlow(p.fxa,lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf),!!p.fxo); if(g<=0.01)continue;   // ✨ glow under the words (= engine)
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); ctx.shadowColor=rgba(s.textColor,Math.round(255*Math.min(1,0.7*g))); ctx.shadowBlur=(p.ak?Math.floor(fs*aSc(p.ak)):fs)*0.18*Math.max(0.3,g); ctx.fillStyle=rgba(s.textColor,255);
     FXT("fillText",{...p,fx2:""},p.x,p.y+(p.ak?aascOf(p.ak):asc),p.trk); ctx.restore();}
   if(s.shadowOn&&s.shadow2On){ctx.save();ctx.shadowColor=rgba(s.sh2Color,255);ctx.shadowBlur=s.sh2Blur*scale;ctx.shadowOffsetX=s.sh2X*scale;ctx.shadowOffsetY=s.sh2Y*scale;ctx.fillStyle=rgba(s.sh2Color,255);for(const p of posB)awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));ctx.restore();}   // #11 second word shadow — gated by the master Shadow toggle, drawn UNDER the first
@@ -657,7 +659,7 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.restore();}
     ctx.font=bFont();}
   for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
-    const mf=lyrFxMarker(lyrFxTau(t-(+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
+    if(t<(p.t0!=null?p.t0:+p.start||0)-1e-4)continue; const mf=lyrFxMarker(lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;
     const col=a?(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c")):((s.karaokeOn&&p.active)?s.karaokeColor:((pp&&pp.color)||s.textColor));
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); const m=ctx.measureText("Hx"), _fsz=parseFloat(ctx.font)||fs, ga=m.actualBoundingBoxAscent||fs*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*_fsz;   /* 2.22.11 = engine: one band per font / size */

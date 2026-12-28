@@ -1341,7 +1341,21 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         spd = w.get("fxs") if w.get("fxs") is not None else A.get("motion_speed", 1.0)
         fps = w.get("fxf") if w.get("fxf") is not None else A.get("motion_fps", 0)
         once = w.get("fxo") if w.get("fxo") is not None else A.get("motion_once", False)
-        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - float(w.get("start") or 0), spd, fps), bool(once), look)
+        t0 = float(w.get("_fx_t0", w.get("start")) or 0)
+        if float(fx_t) < t0 - 1e-4:
+            return None   # 2.25.2: not said yet → the word stands still (no frozen first frame of Shake / Wave)
+        return (kind, float(amt if amt is not None else 1.0), _fxt(float(fx_t) - t0, spd, fps), bool(once), look)
+    # 2.25.2 (Val): an accent phrase moves as ONE — like the karaoke line, its effect starts when the speaker reaches it:
+    # consecutive words of one accent on a line share the first one's start (a word with its own effect keeps its own)
+    for _ln in lines:
+        _run_k, _run_t = None, None
+        for _w in _ln:
+            _k = _akey(_w) if _w.get("fx") is None and _w.get("fx2") is None else None
+            if _k and _k == _run_k:
+                _w["_fx_t0"] = _run_t
+            else:
+                _run_k, _run_t = _k, float(_w.get("start") or 0)
+                _w.pop("_fx_t0", None)
     _pal = {str(p.get("id")): p for p in (style_cfg.get("palette") or []) if isinstance(p, dict) and p.get("id")}
     if style_cfg.get("palette_on") is False:   # 🎭 Characters switched off for this video → style colours only
         _pal = {}
