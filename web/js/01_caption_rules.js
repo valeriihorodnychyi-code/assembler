@@ -583,7 +583,7 @@ function drawCaptions(t,dur,ctx,W,H){
     const ws=(typeof p.start==="number"&&isFinite(p.start))?p.start:null;
     if(ws===null)return{a:1,sc:1,dy:0};                  // unknown timing → always visible
     if(animType==="type")return{a:(t>=ws)?1:0,sc:1,dy:0};
-    const prog=Math.max(0,Math.min(1,(t-ws)/animDur));
+    const prog=Math.max(0,Math.min(1,(t-ws)/Math.min(animDur,(ev&&+ev.afit)||99)));   // 2.24.4: one length per caption (engine _anim_fit)
     if(!isFinite(prog))return{a:1,sc:1,dy:0};
     const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength));   /* 2.22.13: Word strength (= engine anim_word_state) */
     if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale*K};

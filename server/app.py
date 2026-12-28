@@ -3466,6 +3466,7 @@ def api_layout(req: LayoutReq):
             **({"lyric": e["lyric"]} if e.get("lyric") else {}),
             **({"side": e["side"]} if e.get("side") else {}),
             **({"title": e["title"]} if e.get("title") else {}),
+            **({"afit": e["afit"]} if e.get("afit") else {}),     # 2.24.4: this caption's word-animation length
             **({"fonts": e["fonts"]} if e.get("fonts") else {}),   # 🔤 2.22.14: fonts swapped for the letters of the text (= the render)   # ▤ 2.20: a caption marked as a title
         })
     return {"events": events}

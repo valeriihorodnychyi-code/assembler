@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Captions with Pop / Rise / Pulse: when the last word is said right before the caption leaves (a cut), the whole caption's words now animate faster by one length, so the last word is settled for at least half of its time and can be read — before, it was still popping in when the cut came. Captions with enough time look as before. (2.24.4)
 - **2026-12-24** — Kinetic: when a word effect that plays once (Ladder, Shake, Wave, Pulse, the Marker…) would still be running when its caption leaves — the last word starts, then a cut — the whole caption's effects play faster by one factor, so the last one ends exactly as the caption ends. Captions with enough time stay as they are; preview = render. (2.24.3)
 - **2026-12-24** — Fix: dragging a caption (or its left edge) earlier on the Captions lane no longer gives it the style of the caption before it, nor splits its first word off in that style («What gym?» → «What» in the Kinetic of the first captions). The style before stops where the moved caption now starts. (2.24.2)
 - **2026-12-24** — Fix: «seven min», «one week», «two years» stayed words on many machines. Their caption rules were set up before 2.0.1 with «1–9 stay words», and updates never changed it. Now every number becomes digits after transcription («7 min», «Week 1»). An old transcript: ⋯ → 123. (2.24.1)

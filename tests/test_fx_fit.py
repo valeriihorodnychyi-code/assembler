@@ -25,3 +25,14 @@ def test_a_block_with_room_is_left_alone():
 def test_looping_effect_alone_is_not_forced():
     lay = _lay([{"text": "gym", "t0": 1.0, "fx": "shake"}])   # loops: nothing to finish
     assert L._fit_fx(lay, 1.1) == 1.0
+
+
+def test_plain_caption_last_word_gets_time_to_be_read():   # 2.24.4: Pop / Rise, the last word right before the end
+    from engine import compose, styles as st
+    s = st.normalize({"animation": {"type": "pop", "speed": 0.4}})
+    w = [{"word": "What", "start": 0.2, "end": 0.5}, {"word": "gym?", "start": 0.9, "end": 1.1}]
+    tl = compose.build_timeline(w, [{"start": 0, "end": 99, "style": s}], cuts=[1.1])
+    evs = [e for e, _ in tl]
+    ce = max(e["end"] for e in evs)
+    fit = evs[-1]["afit"]
+    assert evs[0]["afit"] == fit and fit <= (ce - 0.9) * 0.5 + 1e-6 and fit < 0.4, (fit, ce)

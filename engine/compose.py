@@ -383,7 +383,28 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         tagged[-1][0].pop("_nat_end", None)
     if any(str((s_ or {}).get("cap_col") or "").lower() == "alt" for _e, s_ in tagged):
         _tag_sides(tagged)
+    _anim_fit(tagged)
     return tagged
+
+
+ANIM_READ = 0.5   # 2.24.4: the last word's In takes at most this share of its time on screen — the rest it is still
+
+
+def _anim_fit(tagged):
+    """2.24.4 (Val): the last word of a caption said right before it leaves (a cut) used to pop in for its whole few
+    frames and was never read. Now each caption gets ONE word-animation length («afit», the same for all its words):
+    the style's speed, or shorter, so the last word is settled for at least half of its time. Preview = render."""
+    groups = {}
+    for e, _s in tagged:
+        if e.get("title") or e.get("lyric") or not e.get("lines") or not e["lines"][0]:
+            continue
+        groups.setdefault(round(float(e["lines"][0][0]["start"]), 3), []).append(e)
+    for evs in groups.values():
+        ce = max(float(x["end"]) for x in evs)
+        last = max(float(w["start"]) for ln in evs[0]["lines"] for w in ln)
+        fit = max(0.05, (ce - last) * ANIM_READ)
+        for x in evs:
+            x["afit"] = round(fit, 3)
 
 
 def render_format(video_path, tagged_events, fmt, output_path, work_dir,
@@ -542,7 +563,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     # ✦ a word with its own effect is on screen: the whole event frame by frame (the word
                     # being sung still animates in), at the kinetic frame rate (30 when smooth)
                     _F = _fps if _fps > 0 else 30
-                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
                     _n = max(1, int(math.ceil(_ev_len * _F - 1e-6)))
                     for _k in range(_n):
                         _tk = float(event["start"]) + _k / _F
@@ -557,7 +578,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 elif _lyr_kind and _ev_len > 0.04:
                     # Lyrics engine draws the moving word itself (scale / slide / letters / marker
                     # growing) — a few step frames, then the settled block for the rest
-                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
                     _steps = max(1, min(24, int(round(_d * _fps)))) if _fps > 0 else max(1, min(12, int(round(_d * 30))))
                     _step_d = _d / _steps
                     for _k in range(_steps):
@@ -581,7 +602,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     # ✦ a plain caption with a moving word (Wave / Shake / Ladder / Marker): frame by frame at
                     # 30 fps; the new word's Pop / Rise / Pulse still plays over its first frames
                     _F = 30
-                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
                     _ai = int(event.get("active_word_index", 0) or 0)
                     _pulse = _atype == "pulse"
                     _n = max(1, int(math.ceil(_ev_len * _F - 1e-6)))
@@ -605,7 +626,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
                 elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
-                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len)
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
                     _steps = max(1, min(9, int(round(_d * 30))))
                     _step_d = _d / _steps
                     # Parity with the preview: words already spoken are settled, the new word
