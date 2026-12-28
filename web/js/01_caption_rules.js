@@ -121,25 +121,29 @@ function phraseWrap(groups,lim,maxLines,lang){
   const S_=k=>new Set(((cfg[k]||{})[lang]||[]).map(x=>String(x).toLowerCase()));
   const strong=S_("strong"),weak=S_("weak"),noend=S_("no_end");
   const units=new Set((R.units||[]).map(u=>String(u).toLowerCase()));
-  const breath=+(cfg.breath??0.1)||0.1, hard=lim+Math.max(0,+(cfg.overflow??6)|0), ml=Math.max(1,maxLines|0);
-  const KL=+(cfg.line_cost??1), KC=+(cfg.caption_cost??1.5), KO=+(cfg.over_cost??3), KB=+(cfg.caption_break??2);
+  const breath=+(cfg.breath??0.2)||0.2, capP=+(cfg.caption_pause??0.3)||0.3, KS=+(cfg.short_pause_cost??1.5), KLg=+(cfg.long_pause_cost??3), KI=+(cfg.pause_in_line_cost??1), hard=lim+Math.max(0,+(cfg.overflow??6)|0), ml=Math.max(1,maxLines|0);
+  const KL=+(cfg.line_cost??1), KC=+(cfg.caption_cost??0.5), KO=+(cfg.over_cost??3), KB=+(cfg.caption_break??2);
   const n=groups.length; if(!n)return[];
   const glen=groups.map(g=>g.reduce((a,w)=>a+w.text.length,0)+g.length-1), gw=groups.map(g=>g.length), nw=gw.reduce((a,b)=>a+b,0);
   const span=(i,j)=>{let L=j-i-1;for(let x=i;x<j;x++)L+=glen[x];return L;};
-  const bp=k=>{const a=groups[k-1][groups[k-1].length-1],b=groups[k][0];const gap=(+b.start)-(+a.end);
-    let c; if(a.comma||gap>=breath)c=0; else{const nb=_pwLow(b);c=strong.has(nb)?0.5:weak.has(nb)?1:3;}
+  const gap=k=>{const g=(+groups[k][0].start)-(+groups[k-1][groups[k-1].length-1].end);return isNaN(g)?0:g;};   // 2.23.2: pauses lead
+  const capc=k=>gap(k)>=capP?0:KS*(groups[k-1][groups[k-1].length-1].comma?0.5:1);
+  const bp=k=>{const a=groups[k-1][groups[k-1].length-1],b=groups[k][0];
+    let c; if(a.comma||gap(k)>=breath)c=0; else{const nb=_pwLow(b);c=strong.has(nb)?0.5:weak.has(nb)?1:3;}
     const la=_pwLow(a); if(noend.has(la)||strong.has(la))c+=4; if(_PW_NUM.has(la)&&units.has(_pwLow(b)))c+=8; return c;};
   const forced=groups.map(g=>g[g.length-1].brk==="nl");
   const lc={}; const lineCost=(i,j)=>{const key=i+","+j; if(key in lc)return lc[key];
     const L=span(i,j); let c;
     let f=false;for(let x=i;x<j-1;x++)if(forced[x]){f=true;break;}
     if((j-i>1&&L>hard)||f)c=Infinity; else{c=KL+Math.max(0,L-lim)*KO;let w=0;for(let x=i;x<j;x++)w+=gw[x];
-      if(w===1&&nw>1)c+=(j===n?12:5); else if(L<7&&nw>1)c+=2;}
+      for(let x=i+1;x<j;x++){const g=gap(x);c+=g>=capP?KLg:g>=breath?KI:0;}
+      const alone=(i===0||gap(i)>=breath)&&(j===n||gap(j)>=breath);
+      if(w===1&&nw>1&&!alone)c+=(j===n?12:5); else if(L<7&&nw>1&&!alone)c+=2;}
     return lc[key]=c;};
   const capBest=(i,j)=>{let res=[Infinity,null];
     const rec=(st,k,acc,cuts)=>{if(acc>=res[0])return;
       for(let e=st+1;e<=j;e++){const c=lineCost(st,e); if(c===Infinity){if(e-st>1)break;continue;}
-        const c2=acc+c+(st>i?bp(st):0);
+        const c2=acc+c+(st>i?bp(st)+(gap(st)>=capP?KLg:0):0);
         if(e===j){if(c2<res[0])res=[c2,cuts.concat([[st,e]])];}
         else if(k+1<ml)rec(e,k+1,c2,cuts.concat([[st,e]]));}};
     rec(i,0,0,[]);return res;};
@@ -147,8 +151,8 @@ function phraseWrap(groups,lim,maxLines,lang){
   for(let j=1;j<=n;j++)for(let i=j-1;i>=0;i--){
     if(span(i,j)>hard*ml+ml)break; if(best[i]===Infinity||(i>0&&forced[i-1]))continue;   // 2.23.1: ↵ = a line break inside ONE caption
     let [c,cuts]=capBest(i,j); if(!cuts)continue;
-    c+=best[i]+KC+(i>0?bp(i)*KB:0);
-    if(j===n&&i>0){let w=0;for(let x=i;x<j;x++)w+=gw[x];if(w===1)c+=6;}
+    c+=best[i]+KC+(i>0?bp(i)*KB+capc(i):0);
+    if(j===n&&i>0&&gap(i)<breath){let w=0;for(let x=i;x<j;x++)w+=gw[x];if(w===1)c+=6;}
     if(c<best[j]){best[j]=c;back[j]=[i,cuts];}}
   if(best[n]===Infinity)return [groups.map(g=>[g])];
   const out=[];let j=n;while(j>0){const [i,cuts]=back[j];out.push(cuts.map(([a,b])=>groups.slice(a,b)));j=i;}

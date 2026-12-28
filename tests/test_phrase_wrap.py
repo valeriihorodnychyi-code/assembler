@@ -71,3 +71,11 @@ def test_designer_line_break_keeps_one_caption():   # 2.23.1: Val — «on Frida
     ev = S.build_events(w, 16, text_case="none", max_lines=2)
     cap = next(e["lines"] for e in ev if any(x["text"] == "January" for ln in e["lines"] for x in ln))
     assert [" ".join(x["text"] for x in ln) for ln in cap][-2].endswith("Friday"), cap
+
+
+def test_pauses_lead_the_cut():   # 2.23.2: Val — «Today is day / one»: a normal 0.14 s gap between words is no pause
+    gaps = {2: 0.12}                                 # day → one, as said
+    c = _caps("Today is day one of his Tai Chi walking challenge.", gaps=gaps)
+    assert not any(x.endswith("day") for x in c), c
+    c2 = _caps("and I mean never, go to the gym", gaps={2: 0.46, 3: 0.46})   # pauses around «never»
+    assert c2[:2] == ["and I mean", "never"], c2

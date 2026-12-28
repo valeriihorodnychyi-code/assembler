@@ -83,6 +83,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   word alone +12; a line may run Max chars + 6 (over_cost 3 per char). Lists and costs live in `caption_rules.json → phrase_wrap`
   (`on:false` = the old greedy fill; `/api/caption_rules` returns the merged defaults). Measured on Val's body (session
   ffccd6df112d, his SRT kept outside the repo in ~/w/capt): caption breaks 66 → 79 %, line breaks 49 → 61 % like his edit.
+  2.23.2 (Val: «Today is day / one» — he hears ONE phrase): pauses lead. A gap ≥ breath 0.2 s = a free line break, ≥ caption_pause
+  0.3 s = a new caption (a line break across it +3, a caption break without it +1.5); words said across a pause don't share a line;
+  a word said alone between pauses («Never,», «gone.») is not an orphan. Ordinary 0.02–0.15 s gaps between words cut nothing.
+  Measured again: caption breaks 80 %, line breaks 59 %.
   Open: that body's transcript had «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.

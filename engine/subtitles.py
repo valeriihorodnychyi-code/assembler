@@ -215,7 +215,7 @@ _PW_DEF = {
     "no_end": {"en": ["i", "you", "he", "she", "we", "they", "i'm", "you're", "he's", "she's", "it's",
                       "we're", "they're", "i've", "you've", "we've", "i'll", "you'll", "his", "her",
                       "their", "our", "its", "this", "these", "those", "very", "really", "so"]},
-    "breath": 0.1,
+    "breath": 0.2, "caption_pause": 0.3,
 }
 
 
@@ -244,11 +244,14 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
     strong = set((cfg.get("strong") or {}).get(lang, []) or [])
     weak = set((cfg.get("weak") or {}).get(lang, []) or [])
     noend = set((cfg.get("no_end") or {}).get(lang, []) or [])
-    breath = float(cfg.get("breath", 0.1) or 0.1)
+    breath = float(cfg.get("breath", 0.2) or 0.2)            # a short pause → a good place for a new LINE
+    cap_pause = float(cfg.get("caption_pause", 0.3) or 0.3)   # a longer one → a new CAPTION
+    K_SHORT, K_LONG = float(cfg.get("short_pause_cost", 1.5)), float(cfg.get("long_pause_cost", 3.0))
+    K_IN = float(cfg.get("pause_in_line_cost", 1.0))
     units = set(str(u).lower() for u in ((rules or {}).get("units") or []))
     hard = lim + max(0, int(cfg.get("overflow", 6) or 0))
     ml = max(1, int(max_lines))
-    K_LINE, K_CAP = float(cfg.get("line_cost", 1.0)), float(cfg.get("caption_cost", 1.5))
+    K_LINE, K_CAP = float(cfg.get("line_cost", 1.0)), float(cfg.get("caption_cost", 0.5))
     K_OVER, K_CAPBP = float(cfg.get("over_cost", 3.0)), float(cfg.get("caption_break", 2.0))
     n = len(groups)
     if n == 0:
@@ -257,13 +260,19 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
     gwords = [len(g) for g in groups]
     nwords = sum(gwords)
 
+    def gap(k):   # the pause before group k, s
+        try:
+            return float(groups[k][0]["start"]) - float(groups[k - 1][-1]["end"])
+        except (KeyError, TypeError, ValueError):
+            return 0.0
+
+    def capc(k):   # 2.23.2: the extra price of a CAPTION break (vs a line break) before group k
+        g = gap(k)
+        return 0.0 if g >= cap_pause else (K_SHORT * (0.5 if groups[k - 1][-1].get("comma") else 1.0))
+
     def bp(k):   # cost of a break before group k
         a, b = groups[k - 1][-1], groups[k][0]
-        try:
-            gap = float(b["start"]) - float(a["end"])
-        except (KeyError, TypeError, ValueError):
-            gap = 0.0
-        if a.get("comma") or gap >= breath:
+        if a.get("comma") or gap(k) >= breath:
             c = 0.0
         else:
             nb = _pw_low(b)
@@ -288,10 +297,14 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
             c = INF
         else:
             c = K_LINE + max(0, L - lim) * K_OVER
+            for x in range(i + 1, j):   # 2.23.2: words said across a pause don't share a line
+                gx = gap(x)
+                c += K_LONG if gx >= cap_pause else K_IN if gx >= breath else 0.0
             w = sum(gwords[i:j])
-            if w == 1 and nwords > 1:
+            alone = (i == 0 or gap(i) >= breath) and (j == n or gap(j) >= breath)   # said on its own, between pauses: «Never,» «gone.»
+            if w == 1 and nwords > 1 and not alone:
                 c += 12.0 if j == n else 5.0   # a word torn off alone onto its own line (the sentence's last: never)
-            elif L < 7 and nwords > 1:
+            elif L < 7 and nwords > 1 and not alone:
                 c += 2.0
         _lc[key] = c
         return c
@@ -310,7 +323,7 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
                     if e - start > 1:
                         break
                     continue
-                c2 = acc + c + (bp(start) if start > i else 0.0)
+                c2 = acc + c + ((bp(start) + (K_LONG if gap(start) >= cap_pause else 0.0)) if start > i else 0.0)
                 if e == j:
                     if c2 < res[0]:
                         res = (c2, cuts + [(start, e)])
@@ -329,8 +342,8 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
             c, cuts = cap_best(i, j)
             if cuts is None:
                 continue
-            c += best[i] + K_CAP + (bp(i) * K_CAPBP if i > 0 else 0.0)
-            if j == n and i > 0 and sum(gwords[i:j]) == 1:
+            c += best[i] + K_CAP + ((bp(i) * K_CAPBP + capc(i)) if i > 0 else 0.0)
+            if j == n and i > 0 and sum(gwords[i:j]) == 1 and gap(i) < breath:
                 c += 6.0                          # the sentence's last word alone on screen
             if c < best[j]:
                 best[j] = c; back[j] = (i, cuts)
