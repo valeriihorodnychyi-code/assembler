@@ -216,7 +216,36 @@ _PW_DEF = {
                       "we're", "they're", "i've", "you've", "we've", "i'll", "you'll", "his", "her",
                       "their", "our", "its", "this", "these", "those", "very", "really", "so"]},
     "breath": 0.2, "caption_pause": 0.3,
+    # 2.23.4: a verb and its particle stay on one line («give out», «holds on», «locks up»); every form of the verb counts
+    "phrasal": {"en": ["give out", "give up", "give in", "hold on", "hold up", "lock up", "back up", "act up", "pick up",
+                       "show up", "wake up", "get up", "get out", "get back", "get in", "get on", "get off", "get over",
+                       "go on", "go out", "go back", "go down", "go up", "come back", "come on", "come out", "come up",
+                       "slow down", "calm down", "sit down", "lie down", "stand down", "stand up", "break down", "burn out",
+                       "work out", "figure out", "find out", "check out", "try out", "turn on", "turn off", "turn around",
+                       "keep up", "keep on", "let go", "let down", "loosen up", "open up", "warm up", "cool down", "set up",
+                       "sign up", "step up", "fall apart", "fall asleep", "run out", "put on", "put off", "take off", "take on",
+                       "carry on", "move on", "hang on", "kick in", "build up", "stay up", "fit in"]},
 }
+_PW_IRREG = {"give": ["gave", "given"], "hold": ["held"], "get": ["got", "gotten"], "go": ["went", "gone", "goes"],
+             "come": ["came"], "sit": ["sat"], "lie": ["lay", "lain", "lying"], "stand": ["stood"], "break": ["broke", "broken"],
+             "burn": ["burnt"], "find": ["found"], "keep": ["kept"], "let": [], "set": [], "fall": ["fell", "fallen"],
+             "run": ["ran"], "put": [], "take": ["took", "taken"], "hang": ["hung"], "build": ["built"], "fit": [],
+             "wake": ["woke", "woken"], "show": ["shown"], "step": ["stepped"], "stop": ["stopped"]}
+
+
+def _pw_phrasal(cfg, lang):
+    """{(verb form, particle)} from the «verb particle» list: give/gives/gave/given/giving + out…"""
+    out = set()
+    for ph in ((cfg.get("phrasal") or {}).get(lang) or []):
+        p = str(ph).lower().split()
+        if len(p) != 2:
+            continue
+        v, part = p
+        forms = {v, v + "s", v + "es", v + "ed", v + "d", v + "ing", v[:-1] + "ing" if v.endswith("e") else v,
+                 (v + v[-1] + "ing") if len(v) <= 4 and v[-1] not in "aeiouwy" else v} | set(_PW_IRREG.get(v, []))
+        for f in forms:
+            out.add((f, part))
+    return out
 
 
 _PW_NUMWORDS = set("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty hundred".split())
@@ -249,6 +278,7 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
     K_SHORT, K_LONG = float(cfg.get("short_pause_cost", 1.5)), float(cfg.get("long_pause_cost", 3.0))
     K_IN = float(cfg.get("pause_in_line_cost", 1.0))
     units = set(str(u).lower() for u in ((rules or {}).get("units") or []))
+    phrasal = _pw_phrasal(cfg, lang)
     hard = lim + max(0, int(cfg.get("overflow", 6) or 0))
     ml = max(1, int(max_lines))
     K_LINE, K_CAP = float(cfg.get("line_cost", 1.0)), float(cfg.get("caption_cost", 0.5))
@@ -280,6 +310,8 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
         la = _pw_low(a)
         if la in noend or la in strong:
             c += 4.0                              # a line never ends on «I / you're / if / and…»
+        if (la, _pw_low(b)) in phrasal:
+            c += 15.0                             # 2.23.4: «give | out» — a verb and its particle stay together
         if la in _PW_NUMWORDS and _pw_low(b) in units:
             c += 8.0                              # «seven | min» stays together like «7 min»
         return c

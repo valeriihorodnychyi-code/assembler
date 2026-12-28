@@ -79,3 +79,10 @@ def test_pauses_lead_the_cut():   # 2.23.2: Val — «Today is day / one»: a no
     assert not any(x.endswith("day") for x in c), c
     c2 = _caps("and I mean never, go to the gym", gaps={2: 0.46, 3: 0.46})   # pauses around «never»
     assert c2[:2] == ["and I mean", "never"], c2
+
+
+def test_phrasal_verb_stays_together():   # 2.23.4: Val — «knees give / out», «belly holds / on»
+    for s_, a, b in (("when your knees give out halfway through", "give", "out"),
+                     ("of why the belly holds on and slow", "holds", "on")):
+        c = _caps(s_, lim=20)
+        assert not any(x.split(" / ")[0].endswith(a) for x in c) and not any(f"{a} / {b}" in x for x in c), c

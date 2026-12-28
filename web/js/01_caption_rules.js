@@ -119,7 +119,7 @@ function _pwLow(w){return String(w.text||"").toLowerCase().replace(/’/g,"'").r
 function phraseWrap(groups,lim,maxLines,lang){
   const R=CAPTION_RULES||{}, cfg=R.phrase_wrap||{};
   const S_=k=>new Set(((cfg[k]||{})[lang]||[]).map(x=>String(x).toLowerCase()));
-  const strong=S_("strong"),weak=S_("weak"),noend=S_("no_end");
+  const strong=S_("strong"),weak=S_("weak"),noend=S_("no_end"),phr=S_("_phrasal_pairs");   // 2.23.4: «give out» (every form, from the server)
   const units=new Set((R.units||[]).map(u=>String(u).toLowerCase()));
   const breath=+(cfg.breath??0.2)||0.2, capP=+(cfg.caption_pause??0.3)||0.3, KS=+(cfg.short_pause_cost??1.5), KLg=+(cfg.long_pause_cost??3), KI=+(cfg.pause_in_line_cost??1), hard=lim+Math.max(0,+(cfg.overflow??6)|0), ml=Math.max(1,maxLines|0);
   const KL=+(cfg.line_cost??1), KC=+(cfg.caption_cost??0.5), KO=+(cfg.over_cost??3), KB=+(cfg.caption_break??2);
@@ -130,7 +130,7 @@ function phraseWrap(groups,lim,maxLines,lang){
   const capc=k=>gap(k)>=capP?0:KS*(groups[k-1][groups[k-1].length-1].comma?0.5:1);
   const bp=k=>{const a=groups[k-1][groups[k-1].length-1],b=groups[k][0];
     let c; if(a.comma||gap(k)>=breath)c=0; else{const nb=_pwLow(b);c=strong.has(nb)?0.5:weak.has(nb)?1:3;}
-    const la=_pwLow(a); if(noend.has(la)||strong.has(la))c+=4; if(_PW_NUM.has(la)&&units.has(_pwLow(b)))c+=8; return c;};
+    const la=_pwLow(a); if(noend.has(la)||strong.has(la))c+=4; if(phr.has(la+" "+_pwLow(b)))c+=15; if(_PW_NUM.has(la)&&units.has(_pwLow(b)))c+=8; return c;};
   const forced=groups.map(g=>g[g.length-1].brk==="nl");
   const lc={}; const lineCost=(i,j)=>{const key=i+","+j; if(key in lc)return lc[key];
     const L=span(i,j); let c;

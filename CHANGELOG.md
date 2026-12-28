@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Auto captions keep a verb and its particle on one line: «give out», «holds on», «locks up», «let go», «calm down» and ~70 more, in every form of the verb (gives / gave / giving…). The list is in caption_rules.json → phrase_wrap → phrasal. (2.23.4)
 - **2026-12-24** — «New Year» (and New Year's Eve, Black Friday, Cyber Monday, Valentine's / Mother's / Father's Day) never splits across lines or captions. (2.23.3)
 - **2026-12-24** — Auto captions follow how the person speaks: a short pause starts a new line, a longer one (0.3 s) a new caption, and ordinary gaps between words cut nothing — «Today is day one» stays together. A word said on its own between pauses («Never,») gets its own caption. (2.23.2)
 - **2026-12-24** — Fix: Shift+Enter (new line) inside a caption could throw its first words up into the caption above — «on Friday ↵ January 1st» ended as «…walking on Friday» + «January 1st». A new line now splits only that caption into two lines. (2.23.1)

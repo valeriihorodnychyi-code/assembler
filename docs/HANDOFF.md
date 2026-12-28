@@ -87,6 +87,11 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   0.3 s = a new caption (a line break across it +3, a caption break without it +1.5); words said across a pause don't share a line;
   a word said alone between pauses («Never,», «gone.») is not an orphan. Ordinary 0.02–0.15 s gaps between words cut nothing.
   Measured again: caption breaks 80 %, line breaks 59 %.
+  2.23.4: phrasal verbs (`phrase_wrap.phrasal`, «give out», every verb form via `_pw_phrasal`, +15 for a break between them;
+  `/api/caption_rules` sends the expanded `_phrasal_pairs` to the browser). Next (Val agreed 2026-12-28, «гарна ідея»): an LLM
+  pass that only re-checks the breaks the rules can't judge (grammar, no pause) — and works for other languages, where we have
+  only commas / pauses / length. Cost ≈ $0.002 (Haiku 5.5) – $0.04 (Sonnet 5.6) per 3.5-min body; needs an Anthropic API key
+  (IT). Without the LLM the captions stay as the rules make them.
   Open: that body's transcript had «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.

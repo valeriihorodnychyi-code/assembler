@@ -8,14 +8,15 @@ const SENT = ["and I mean never go to the gym to fix your cortisol belly if you'
   "Slow Tai Chi movements aren't going to move the weight I've been carrying for 10 years",
   "Yes, because stress is a big part of why the belly holds on, and slow, deliberate movement is one of the few things that actually tells your nervous system to stand down.",
   "I can do seven min anywhere", "Today I'm sitting down with Master Alex Dong",
-  "and I mean never, go to the gym to fix your cortisol belly if you're over 50"];
+  "and I mean never, go to the gym to fix your cortisol belly if you're over 50",
+  "Nothing works when your knees give out halfway through", "of why the belly holds on and slow deliberate movement"];
 // uneven timing (pauses) — word k gets an extra pause after it
 const PAUSE = { 5: { 2: 0.46, 3: 0.46, 12: 0.22 }, 0: { 4: 0.3 } };
 const py = `
 import json,sys
 sys.path.insert(0,'.')
 from engine import subtitles as S
-R=dict(S.load_rules()); R['phrase_wrap']=S._pw_cfg(R)
+R=dict(S.load_rules()); R['phrase_wrap']=S._pw_cfg(R); R['phrase_wrap']['_phrasal_pairs']={'en':sorted(' '.join(x) for x in S._pw_phrasal(R['phrase_wrap'],'en'))}
 out=[]
 for s in json.loads(sys.argv[1]):
     ws=[]; t=0.0

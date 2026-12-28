@@ -3041,6 +3041,8 @@ def get_caption_rules():
     """Shared auto-caption rules (keep_together / glue / no_line_end / widow control)."""
     r = dict(subtitles.load_rules())
     r["phrase_wrap"] = subtitles._pw_cfg(r)   # ¶ 2.23.0: the browser wraps with the engine's costs
+    r["phrase_wrap"]["_phrasal_pairs"] = {lg: sorted(" ".join(x) for x in subtitles._pw_phrasal(r["phrase_wrap"], lg))
+                                          for lg in (r["phrase_wrap"].get("phrasal") or {})}   # 2.23.4: every verb form, once
     return r
 
 
