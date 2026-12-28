@@ -910,6 +910,7 @@ def build_lyric_events(words, style, cuts=None):
         if nxt is not None and int(block[0].get("lhold") or 0) >= 1:
             bend = max(bend, float(nxt["start"]))       # 📌 held = on screen until the next block is over: no hole at a cut or a pause
         ends.append(bend)
+        _fit_fx(lay, bend)   # ✦ 2.24.3: the block's word effects finish by its end
         from .subtitles import _clean_display as _cd
         lines = [[{"text": _cd(str(w.get("word") or w.get("text") or ""), cfg["_punct"]), "start": float(w["start"]), "end": float(w["end"]),
                    "accent": (w.get("accent") or False), "paint": w.get("paint") or None} for w in block]]
@@ -967,6 +968,43 @@ def fx_glow(amt, tau, once=False):
         return a * min(1.0, tau / 0.4)
     return a * (0.55 + 0.45 * _m.sin(2 * _m.pi * 0.9 * tau))
 MARKER_IN = 0.35   # 🖍 the Marker stripe draws itself in this long (s)
+
+
+def fx_pass(kind, n):
+    """✦ seconds (at speed 1) that ONE pass of an effect takes over a word of n letters — the windows of fx_char /
+    fx_pulse / fx_flicker / fx_glow / fx_marker, to their last letter."""
+    n = max(1, int(n))
+    return {"ladder": (0.5 + (n - 1) * 0.13) / 1.2, "wave": (1.0 + (n - 1) * 0.11) / 1.4, "shake": 0.6,
+            "pulse": 0.5 / 1.2, "flicker": 0.9, "glow": 0.4, "marker": MARKER_IN}.get(kind, 0.0)
+
+
+def _fit_fx(lay, end):
+    """✦ 2.24.3 (Val): when a word effect that plays once (Ladder, Shake…, the Marker) would still be running when its
+    block leaves the screen — the last word starts, then a cut — the WHOLE block's effects play faster by one factor, so
+    the last one ends exactly as the block ends. Blocks that make it are left alone. Preview = render (the layout's fxs)."""
+    ws = [p for p in (lay.get("words") or []) if p.get("t0") is not None and (p.get("fx") in MOVE_KINDS or p.get("fx2") in LOOK_KINDS)]
+    need = 1.0
+    for p in ws:
+        n = len(str(p.get("text") or "")) or 1
+        L = 0.0
+        if p.get("fx") in MOVE_KINDS and p.get("fxo"):
+            L = max(L, fx_pass(p["fx"], n))
+        if p.get("fx2") == "marker" or p.get("fx") == "marker":
+            L = max(L, MARKER_IN)
+        elif p.get("fx2") in LOOK_KINDS and p.get("fxo"):
+            L = max(L, fx_pass(p["fx2"], n))
+        if L <= 0:
+            continue
+        real = L / max(0.05, float(p.get("fxs", 1.0) or 1.0))
+        room = max(0.08, float(end) - float(p["t0"]))
+        if real > room:
+            need = max(need, real / room)
+    need = min(need, 10.0)   # a word said 0.1 s before a cut: as fast as it takes, but never absurd
+    if need > 1.001:
+        for p in ws:
+            p["fxs"] = round(max(0.05, float(p.get("fxs", 1.0) or 1.0)) * need, 3)
+        lay["fx_fit"] = round(need, 2)
+    return need
 
 
 def fx_tau(tau, speed=1.0, fps=0):
