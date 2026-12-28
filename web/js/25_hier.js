@@ -46,14 +46,14 @@ function chgMarkStyle(){
   pane.querySelectorAll(".ovrsec").forEach(x=>x.remove());
   if(typeof _sentEdit==="undefined"||!_sentEdit)return;
   const m=_sentEdit.rec, d=chgDiff(m), start=phraseStart(m,_sentEdit.base);
-  Object.keys(d).forEach(k=>{const el=$(k); const row=el&&el.closest(".row"); if(!row||!pane.contains(row))return;
+  Object.keys(d).forEach(k=>{const el=$(k); const row=el&&el.closest(".row"); if(!row||!(pane.contains(row)||row.closest(".kfly")))return;
     row.classList.add("ovr"); const b=document.createElement("button"); b.type="button"; b.className="ovrdot";
     b.style.background=CHG_KIND[chgKindOf(k)].c; b.title="This caption's own value. Click — as all captions";
     b.onclick=e=>{e.preventDefault(); e.stopPropagation(); chgResetField(k,start[k]);};
     const lb=row.querySelector("label"); (lb||row).insertBefore(b,(lb||row).firstChild);});
   // a closed section still shows that something inside it is this caption's own: a dot per kind on its header
   const secs=new Map();
-  Object.keys(d).forEach(k=>{const el=$(k); if(!el||!pane.contains(el))return; let g=el.closest("details");
+  Object.keys(d).forEach(k=>{const el=$(k); if(!el||!(pane.contains(el)||el.closest(".kfly")))return; let g=el.closest("details")||((el.closest(".kfly")&&_kfOpen)?_kfOpen.g.closest("details"):null);
     while(g){const sm=g.querySelector(":scope>summary"); if(sm){if(!secs.has(sm))secs.set(sm,new Set()); secs.get(sm).add(chgKindOf(k));} g=g.parentElement&&g.parentElement.closest("details");}});
   secs.forEach((kinds,sm)=>{const w=document.createElement("span"); w.className="ovrsec"; w.title="Changed for this caption only";
     w.innerHTML=CHG_ORDER.filter(x=>kinds.has(x)).map(x=>"<i style='background:"+CHG_KIND[x].c+"'></i>").join("");
@@ -72,5 +72,5 @@ function chgResetField(k,v){
   setStatus("↺ «"+chgLabel(k)+"» — as all captions again.","ok");
 }
 (function(){let t=null; const go=()=>{clearTimeout(t); t=setTimeout(()=>{chgMarkStyle(); if(typeof txtView!=="undefined"&&txtView==="caps"&&typeof renderCapsView==="function")renderCapsView();},250);};
-  document.addEventListener("input",e=>{if(typeof _sentEdit!=="undefined"&&_sentEdit&&e.target&&e.target.closest&&e.target.closest("#quickPanel,#panelContent"))go();},true);
-  document.addEventListener("change",e=>{if(typeof _sentEdit!=="undefined"&&_sentEdit&&e.target&&e.target.closest&&e.target.closest("#quickPanel,#panelContent"))go();},true);})();
+  document.addEventListener("input",e=>{if(typeof _sentEdit!=="undefined"&&_sentEdit&&e.target&&e.target.closest&&e.target.closest("#quickPanel,#panelContent,.kfly"))go();},true);
+  document.addEventListener("change",e=>{if(typeof _sentEdit!=="undefined"&&_sentEdit&&e.target&&e.target.closest&&e.target.closest("#quickPanel,#panelContent,.kfly"))go();},true);})();
