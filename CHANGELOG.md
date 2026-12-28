@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: dragging a caption (or its left edge) earlier on the Captions lane no longer gives it the style of the caption before it, nor splits its first word off in that style («What gym?» → «What» in the Kinetic of the first captions). The style before stops where the moved caption now starts. (2.24.2)
 - **2026-12-24** — Fix: «seven min», «one week», «two years» stayed words on many machines. Their caption rules were set up before 2.0.1 with «1–9 stay words», and updates never changed it. Now every number becomes digits after transcription («7 min», «Week 1»). An old transcript: ⋯ → 123. (2.24.1)
 - **2026-12-24** — Captions view: a new ✨ Improve button. An AI editor (WaveSpeed LLM, the same key; about $0.01 per ~220 words) re-checks where captions and lines break — by the speaker's pauses and the grammar, in any language — and puts its layout in as your own breaks: edit them as usual, Cmd+Z undoes it. If the AI changes a single word, that part is left as it was. (2.24.0)
 - **2026-12-24** — Auto captions keep a verb and its particle on one line: «give out», «holds on», «locks up», «let go», «calm down» and ~70 more, in every form of the verb (gives / gave / giving…). The list is in caption_rules.json → phrase_wrap → phrasal. (2.23.4)

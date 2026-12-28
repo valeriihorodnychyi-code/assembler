@@ -497,7 +497,14 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
       /* 2.20.3: the caption's own style (and a title's) moves with its edge; before, a word dragged before it fell out and became a caption of its own */
       {const R=(typeof capRec==="function")?capRec(D.k):null;
        if(R&&D.mode==="start"){if(D.na<R.start){R.start=r3(D.na); if(R.parts&&R.parts[0])R.parts[0].start=R.start;}}
-       else if(R&&D.mode==="move"){R.start=r3(R.start+D.dt); R.end=r3(R.end+D.dt); (R.parts||[]).forEach(p=>{p.start=r3(p.start+D.dt); p.end=r3(p.end+D.dt);});}}
+       else if(R&&D.mode==="move"){R.start=r3(R.start+D.dt); R.end=r3(R.end+D.dt); (R.parts||[]).forEach(p=>{p.start=r3(p.start+D.dt); p.end=r3(p.end+D.dt);});}
+       /* 2.24.2: a neighbour's style no longer grabs the moved caption (Val: «What gym?» dragged earlier took the Kinetic of the
+          captions before it, or split off «What» in that style) — another caption's style stops where this caption now starts */
+       if(D.mode!=="end"&&typeof curPhraseStyles==="function"){
+         const na=r3(D.mode==="move"?D.a+D.dt:D.na), nb=r3(D.mode==="move"?D.b+D.dt:D.b);
+         curPhraseStyles().forEach(m=>{ if(m===R)return;
+           const cut=x=>{ if(+x.start<na&&+x.end>na)x.end=na; else if(+x.start>=na&&+x.start<nb&&+x.end>nb)x.start=nb; };
+           cut(m); if(m.parts){m.parts.forEach(cut); m.parts=m.parts.filter(p=>+p.end>+p.start+0.001);} });}}
       if(D.mode==="start"){ws[D.idx[0]].start=r3(D.na);}
       else if(D.mode==="end"){const L=ws[D.idx[D.idx.length-1]]; L.cend=r3(D.nb); if(+L.end>D.nb)L.end=r3(Math.max(+L.start+0.05,D.nb));}
       else{D.idx.forEach(i=>{ws[i].start=r3(+ws[i].start+D.dt); ws[i].end=r3(+ws[i].end+D.dt);}); const L=ws[D.idx[D.idx.length-1]]; if(L.cend!=null)L.cend=r3(+L.cend+D.dt);}
