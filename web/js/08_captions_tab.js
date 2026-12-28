@@ -132,6 +132,9 @@ function capBreak(card,kind){
   const ws=(realWords||[]).map(w=>({...w})), on=ws[i].brk!==kind;
   ws[i].brk=on?kind:null; _capsCaret=+spans[j+1].dataset.wi;
   if(kind==="soft"&&on&&ws[i+1])unmergeAt(+ws[i+1].start);
+  if(kind==="nl"&&on){   // 2.23.1: ↵ splits THIS caption into lines — pin its edges so the phrase wrap can't move a word into the caption above
+    const own=(c.words||[]).map(w=>w.i).filter(x=>x>=0), f=Math.min(...own), l=Math.max(...own);
+    if(own.length){ if(f>0&&!ws[f-1].brk)ws[f-1].brk="soft"; if(l<ws.length-1&&!ws[l].brk)ws[l].brk="soft"; }}
   commitWords(ws);
   setStatus(kind==="nl"?(on?"↵ New line after «"+ws[i].word+"». Shift+Enter there again — remove.":"↵ Line break removed."):(on?"✂ New caption from «"+(ws[i+1]||{}).word+"». Enter there again — merge back.":"Captions merged."),"ok");
 }

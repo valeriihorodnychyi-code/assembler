@@ -145,7 +145,7 @@ function phraseWrap(groups,lim,maxLines,lang){
     rec(i,0,0,[]);return res;};
   const best=new Array(n+1).fill(Infinity),back=new Array(n+1).fill(null);best[0]=0;
   for(let j=1;j<=n;j++)for(let i=j-1;i>=0;i--){
-    if(span(i,j)>hard*ml+ml)break; if(best[i]===Infinity)continue;
+    if(span(i,j)>hard*ml+ml)break; if(best[i]===Infinity||(i>0&&forced[i-1]))continue;   // 2.23.1: ↵ = a line break inside ONE caption
     let [c,cuts]=capBest(i,j); if(!cuts)continue;
     c+=best[i]+KC+(i>0?bp(i)*KB:0);
     if(j===n&&i>0){let w=0;for(let x=i;x<j;x++)w+=gw[x];if(w===1)c+=6;}

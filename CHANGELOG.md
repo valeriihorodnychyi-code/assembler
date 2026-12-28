@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: Shift+Enter (new line) inside a caption could throw its first words up into the caption above — «on Friday ↵ January 1st» ended as «…walking on Friday» + «January 1st». A new line now splits only that caption into two lines. (2.23.1)
 - **2026-12-24** — Auto captions are now cut by phrases, the way a designer does it by hand: a new line or caption after a comma or a breath, before «and / but / if / to…», never ending a line on «the / my / I / you're…», never leaving the sentence's last word alone on a line, and a line may run a few letters past Max chars to keep a phrase whole. On a real body this matched the hand-edited captions far better (caption breaks 66 → 79 %, line breaks 49 → 61 %). Also «new year» → «New Year». The old wrap is caption_rules.json → phrase_wrap → on: false. (2.23.0)
 - **2026-12-24** — Pack tray: bodies and pack items now show as tall 9:16 thumbnails with a 2-line name, so you can tell bodies apart at a glance. (2.22.18)
 - **2026-12-24** — Macro → Style: «Aa Captions On / Off» switches our captions for all the selected rows at once. The Render board shows each creative's name as a field before the render too — type your own; a video that goes out without captions gets «_nSub» at the end by itself (and loses it when it has captions). The name is used in the archive, the PNG and Finished Work (2.22.17)

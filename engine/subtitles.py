@@ -324,7 +324,7 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
         for i in range(j - 1, -1, -1):
             if sum(glen[i:j]) + (j - i - 1) > hard * ml + ml:
                 break
-            if best[i] == INF:
+            if best[i] == INF or (i > 0 and forced[i - 1]):   # 2.23.1: a designer's ↵ is a line break INSIDE one caption
                 continue
             c, cuts = cap_best(i, j)
             if cuts is None:

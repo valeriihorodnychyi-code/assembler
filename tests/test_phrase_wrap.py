@@ -63,3 +63,11 @@ def test_designer_line_break_still_wins():
 
 def test_off_brings_back_the_old_wrap():
     assert _caps("go to the gym to fix your cortisol belly.", on=False) != _caps("go to the gym to fix your cortisol belly.")
+
+
+def test_designer_line_break_keeps_one_caption():   # 2.23.1: Val — «on Friday ↵ January 1st», Friday jumped up
+    w = _say("If you start Tai Chi walking on Friday January 1st")
+    w[7]["brk"] = "nl"   # after «Friday»
+    ev = S.build_events(w, 16, text_case="none", max_lines=2)
+    cap = next(e["lines"] for e in ev if any(x["text"] == "January" for ln in e["lines"] for x in ln))
+    assert [" ".join(x["text"] for x in ln) for ln in cap][-2].endswith("Friday"), cap
