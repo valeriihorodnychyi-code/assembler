@@ -195,6 +195,14 @@ def _apply_caption_rules_path():
                     return l if l is not None else s
 
                 merged = _merge(ship, local)
+                # 2.24.1: files seeded by 1.9.24–2.0.0 kept «min_number: 2» (1–9 stay words: «seven min»); the
+                # shipped rule is 1 (every number as digits) and «local wins» never let it through. Once, per file.
+                _mig = list(merged.get("_migrated") or [])
+                if "min_number_1" not in _mig:
+                    for _lg, _cfg in ((merged.get("text_rules") or {}).items()):
+                        if isinstance(_cfg, dict) and int(_cfg.get("min_number", 1) or 1) == 2:
+                            _cfg["min_number"] = 1
+                    merged["_migrated"] = _mig + ["min_number_1"]
                 if merged != local:
                     _j.dump(merged, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
                     print("[rules] merged shipped caption rules into the local file", flush=True)

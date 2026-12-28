@@ -97,7 +97,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   the answer must give back every word unchanged and no line > Max chars + 8, else that block stays. It is written as the
   designer's breaks (soft / nl, the words of a line glued), so preview = render and Cmd+Z undoes it. Not yet run against the
   real LLM (credits): Val's first click is the real test.
-  Open: that body's transcript had «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
+  2.24.1: «seven min» found — local caption_rules.json files seeded by 1.9.24–2.0.0 kept text_rules min_number 2 (1–9 stay words)
+  and the «local wins» merge never let the shipped 1 through. `_apply_caption_rules_path` now moves 2 → 1 once (`_migrated`).
+  Val's test 2026-12-28: the ✨ LLM (gemini-2.5-flash) returned the rules' layout unchanged on a 1.5-min drama.
+  Done: «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.
 - **2.7, not covered**: a mixed-language selection gets one text (no translation); «only the first title changes» when a row has several.
