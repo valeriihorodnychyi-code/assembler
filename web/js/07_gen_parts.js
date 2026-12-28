@@ -697,13 +697,14 @@ function sentEditDone(reset){
 function sentEditBanner(){
   const pane=document.querySelector("#quickPanel .ipane[data-ip='style']")||$("panelContent"); if(!pane)return;
   let b=$("sentEditBar");
-  if(!_sentEdit){if(b)b.remove(); document.body.classList.remove("sentedit"); return;}
+  if(!_sentEdit){if(b)b.remove(); document.body.classList.remove("sentedit"); if(typeof chgMarkStyle==="function")chgMarkStyle(); return;}
   if(!b){b=document.createElement("div");b.id="sentEditBar";pane.insertBefore(b,pane.firstChild);}
   const inf=_sentEdit.cap?{text:capText(_sentEdit.k)}:(sentInfo(_sentEdit.k)||{text:""});
   b.innerHTML="<div><b>✎ Editing "+(_sentEdit.cap?"caption ":"sentence ")+(_sentEdit.k+1)+"</b>"+(_sentEdit.rec.name?" · from preset «"+String(_sentEdit.rec.name).replace(/</g,"&lt;")+"»":"")+"<br><span>«"+String(inf.text).replace(/</g,"&lt;").slice(0,60)+"»</span></div>"
     +"<button type='button' id='seDone' class='primary'>✓ Done</button><button type='button' id='seReset' class='ghost' title='Remove custom sentence style'>↺ Same as others</button>";
   document.body.classList.add("sentedit");
   $("seDone").onclick=()=>sentEditDone(false); $("seReset").onclick=()=>sentEditDone(true);
+  if(typeof chgMarkStyle==="function")setTimeout(chgMarkStyle,0);   // ◧ 2.25.0: dots on this caption's own fields
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&_sentEdit&&!(e.target&&e.target.closest&&e.target.closest("input,textarea,[contenteditable='true']")))sentEditDone(false);});
 // while editing, every panel change re-lays the caption (the server layout uses the regions too)

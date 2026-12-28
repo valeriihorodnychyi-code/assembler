@@ -439,7 +439,7 @@ function drawCapLane(){
     // ⇥ stretched past its words (a hand-set end, or held over a pause): that part is striped
     const lw=c.words.length?(realWords||[])[c.words[c.words.length-1].i]:null, wEnd=lw?+lw.end:c.b, xs=(c.b-wEnd>0.12&&c.b>c.a)?Math.min(100,(c.b-wEnd)/(c.b-c.a)*100):0;
     const xt=xs?"<i class='xt' style='width:"+xs.toFixed(1)+"%' title='Caption stays past its words by "+(c.b-wEnd).toFixed(2)+" s'></i>":"";
-    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · right-click / P — 📌 hold on screen":"")+"'>"+xt+"<i class='l'></i>"+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
+    return "<div class='cblk"+(k===_capSel?" sel":"")+(hn?" held":"")+"' data-ck='"+k+"' style='left:"+pct(c.a)+"%;width:"+Math.max(0.2,pct(c.b)-pct(c.a))+"%' title='"+esc(txt)+" · "+(c.a).toFixed(2)+"–"+(c.b).toFixed(2)+" s"+(kin?" · right-click / P — 📌 hold on screen":"")+"'>"+xt+(typeof chgStripes==="function"?chgStripes(c,"lchg"):"")+"<i class='l'></i>"+esc(txt)+"<i class='r'></i></div>"+tail;}).join("");
   capLaneOnAir();
 }
 function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; const t=video.currentTime||0;
