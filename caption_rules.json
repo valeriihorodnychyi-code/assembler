@@ -6,7 +6,15 @@
     "New York",
     "Welltech",
     "Los Angeles",
-    "Fitcoach"
+    "Fitcoach",
+    "New Year",
+    "New Year's",
+    "New Year's Eve",
+    "Black Friday",
+    "Cyber Monday",
+    "Valentine's Day",
+    "Mother's Day",
+    "Father's Day"
   ],
   "glue": {
     "number_unit": true,
