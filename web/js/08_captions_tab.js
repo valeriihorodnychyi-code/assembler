@@ -639,3 +639,22 @@ function voiceSentences(k0,k1){
   });
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&_sentPick&&txtView==="sents"){_sentPick=null;renderSentsView(true);} });
 })();
+
+// ✨ 2.24.0 Improve captions: an LLM re-checks the caption / line breaks (server /api/captions/improve → capfix).
+// The answer comes back as the designer's own breaks (soft / nl / glue) — undo with Cmd+Z like any edit.
+async function capsImprove(){
+  const btn=$("capsAiBtn"); if(!realWords||!realWords.length){setStatus("✨ Transcribe first — there are no captions yet.","");return;}
+  if(btn&&btn.disabled)return; if(btn)btn.disabled=true;
+  setStatus("✨ Improving captions…","");
+  try{
+    const r=await fetch(API+"/api/captions/improve",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({words:realWords,style:toEngineStyle(readControls()),lang:capLang(),cuts:(variants[activeVar]&&variants[activeVar].cuts)||null})});
+    const d=await r.json(); if(!r.ok)throw new Error(apiErr(r,d,"improve failed"));
+    const cost=" · $"+(d.cost||0).toFixed(2);
+    if(!d.changed){setStatus((d.kept?"✨ The AI answer didn't fit — captions left as they were":"✨ Captions already look right 👌")+cost,d.kept?"":"ok");return;}
+    txtSnap("✨ improve captions"); commitWords(d.words);
+    setStatus("✨ Captions improved: "+d.changed+" of "+d.blocks+" parts"+(d.kept?" ("+d.kept+" left as they were)":"")+cost+". Cmd+Z — undo.","ok");
+  }catch(e){setStatus("✨ "+e.message,"err");}
+  finally{if(btn)btn.disabled=false;}
+}
+if($("capsAiBtn"))$("capsAiBtn").onclick=capsImprove;

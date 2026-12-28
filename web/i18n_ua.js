@@ -1,6 +1,9 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"✨ Improve captions — an AI editor re-checks where captions and lines break, by the speaker's pauses and the grammar (any language). Undo: Cmd+Z. WaveSpeed LLM, about $0.01 per ~220 words.": "✨ Покращити титри — AI-редактор перевіряє, де розриваються титри й рядки, за паузами мовця і граматикою (будь-яка мова). Скасувати: Cmd+Z. WaveSpeed LLM, близько $0.01 за ~220 слів.",
+"✨ Transcribe first — there are no captions yet.": "✨ Спершу транскрибуй — титрів ще немає.",
+"✨ Improving captions…": "✨ Покращую титри…",
 "Creative above (↑)": "Креатив вище (↑)",
 "Creative below (↓)": "Креатив нижче (↓)",
 "Click = select, then Q / W / C / Delete work on it · drag an edge or the block": "Клік = вибрати, далі Q / W / C / Delete працюють з ним · тягни край або сам блок",

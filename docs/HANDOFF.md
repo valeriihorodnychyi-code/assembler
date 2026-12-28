@@ -92,6 +92,11 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   pass that only re-checks the breaks the rules can't judge (grammar, no pause) — and works for other languages, where we have
   only commas / pauses / length. Cost ≈ $0.002 (Haiku 5.5) – $0.04 (Sonnet 5.6) per 3.5-min body; needs an Anthropic API key
   (IT). Without the LLM the captions stay as the rules make them.
+  2.24.0 ✨ Improve (Captions view, `#capsAiBtn` → `capsImprove` → `/api/captions/improve` → `engine/capfix.py`): the rules'
+  layout + the pauses go to WaveSpeed Any LLM (the same key, ~$0.01 per block of ~220 words, blocks cut at sentence ends);
+  the answer must give back every word unchanged and no line > Max chars + 8, else that block stays. It is written as the
+  designer's breaks (soft / nl, the words of a line glued), so preview = render and Cmd+Z undoes it. Not yet run against the
+  real LLM (credits): Val's first click is the real test.
   Open: that body's transcript had «seven min» (text rules not applied), the cause is not found — both transcribe paths clean.
 - **Disclaimer (and headlines) show only over the hook**, not over the body and the packshot: titles are burned into the hook. Decide with
   Val / Legal Desk whether the disclaimer has to stay for the whole creative; then it becomes a layer over the finished cut.

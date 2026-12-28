@@ -105,7 +105,7 @@ ref, trim, speed, fade_in, words, style, …}], music, card}` → `/api/queue/ad
 * `server/app.py` — every endpoint (one file, grouped by comments). The Sub_ profile
   (`CS_PROFILE=sub`) allows only the caption endpoints (`SUB_API`).
 * `engine/compose.py` — assembly, mixing, card layout, fast cuts. `subtitles.py` / `lyrics.py` —
-  caption and kinetic layout + PNG rendering. `songloc.py` / `songmatch.py` — song localization and
+  caption and kinetic layout + PNG rendering. `capfix.py` — ✨ Improve captions: an LLM re-checks the caption / line breaks (2.24.0). `songloc.py` / `songmatch.py` — song localization and
   same-song matching. Others are one service each (`adam.py`, `jira.py`, `heygen.py`, …).
 
 ## 5. Render queue

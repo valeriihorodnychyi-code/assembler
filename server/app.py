@@ -437,7 +437,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 # UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
 SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
-           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate",
+           "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate", "/api/captions/improve",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
            "/api/ping", "/api/bye", "/api/audio_as_video", "/api/clip_as_video", "/api/project/rename")
@@ -3146,6 +3146,35 @@ def api_text_song(req: SongTextReq):
     from engine import lyrics as LY
     words, fixes, n = LY.apply_song_text(req.words or [], req.text or "")
     return {"words": words, "fixes": fixes, "blocks": n}
+
+
+class CapFixReq(BaseModel):
+    words: List[dict]
+    style: dict = {}
+    lang: str = "en"
+    cuts: Optional[List[float]] = None
+
+
+@app.post("/api/captions/improve")
+def api_captions_improve(req: CapFixReq):
+    """✨ 2.24.0: an LLM (WaveSpeed Any LLM, ~$0.01 a block of ~220 words) re-checks the caption / line breaks."""
+    import requests as _rq
+    from engine import wavespeed, capfix
+    if not os.environ.get("WAVESPEED_API_KEY"):
+        raise HTTPException(400, "No WaveSpeed key (LLM) — Settings → API keys.")
+    style = st.normalize(req.style or {})
+    ws = [dict(w, _i=k) for k, w in enumerate(req.words or [])]
+    wm = style.get("wrap_mode", "chars")
+    chars = style.get("max_chars_per_line", 15)
+    lines = style.get("max_lines", 1 if style.get("force_single_line") else 2)
+    evs = subtitles.build_events(ws, style.get("words_per_line", 3) if wm == "words" else chars, "none",
+                                 wrap_mode=wm, pause_gap=style.get("sentence_pause", 0.5), max_lines=lines,
+                                 lang=(req.lang or "en")[:2], cuts=req.cuts, punctuation=True)
+    new, stats = capfix.improve(req.words or [], evs, req.lang or "en",
+                                lambda pr, sy: wavespeed.llm(pr, _rq, system=sy, max_tokens=4000, timeout=90),
+                                chars=chars, lines=lines)
+    stats["cost"] = round(0.01 * stats["requests"], 2)
+    return {"words": new, **stats}
 
 
 class CapTransReq(BaseModel):

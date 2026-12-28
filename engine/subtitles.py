@@ -419,6 +419,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             clean.append({"text": text, **({"otext": typed} if typed != text else {}), "start": float(w["start"]), "end": float(w["end"]),
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           **({"comma": True} if raw[-1:] in ",;:" else {}),   # ¶ 2.23.0: a good place to break
+                          **({"_i": w["_i"]} if "_i" in w else {}),   # ✨ 2.24.0: the source word's index (capfix)
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
                           **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo", "fxc") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once, marker colour)
@@ -443,6 +444,8 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
             merged[-1]["ends_sentence"] = w["ends_sentence"]
             merged[-1]["brk"] = w.get("brk")
             merged[-1].pop("comma", None)
+            if "_i" in w:
+                merged[-1]["_i2"] = w["_i"]   # ✨ the last source word of a dash-merged word
             if w.get("comma"):
                 merged[-1]["comma"] = True
             merged[-1]["accent"] = merged[-1].get("accent") or w.get("accent") or False
