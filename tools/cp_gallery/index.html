@@ -204,21 +204,20 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(640px,calc(100vw - 32p
 dialog::backdrop{background:rgba(20,12,24,.6)}
 dialog h2{margin:0 0 6px;font-size:26px;line-height:1.1}
 dialog .where{margin:0 0 14px;background:var(--soft);border-radius:10px;padding:12px 14px}
-.li{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:10px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.li img{width:76px;border-radius:7px;display:block}
-.li b{display:block;line-height:1.2}
+.li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.li canvas{width:132px;border-radius:10px;display:block}
+.li .in{display:flex;flex-direction:column;align-items:flex-start;gap:7px;position:relative}
+.li b{font-size:19px;line-height:1.2;padding-right:44px}
+.li small{font-size:14px;line-height:1.3;color:var(--dim)}.li small:empty{display:none}
 .kd{font-style:normal;font-size:14px;font-weight:700;background:var(--c);color:#1b151d;border-radius:6px;padding:1px 8px}
-.li small{display:block;font-size:14px;line-height:1.3;color:var(--dim)}
-.li .f{display:flex;gap:8px;grid-column:1/-1}
-.li select,.li input{min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);padding:6px 10px;font-size:16px}
-.li input{flex:1}
-.li button{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim)}
+.li select,.li input{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);padding:6px 10px;font-size:16px}
+.li .rm{position:absolute;right:0;top:-8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim)}
 #out{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;font-size:15px;margin:14px 0;overflow-wrap:anywhere}
-.end{display:flex;flex-wrap:wrap;gap:8px}
-@media(max-width:480px){.li .f{flex-wrap:wrap}}
+.end{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:-22px;background:var(--bg);margin:0 -22px -22px;padding:14px 22px 18px;border-top:1px solid var(--line)}
+@media(max-width:480px){.li{grid-template-columns:104px minmax(0,1fr)}.li canvas{width:104px}}
 </style>
 <div class="tray" id="tray" hidden><div class="wrap"><b id="cnt"></b><span class="sp"></span><button class="btn" id="clr">Очистити</button><button class="btn pri" id="open">Для дизайнера</button></div></div>
-<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Що передати дизайнеру</h2><p class="where">Це коротка записка: які титри ти хочеш у ролику. Скопіюй її та встав туди, де пишеш дизайнеру завдання: в опис задачі або в Slack. За посиланням він побачить стиль у русі.</p><div id="sel"></div><div id="out"></div><div class="end"><button class="btn pri" id="copy">Скопіювати</button><button class="btn" id="close">Закрити</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Що передати дизайнеру</h2><p class="where">Дизайнеру потрібні дві речі: <b>текст</b> із назвами стилів і <b>приклад</b>, як титр виглядає на твоєму кадрі. Скопіюй текст, збережи приклади й кинь усе разом в опис задачі або в Slack.</p><div id="sel"></div><div id="out"></div><div class="end"><button class="btn pri" id="copy">1. Скопіювати текст</button><button class="btn pri" id="all" hidden></button><button class="btn" id="close">Закрити</button></div></dialog>
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="layout.js"></script>

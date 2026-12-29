@@ -157,18 +157,18 @@ let last=0; function tick(now){const dt=Math.min(.1,(now-last)/1000); last=now;
 $("play").onclick=()=>{if(ended){t=0; ended=false; run=true;} else run=!run; dirty=true;};
 const modes=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===+S.loop));
 $("mode").onclick=e=>{const b=e.target.closest("button"); if(b){S.loop=+b.dataset.l; save(); modes(); if(ended){t=0; ended=false;} run=true; dirty=true;}};
-$("scr").oninput=e=>{run=false; ended=false; t=e.target.value/1000*(B?B.dur:1); dirty=true;};
+$("scr").oninput=e=>{run=false; picked=null; ended=false; t=e.target.value/1000*(B?B.dur:1); dirty=true;};
 $("full").onclick=()=>{const p=$("phone").requestFullscreen&&$("phone").requestFullscreen(); if(p)p.catch(()=>{$("full").title="Тут не вийде: відкрий сторінку окремо";});};
 {let y0=null,v0=0; const V=()=>+OV(cur).y||y0of(cur); let x0=0,h0=0; // dragged with the mouse: up and down, a kinetic one sideways too
   canvas.onpointerdown=e=>{if(e.pointerType!=="mouse")return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(y0==null)return; const v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)*1920/canvas.clientHeight))); setOv(cur,"y",v); if(BY[cur].k==="kin"){const h=Math.round(Math.max(-400,Math.min(400,h0+(e.clientX-x0)*1080/canvas.clientWidth))); setOv(cur,"x",Math.abs(h)<12?null:h); const q=$("r_x"); if(q){q.value=h; q.nextElementSibling.textContent=xs(h);}} rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}}; canvas.onpointerup=canvas.onpointercancel=()=>{if(y0!=null){y0=null; sets();}};}
 
 /* ---- replicas, like Assembler's Captions panel */
-let edit=-1; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
+let edit=-1, picked=null; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
 function reps(){const x=BY[cur], P=$("reps");
   if(x.k==="title"){const T=S.tit.join(" ").trim().split(/\s+/); P.innerHTML=`<h3>Заголовок</h3><p class="hint">${one(cur)?"Натисни на слово, яке обвести.":"Другий рядок пишеться другим шрифтом."}</p><label class="fl">Перший рядок<input class="ttl" id="t0"></label><label class="fl">Другий рядок<input class="ttl" id="t1"></label>${one(cur)?'<div class="ws" id="tws">'+T.map((w,i)=>`<button data-w="${i}" class="${i===(S.tk!=null&&S.tk<T.length?S.tk:T.length-1)?"key":""}">${esc(w)}</button>`).join("")+"</div>":""}`; $("t0").value=S.tit[0]; $("t1").value=S.tit[1]; return;}
   const chat=cur==="cap-chat-bubble";
-  P.classList.toggle("lb",STY[cur].karaoke.scope==="line"); P.innerHTML=`<h3>Репліки</h3><p class="hint">Кожен блок показує титр так, як він стоїть на екрані. ${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб зробити його головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><div class="scs"></div><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':""}</li>`).join("")}</ol>
+  P.classList.toggle("lb",STY[cur].karaoke.scope==="line"); P.innerHTML=`<h3>Репліки</h3><p class="hint">Кожен блок показує титр так, як він стоїть на екрані. ${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб перейти до нього, а ще раз, щоб зробити головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><div class="scs"></div><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':""}</li>`).join("")}</ol>
   <div class="addr"><button class="btn" data-a="add">＋ Репліка</button><button class="btn" data-a="smp">Повернути приклад</button></div>
   <details><summary>Вставити весь скрипт</summary><textarea id="scrpt" placeholder="Кожен рядок стане окремою реплікою" aria-label="Скрипт"></textarea><button class="btn" data-a="scr">Приміряти</button></details>`;
   if(edit>=0){const i=P.querySelector(".rp input"); if(i){i.value=S.rep[edit].t; i.focus();}} marks();}
@@ -177,13 +177,15 @@ function marks(){if(!B)return; const at=new Map(B.W.map(w=>[w.start,w]));
   if(BY[cur].k==="title"){document.querySelectorAll("#tws .key").forEach(b=>b.style.cssText=ink([...B.keys.values()][0])); return;}
   document.querySelectorAll("#reps .rp").forEach((c,i)=>{const M=B.sc.filter(x=>x.L.some(l=>l&&l.some(w=>(at.get(w.s)||{}).ri===i)));
     c.querySelector(".scs").innerHTML=M.length?M.map(x=>{const L=x.L.filter(Boolean), n=L.flat().length, s=L[0][0].s; return `<div class="sc${n===1?" one":""}" data-s="${s}"><button class="tc" data-s="${s}" title="Показати звідси">${tc(s)}${n===1?"":" – "+tc(x.end)}</button>${L.map(l=>`<div class="ws">${l.map(w=>`<button data-s="${w.s}" data-w="${(at.get(w.s)||{}).wi??-1}" class="${w.big?"big":""}" style="${ink(B.keys.get(w.s))}">${esc(w.t)}</button>`).join("")}</div>`).join("")}</div>`;}).join(""):'<div class="sc"><span class="tc">порожньо</span></div>';}); act=-2; lit();}
-function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(k===act)return; act=k; const w=B.W[k], P=$("reps");
+function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(!run&&picked!=null){const q=B.W.findIndex(w=>w.start===picked); if(q>=0)k=q;} else if(run)picked=null; if(k===act)return; act=k; const w=B.W[k], P=$("reps");
   P.querySelectorAll(".now").forEach(b=>b.classList.remove("now")); P.querySelectorAll(".sc.on,.ws.on").forEach(b=>b.classList.remove("on")); if(!w)return; const b=P.querySelector(`.ws [data-s="${w.start}"]`); if(b){b.classList.add("now"); b.closest(".sc").classList.add("on"); b.closest(".ws").classList.add("on");}}
 let tm=0; const retext=()=>{save(); clearTimeout(tm); tm=setTimeout(()=>{rebuild(); recard();},350);};
 $("reps").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const c=b.closest(".rp"), i=c?+c.dataset.i:-1, a=b.dataset.a;
   if(b.closest("#tws")){S.tk=+b.dataset.w; save(); reps(); rebuild(); recard(); return;}
   if(b.className==="tc"){t=Math.max(0,+b.dataset.s-.05); run=true; ended=false; dirty=true; return;}
-  if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w; if(j<0)return; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); const at=+b.closest(".sc").dataset.s, z=run&&!ended; rebuild(true).then(()=>{if(!z){t=B.sc.filter(x=>x.L.flat().some(w=>w.s<=+b.dataset.s+.001)).pop().end-.06; ended=false; run=false; dirty=true;}}); recard(); return;}
+  if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w, z=+b.dataset.s, w=B.W.find(w=>w.start===z); if(j<0||!w)return;
+    if(picked!==z||run){picked=z; run=false; ended=false; const e=B.ev.find(e=>e.start<=z+.001&&e.end>z+.001); t=Math.max(z+.01,Math.min(z+.6,(e?e.end:w.end)-.03)); act=-2; dirty=true; return;}   // the first click only goes to the word
+    if(cur==="cap-chat-bubble")return; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); rebuild(true); recard(); return;}
   if(a==="edit"){edit=edit===i?-1:i; reps();}
   else if(a==="del"){S.rep.splice(i,1); edit=-1; reps(); retext();}
   else if(a==="side"){const w=B&&B.W.find(w=>w.ri===i), v=w&&B.ev.find(v=>v.lines.flat()[0].start===w.start); S.rep[i].s=v&&v.chat&&v.chat.me?"l":"r"; retext();}
@@ -209,11 +211,11 @@ function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur=
   +`<div class="st"><h4>Шрифти</h4><p class="hint">Натисни на назву й гортай стрілками ↑ ↓</p>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
   +`<div class="st"><h4>Кольори</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${l}</label>`).join("")}</div></div>`
   +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],...(K?[["x","Вбік",-400,400,+o.x||0,""]]:[]),["tempo","Темп",60,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="x"?xs(v):(k==="y"?Math.round(v/19.2):v)+u}</output></label>`).join("")}</div>`
-  +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">Скинути зміни</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>Зберегти GIF</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="Дизайнер відкриє його в Assembler: Import preset">Файл стилю для дизайнера</button>`}</div>`;}
+  +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">Скинути зміни</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>Зберегти приклад</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="Дизайнер відкриє його в Assembler: Import preset">Файл стилю для дизайнера</button>`}</div>`;}
 let dl=null; const redo=()=>{rebuild(); recard(cur);};
 $("sets").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const d=b.dataset; if(d.st){const P=b.closest(".fp"); fstep(P.dataset.fp,+d.st); P.querySelector(".fn").focus({preventScroll:true}); return;} if(d.fk){b.focus(); return;}
   if(d.m!=null){setOv(cur,"an",d.m===""?null:+d.m); sets(); redo();} else if(d.s!=null){setOv(cur,"side",d.s); S.rep.forEach(r=>delete r.s); save(); sets(); redo();}
-  else if(d.x){delete S.ov[cur]; save(); sets(); rebuild(true); recard(cur);} else if(b.id==="gif")gif(b); else if(b.id==="jsn")jsn(b);};
+  else if(d.x){delete S.ov[cur]; save(); sets(); rebuild(true); recard(cur);} else if(b.id==="gif")saving(b,[cur]); else if(b.id==="jsn")jsn(b);};
 let ct=0; $("sets").addEventListener("input",e=>{if(e.target.id==="vr"){stage(e.target.value,1); $("vr").focus(); return;} const d=e.target.dataset, v=e.target.value;
   if(d.f)setOv(cur,d.f,v); else if(d.c)setOv(cur,"c_"+d.c,v); else if(d.r==="tempo"){S.tempo=v/100; save();} else if(d.r)setOv(cur,d.r,d.r==="x"&&Math.abs(v)<12?null:+v); else return;
   if(d.r)e.target.nextElementSibling.textContent=d.r==="x"?xs(v):(d.r==="y"?Math.round(v/19.2):v)+"%"; {rebuild(true); clearTimeout(ct); ct=setTimeout(()=>recard(cur),300);}});
@@ -222,11 +224,16 @@ $("tabs").onclick=e=>{const b=e.target.closest("button"); if(b)document.querySel
 
 /* ---- saving */
 const fileN=id=>"Assembler "+KIND[BY[id].k][0]+" "+BY[id].n.replace(/\+/g,"and");
-async function gif(b){const T="Зберегти GIF", id=cur; b.disabled=true; try{const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.js"), X=B, W=360,H=640,F=12, big=document.createElement("canvas"), sm=document.createElement("canvas"); big.width=1080; big.height=1920; sm.width=W; sm.height=H; const g=big.getContext("2d"), q=sm.getContext("2d",{willReadFrequently:true}), N=Math.round(Math.min(9,X.dur)*F), E=GIFEncoder();
-    const shot=i=>{frame(g,X,i/F,true); q.drawImage(big,0,0,W,H); return q.getImageData(0,0,W,H).data;}, mix=new Uint8ClampedArray(W*H*4*4); for(let i=0;i<4;i++)mix.set(shot(Math.round(N*(i+.8)/4.6)),i*W*H*4);
+// the example for the designer: the caption on the chosen frame. It moves: a GIF; it stands: a PNG
+const moves=X=>{const x=BY[X.id], a=X.s; return x.k==="kin"||X.id==="cap-chat-bubble"||[a.animIn,a.animType,a.animOut].some(v=>v&&v!=="none")||(x.k!=="title"&&(a.karaokeOn||a.kpOn))||a.accMotion2==="circle"||a.accMotion2==="marker";};
+async function gifOf(X,say){const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.js"), W=405,H=720,D=.07, big=document.createElement("canvas"), sm=document.createElement("canvas"); big.width=1080; big.height=1920; sm.width=W; sm.height=H; const g=big.getContext("2d"), q=sm.getContext("2d",{willReadFrequently:true}), N=Math.max(1,Math.round(Math.min(9,X.dur)/D)), E=GIFEncoder(); q.imageSmoothingQuality="high";
+    const shot=i=>{frame(g,X,i*D,true); q.drawImage(big,0,0,W,H); return q.getImageData(0,0,W,H).data;}, mix=new Uint8ClampedArray(W*H*4*4); for(let i=0;i<4;i++)mix.set(shot(Math.round(N*(i+.8)/4.6)),i*W*H*4);
     const P=quantize(mix,255); P.length=Math.min(255,P.length); const none=P.length, pal=[...P,[0,0,0]]; let was=null; // one palette; a pixel that did not change is left out, so the still frame costs nothing
-    for(let i=0;i<N;i++){const ix=applyPalette(shot(i),P), o=new Uint8Array(ix); if(was)for(let j=0;j<o.length;j++)if(ix[j]===was[j])o[j]=none; was=ix; E.writeFrame(o,W,H,{...(i?{}:{palette:pal}),transparent:true,transparentIndex:none,dispose:1,delay:Math.round(1000/F)}); if(i%3===0){b.textContent="Готую "+Math.round(i/N*100)+"%"; await new Promise(r=>setTimeout(r));}}
-    E.finish(); window.__gif=E.bytes(); if(dl)await dl.save({filename:fileN(id)+".gif",data:new Blob([E.bytes()],{type:"image/gif"})}); b.textContent=T;}catch(e){console.error(e); b.textContent="Не збереглося, ще раз"; setTimeout(()=>b.textContent=T,2500);} b.disabled=false;}
+    for(let i=0;i<N;i++){const ix=applyPalette(shot(i),P), o=new Uint8Array(ix); if(was)for(let j=0;j<o.length;j++)if(ix[j]===was[j])o[j]=none; was=ix; E.writeFrame(o,W,H,{...(i?{}:{palette:pal}),transparent:true,transparentIndex:none,dispose:1,delay:D*1000}); if(i%3===0){say(Math.round(i/N*100)+"%"); await new Promise(r=>setTimeout(r));}}
+    E.finish(); return new Blob([E.bytes()],{type:"image/gif"});}
+async function pngOf(X){const c=document.createElement("canvas"); c.width=1080; c.height=1920; frame(c.getContext("2d"),X,bestT(X),false); return new Promise(r=>c.toBlob(r,"image/png"));}
+async function example(id,say){const X=await build(id), m=moves(X), d=m?await gifOf(X,say):await pngOf(X); await dl.save({filename:fileN(id)+(m?".gif":".png"),data:d});}
+async function saving(b,ids){const T=b.textContent; b.disabled=true; try{for(let i=0;i<ids.length;i++)await example(ids[i],p=>b.textContent="Готую "+(ids.length>1?(i+1)+" з "+ids.length+": ":"")+p); b.textContent="Збережено ✓";}catch(e){b.textContent="Не збереглося, ще раз";} b.disabled=false; setTimeout(()=>b.textContent=T,2200);}
 async function jsn(b){try{await dl.save({filename:fileN(cur)+".json",data:new Blob([JSON.stringify(dress(cur,RAW[cur]).st,null,1)],{type:"application/json"})});}catch(e){}}
 
 /* ---- the grid: every card is drawn by the same engine, with the person's text */
@@ -263,14 +270,17 @@ function step(d){const L=shown(); if(!L.length)return; const i=L.findIndex(x=>x.
 /* ---- the note for the designer */
 function changes(id){const o=OV(id), x=BY[id], C=Object.fromEntries(colorsOf(id).map(c=>[c[0],c[1]])), r=[], k2=x.k==="title"&&!one(id)?"другий рядок":"ключове слово";
   if(o.f1)r.push("шрифт "+fname(o.f1)); if(o.f2)r.push(k2+": "+fname(o.f2)); [["f_hero","головні слова"],["f_mid","акцент"],["f_small","решта слів"]].forEach(([k,l])=>{if(o[k])r.push(l+": "+fname(o[k]));});
-  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу"); if(o.x)r.push("зсунути "+(o.x<0?"ліворуч":"праворуч")+" на "+Math.round(Math.abs(o.x)/10.8)+"% ширини");
+  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%");
   if(o.side)r.push({"start-right":"розмова починається справа",left:"усі репліки зліва",right:"усі репліки справа"}[o.side]); return r.join(", ");}
 const text=()=>"Титри для ролика (стилі з Assembler):\n"+sel.map(x=>{const c=changes(x.id); return `• ${WHERE[x.w]}: ${KIND[BY[x.id].k][0]} → ${BY[x.id].n}${x.t.trim()?" ("+x.t.trim()+")":""}${c?"\n  Змінити: "+c:""}\n  ${PAGE}#${x.id}`;}).join("\n");
 function toggle(id){if(has(id))sel=sel.filter(x=>x.id!==id); else sel.push({id,w:DEF[BY[id].k],t:""}); save(); tray(); $("pick").textContent=has(cur)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(cur));
   document.querySelectorAll(".card").forEach(c=>{const b=c.querySelector(".add"),h=has(c.dataset.id); b.setAttribute("aria-pressed",h); b.firstChild.textContent=h?"✓":"+";});}
 function tray(){$("tray").hidden=!sel.length; $("cnt").textContent="Вибрано: "+sel.length; if(!sel.length&&$("dlg").open)$("dlg").close();}
-function dlg(){$("sel").innerHTML=sel.map((x,i)=>`<div class="li"><img alt="" id="i${i}"><div><b>${BY[x.id].n}</b><i class="kd" style="--c:${TINT[BY[x.id].k]}">${KIND[BY[x.id].k][0]}</i><small>${esc(changes(x.id))}</small></div><button data-rm="${x.id}" aria-label="Прибрати ${BY[x.id].n}">×</button><div class="f"><select data-i="${i}" id="w${i}" aria-label="Де в ролику">${WHERE.map((w,j)=>`<option value="${j}"${j===x.w?" selected":""}>${w}</option>`).join("")}</select><input data-i="${i}" id="n${i}" placeholder="Коментар, якщо треба" aria-label="Коментар"></div></div>`).join("");
-  sel.forEach(async(x,i)=>{$("n"+i).value=x.t; const X=await build(x.id,1), c=document.createElement("canvas"); c.width=228; c.height=171; cardPaint(c,X,bestT(X),false); const m=$("i"+i); if(m)m.src=c.toDataURL("image/jpeg",.85);}); $("out").textContent=text(); $("copy").textContent="Скопіювати";}
+function dlg(){$("sel").innerHTML=sel.map((x,i)=>`<div class="li"><canvas id="i${i}" width="270" height="480" role="img" aria-label="${BY[x.id].n} на твоєму кадрі"></canvas><div class="in"><button class="rm" data-rm="${x.id}" aria-label="Прибрати ${BY[x.id].n}">×</button><b>${BY[x.id].n}</b><i class="kd" style="--c:${TINT[BY[x.id].k]}">${KIND[BY[x.id].k][0]}</i><small>${esc(changes(x.id))}</small><select data-i="${i}" id="w${i}" aria-label="Де в ролику">${WHERE.map((w,j)=>`<option value="${j}"${j===x.w?" selected":""}>${w}</option>`).join("")}</select><input data-i="${i}" id="n${i}" placeholder="Коментар, якщо треба" aria-label="Коментар"><button class="btn" data-ex="${x.id}" id="e${i}" hidden></button></div></div>`).join("");
+  const ids=sel.map(x=>x.id), K=[]; $("all").hidden=true; Promise.all(sel.map(async(x,i)=>{$("n"+i).value=x.t; const X=await build(x.id), c=$("i"+i); K[i]=moves(X)?"GIF":"PNG"; if(!c)return; const q=document.createElement("canvas"); q.width=1080; q.height=1920; frame(q.getContext("2d"),X,bestT(X),false); const g=c.getContext("2d"); g.imageSmoothingQuality="high"; g.drawImage(q,0,0,270,480); const e=$("e"+i); e.textContent="Зберегти "+K[i]; e.hidden=!dl;}))
+    .then(()=>{if(!dl||ids.join()!==sel.map(x=>x.id).join())return; const n=k=>K.filter(x=>x===k).length, l=["GIF","PNG"].filter(n).map(k=>n(k)+" "+k).join(" і "); $("all").textContent="2. Зберегти приклади: "+l; $("all").hidden=false;});
+  $("out").textContent=text(); $("copy").textContent=COPY;}
+const COPY="1. Скопіювати текст"; $("all").onclick=()=>saving($("all"),sel.map(x=>x.id));
 $("kinds").onclick=e=>{const b=e.target.closest("button"); if(b){kind=b.dataset.k; chips(); list();}};
 $("moods").onclick=e=>{const b=e.target.closest("button"); if(b){mood=mood===b.dataset.m?"":b.dataset.m; chips(); list();}};
 $("q").oninput=e=>{q=e.target.value.trim().toLowerCase(); list();};
@@ -280,10 +290,10 @@ addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
 addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(BY[h]&&h!==cur)stage(h);});
 $("clr").onclick=()=>{sel=[]; save(); tray(); list(); $("pick").textContent="Вибрати"; $("pick").classList.remove("on");};
 $("open").onclick=()=>{dlg(); $("dlg").showModal();}; $("close").onclick=()=>$("dlg").close();
-$("sel").addEventListener("input",e=>{const x=sel[e.target.dataset.i]; if(!x)return; if(e.target.tagName==="SELECT")x.w=+e.target.value; else x.t=e.target.value; save(); $("out").textContent=text(); $("copy").textContent="Скопіювати";});
-$("sel").onclick=e=>{const b=e.target.closest("[data-rm]"); if(b){toggle(b.dataset.rm); if(sel.length)dlg();}};
+$("sel").addEventListener("input",e=>{const x=sel[e.target.dataset.i]; if(!x)return; if(e.target.tagName==="SELECT")x.w=+e.target.value; else x.t=e.target.value; save(); $("out").textContent=text(); $("copy").textContent=COPY;});
+$("sel").onclick=e=>{const z=e.target.closest("[data-ex]"); if(z){saving(z,[z.dataset.ex]); return;} const b=e.target.closest("[data-rm]"); if(b){toggle(b.dataset.rm); if(sel.length)dlg();}};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text()); $("copy").textContent="Скопійовано ✓";}catch(e){const r=document.createRange(); r.selectNodeContents($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent="Виділено, натисни Cmd + C";}};
 if(still)S.loop=0; modes(); setBg(S.bg); chips(); list(); stage(cur); tray(); requestAnimationFrame(tick);
-window.__t={build,paint,S,get B(){return B},stage,setOv,gif,text,cardPaint,bestT,VAR,D};
+window.__t={build,paint,S,get B(){return B},stage,setOv,example,text,cardPaint,bestT,VAR,D};
 (async()=>{try{dl=window.claude&&await claude.use("downloads"); if(dl)sets();}catch(e){}})();
 }
