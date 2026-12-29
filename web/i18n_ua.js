@@ -1,6 +1,8 @@
 // UA instructions (2.1.32): EN → UA for tooltips and hint texts only. Labels and the log stay English.
 // Generated from the 2.1.32 translation pass; add new pairs here when you write a new hint.
 window.I18N_UA={
+"On — click to switch off": "Увімкнено — клік, щоб вимкнути",
+"Off — click to switch on": "Вимкнено — клік, щоб увімкнути",
 "A second layer that mixes with the motion: Marker stripe, Pulse (it beats), Glow (a halo), Flicker (neon drop-outs)": "Другий шар, що змішується з рухом: смуга маркера, Pulse (слово пульсує), Glow (ореол), Flicker (неонові мерехтіння)",
 "A second layer that mixes with the Motion: Marker stripe, Pulse (it beats), Glow (a halo), Flicker (neon drop-outs)": "Другий шар, що змішується з Motion: смуга маркера, Pulse (слово пульсує), Glow (ореол), Flicker (неонові мерехтіння)",
 "This caption's own value. Click — as all captions": "Власне значення цього титра. Клік — як у всіх титрів",

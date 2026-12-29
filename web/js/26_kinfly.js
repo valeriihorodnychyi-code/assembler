@@ -16,9 +16,13 @@ function kfVal(row){   // the row's value as short text
 }
 function kfSummary(g){
   const rows=[...g.querySelectorAll(".row")].filter(r=>r.style.display!=="none"), parts=[];
-  rows.forEach(r=>{const lb=r.querySelector("label"), v=kfVal(r); if(!v.length)return;
+  rows.forEach(r=>{const lb=r.querySelector("label"), cb=r.querySelector("input[type=checkbox]");
+    const v=kfVal(r).filter((x,i)=>!(cb&&i===0&&(x==="on"||x==="off")));   // the on / off is the switch itself
+    if(!v.length&&!cb)return;
     const L=(lb?lb.textContent:"").replace(/\s+/g," ").trim().replace(/^[•·\s]+/,"").replace(/\s*\bNEW\b\s*/,"").replace(/\s*\([^)]*\)\s*$/,"");
-    parts.push("<span class='kfp'"+(r.classList.contains("ovr")?" data-ovr='1'":"")+"><em>"+esc0(L)+"</em> "+v.map(x=>x.startsWith("■")?"<i class='kfsw' style='background:"+esc0(x.slice(1))+"'></i>":esc0(x)).join(" ")+"</span>");});
+    // 2.25.7 (Val): on / off right here in the line — the panel on the right is for the fine settings
+    const sw=cb&&cb.id?"<button type='button' class='kftog"+(cb.checked?" on":"")+"' data-kt='"+esc0(cb.id)+"' title='"+(cb.checked?"On — click to switch off":"Off — click to switch on")+"'><i></i></button>":"";
+    parts.push("<span class='kfp"+(cb&&!cb.checked?" kfoff":"")+"'"+(r.classList.contains("ovr")?" data-ovr='1'":"")+"><em>"+esc0(L)+"</em> "+sw+(cb&&!cb.checked?"":v.map(x=>x.startsWith("■")?"<i class='kfsw' style='background:"+esc0(x.slice(1))+"'></i>":esc0(x)).join(" "))+"</span>");});
   return parts.join("<b class='kfsep'>·</b>");
 }
 const esc0=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
@@ -29,7 +33,9 @@ function kfInit(){
     [...g.children].filter(x=>x!==h).forEach(x=>body.appendChild(x)); g.appendChild(body);
     const sum=document.createElement("div"); sum.className="kfsum"; g.insertBefore(sum,body);
     g.classList.add("kfold");
-    const open=e=>{if(e.target.closest(".kfly"))return; e.preventDefault(); kfToggle(g);};
+    const open=e=>{if(e.target.closest(".kfly"))return; const t=e.target.closest(".kftog"); e.preventDefault();
+      if(t){e.stopPropagation(); const el=$(t.dataset.kt); if(el){el.checked=!el.checked; el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); setTimeout(kfRefresh,0);} return;}
+      kfToggle(g);};
     h.addEventListener("click",open); sum.addEventListener("click",open);});
   kfRefresh(); return true;
 }
@@ -41,7 +47,7 @@ function kfClose(){const O=_kfOpen; if(!O)return; _kfOpen=null;
   O.g.classList.remove("kfon","kfinline"); kfRefresh();}
 function kfToggle(g){
   if(_kfOpen&&_kfOpen.g===g){kfClose();return;} kfClose();
-  const panel=$("quickPanel"), pr=panel&&panel.getBoundingClientRect(), gr=g.getBoundingClientRect(), W=360;
+  const panel=$("quickPanel"), pr=panel&&panel.getBoundingClientRect(), gr=g.getBoundingClientRect(), W=430;
   const room=pr?innerWidth-pr.right-16:0;
   if(room<W){g.classList.add("kfon","kfinline"); _kfOpen={g,fly:null}; kfRefresh(); return;}   // a narrow window: open in place
   const fly=document.createElement("div"); fly.className="kfly";

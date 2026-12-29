@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Kinetic: the on / off switches (Shadow, Outline, New block at a cut, Avoid faces, loop…) are right in the section's line now — one click, no panel. The panel on the right is only for the fine settings, and it no longer scrolls sideways (the Outline colour was cut off). (2.25.7)
 - **2026-12-24** — Fix: with Typewriter, Pop or Rise, a caption plate (per line or round the caption) was drawn full size before its words — empty white boxes waiting for the text. Now the plate covers only the words already on screen and grows with them. Captions without a word-by-word reveal look as before; preview = render. (2.25.6)
 - **2026-12-24** — Fix: «7 minutes», «2 hours», «30 seconds» could split between lines or captions (only «min / sec / hrs» were glued). Now every number keeps its unit, spelled out or short. (2.25.5)
 - **2026-12-24** — A caption made from a preset now shows everything the preset changes against all captions — the stripes and tooltip on its card, and the dots in Style (e.g. its own Caption out, which is why a general Block out didn't reach it). Click a dot — that field is as all captions again. Fields without a label are named in words (Font family, Karaoke…). (2.25.4)
