@@ -1,6 +1,6 @@
 {
   "font_name": "Poppins-Bold.ttf",
-  "font_size": 56,
+  "font_size": 64,
   "text_color": [
     17,
     17,
@@ -13,7 +13,7 @@
   "words_per_line": 3,
   "max_lines": 6,
   "line_spacing": 4,
-  "margin_bottom": 1250,
+  "margin_bottom": 620,
   "box_offset_y": 0,
   "force_single_line": false,
   "punctuation": "all",
@@ -38,7 +38,7 @@
     ]
   },
   "shadow": {
-    "enabled": true,
+    "enabled": false,
     "offset_x": 0,
     "offset_y": 0,
     "glow_blur": 12,
@@ -82,10 +82,10 @@
       255,
       255
     ],
-    "pad_x": 30,
+    "pad_x": 44,
     "pad_y": 26,
-    "border_radius": 0,
-    "full_width": true
+    "border_radius": 12,
+    "full_width": false
   },
   "scrim": {
     "enabled": false,
@@ -151,7 +151,7 @@
       ]
     },
     "shadow": {
-      "mode": "own",
+      "mode": "none",
       "offset_x": 0,
       "offset_y": 0,
       "glow_blur": 20,

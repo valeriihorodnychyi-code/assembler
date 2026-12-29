@@ -462,6 +462,7 @@ function render(t,dur){
   ctx.drawImage(_capOff,col.x0,0,col.cw,H);
   const cd=$("capDrag"); if(cd&&cd.style.display!=="none"){cd.style.left=(col.x0/W*100)+"%"; cd.style.width=(col.cw/W*100)+"%";}}
 var _capHit=null;
+const SOFT_BAND=[[0,0],[.17,.92],[.5,1],[.83,.92],[1,0]];   // = engine SOFT_BAND
 // ✦ 2.20 · right-click a word of a caption (or a caption-title) on the paused frame: no accent → accent 1 → accent 2 … → none.
 // Kinetic captions keep their own right-click (a step up, then the colour). Old ▤ Titles keep theirs.
 // 2.21 · Alt + right-click: the same for the whole LINE of that word (a two-font title: «on December 21st» in one click).
@@ -535,15 +536,16 @@ function drawCaptions(t,dur,ctx,W,H){
    const mw=Math.max(0,...lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*sw));
    if(mw>SAFE&&mw>0){fs=Math.max(8,Math.floor(fs*(SAFE/mw)));ctx.font=bFont();}}
   ctx.textBaseline="alphabetic";
-  const mkey=(customFontName||(s.fontFamily+".ttf"))+"|"+Math.round(fs);
+  /* 2.31.0: the metrics of THIS caption's font: a title kept those of the panel's font once you left it, its lines sat apart from the render */
+  const mkey=(fontFileOf(s.fontFamily))+"|"+Math.round(fs);
   const em=fontMetricsCache[mkey];
   let lineH;
   if(em&&em.ascent!=null){lineH=em.ascent+em.descent;}                 // match engine exactly
   else{const _m=ctx.measureText("Ag");lineH=(_m.fontBoundingBoxAscent!=null)?(_m.fontBoundingBoxAscent+_m.fontBoundingBoxDescent):fs*1.18;
-       if(!em)fetchMetrics(mkey,(customFontName||(s.fontFamily+".ttf")),Math.round(fs));}
+       if(!em)fetchMetrics(mkey,(fontFileOf(s.fontFamily)),Math.round(fs));}
   const asc=(em&&em.ascent!=null)?em.ascent:fs*0.8;   // baseline offset to match engine glyph placement
   const AASC={};
-  const aascOf=k=>{if(AASC[k]!=null)return AASC[k]; const sz=Math.max(8,Math.floor(fs*aSc(k))), file=(AC(k).accFont||customFontName||(s.fontFamily+".ttf")), mk=file+"|"+sz;
+  const aascOf=k=>{if(AASC[k]!=null)return AASC[k]; const sz=Math.max(8,Math.floor(fs*aSc(k))), file=(AC(k).accFont||fontFileOf(s.fontFamily)), mk=file+"|"+sz;
     const m=fontMetricsCache[mk]; if(!m)fetchMetrics(mk,file,sz); return (AASC[k]=(m&&m.ascent!=null)?m.ascent:asc*aSc(k));};
   const lineSp=s.lineSpacing*scale;
   // ✦ an accent's line spacing: extra room above & below its line (engine: line_gap)
@@ -628,7 +630,17 @@ function drawCaptions(t,dur,ctx,W,H){
     // 2.25.6: while words are still to come (typewriter / pop / rise), the plate covers only the words on screen (= engine)
     const VIS={}; let hid=false; for(const p of pos){if((APL&&ev.title)||animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
     const VK=Object.keys(VIS).map(Number).sort((a,b)=>a-b);
-    if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
+    if((s.plateShape&&s.plateShape!=="rect")||(s.platePart&&s.platePart!=="all")){   // ▬ 2.31.0: a title's band (= engine _draw_bands)
+      const sec=lines.map(l=>l.length>0&&l.every(w=>w.ak&&w.ak!=="_kl")), any=sec.some(Boolean), B=[]; ctx.shadowColor="transparent";
+      lines.forEach((l,i)=>{if(!l.length||(any&&s.platePart==="first"&&sec[i])||(any&&s.platePart==="second"&&!sec[i]))return;
+        ctx.font=sec[i]?aFont(l[0].ak):bFont(); const base=startY+LT[i]+asc-boff, hh=ctx.measureText("H").actualBoundingBoxAscent||fs*.7, low=l.some(w=>/[gjpqy]/.test(w.disp))?(ctx.measureText("gp").actualBoundingBoxDescent||0):0;
+        const r=[W/2-lw[i]/2-px,base-hh-py,W/2+lw[i]/2+px,base+low*.75+py,i], q=B[B.length-1];
+        if(q&&s.plateShape!=="slant"&&q[4]===i-1)B[B.length-1]=[Math.min(q[0],r[0]),q[1],Math.max(q[2],r[2]),r[3],i]; else B.push(r);});
+      ctx.font=bFont();
+      for(const [x0,y0,x1,y1] of B){if(s.plateShape==="soft"){const g=ctx.createLinearGradient(x0,0,x1,0); SOFT_BAND.forEach(([p,v])=>g.addColorStop(p,rgba(s.plateColor,s.plateAlpha*v))); ctx.fillStyle=g; ctx.fillRect(x0,y0,x1-x0,y1-y0);}
+        else if(s.plateShape==="slant"){const k=Math.min((x1-x0)/3,(y1-y0)*.24); ctx.beginPath(); ctx.moveTo(x0+k,y0); ctx.lineTo(x1,y0); ctx.lineTo(x1-k,y1); ctx.lineTo(x0,y1); ctx.closePath(); ctx.fill();}
+        else{rr(x0,y0,x1-x0,y1-y0,rad); ctx.fill();}}}
+    else if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
     else if(s.plateLine&&hid){for(const li of VK){const ly=startY+LT[li]-boff, v=VIS[li]; rr(v[0]-px,ly-py,v[1]-v[0]+px*2,lineH+py*2,rad);ctx.fill();}}
     else if(s.plateLine){for(let li=0;li<lines.length;li++){const ly=startY+LT[li]-boff;rr(W/2-lw[li]/2-px,ly-py,lw[li]+px*2,lineH+py*2,rad);ctx.fill();}}
     else if(hid){if(VK.length){const x0=Math.min(...VK.map(k=>VIS[k][0])), x1=Math.max(...VK.map(k=>VIS[k][1])), y0=startY+LT[VK[0]]-boff, y1=startY+LT[VK[VK.length-1]]-boff+lineH;

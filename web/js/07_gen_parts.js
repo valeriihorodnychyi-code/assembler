@@ -686,7 +686,7 @@ function sentEditStart(k,presetName,capRange){
 function sentEditDone(reset){
   const E=_sentEdit; if(!E)return;
   const m=E.rec, start=phraseStart(m,E.base);
-  m.diff=ctrlDiff(readPanel(),start);
+  const T=titleEditing(); m.diff=ctrlDiff(readPanel(),start); if(T)m.diff.lyrOn=!!readPanel().lyrOn;   // 2.31.0: a title keeps saying what it is, whatever all the text becomes later
   window._activePreset=E.ap||null; window._activePresetK=null;
   _sentEdit=null; if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function")renderTitleGroup();
   const arr=curPhraseStyles();

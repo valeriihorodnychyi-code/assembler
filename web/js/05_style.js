@@ -431,25 +431,18 @@ function logFmt(sec){sec=Math.max(0,Math.round(sec)); return sec<60?sec+" s":Mat
 function presetEngine(name){return (savedStyles&&savedStyles[name])||((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})[name]||null;}
 function presetDirty(name){const e=presetEngine(name); if(!e)return false;
   try{return Object.keys(ctrlDiff(readPanel(),{...readPanel(),...fromEngineStyle(e)})).length>0;}catch(_){return false;}}
-/* 2.26.0 · the bar under the preset's name: «X» changed · Reset · Save as mine · Update for everyone (the repo clone only).
-   For titles too, but only while the title that got the preset is open (another title has its own look). */
-function presetDirtyCheck(){
-  const pb=document.querySelector(".pbar"), n=window._activePreset; let b=$("presetDirtyBar"); if(!pb)return;
-  if(!b){b=document.createElement("div"); b.id="presetDirtyBar"; pb.appendChild(b);}
-  const own=!_sentEdit||(isTitlePreset(n)&&titleEditing()&&window._activePresetK===_sentEdit.k);
-  const show=!!(n&&own&&presetDirty(n)); b.classList.toggle("on",show);
-  if(show){const k=presetKind(n), key=n+"|"+k+"|"+IS_MAINTAINER; if(b._k!==key){b._k=key; b.innerHTML="";
-    const t=document.createElement("span"); t.textContent="«"+n+"» changed"; b.appendChild(t);
-    const add=(l,tip,on,c)=>{const x=document.createElement("button"); x.type="button"; x.textContent=l; x.title=tip; if(c)x.className=c; x.onclick=on; b.appendChild(x);};
-    add("Reset","Back to the preset as it was saved",()=>presetReset(window._activePreset));
-    if(k==="custom")add("Save","Save the changes into this preset",()=>savePresetChanges(window._activePreset),"go");
-    add("Save as mine","A new preset ★ with your changes. The original stays as it is",()=>savePresetMine(window._activePreset),k==="custom"||IS_MAINTAINER?"":"go");
-    if(k!=="custom"&&IS_MAINTAINER)add("Update for everyone","Your changes become the standard preset. The team gets it after Push and an update",()=>savePresetChanges(window._activePreset),"all");}}
-  presetBarSync();
-}
+/* 2.31.0 (Val: no pop-up about a changed preset): saving is on purpose only. ＋ Save (All settings) and 💾 Save preset… (Simple) open
+   this menu: a new preset · into this one · for everyone (the repo clone only) · back to the saved look. A «•» by the name = changed. */
+function presetDirtyCheck(){presetBarSync();}
+function presetSaveMenu(e){const T=titleEditing(), n=window._activePreset&&presetEngine(window._activePreset)&&isTitlePreset(window._activePreset)===T?window._activePreset:null, k=n&&presetKind(n), ch=!!n&&presetDirty(n), nh=String(n||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  ctxMenu(e,[{head:n?"«"+n.replace(/^title\s*-\s*/i,"")+"»"+(ch?" · changed":" · no changes"):(T?"This title's look":"This look")},
+    {label:"★ Save as a new preset…",title:"The one you started from stays as it is",on:()=>savePresetMine(n||(T?"Title - My title":"My preset"),!n)},
+    ch&&k==="custom"?{label:"💾 Save into «"+nh+"»",on:()=>savePresetChanges(n)}:null,
+    ch&&k!=="custom"&&IS_MAINTAINER?{label:"⭱ Update «"+nh+"» for everyone",title:"The team gets it after Push and an update",on:()=>savePresetChanges(n)}:null,
+    ch?{label:"↺ Back to the saved look",on:()=>presetReset(n)}:null]);}
 function presetReset(name){const e=presetEngine(name); if(!e)return; writeControls(fromEngineStyle(e)); if(typeof saveLastStyle==="function")saveLastStyle();
   if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); presetDirtyCheck(); setStatus("«"+name+"»: back to the saved look.","ok");}
-function savePresetMine(name){const nm=(prompt("Name of your preset ★:",name+" (mine)")||"").trim(); if(nm)return presetWrite(nm,"/api/styles",name===nm?presetKind(name):"custom");}
+function savePresetMine(name,fresh){let nm=(prompt("Name of your preset ★:",fresh?name:name+" (mine)")||"").trim(); if(nm&&titleEditing()&&!isTitlePreset(nm))nm="Title - "+nm; if(nm)return presetWrite(nm,"/api/styles",name===nm?presetKind(name):"custom");}
 async function savePresetChanges(name){
   if(!name)return; const k=presetKind(name);
   if(k==="custom")return presetWrite(name,"/api/styles",k);
@@ -480,7 +473,7 @@ function fromEngineStyle(e){
     shadow2On:!!(e.shadow2&&e.shadow2.enabled),sh2X:+g(e.shadow2||{},"offset_x",0),sh2Y:+g(e.shadow2||{},"offset_y",4),sh2Blur:+g(e.shadow2||{},"glow_blur",0),sh2Color:hx((e.shadow2&&e.shadow2.color)||[0,0,0,255]),
     strokeOn:(e.stroke_on!==false),
     plateShadowOn:!!(e.plate_shadow&&e.plate_shadow.enabled),pshX:+g(e.plate_shadow||{},"offset_x",0),pshY:+g(e.plate_shadow||{},"offset_y",8),pshBlur:+g(e.plate_shadow||{},"glow_blur",0),pshColor:hx((e.plate_shadow&&e.plate_shadow.color)||[0,0,0,255]),
-    plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
+    plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateShape:pl.shape||"rect",platePart:pl.part||"all",plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
     karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),karaokeScope:ka.scope||"word",karaokeFont:ka.font_name||"",accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
     accentsX:(e.accents||[]).filter(a=>a&&a.id&&a.id!=="a1").map(a=>({id:a.id,name:a.name||"",accentColor:hx(a.color||[255,90,44,255]),...accentFromEngine(a,hx)})),
     palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),charsOn:e.palette_on!==false,...lyrFromEngine(e.lyrics,hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
@@ -661,7 +654,7 @@ async function saveAsDefault(){
   }catch(e){setStatus("Save-as-default failed: "+e.message,"err");}
 }
 renderPresetRail();
-$("saveStyleBtn2").onclick=saveCurrentStyle;
+$("saveStyleBtn2").onclick=presetSaveMenu;
 $("styleFileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const eng=JSON.parse(rd.result);writeControls(fromEngineStyle(eng));markPreset(null);setStatus("Style imported. Click ＋ Save to add it to the library.","ok");}catch(err){setStatus("Bad style JSON: "+err.message,"err");}};
   rd.readAsText(f);e.target.value="";};

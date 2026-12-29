@@ -1461,7 +1461,32 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
 
     if plate_only:   # 2.27.0 · Apple style: the plate of these words alone, the words come on their own layers
         word_positions, acc_items, marker_items, kp_extra = [], [], [], []
-    if plate_on and not text_only:
+    # ▬ 2.31.0 · a title's band: behind all the lines, the first font's or the second font's (✦ accent) ones; a band that
+    # melts at its ends («soft») or a slanted ribbon («slant»). = web/js/01_caption_rules.js bandRects
+    _pl = style_cfg.get("plate") or {}
+    _shape, _part = str(_pl.get("shape") or "rect"), str(_pl.get("part") or "all")
+    _band = plate_on and (_shape in ("soft", "slant") or _part in ("first", "second"))
+    if _band and not text_only:
+        px, py = int(_pl.get("pad_x", 30)) * scale_factor, int(_pl.get("pad_y", 15)) * scale_factor
+        second = [bool(l) and all(_akey(w) not in (None, "_kl") for w in l) for l in lines]
+        want = [True] * len(lines) if (_part not in ("first", "second") or not any(second)) else \
+            [s_ == (_part == "second") for s_ in second]
+        bands = []
+        for i, l in enumerate(lines):
+            if not l or not want[i]:
+                continue
+            f_ = _afont_k(_akey(l[0]), font_size) if second[i] else font
+            base = start_y + line_tops[i] + ascent - box_off
+            cap_h = -f_.getbbox("H", anchor="ls")[1]
+            low = f_.getbbox("gp", anchor="ls")[3] if any(c in "gjpqy" for w in l for c in _disp(w)) else 0
+            r = [cx - line_widths[i] / 2 - px, base - cap_h - py, cx + line_widths[i] / 2 + px, base + low * 0.75 + py, i]
+            if bands and _shape != "slant" and bands[-1][4] == i - 1:   # neighbouring lines = one band
+                b_ = bands[-1]
+                bands[-1] = [min(b_[0], r[0]), b_[1], max(b_[2], r[2]), r[3], i]
+            else:
+                bands.append(r)
+        final_img.alpha_composite(_draw_bands(width, height, bands, _shape, tuple(_pl["color"]), int(_pl.get("border_radius", 0)) * scale_factor))
+    if plate_on and not _band and not text_only:
         plate = style_cfg["plate"]
         pad_x = int(int(plate.get("pad_x", 30)) * scale_factor)
         pad_y = int(int(plate.get("pad_y", 15)) * scale_factor)
@@ -1677,6 +1702,44 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             _br = _nx[0]
         _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv, own=mcol, bridge=_br)
     final_img.save(filename)
+
+
+SOFT_BAND = ((0.0, 0.0), (0.17, 0.92), (0.5, 1.0), (0.83, 0.92), (1.0, 0.0))   # where a soft band is solid = SOFT_BAND in the preview
+SLANT = 0.24   # a ribbon's slant: its side goes this far for its height
+
+
+def _draw_bands(width, height, bands, shape, color, radius):
+    """▬ 2.31.0 · the band(s) of a title: soft ends, a slanted ribbon or a plain box."""
+    out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    k = 4
+    for x0, y0, x1, y1, _i in bands:
+        w, h = max(1, int(round(x1 - x0))), max(1, int(round(y1 - y0)))
+        if shape == "soft":
+            row = Image.new("L", (w, 1))
+            vals = []
+            for x in range(w):
+                t = (x + 0.5) / w
+                for (a, va), (b, vb) in zip(SOFT_BAND, SOFT_BAND[1:]):
+                    if t <= b:
+                        vals.append(int(round(color[3] * (va + (vb - va) * (t - a) / (b - a)))))
+                        break
+            row.putdata(vals)
+            m = row.resize((w, h))
+        else:
+            m = Image.new("L", (w * k, h * k), 0)
+            d = ImageDraw.Draw(m)
+            if shape == "slant":
+                s = min(w / 3.0, h * SLANT) * k
+                d.polygon([(s, 0), (w * k, 0), (w * k - s, h * k), (0, h * k)], fill=color[3])
+            else:
+                d.rounded_rectangle([0, 0, w * k - 1, h * k - 1], radius=int(max(0, radius) * k), fill=color[3])
+            m = m.resize((w, h), Image.LANCZOS)
+        a = Image.new("L", (width, height), 0)
+        a.paste(m, (int(round(x0)), int(round(y0))))
+        layer = Image.new("RGBA", (width, height), tuple(color[:3]) + (0,))
+        layer.putalpha(a)
+        out.alpha_composite(layer)
+    return out
 
 
 ACCENT_ITALIC = 0.21   # faux-italic slant (x shift per px above the baseline) — preview uses the same

@@ -393,6 +393,8 @@
       <div class="body">
         <div class="row"><label>Per-line (plate behind each line)</label><label class="switch"><input type="checkbox" id="plateLine"><span class="slider"></span></label></div>
         <div class="row"><label>Full-width (edge to edge)</label><label class="switch"><input type="checkbox" id="plateFull"><span class="slider"></span></label></div>
+        <div class="row"><label>Shape</label><select id="plateShape" title="Soft: the ends of the band melt away. Slanted: a ribbon"><option value="rect">Box</option><option value="soft">Soft band</option><option value="slant">Slanted ribbon</option></select></div>
+        <div class="row"><label>Behind</label><select id="platePart" title="In a title with two fonts: the band behind only one of them"><option value="all">All lines</option><option value="first">First font</option><option value="second">Second font</option></select></div>
         <div class="row"><label>Color</label><input type="color" id="plateColor" value="#000000"></div>
         <div class="row"><label>Opacity</label><input type="range" id="plateAlpha" min="0" max="255" value="160"><span class="val" id="plateAlphaV">160</span></div>
         <div class="row"><label>Padding X</label><input type="range" id="platePadX" min="0" max="200" value="30"><span class="val" id="platePadXV">30</span></div>

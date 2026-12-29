@@ -23,10 +23,18 @@ function capRec(k){const c=_caps[k]; return c?recFor(c.a,c.next,false):null;}
 // style = the whole Style tab), its own place, its edge on the Captions lane, accents and Kinetic as any caption. The mark lives on
 // the words (w.title = an id), so it travels with them (cuts, the pack, Macro). Old ▤ Titles stay as they were.
 const capIsTitle=c=>!!(c&&c.words.length&&c.words.every(w=>(realWords||[])[w.i]&&(realWords||[])[w.i].title));
+/* 2.31.0 (Val: a caption is one thing, a title or Kinetic): a new title says so itself (lyrOn:false in its own style), so turning
+   Kinetic on for all text does not repaint it; a title made Kinetic stops being a title. Old projects stay as they were saved. */
+function titlePin(a,b,on){const m=recFor(a,b,on); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
+  m.diff={...(m.diff||{})}; if(on){m.diff.lyrOn=false; return;} delete m.diff.lyrOn; if(!m.name&&!Object.keys(m.diff).length){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}}
+function titleOff(ks){const ids=new Set(); ks.forEach(k=>{const c=_caps[k]; if(capIsTitle(c))c.words.forEach(w=>ids.add(w.i));}); if(!ids.size)return;
+  commitWords((realWords||[]).map((w,i)=>{const x={...w}; if(ids.has(i))delete x.title; return x;}));}
+document.addEventListener("change",e=>{if(!e.target||e.target.id!=="lyrOn"||!e.target.checked)return;
+  if(typeof titleEditing==="function"&&titleEditing())titleOff([_sentEdit.k]); else if(!_sentEdit)_caps.forEach(c=>{if(capIsTitle(c)){const m=recFor(c.a,c.next,false); if(!m||((m.diff||{}).lyrOn===undefined&&!m.ctrl))titlePin(c.a,c.next,true);}});},true);
 function capTitleSet(k,on){const c=_caps[k]; if(!c||!c.words.length)return; if(typeof txtSnap==="function")txtSnap(on?"▤ title":"Aa caption again");
   const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c.a).toFixed(2);
   c.words.forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title;});
-  commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
+  titlePin(c.a,c.next,on); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   if(on){const R=[c.a,c.next]; setTimeout(()=>sentEditStart(k,undefined,R),350);
     setStatus("▤ Caption "+(k+1)+" is a title: all its words at once. The Style tab now edits only it (✓ Done — back to all). Its end: drag the edge on the Captions lane.","ok");}
   else setStatus("Aa Caption "+(k+1)+" is a caption again, word by word.","ok");}
@@ -38,6 +46,7 @@ function capTitleMany(ks,on){ks=ks.slice().sort((a,b)=>a-b); const k0=ks[0], k1=
   for(let k=k0;k<=k1;k++)(_caps[k]?_caps[k].words:[]).forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title; span.push(k);});
   if(on){let src=null; for(let k=k0;k<=k1&&!src;k++){const m=recFor(_caps[k].a,_caps[k].next,false); if(m&&(m.name||Object.keys(m.diff||{}).length||m.ctrl))src=JSON.parse(JSON.stringify(m));}
     const m=recFor(c0.a,c1.next,true); if(m&&src){if(src.ctrl&&!src.diff){src.diff=ctrlDiff(src.ctrl,readPanel());} m.diff=src.diff||{}; m.name=src.name||null;}}
+  titlePin(c0.a,c1.next,on);
   _capMulti=new Set(); setTimeout(capPoolPaint,0); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   if(on){const R=[c0.a,c1.next]; setTimeout(()=>sentEditStart(k0,undefined,R),400);   // the whole title's range, not the layout of a moment ago
     setStatus("▤ "+(k1-k0+1)+" captions are one title now: all the words at once. The Style tab edits only it (✓ Done — back to all), Enter in the text — a new line.","ok");}
@@ -68,7 +77,7 @@ function capPoolPaint(){if(typeof renderTitleGroup==="function"&&!titleEditing()
   const mid=Math.max(br.top+20,Math.min(br.bottom-20,(Math.max(r0.top,br.top)+Math.min(r1.bottom,br.bottom))/2));
   P.style.top=Math.round(mid-P.offsetHeight/2)+"px"; P.style.left=Math.round(lr.left-P.offsetWidth-8)+"px"; P.classList.add("on");}
 document.addEventListener("scroll",()=>{if(capPoolKeys().length)capPoolPaint();},true); window.addEventListener("resize",()=>capPoolPaint());
-function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on)kinGuards();
+function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on){kinGuards(); titleOff([k]);}
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{}),lyrOn:on}; if(on===!!readControls().lyrOn&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); if(typeof saveLastStyle==="function")saveLastStyle();
@@ -87,13 +96,13 @@ function renderCapsView(force){
   const st=box.scrollTop, CH=charsOn()?readPalette():[], PALC=Object.fromEntries(CH.map(p=>[p.id,p]));
   const ACOL=Object.fromEntries(accList().map(a=>[a.id,a.accentColor||"#ff5a2c"])), acol=w=>ACOL[(w.accent===true||!ACOL[w.accent])?"a1":w.accent];
   const R=_capWR||[-1,-2];
-  box.innerHTML="<div class='chelp'>"+CAPS_HELP_SHORT+"</div>"+caps.map((c,k)=>{const m=recFor(c.a,c.next,false), ed=_sentEdit&&_sentEdit.cap&&_sentEdit.rec===m&&m;
+  box.innerHTML="<div class='chelp'>"+CAPS_HELP_SHORT+"</div>"+caps.map((c,k)=>{const m=recFor(c.a,c.next,false), ed=_sentEdit&&_sentEdit.cap&&c.a>=_sentEdit.rec.start-0.02&&c.a<_sentEdit.rec.end;
     const cp=capPaint(c);
     const dots=CH.length?"<div class='cdots'>"+CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-cdot='"+p.id+"' data-ck='"+k+"' title='"+esc(p.name)+(cp===p.id?" (click again to remove)":"")+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")+"</div>":"";
     return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+((k===_capSel||_capMulti.has(k))?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +dots+chgStripes(c)+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Play this caption'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" s</span>"
-      +(capIsTitle(c)?"<span class='cstyle ctitle' title='A title: all its words at once. Right-click — a caption again'>▤ TITLE</span>":"")
-      +(m?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
+      +(ed?"<span class='cwork' title='The Style tab changes only this one now'>✎ Working on this</span>":"")+(capIsTitle(c)?"<span class='cstyle ctitle' title='A title: all its words at once. Right-click — a caption again'>▤ TITLE</span>":"")
+      +(m&&!ed?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
           return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Keep this block on screen while the next one plays (click again — next two, again — off). For dates, workout names'>"+(h?"📌 +"+h:"📌 hold")+"</button>";})())
         +(c.words.some(w=>{const r=w.i>=0&&(realWords||[])[w.i];return r&&LYR_OVR.some(q=>r[q]!=null);})?"<button type='button' class='cbtn' data-lreset='"+k+"' title='Reset to original: auto layout without manual roles or offsets'>↺</button>":""):"")
@@ -395,7 +404,7 @@ function capMergeLines(a,lines){
   _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   setStatus("⊕ Merged: one caption for "+lines+" lines. To split — Enter between them or ↺ in the right-click menu.","ok");
 }
-function capKineticMany(ks,on){if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic captions":"Aa plain captions"); if(on)kinGuards();
+function capKineticMany(ks,on){if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic captions":"Aa plain captions"); if(on)kinGuards(); if(on)titleOff(ks);
   const base=!!readControls().lyrOn;
   ks.forEach(k=>{const c=_caps[k]; if(!c)return; const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
     m.diff={...(m.diff||{}),lyrOn:on}; if(on===base&&Object.keys(m.diff).length===1&&!m.name){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}});

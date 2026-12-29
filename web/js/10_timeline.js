@@ -344,7 +344,7 @@ function ctxMenu(ev,items,onClose){
   p.style.top=Math.max(6,Math.min(ev.clientY,innerHeight-p.offsetHeight-8))+"px";
   function close(){p.remove();document.removeEventListener("pointerdown",off,true);document.removeEventListener("keydown",esc,true);if(onClose)onClose();}
   function off(e){if(!p.contains(e.target))close();}
-  function esc(e){if(e.key==="Escape"){e.preventDefault();close();}}
+  function esc(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}}   // 2.31.0: Esc closes the menu only, not the caption you work on
   setTimeout(()=>{document.addEventListener("pointerdown",off,true);document.addEventListener("keydown",esc,true);},0);
 }
 function dlUrl(url,name){const a=document.createElement("a");a.href=API+url;a.download=name||url.split("/").pop();document.body.appendChild(a);a.click();a.remove();}

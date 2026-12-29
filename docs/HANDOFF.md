@@ -151,15 +151,18 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   `packaging/publish_key.json` is git-ignored: never open, print or commit it. New release order: move `main` → Val pushes → Val publishes. The old GitHub update
   in the .app (`packaging/update.py`) fails quietly once the repository is private.
 - **Simple panel, 2.29.0:** `web/js/27_simple.js` (`#spTop`, `#spBox` in the Style pane, `.ipane.spon` hides the old groups; `localStorage.cs_simple`). It has no state
-  of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`. Not ported from the mockup:
-  title presets with a soft colour band and band colours taken from the video (need the engine).
+  of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`.
+  2.31.0: `spAct()` = what is ON for the text you work on, `spMode()` = the tab you look at (`sp.view`): Kinetic / Title change nothing until a click on a look; the Captions tab turns
+  Kinetic off. `spSplit` = where a title's second font starts (`spSplitBest` picks it when a preset is put on), `spVidCols` = band colours from the frame.
+- **A caption is one thing, 2.31.0:** a title pins `lyrOn:false` in its own style (`titlePin`), Kinetic takes the title mark off (`titleOff`). Titles of old projects are touched only
+  when Kinetic is turned on. **A title's band:** `plate.shape` rect / soft / slant, `plate.part` all / first / second (font): `subtitles._draw_bands` = drawCaptions (`SOFT_BAND`).
 - **Mixed formats, 2.28.0:** `rowFmt(h)` (12_assemble.js): clips of different formats in a project → each video in its clip's own format; one format → the
   project's `ratio`. `compose.pillar_width` decides fill or blurred sides by the clip's proportions. Centred captions in 1:1 / 16:9 use the whole frame
   (`caption_column` = `capColumn`), the scrim always spans it. Editor layout: `--par`, `body.pack2` set in `fitVideo`.
-- **Preset bar, 2.26.0:** `presetDirtyCheck` (05_style.js): Reset / Save as mine / Update for everyone (`IS_MAINTAINER`, `POST /api/styles/official`; a ★ copy with
+- **Saving a preset, 2.31.0 (Val: only on purpose, no pop-up):** `presetSaveMenu` (05_style.js) from ＋ Save / 💾 Save preset…: new / into this one / Update for everyone (`IS_MAINTAINER`, `POST /api/styles/official`; a ★ copy with
   the same name moves to `~/.assembler/styles_trash`).
 - **Presets tidied, 2.22.2:** every caption preset in `styles/` (and its copy in `BUILTIN_STYLES`) has margin_bottom 750 and a font_size
-  that gives a 60 px capital H, so switching presets does not jump in height or size; «Title - …» presets keep 1250 and their sizes.
+  that gives a 60 px capital H, so switching presets does not jump in height or size; «Title - …» presets have their own sizes and margin_bottom 620 (2.31.0; was 1250, on the face).
 - **Karaoke by line, 2.22.0 (Val's favourite style, his reference WF_14960):** `karaoke.scope = "line"` + `karaoke.font_name`: the
   line that holds the active word is drawn by the accent pass under the key `_kl` (engine `render_subtitle_png` `_kl_ids`, preview
   `drawCaptions` `KL`), so it gets its own font and widths and stays centred; a real accent word keeps its own look; titles skip it.

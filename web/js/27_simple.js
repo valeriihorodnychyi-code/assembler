@@ -2,7 +2,7 @@
 //   Captions | Kinetic | Title  →  all text · this caption · a word  →  Preset → Make it yours → Motion → Accent
 // It has no state of its own: every button writes the same controls as «All settings» (spSet), so presets, undo, one-caption
 // styles, the preview and the render work as before. The old panel is one click away: Simple | All settings.
-var sp={on:true,title:false,word:false,open:"preset",sep:false,acc:false,hold:false,html:"",th:new Map(),q:[],busy:0,raf:0};
+var sp={on:true,view:null,ctx:"",word:false,open:"preset",sep:false,acc:false,hold:false,html:"",th:new Map(),q:[],busy:0,raf:0};
 try{sp.on=localStorage.getItem("cs_simple")!=="0";}catch(_){}
 const spEsc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const spVal=id=>{const e=$(id); return e?(e.type==="checkbox"?e.checked:e.value):"";};
@@ -12,7 +12,11 @@ function spSet(id,v){const e=$(id); if(!e)return; if(e.type==="checkbox")e.check
   const l=$(id+"V"); if(l){if(l.tagName==="INPUT")l.value=v; else l.textContent=v;}
   e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new Event("change",{bubbles:true}));}
 const spEdTitle=()=>typeof titleEditing==="function"&&titleEditing();
-function spMode(){return spEdTitle()||sp.title?"title":(spVal("lyrOn")?"kin":"cap");}
+/* 2.31.0 (Val): what is ON (spAct: Captions, Kinetic, or a title for the caption being edited) is not what you LOOK at (spMode).
+   Opening Kinetic or Title shows the styles and changes nothing; a click on a look turns it on. */
+const spAct=()=>spVal("lyrOn")?"kin":(spEdTitle()?"title":"cap");
+function spMode(){return sp.view||spAct();}
+const spLook=()=>spMode()!==spAct();
 function spCapSel(){const ks=typeof capPoolKeys==="function"?capPoolKeys():[]; return ks.length?ks:null;}
 function spWord(){if(!_capWR||!(realWords||[])[_capWR[0]]||txtView!=="caps")return null; const ws=realWords.slice(_capWR[0],_capWR[1]+1); return {i0:_capWR[0],i1:_capWR[1],t:ws.map(w=>w.word||w.text||"").join(" "),acc:ws[0].accent===true?"a1":(ws[0].accent||"")};}
 
@@ -41,10 +45,11 @@ const spChip=(on,act,label,tip,st)=>"<button type='button' class='spc"+(on?" on"
 const spCol=(id,label)=>"<label class='spcol'><input type='color' data-spin='"+id+"' value='"+spEsc(spVal(id))+"'>"+label+"</label>";
 const spRange=(id,label,min,max,step,v,txt)=>"<label class='sprg'><span>"+label+"</span><input type='range' data-spin='"+id+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+v+"'><b>"+txt+"</b></label>";
 const spRow=(label,inner)=>"<div class='sprow'><span>"+label+"</span><div>"+inner+"</div></div>";
-const spSec=(k,name,sum,body)=>"<section class='spsec"+(sp.open===k?" open":"")+"'><button type='button' class='sphd' data-sp='open:"+k+"'><b>"+name+"</b><span>"+spEsc(sum)+"</span><i>"+(sp.open===k?"▴":"▾")+"</i></button>"+(sp.open===k?"<div class='spbd'>"+body()+"</div>":"")+"</section>";
-const SP_FONTS=["Poppins-Bold.ttf","Montserrat/Montserrat-Black.ttf","Figtree/Figtree-Bold.ttf","BebasNeue-Regular.ttf","Oswald-Bold.ttf","Anton-Regular.ttf","PlayfairDisplay-ExtraBold.ttf","Abril_Fatface/AbrilFatface-Regular.ttf","Caveat-Bold.ttf","Shrikhand/Shrikhand-Regular.ttf"];
-const SP_AFONTS=["DancingScript-Bold.ttf","Pacifico-Regular.ttf","Caveat-Bold.ttf","PlayfairDisplay-ExtraBold.ttf","DM_Serif_Display/DMSerifDisplay-Regular.ttf","Anton-Regular.ttf","Permanent_Marker/PermanentMarker-Regular.ttf","Poppins-Bold.ttf"];
-const spFName=f=>String(f).split("/").pop().replace(/\.(ttf|otf|ttc)$/i,"").replace(/[-_](Regular|Bold|ExtraBold|Black)$/i,"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]/g," ");
+const spSec=(k,name,sum,body)=>"<section class='spsec"+(k==="motion"?" mo":"")+(sp.open===k?" open":"")+"'><button type='button' class='sphd' data-sp='open:"+k+"'><b>"+(k==="motion"?"<em class='spmv'><u>A</u><u>a</u></em>":"")+name+"</b><span>"+spEsc(sum)+"</span><i>"+(sp.open===k?"▴":"▾")+"</i></button>"+(sp.open===k?"<div class='spbd'>"+body()+"</div>":"")+"</section>";
+const SP_FIRA="Fira_Sans_Extra_Condensed/FiraSansExtraCondensed-ExtraBoldItalic.ttf";
+const SP_FONTS=["Poppins-Bold.ttf","Montserrat/Montserrat-Black.ttf","Figtree/Figtree-Bold.ttf","BebasNeue-Regular.ttf","Oswald-Bold.ttf","Anton-Regular.ttf","PlayfairDisplay-ExtraBold.ttf","Abril_Fatface/AbrilFatface-Regular.ttf","Caveat-Bold.ttf","Shrikhand/Shrikhand-Regular.ttf",SP_FIRA];
+const SP_AFONTS=["DancingScript-Bold.ttf","Pacifico-Regular.ttf","Caveat-Bold.ttf","PlayfairDisplay-ExtraBold.ttf","DM_Serif_Display/DMSerifDisplay-Regular.ttf","Anton-Regular.ttf","Permanent_Marker/PermanentMarker-Regular.ttf","Poppins-Bold.ttf","BebasNeue-Regular.ttf",SP_FIRA];
+const spFName=f=>String(f).split("/").pop().replace(/\.(ttf|otf|ttc)$/i,"").replace(/[-_](Regular|Bold|ExtraBold|Black)(Italic)?$/i,"").replace("ExtraCondensed","").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]/g," ");
 function spFonts(id,list,def){const cur=String(spVal(id)||""), all=new Set([...($("fontSelect")||{options:[]}).options].map(o=>o.value)); let L=list.filter(f=>all.has(f)); if(cur&&!L.includes(cur))L=[cur,...L];
   return (def?spChip(!cur,"set:"+id+":",def):"")+L.map(f=>spChip(f===cur,"set:"+id+":"+f,spEsc(spFName(f)),"","font-family:'"+spEsc(FP_FAM(f))+"',system-ui")).join("")+spChip(false,"font:"+id,"All fonts…");}
 
@@ -113,74 +118,117 @@ function spAccBody(){const L=accList(), W=spWord(), w=sp.word&&W; let h="";
       +spRow("Plate behind",two("accPlateOn","accPlateColor"))+spRow("Underline",two("accUlOn",spVal("accUlSame")?"":"accUlColor"))
       +spRow("Letters",[["","As caption"],["uppercase","AA"],["lowercase","aa"]].map(([v,l])=>spChip(spVal("accCase")===v,"acase:"+v,l)).join("")+spChip(spVal("accItalic"),"set:accItalic:"+(spVal("accItalic")?"":"1"),"<i>Italic</i>"));}
   return h;}
-function spAccSum(){const n=(realWords||[]).filter(w=>w.accent).length; return n?n+" word"+(n>1?"s":"")+" marked":"Make key words stand out";}
+function spAccSum(){const n=(realWords||[]).filter(w=>w.accent&&!w.title).length; return n?n+" word"+(n>1?"s":"")+" marked":"Make key words stand out";}
 
 // ---------- presets + make it yours ----------
 function spGal(kind,names,cur,act,label){return "<div class='spgal"+" g-"+kind+"'>"+names.map(n=>{const u=spThumb(kind,n); return "<button type='button' class='sptile"+(n===cur?" on":"")+"' data-sp='"+act+":"+spEsc(n)+"' title='"+spEsc(label(n))+"'><span class='sppic'>"+(u?"<img alt='' src='"+u+"'>":"")+"</span><b>"+spEsc(label(n))+"</b></button>";}).join("")+"</div>";}
 const spNice=n=>{const s=String(n).replace(/^title\s*-\s*/i,"").replace(/karaoke$/i," karaoke").replace(/^shdw_/,"shadow ").replace(/[_]+/g," ").replace(/\s+/g," ").trim(); return s.charAt(0).toUpperCase()+s.slice(1);};
 function spPlaces(){const m=+spVal("marginBottom"); return [[1450,"Top"],[960,"Middle"],[750,"Low"],[430,"Bottom"]].map(([v,l])=>spChip(Math.abs(m-v)<45,"set:marginBottom:"+v,l)).join("");}
+const SP_SAVE="<button type='button' class='spmore' data-sp='savep' title='A new preset, or into the one you started from'>💾 Save preset…</button>";
 function spCapBody(){const names=[...Object.keys(savedStyles||{}).filter(n=>!isTitlePreset(n)),...Object.keys(BUILTIN_STYLES||{}).filter(n=>!savedStyles[n])].filter(n=>!_hiddenPresets.has(n)).sort((a,b)=>((savedStyles[a]&&!officialNames.has(a))?1:0)-((savedStyles[b]&&!officialNames.has(b))?1:0)||spNice(a).localeCompare(spNice(b)));
-  let h=spGal("cap",names,window._activePreset,"pre",n=>(officialNames.has(n)||!savedStyles[n]?"":"★ ")+spNice(n)); h+="<div id='spDirty'></div><h4>Make it yours</h4>";
+  let h=spGal("cap",names,spLook()?"":window._activePreset,"pre",n=>(officialNames.has(n)||!savedStyles[n]?"":"★ ")+spNice(n)); if(spLook())return h; h+="<h4>Make it yours</h4>";
   const C=[spCol("textColor",spLine()?"Quiet line":"Letters")]; if(spVal("karaokeOn"))C.push(spCol("karaokeColor",spVal("karaokeScope")==="line"?"Spoken line":"Spoken word")); if(spVal("kpOn"))C.push(spCol("kpColor","Box on the word")); if(spVal("plateOn"))C.push(spCol("plateColor","Plate"));
   if(spVal("strokeOn")){if(+spVal("strokeW")>0)C.push(spCol("strokeColor","Outline")); if(+spVal("strokeOuterW")>0)C.push(spCol("strokeOuterColor",+spVal("strokeW")>0?"Outer outline":"Outline"));} if(spVal("shadowOn"))C.push(spCol("shColor","Shadow")); if(spVal("scrimOn"))C.push(spCol("scrimColor","Darkening"));
   h+="<div class='spcols'>"+C.join("")+"</div>"+(spLine()?spLineRows():spRow("Font",spFonts("fontSelect",SP_FONTS)))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Place",spPlaces())
     +spRow("Lines",[["1","1"],["2","2"]].map(([v,l])=>spChip(String(spVal("maxLines"))===v,"lines:"+v,l)).join("")+"<span class='spgap'></span>"+[["none","Aa"],["uppercase","AA"]].map(([v,l])=>spChip((spVal("textCase")||"none")===v,"case:"+v,l)).join(""));
-  return h+"<button type='button' class='spmore' data-sp='all'>All settings: outline, shadow, plate, gradients…</button>"+(window._activePreset?"":"<button type='button' class='spmore' data-sp='savenew'>＋ Save as my preset</button>");}
+  return h+"<button type='button' class='spmore' data-sp='all'>All settings: outline, shadow, plate, gradients…</button>"+SP_SAVE;}
 function spKinBody(){const L=$("lyrLook"), names=L?[...L.querySelectorAll("option")].map(o=>o.value):[], lab=n=>{const o=[...L.options].find(x=>x.value===n); return o?o.textContent.replace(/\s*·.*$/,"").trim():n;};
-  let h=spGal("kin",names,typeof _lyrMine!=="undefined"&&_lyrMine?"u:"+_lyrMine:spVal("lyrLook"),"look",lab)+"<h4>Make it yours</h4><div class='spcols'>"+spCol("lyrHero1","Big 1")+spCol("lyrHero2","Big 2")+spCol("lyrMid","Middle")+spCol("lyrSmall","Small")+"</div>";
+  let h=spGal("kin",names,spLook()?"":typeof _lyrMine!=="undefined"&&_lyrMine?"u:"+_lyrMine:spVal("lyrLook"),"look",lab); if(spLook())return h; h+="<h4>Make it yours</h4><div class='spcols'>"+spCol("lyrHero1","Big 1")+spCol("lyrHero2","Big 2")+spCol("lyrMid","Middle")+spCol("lyrSmall","Small")+"</div>";
   h+=spRow("Big font",spFonts("lyrFontHero",SP_AFONTS,"As the look"))+spRow("Size",spRange("lyrBase","",60,320,1,spVal("lyrBase"),spVal("lyrBase")));
   h+=spRow("Place",[["0.2,0.4","Top"],["0.3,0.62","Varies"],["0.42,0.5","Centre"],["0.58,0.74","Low"]].map(([v,l])=>spChip(spVal("lyrZone")===v,"set:lyrZone:"+v,l)).join(""));
   h+=spRow("Layout",[["auto","Different"],["left","Left"],["center","Centre"],["right","Right"],["stairs","Stairs"],["zigzag","Zigzag"]].map(([v,l])=>spChip(spVal("lyrAlign")===v,"set:lyrAlign:"+v,l)).join(""))+spRow("Tilt",spRange("lyrTilt","",0,12,.5,spVal("lyrTilt"),spVal("lyrTilt")+"°"));
   h+="<div class='sphint'>Double-click a word on the video: big → middle → small.</div>";
-  return h+"<div class='sp2'><button type='button' class='spmore' data-sp='shuffle'>🎲 Shuffle the layout</button><button type='button' class='spmore' data-sp='all'>All settings</button></div>";}
-function spTitleBody(){const names=Object.keys(savedStyles||{}).filter(n=>isTitlePreset(n)&&!_hiddenPresets.has(n)).sort(), ed=spEdTitle();
+  return h+"<div class='sp2'><button type='button' class='spmore' data-sp='shuffle'>🎲 Shuffle the layout</button><button type='button' class='spmore' data-sp='all'>All settings</button><button type='button' class='spmore' data-sp='savelook'>💾 Save look…</button></div>";}
+function spTitleBody(){const names=Object.keys(savedStyles||{}).filter(n=>isTitlePreset(n)&&!_hiddenPresets.has(n)).sort((a,b)=>{const r=n=>officialNames.has(n)?(((savedStyles[n].plate||{}).shape)?1:2):0; return r(a)-r(b)||a.localeCompare(b);}),   // yours, then the bands, then the plain pairs
+     ed=spEdTitle()&&!spLook();
   let h=spGal("title",names,ed?window._activePreset:"","tpre",spNice); if(!ed)return h;
-  h+="<div id='spDirty'></div><h4>Make it yours</h4><div class='spcols'>"+spCol("textColor","First font")+spCol("accentColor","Second font")+(spVal("plateOn")?spCol("plateColor","Band"):"")+(spVal("shadowOn")?spCol("shColor","Shadow"):"")+"</div>";
+  h+="<h4>Make it yours</h4>"+spSplitRow()+"<div class='spcols'>"+spCol("textColor","First font")+spCol("accentColor","Second font")+(spVal("plateOn")?spCol("plateColor","Band"):"")+(spVal("shadowOn")?spCol("shColor","Shadow"):"")+(spVal("accStroke")==="own"?spCol("accStrokeColor","Outline"):(+spVal("strokeW")>0?spCol("strokeColor","Outline"):""))+"</div>";
+  if(spVal("plateOn")){const B=spVidCols(); h+=spRow("Band",[["rect","Box"],["soft","Soft"],["slant","Slanted"]].map(([v,l])=>spChip(spVal("plateShape")===v,"set:plateShape:"+v,l)).join("")+"<span class='spgap'></span>"+[["all","All"],["first","1st"],["second","2nd"]].map(([v,l])=>spChip(spVal("platePart")===v,"set:platePart:"+v,l)).join("")); if(B.length)h+=spRow("From video",B.map(c=>"<button type='button' class='spsw' data-sp='set:plateColor:"+c+"' title='Band in this colour of the video' style='background:"+c+"'></button>").join(""));}
   h+=spRow("First font",spFonts("fontSelect",SP_FONTS))+spRow("Second",spFonts("accFont",SP_AFONTS,"The same"))+spRow("Size",spRange("fontSize","",40,260,1,spVal("fontSize"),spVal("fontSize")))+spRow("Second size",spRange("accScale","",60,220,1,spVal("accScale"),spVal("accScale")+"%"))+spRow("Place",spPlaces());
-  return h+"<div class='sphint'>Second font: Alt + right-click a line on the video. New line: Shift + Enter in Captions.</div><button type='button' class='spmore' data-sp='all'>All settings of this title</button>";}
+  return h+"<button type='button' class='spmore' data-sp='all'>All settings of this title</button>"+SP_SAVE;}
+
+// ---------- a title's two fonts: where the second one starts ----------
+const spTtlW=()=>{const c=spEdTitle()&&_caps[_sentEdit.k]; return c?c.words.map(w=>w.i).filter(i=>(realWords||[])[i]):[];};
+function spSplitAt(I){const j=I.findIndex(i=>realWords[i].accent); return j<0?I.length:j;}
+function spSplitRow(){const I=spTtlW(); if(I.length<2)return ""; const j=spSplitAt(I);
+  return "<div class='sphint'>Click the word where the <b>second font</b> starts.</div><div class='sprow'><div>"+I.map((i,n)=>spChip(false,"split:"+n,spEsc(realWords[i].word||realWords[i].text||"")).replace("class='spc","class='spc"+(realWords[i].accent?" w2":""))).join("")+(j<I.length?"<button type='button' class='splink' data-sp='split:-1'>One font</button>":"")+"</div></div>";}
+// two even parts at a natural place: after a comma or a pause, before «in / for / with…», never after «a / my / the»
+function spSplitBest(ws){const n=ws.length; if(n<2)return n; const P=((typeof CAPTION_RULES!=="undefined"&&CAPTION_RULES)||{}).phrase_wrap||{}, L=typeof capLang==="function"?capLang():"en", S=k=>new Set(((P[k]||{})[L]||[]).map(x=>String(x).toLowerCase())), st=S("strong"), wk=S("weak"), ne=S("no_end");
+  const t=ws.map(w=>String(w.word||w.text||"")), low=t.map(x=>x.toLowerCase().replace(/[^\p{L}\p{N}']/gu,"")), len=(a,b)=>t.slice(a,b).join(" ").length, T=len(0,n); let best=n,bc=1e9;
+  for(let j=1;j<n;j++){let c=Math.abs(len(0,j)-len(j,n))/T*10; const g=+ws[j].start-+ws[j-1].end;
+    c+=(/[,.!?:;—-]$/.test(t[j-1])||g>=.25)?0:st.has(low[j])?.5:wk.has(low[j])?1:3; if(ne.has(low[j-1])||st.has(low[j-1]))c+=6; if(/^\d+$/.test(low[j-1]))c+=8; if(ws[j-1].brk==="nl")c-=20; if(c<bc){bc=c;best=j;}}
+  return best;}
+function spSplit(n,quiet){const I=spTtlW(); if(I.length<2)return; if(!quiet&&typeof txtSnap==="function")txtSnap("▤ second font"); const ws=realWords.map(w=>({...w})), was=spSplitAt(I);
+  if(was>0&&was<I.length&&ws[I[was-1]].brk==="nl")delete ws[I[was-1]].brk;
+  I.forEach((i,q)=>{if(n>0&&q>=n)ws[i].accent=true; else if(n===0)ws[i].accent=true; else delete ws[i].accent;}); if(n>0)ws[I[n-1]].brk="nl"; commitWords(ws); if(typeof scheduleLayout==="function")scheduleLayout();}
+// colours of the frame for a band: the strongest hues, dark enough for white letters
+var _spVC={k:"",c:[]};
+function spVidCols(){try{if(!videoLoaded||!video.videoWidth)return []; const k=(video.currentSrc||"")+"|"+Math.round(video.currentTime/2); if(_spVC.k===k)return _spVC.c;
+    const c=document.createElement("canvas"); c.width=54; c.height=54; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(video,0,0,54,54); const D=g.getImageData(0,0,54,54).data, H=Array.from({length:12},()=>[0,0,0]);
+    for(let i=0;i<D.length;i+=4){const r=D[i]/255,gg=D[i+1]/255,b=D[i+2]/255,M=Math.max(r,gg,b),m=Math.min(r,gg,b),d=M-m; if(d<.12||M<.15)continue; let h=M===r?((gg-b)/d+6)%6:M===gg?(b-r)/d+2:(r-gg)/d+4; const q=H[Math.round(h*2)%12], w=d*d; q[0]+=w; q[1]+=(Math.round(h*2)===12?h-6:h)*w; q[2]+=w*(d/M);}
+    const hex=(h,s,l)=>{h=(h+6)%6; const f=n=>{const z=(n+h*2)%12, a=s*Math.min(l,1-l); return Math.round(255*(l-a*Math.max(-1,Math.min(z-3,9-z,1)))).toString(16).padStart(2,"0");}; return "#"+f(0)+f(8)+f(4);};
+    const out=H.filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(q=>hex(q[1]/q[0],Math.max(.5,Math.min(.8,q[2]/q[0])),.4)); if(out.length){const q=H.slice().sort((a,b)=>b[0]-a[0])[0]; out.push(hex(q[1]/q[0]+3,.55,.36));}
+    _spVC={k,c:out}; return out;}catch(_){return [];}}
 
 // ---------- the panel ----------
-function spHead(){const m=spMode(), ks=spCapSel(), E=_sentEdit, W=spWord(); if(!W)sp.word=false;
-  const T=(k,l,h,c)=>"<button type='button' class='sptab "+c+(m===k?" on":"")+"' data-sp='tab:"+k+"'><b>"+l+"</b><span>"+h+"</span></button>";
+function spHead(){const act=spAct(), cx=act+"|"+(_sentEdit?_sentEdit.k:""); if(sp.ctx!==cx){sp.ctx=cx; if(!sp.keep)sp.view=null; sp.keep=false;} const m=spMode(), ks=spCapSel(), E=_sentEdit, W=spWord(); if(!W)sp.word=false;
+  const T=(k,l,h,c)=>"<button type='button' class='sptab "+c+(m===k?" on":"")+(act===k?" act":"")+"' data-sp='tab:"+k+"' title='"+(act===k?"On now":"Look at the styles: nothing changes until you click one")+"'><b>"+l+"</b><span>"+h+"</span></button>";
   let h="<div class='sptabs'>"+T("cap","Captions","words in lines","c")+T("kin","Kinetic","big and small words","k")+T("title","Title","one headline","t")+"</div>";
   const S=[spChip(!E&&!sp.word,"scope:all","All text","The style of all captions")];
-  if(E)S.push(spChip(!sp.word,"scope:cap",(E.cap?(spEdTitle()?"Title":"Caption "):"Sentence ")+(spEdTitle()?"":(E.k+1)),"Only this one"));
-  if(ks&&!(E&&ks.length===1&&ks[0]===E.k))S.push(spChip(false,"scope:sel",ks.length>1?"These "+ks.length+" captions":"Caption "+(ks[0]+1),"Style only what is selected on the left"));
+  if(E)S.push(spChip(!sp.word,"scope:cap",(E.cap?(spEdTitle()?"Title":"Caption "):"Sentence ")+(spEdTitle()?"":(E.k+1)),"Only this one").replace("class='spc","class='spc work"));
+  if(ks&&!(E&&ks.length===1&&ks[0]===E.k))S.push(spChip(false,"scope:sel",ks.length>1?"These "+ks.length+" captions":(capIsTitle(_caps[ks[0]])?"Title ":"Caption ")+(ks[0]+1),"Style only what is selected on the left"));
   if(W&&m!=="kin")S.push(spChip(sp.word,"scope:word","Word “"+spEsc(W.t.slice(0,18))+"”","The accent of this word"));
   h+="<div class='spscope'><span>Working on</span>"+S.join("")+(E&&!spEdTitle()?"<button type='button' class='splink' data-sp='back'>As all captions</button>":"")+"</div>"; return h;}
 function spBody(){const m=spMode();
   if(sp.word)return "<section class='spsec open'><div class='spbd first'>"+spAccBody()+"</div></section>";
-  if(m==="title"){const ed=spEdTitle(), ks=spCapSel(); let h="";
-    if(!ed)h+="<div class='sphint big'>"+(ks?"<button type='button' class='spgo' data-sp='mktitle'>Make "+(ks.length>1?"these "+ks.length+" captions one title":"caption "+(ks[0]+1)+" a title")+"</button> or click a preset below.":"A title is a caption shown all at once, in two fonts. Select a caption on the left, then click a preset. <button type='button' class='splink' data-sp='text'>Open Captions</button>")+"</div>";
+  const E=_sentEdit, who=E?(spEdTitle()?"this title":"caption "+(E.k+1)):"all text", note=x=>"<div class='sphint big'>"+x+"</div>";
+  if(m==="title"){const ed=spEdTitle()&&!spLook(), ks=spCapSel(), is=ks&&ks.length===1&&capIsTitle(_caps[ks[0]]); let h="";
+    if(!ed)h+=note(spEdTitle()?"This title is drawn as Kinetic. Click a preset to make it a plain title.":is?"<button type='button' class='spgo' data-sp='mktitle'>Edit title "+(ks[0]+1)+"</button> or click a preset below.":ks?"<button type='button' class='spgo' data-sp='mktitle'>Make "+(ks.length>1?"these "+ks.length+" captions one title":"caption "+(ks[0]+1)+" a title")+"</button> or click a preset below.":"A title is a caption shown all at once, in two fonts. Select a caption on the left, then click a preset. <button type='button' class='splink' data-sp='text'>Open Captions</button>");
     h+=spSec("preset","Preset",ed?(window._activePreset?spNice(window._activePreset):"Your own"):"Two fonts in one click",spTitleBody); if(ed)h+=spSec("motion","Motion",spMotSum(),spMotBody)+"<button type='button' class='spmore' data-sp='untitle'>Aa Make it a caption again</button>"; return h;}
-  if(m==="kin")return spSec("preset","Look",(()=>{const L=$("lyrLook"), o=L&&L.options[L.selectedIndex]; return o?o.textContent:"";})(),spKinBody)+spSec("motion","Motion",spMotSum(),spMotBody);
+  if(m==="kin"){const o=$("lyrLook")&&$("lyrLook").options[$("lyrLook").selectedIndex];
+    if(spLook())return note("Click a look and "+who+" becomes Kinetic"+(spEdTitle()?" (and stops being a title)":"")+". <button type='button' class='spgo k' data-sp='kinon'>⚡ Turn on Kinetic</button>")+spSec("preset","Look","Just looking",spKinBody);
+    return spSec("preset","Look",o?o.textContent:"",spKinBody)+spSec("motion","Motion",spMotSum(),spMotBody);}
+  if(spLook())return note("Kinetic is on now. <button type='button' class='spgo c' data-sp='capon'>Aa Back to captions</button> or click a preset.")+spSec("preset","Preset","Just looking",spCapBody);
   return spSec("preset","Preset",window._activePreset?spNice(window._activePreset):"Your own",spCapBody)+spSec("motion","Motion",spMotSum(),spMotBody)+spSec("accent","Accent",spAccSum(),spAccBody);}
+// turning them on: Kinetic (starts without animation, Val) · plain captions again · a title is a caption again (its look and its second font go too)
+function spKinOn(){if(spVal("lyrOn"))return; if(!spVal("lyrAnimIn")&&!spVal("lyrAnimType")&&!spVal("lyrAnimOut"))["lyrAnimIn","lyrAnimType","lyrAnimOut"].forEach(x=>spSet(x,"none"));
+  spSet("lyrOn",true); setStatus("⚡ Kinetic for "+(_sentEdit?"this caption":"all text")+". Back: the Captions tab.","ok");}
+function spUntitle(){const E=_sentEdit; if(!E)return; const k=E.k, I=new Set(spTtlW()); const m=E.rec; sentEditDone(); if(typeof txtSnap==="function")txtSnap("Aa caption again"); {const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1); _effCache={k:"",t:0,v:null};}   // saved first, so Cmd+Z brings its look back too
+  commitWords((realWords||[]).map((w,i)=>{if(!I.has(i))return w; const x={...w}; delete x.title; delete x.accent; if(x.brk==="nl")delete x.brk; return x;})); setStatus("Aa Caption "+(k+1)+" is a caption again, as all the others. Cmd+Z brings the title back.","ok");}
 function spRender(){const B=$("spBody"); if(!B||!sp.on||sp.hold)return; const P=B.closest(".ipane"); if(!P||P.style.display==="none"||!P.offsetParent)return;
   const h=spHead(), b=spBody(); if($("spHead")._h!==h){$("spHead")._h=h; $("spHead").innerHTML=h;}
-  if(sp.html!==b){sp.html=b; const bar=$("presetDirtyBar"); if(bar)$("spPark").appendChild(bar); const g=B.querySelector(".spgal"), st=g?g.scrollTop:0, gk=g&&g.className; B.innerHTML=b; const g2=B.querySelector(".spgal"); if(g2&&g2.className===gk)g2.scrollTop=st; else if(g2){const on=g2.querySelector(".on"); if(on)g2.scrollTop=Math.max(0,on.offsetTop-g2.offsetTop-90);}}
-  const slot=$("spDirty"), bar=$("presetDirtyBar"); if(slot&&bar&&bar.parentElement!==slot)slot.appendChild(bar);
+  if(sp.html!==b){sp.html=b; const g=B.querySelector(".spgal"), st=g?g.scrollTop:0, gk=g&&g.className; B.innerHTML=b; const g2=B.querySelector(".spgal"); if(g2&&g2.className===gk)g2.scrollTop=st; else if(g2){const on=g2.querySelector(".on"); if(on)g2.scrollTop=Math.max(0,on.offsetTop-g2.offsetTop-90);}}
   if(!sp.raf&&B.querySelector(".spdemo"))sp.raf=requestAnimationFrame(spTick);}
 let _spT=0; function spSoon(ms){clearTimeout(_spT); _spT=setTimeout(spRender,ms||60);}
 function spMode2(on){sp.on=on; try{localStorage.setItem("cs_simple",on?"1":"0");}catch(_){} const P=$("spTop")&&$("spTop").parentElement; if(!P)return; P.classList.toggle("spon",on);
   $("spTop").querySelectorAll("[data-spm]").forEach(b=>b.classList.toggle("on",(b.dataset.spm==="1")===on));
-  const bar=$("presetDirtyBar"), pb=document.querySelector(".pbar"); if(!on&&bar&&pb)pb.appendChild(bar); sp.html=""; if(on)spRender(); else if(typeof kfRefresh==="function")kfRefresh();}
+  sp.html=""; if(on)spRender(); else if(typeof kfRefresh==="function")kfRefresh();}
+// the caption(s) selected on the left → a title being edited; a title that is there already just opens
+function spTitleGo(then){const ks=spCapSel(); if(!ks){setStatus("Select a caption on the left first: it becomes the title.",""); return;} const c=_caps[ks[0]];
+  if(ks.length===1&&capIsTitle(c))sentEditStart(ks[0],undefined,[c.a,c.next]); else capTitleMany(ks,true);
+  let n=0; const w=()=>{if(spEdTitle()){if(then)then();} else if(++n<30)setTimeout(w,100);}; setTimeout(w,ks.length===1&&capIsTitle(c)?0:300);}
 function spClick(act,btn){const i=act.indexOf(":"), k=i<0?act:act.slice(0,i), v=i<0?"":act.slice(i+1);
   const caps=()=>{const L=$("insLeft"); if(L&&L.classList.contains("col")&&$("ilRail"))$("ilRail").click(); const b=document.querySelector("#txtViewSeg [data-v='caps']"); if(b)b.click();};
   if(k==="open")sp.open=sp.open===v?"":v;
   else if(k==="set"){const j=v.indexOf(":"); spSet(v.slice(0,j),v.slice(j+1));}
   else if(k==="pair"){const p=lnPair(v), s=$("fontSelect"); if(p){s._pair=true; spSet("fontSelect",p.q); s._pair=false; spSet("karaokeFont",p.s);}}
-  else if(k==="tab"){sp.word=false;
-    if(v==="title"){sp.title=true; sp.open="preset";}
-    else{sp.title=false; if(spEdTitle())sentEditDone(); if(v==="kin"&&!spVal("lyrOn")){if(!spVal("lyrAnimIn")&&!spVal("lyrAnimType")&&!spVal("lyrAnimOut"))["lyrAnimIn","lyrAnimType","lyrAnimOut"].forEach(x=>spSet(x,"none"));   // Kinetic starts without animation (Val)
-          spSet("lyrOn",true); setStatus("⚡ Kinetic for "+(_sentEdit?"this caption":"all text")+". Back: the Captions tab.","ok");} else if(v==="cap"&&spVal("lyrOn"))spSet("lyrOn",false);}}
-  else if(k==="scope"){if(v==="word")sp.word=true; else{sp.word=false; if(v==="all"){sp.title=false; if(_sentEdit)sentEditDone();} else if(v==="sel"){const ks=spCapSel(); if(ks){sp.title=false; if(ks.length>1)capStyleMany(ks); else{const c=_caps[ks[0]]; sentEditStart(ks[0],undefined,[c.a,c.next]);}}}}}
+  else if(k==="tab"){sp.word=false; sp.view=v; if(v==="title"||v==="kin")sp.open="preset";
+    if(v==="cap"&&spEdTitle()){sentEditDone(); sp.keep=true;}   // the title stays a title, the panel goes to all text
+    else if(v==="cap"&&spAct()==="kin"){spSet("lyrOn",false); setStatus("Aa Plain captions. Kinetic is one click away with the same look.","ok");}}   // Val: Captions = Kinetic off
+  else if(k==="kinon")spKinOn();
+  else if(k==="capon")spSet("lyrOn",false);
+  else if(k==="split")spSplit(+v<0?-1:+v);
+  else if(k==="savep"){const r=btn.getBoundingClientRect(); presetSaveMenu(new window.MouseEvent("click",{cancelable:true,clientX:r.left,clientY:r.bottom+4})); return;}
+  else if(k==="savelook")lyrMySave();
+  else if(k==="scope"){if(v==="word")sp.word=true; else{sp.word=false; if(v==="all"){if(_sentEdit)sentEditDone();} else if(v==="sel"){const ks=spCapSel(); if(ks){if(ks.length>1)capStyleMany(ks); else{const c=_caps[ks[0]]; sentEditStart(ks[0],undefined,[c.a,c.next]);}}}}}
   else if(k==="back")sentEditDone(true);
-  else if(k==="pre"){const c=[...document.querySelectorAll("#presets .preset")].find(x=>x.dataset.pname===v); if(c)c.click(); setStatus("Preset: "+spNice(v),"ok");}
-  else if(k==="tpre"){const put=()=>{const c=[...document.querySelectorAll("#titleStBody .preset")].find(x=>x.dataset.pname===v); if(c)c.click(); spSoon(50);};
-    if(spEdTitle())put(); else{const ks=spCapSel(); if(!ks)setStatus("Select a caption on the left first: it becomes the title.",""); else{capTitleMany(ks,true); let n=0; const w=()=>{if(spEdTitle())put(); else if(++n<30)setTimeout(w,100);}; setTimeout(w,300);}}}
-  else if(k==="mktitle"){const ks=spCapSel(); if(ks)capTitleMany(ks,true);}
-  else if(k==="untitle"){const q=_sentEdit&&_sentEdit.k; sentEditDone(); sp.title=false; if(q!=null)capTitleSet(q,false);}
-  else if(k==="look"){const L=$("lyrLook"); L.value=v; L.dispatchEvent(new Event("change",{bubbles:true}));}
+  else if(k==="pre"){if(spLook())spSet("lyrOn",false); const c=[...document.querySelectorAll("#presets .preset")].find(x=>x.dataset.pname===v); if(c)c.click(); setStatus("Preset: "+spNice(v),"ok");}
+  else if(k==="tpre"){const was=spEdTitle(), put=()=>{const y=spVal("marginBottom"), c=[...document.querySelectorAll("#titleStBody .preset")].find(x=>x.dataset.pname===v); if(spVal("lyrOn"))spSet("lyrOn",false); if(c)c.click(); if(was)spSet("marginBottom",y);   // a title keeps its place while you try presets
+      const I=spTtlW(); if(I.length>1&&!I.some(i=>realWords[i].accent))spSplit(spSplitBest(I.map(i=>realWords[i])),true); spSoon(50);};
+    if(was)put(); else spTitleGo(put);}
+  else if(k==="mktitle")spTitleGo();
+  else if(k==="untitle")spUntitle();
+  else if(k==="look"){spKinOn(); const L=$("lyrLook"); L.value=v; L.dispatchEvent(new Event("change",{bubbles:true}));}
   else if(k==="mo"){const x=SP_MO[+v]; spMotSet(x[1],x[2],x[3]);} else if(k==="min")spMotSet(v,null,null); else if(k==="mwd")spMotSet(null,v,null); else if(k==="mou")spMotSet(null,null,v);
   else if(k==="kfx")spFxSet("lyrHeroFx","lyrHeroFx2",v); else if(k==="afx")spFxSet("accMotion","accMotion2",v);
   else if(k==="acase"){const b=[...document.querySelectorAll("#accCaseSeg button")].find(x=>x.dataset.v===v); if(b)b.click();}
@@ -189,11 +237,11 @@ function spClick(act,btn){const i=act.indexOf(":"), k=i<0?act:act.slice(0,i), v=
   else if(k==="acc")accSwitch(v); else if(k==="accadd"){accAdd(); if(sp.word&&spWord()){const w=spWord(); sentAccent(w.i0,w.i1,accTab,true);}} else if(k==="accdel")accDel(accTab);
   else if(k==="wacc"){const w=spWord(); if(w){sentAccent(w.i0,w.i1,v===""?null:(v==="a1"?true:v),true); if(v)accSwitch(v);}}
   else if(k==="font"){const s=$(v); if(s){if(v==="accFont"&&typeof fillAccFont==="function")fillAccFont(); if(v==="lyrFontHero"&&typeof lyrFillFonts==="function")lyrFillFonts(); fpOpen(s,btn,x=>{if(s.value!==x)spSet(v,x);});}}
-  else if(k==="sep")sp.sep=!sp.sep; else if(k==="accall")sp.acc=!sp.acc; else if(k==="shuffle")$("lyrShuffle").click(); else if(k==="savenew")saveCurrentStyle(); else if(k==="all"){spMode2(false); return;} else if(k==="text")caps();
+  else if(k==="sep")sp.sep=!sp.sep; else if(k==="accall")sp.acc=!sp.acc; else if(k==="shuffle")$("lyrShuffle").click(); else if(k==="all"){spMode2(false); return;} else if(k==="text")caps();
   spRender(); spSoon(160);}
 (function spInit(n){const P=document.querySelector("#quickPanel .ipane[data-ip='style']"); if(!P){if(n<60)setTimeout(()=>spInit(n+1),300); return;}
   const top=document.createElement("div"); top.id="spTop"; top.innerHTML="<button type='button' data-spm='1' title='Presets, colours, motion and accents'>Simple</button><button type='button' data-spm='0' title='Every setting, as before'>All settings</button>";
-  const box=document.createElement("div"); box.id="spBox"; box.innerHTML="<div id='spHead'></div><div id='spBody'></div><div id='spPark' style='display:none'></div>"; P.prepend(top,box);
+  const box=document.createElement("div"); box.id="spBox"; box.innerHTML="<div id='spHead'></div><div id='spBody'></div>"; P.prepend(top,box);
   top.onclick=e=>{const b=e.target.closest("[data-spm]"); if(b)spMode2(b.dataset.spm==="1");};
   box.addEventListener("click",e=>{const b=e.target.closest("[data-sp]"); if(b&&box.contains(b)){e.preventDefault(); spClick(b.dataset.sp,b);}});
   // a slider / a colour being moved: write it live, redraw the panel only when it is let go

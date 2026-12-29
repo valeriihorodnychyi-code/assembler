@@ -1,0 +1,198 @@
+{
+  "font_name": "Fira_Sans_Extra_Condensed/FiraSansExtraCondensed-ExtraBoldItalic.ttf",
+  "font_size": 92,
+  "text_color": [
+    27,
+    23,
+    32,
+    255
+  ],
+  "text_case": "uppercase",
+  "wrap_mode": "chars",
+  "max_chars_per_line": 15,
+  "words_per_line": 3,
+  "max_lines": 6,
+  "line_spacing": 24,
+  "margin_bottom": 620,
+  "box_offset_y": 0,
+  "force_single_line": false,
+  "punctuation": "all",
+  "hold_last": false,
+  "stroke_on": true,
+  "stroke": {
+    "width": 0,
+    "color": [
+      27,
+      23,
+      32,
+      255
+    ]
+  },
+  "stroke_outer": {
+    "width": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "shadow": {
+    "enabled": false,
+    "offset_x": 0,
+    "offset_y": 0,
+    "glow_blur": 18,
+    "color": [
+      0,
+      0,
+      0,
+      150
+    ]
+  },
+  "shadow2": {
+    "enabled": false,
+    "offset_x": 0,
+    "offset_y": 4,
+    "glow_blur": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "plate_shadow": {
+    "enabled": false,
+    "offset_x": 0,
+    "offset_y": 8,
+    "glow_blur": 0,
+    "color": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "plate": {
+    "enabled": true,
+    "per_line": true,
+    "color": [
+      242,
+      194,
+      48,
+      255
+    ],
+    "pad_x": 44,
+    "pad_y": 20,
+    "border_radius": 0,
+    "shape": "slant",
+    "part": "first"
+  },
+  "scrim": {
+    "enabled": false,
+    "color": [
+      0,
+      0,
+      0,
+      150
+    ],
+    "pad": 40,
+    "feather": 70,
+    "fade": 0.25
+  },
+  "gradient": {
+    "colors": [
+      [
+        255,
+        90,
+        44,
+        255
+      ],
+      [
+        255,
+        212,
+        0,
+        255
+      ]
+    ],
+    "direction": "vertical",
+    "on_text": false,
+    "on_active": false,
+    "on_plate": false
+  },
+  "karaoke": {
+    "enabled": false,
+    "active_color": [
+      255,
+      212,
+      0,
+      255
+    ]
+  },
+  "accent": {
+    "color": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "gradient": false,
+    "font_name": "BebasNeue-Regular.ttf",
+    "italic": false,
+    "scale": 1.24,
+    "case": "uppercase",
+    "stroke": {
+      "mode": "own",
+      "width": 9,
+      "color": [
+        27,
+        23,
+        32,
+        255
+      ]
+    },
+    "shadow": {
+      "mode": "none",
+      "offset_x": 0,
+      "offset_y": 0,
+      "glow_blur": 22,
+      "color": [
+        255,
+        190,
+        150,
+        190
+      ]
+    },
+    "plate": {
+      "enabled": false,
+      "color": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "pad_x": 14,
+      "pad_y": 6,
+      "border_radius": 10
+    }
+  },
+  "karaoke_plate": {
+    "enabled": false,
+    "color": [
+      255,
+      92,
+      57,
+      255
+    ],
+    "pad_x": 14,
+    "pad_y": 6,
+    "border_radius": 10
+  },
+  "animation": {
+    "type": "none",
+    "speed": 0.25,
+    "in": "rise",
+    "out": "fade",
+    "io": 0.3
+  }
+}

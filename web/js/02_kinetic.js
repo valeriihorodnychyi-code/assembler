@@ -242,7 +242,7 @@ async function lyrApplyText(){const txt=($("lyrText")&&$("lyrText").value)||""; 
   try{const r=await fetch(API+"/api/text/song",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({words:realWords,text:txt})});
     const d=await r.json(); if(!r.ok)throw new Error(d.detail||"failed");
     if(typeof txtSnap==="function")txtSnap("⚡ exact text"); commitWords(d.words);
-    if(!lyricsOn()&&$("lyrOn")){$("lyrOn").checked=true; lyrChanged();}
+    if(!lyricsOn()&&$("lyrOn")){$("lyrOn").checked=true; $("lyrOn").dispatchEvent(new Event("change",{bubbles:true}));}
     setStatus("⚡ Text: "+(d.fixes||[]).length+" fixes, "+d.blocks+" block(s) by lines."+((d.fixes||[]).length?" E.g.: «"+d.fixes[0].from+"» → «"+d.fixes[0].to+"».":""),"ok");}
   catch(e){setStatus("Text: "+e.message,"err");}}
 function lyrQuickSync(){const b=$("lyrQuick"); if(b)b.classList.toggle("on",lyricsOn());}
