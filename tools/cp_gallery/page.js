@@ -142,13 +142,15 @@ const G0=canvas.getContext("2d");
 const BG=[10,2,3,4,5,6,7,8,9,1].map(n=>"w/"+n+".jpg"); /* the dark drama shot first: every caption reads on it */ let bgi=null, own=null, B=null, t=0, run=true, ended=false, seq=0, dirty=true, act=-1;
 const cover=(g,im,W,H)=>{const w=im.videoWidth||im.naturalWidth||im.width,h=im.videoHeight||im.naturalHeight||im.height,k=Math.max(W/w,H/h); g.drawImage(im,(W-w*k)/2,(H-h*k)/2,w*k,h*k);};
 function setBg(n){if(n==="own"){bgi=own; dirty=true; bgs(); return;} S.bg=n; save(); bgs(n); fetch(BG[n-1]).then(r=>r.blob()).then(createImageBitmap).then(im=>{if(onBg===n){bgi=im; dirty=true;}}).catch(()=>{});}
-let onBg=1; function bgs(n){onBg=n||"own"; $("bgs").innerHTML='<label tabindex="-1">Свій кадр<input type="file" id="up" accept="image/*,video/*"></label>'+(own?`<button data-b="own" aria-pressed="${onBg==="own"}" aria-label="Твій кадр" style="background-image:url(${own.toDataURL("image/jpeg",.6)})"></button>`:"")+BG.map((b,i)=>`<button data-b="${i+1}" aria-pressed="${onBg===i+1}" aria-label="Кадр із нашого відео ${i+1}" style="background-image:url(${b})"></button>`).join("");}
-$("bgs").onclick=e=>{const b=e.target.closest("button"); if(b)setBg(b.dataset.b==="own"?"own":+b.dataset.b);};
+let onBg=1; function bgs(n){onBg=n||"own"; $("bgs").innerHTML='<label tabindex="-1">Свій кадр<input type="file" id="up" accept="image/*,video/*"></label>'+(own?`<button data-b="own" aria-pressed="${onBg==="own"}" aria-label="Твій кадр" style="background-image:url(${own.toDataURL("image/jpeg",.6)})"></button>`:"")+BG.map((b,i)=>`<button data-b="${i+1}" aria-pressed="${(auto()&&BY[cur].k==="title"?3:onBg)===i+1}" aria-label="Кадр із нашого відео ${i+1}" style="background-image:url(${b})"></button>`).join("");}
+$("bgs").onclick=e=>{const b=e.target.closest("button"); if(b){S.bgu=1; setBg(b.dataset.b==="own"?"own":+b.dataset.b);}};
 $("bgs").onchange=e=>{const f=e.target.files&&e.target.files[0]; if(f)ownFrame(f);};
 function ownFrame(f){const u=URL.createObjectURL(f), L=$("bgs").querySelector("label"), keep=im=>{own=document.createElement("canvas"); own.width=720; own.height=1280; cover(own.getContext("2d"),im,720,1280); URL.revokeObjectURL(u); setBg("own");}, bad=()=>{L.firstChild.textContent="Не відкрилось. JPG або MP4?";};
   if(f.type.startsWith("video")||/\.(mov|mp4|webm)$/i.test(f.name)){const v=document.createElement("video"); v.muted=v.playsInline=true; v.preload="auto"; v.onloadeddata=()=>{v.onseeked=()=>keep(v); v.currentTime=.05;}; v.onerror=bad; v.src=u; v.load();} else {const im=new Image; im.onload=()=>keep(im); im.onerror=bad; im.src=u;}}
 $("phone").ondragover=e=>e.preventDefault(); $("phone").ondrop=e=>{e.preventDefault(); const f=e.dataTransfer.files[0]; if(f)ownFrame(f);};
-function frame(g,B,t,playing){if(bgi)cover(g,bgi,1080,1920); else{g.fillStyle="#4b4957"; g.fillRect(0,0,1080,1920);} paint(g,B,t,playing);}
+// until a frame is chosen: the close-up, and for a title the man in full height (the top of the picture is free there)
+const auto=()=>!S.bgu&&S.bg===1&&onBg!=="own"; let tall=null; fetch(BG[2]).then(r=>r.blob()).then(createImageBitmap).then(im=>{tall=im; dirty=true;}).catch(()=>{});
+function frame(g,B,t,playing){const im=auto()&&tall&&B&&BY[B.id].k==="title"?tall:bgi; if(im)cover(g,im,1080,1920); else{g.fillStyle="#4b4957"; g.fillRect(0,0,1080,1920);} paint(g,B,t,playing);}
 // the new look is built first and shown whole: nothing of the old one is left in between
 async function rebuild(keep){const n=++seq, b=await build(cur); if(n!==seq)return; B=b; if(!keep){t=0; run=true; ended=false;} else if(ended)t=B.hold; act=-1; dirty=true; marks();}
 let last=0; function tick(now){const dt=Math.min(.1,(now-last)/1000); last=now;
@@ -256,7 +258,7 @@ function chips(){const c=k=>k==="all"?D.length:k==="new"?D.filter(x=>x.w).length
   $("moods").innerHTML=Object.entries(MOOD).map(([k,l])=>`<button data-m="${k}" aria-pressed="${mood===k}">${l}</button>`).join("");}
 const has=id=>sel.some(x=>x.id===id), shown=()=>["cap","kin","title"].flatMap(k=>{const g=D.filter(x=>x.k===k&&(kind==="all"||(kind==="new"?x.w:x.k===kind))&&(!mood||x.m===mood)&&(!q||(x.n+" "+x.d).toLowerCase().includes(q))); return [...g.filter(x=>!VAR.has(x.id)),...g.filter(x=>VAR.has(x.id))];});
 const card=x=>`<div class="card${x.id===cur?" cur":""}" data-id="${x.id}"><button class="see" aria-label="Приміряти ${x.n}"><span class="pv"><canvas width="440" height="330"></canvas>${x.w?'<span class="new">NEW</span>':""}</span><span class="cap">${x.n}<i>${x.d}</i></span></button><button class="add" aria-pressed="${has(x.id)}" aria-label="Вибрати ${x.n}"><span>${has(x.id)?"✓":"+"}</span></button></div>`;
-function list(){const L=shown(); see.disconnect(); hover=null;
+function list(){if(WI.size)wheel(); const L=shown(); see.disconnect(); hover=null;
   $("list").innerHTML=L.length?["cap","kin","title"].map(k=>{const g=L.filter(x=>x.k===k), a=g.filter(x=>!VAR.has(x.id)), v=g.filter(x=>VAR.has(x.id)); return g.length?`<h3 class="grp" style="--c:${TINT[k]}">${KIND[k][0]}</h3><p class="gnote">${KIND[k][1]}</p>${a.length?`<div class="grid">${a.map(card).join("")}</div>`:""}${v.length?`<div class="vars"><h4>${VN[k][0]}</h4><p class="gnote">${VN[k][1]}</p><div class="grid">${v.map(card).join("")}</div></div>`:""}`:"";}).join(""):'<p class="none">Такого стилю немає. Зніми один із фільтрів або зміни пошук.</p>';
   document.querySelectorAll(".card").forEach(e=>see.observe(e));}
 const pad=document.createElement("canvas"); pad.width=1080; pad.height=1920; const pg=pad.getContext("2d");
@@ -271,17 +273,30 @@ function bestT(X){let b=null,s=-1; const C=[]; X.ev.forEach(e=>{const c=C[C.leng
   const e=!X.ev[0].lyric&&(X.s.karaokeOn||X.s.kpOn)?b[Math.floor((b.length-1)/2)]:b[b.length-1]; return e.start+(e.end-e.start)*.6;}
 const queue=[]; let busy=false; async function pump(){if(busy)return; busy=true; while(queue.length){const c=queue.shift(); if(!c.isConnected)continue; const X=await build(c.dataset.id,1); c._x=X; if(hover!==c)cardPaint(c.querySelector("canvas"),X,bestT(X),false); await new Promise(r=>setTimeout(r));} busy=false;}
 const see=new IntersectionObserver(E=>E.forEach(({target:c,isIntersecting:on})=>{c._on=on; if(on&&!c._x){c._x=1; queue.push(c); pump();}}),{rootMargin:"200px"});
-function recard(id){document.querySelectorAll(".card").forEach(c=>{if(id&&c.dataset.id!==id)return; if(c._on){if(!queue.includes(c))queue.push(c);} else c._x=null;}); pump();}
+function recard(id){document.querySelectorAll(".card,.wi").forEach(c=>{if(id&&c.dataset.id!==id)return; if(c._on){if(!queue.includes(c))queue.push(c);} else c._x=null;}); pump();}
 let hover=null,h0=0; function live(now){if(!hover)return; const X=hover._x; if(X&&X.ev&&X.ev.length){const t=((now-h0)/1000)%(X.dur+.5); cardPaint(hover.querySelector("canvas"),X,t,true);} requestAnimationFrame(live);}
 $("list").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||still)return; const c=e.target.closest(".card"); if(c===hover)return; const p=hover; hover=c; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false); if(c&&!p){h0=performance.now(); requestAnimationFrame(live);} else h0=performance.now();});
 $("list").addEventListener("pointerleave",()=>{const p=hover; hover=null; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false);});
 
 const seen={cap:"cap-orange-keyword",kin:"kin-letter-trail",title:"title-slanted-ribbon"}; $("kt").onclick=e=>{const b=e.target.closest("button"); if(b&&b.dataset.k!==BY[cur].k)stage(seen[b.dataset.k],1);};
-function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("show").style.setProperty("--k",TINT[x.k]); seen[x.k]=id; $("kt").innerHTML=["cap","kin","title"].map(k=>`<button data-k="${k}" aria-pressed="${k===x.k}" style="--c:${TINT[k]};--a:${FILL[k]}"><b>${KIND[k][0]}</b>${SHORT[k]}</button>`).join(""); canvas.style.cursor=x.k==="kin"?"move":"ns-resize"; $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
+function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("show").style.setProperty("--k",TINT[x.k]); seen[x.k]=id; $("kt").innerHTML=["cap","kin","title"].map(k=>`<button data-k="${k}" aria-pressed="${k===x.k}" style="--c:${TINT[k]};--a:${FILL[k]}"><b>${KIND[k][0]}</b>${SHORT[k]}</button>`).join(""); canvas.style.cursor=x.k==="kin"?"move":"ns-resize"; if(auto())bgs(1); wheel(); $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
   $("pick").textContent=has(id)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(id)); document.querySelectorAll(".card").forEach(c=>c.classList.toggle("cur",c.dataset.id===id));
   edit=-1; reps(); sets(); $("sets").scrollTop=0; rebuild();
   if(jump){history.replaceState(null,"","#"+id); if(jump===2)$("show").scrollIntoView({behavior:still?"auto":"smooth",block:"start"});}}
-function step(d){const L=shown(); if(!L.length)return; const i=L.findIndex(x=>x.id===cur); stage(L[(i+d+L.length)%L.length].id,1);}
+const line=()=>{const L=shown(); return L.some(x=>x.id===cur)?L:D;};   // what the arrows walk through: the filtered styles, or all of them
+function step(d){const L=line(), n=L.length, i=L.findIndex(x=>x.id===cur); stage(L[((i+d)%n+n)%n].id,1);}
+/* the wheel: the chosen style in the middle, the next ones on both sides, so you see where an arrow takes you */
+const WI=new Map(); function wheel(){const H=$("wheel"), W=H.clientWidth||900, L=line(), n=L.length, i=L.findIndex(x=>x.id===cur), w0=W<600?118:152, SC=[1,.84,.74,.64,.55,.48,.42], keep=new Set(), max=Math.min(6,Math.floor((n-1)/2)); let x=0;
+  for(let k=0;k<=max;k++){const w=w0*SC[k]; if(k)x+=(k===1?w0/2+(W<600?52:66):w0*SC[k-1]/2+12)+w/2; if(x-w/2>W/2)break;
+    for(const d of k?[-1,1]:[1]){const z=L[((i+d*k)%n+n)%n]; keep.add(z.id); let e=WI.get(z.id); const fresh=!e;
+      if(fresh){e=document.createElement("button"); e.className="wi"; e.dataset.id=z.id; e.innerHTML='<canvas width="304" height="228"></canvas><span></span>'; e.lastChild.textContent=z.n; e.style.setProperty("--c",TINT[z.k]); e._on=true; WI.set(z.id,e); H.append(e); queue.push(e);}
+      const put=(X,o)=>{e.style.transform=`translateX(calc(-50% + ${X}px)) scale(${SC[k]}) perspective(700px) rotateY(${-d*Math.min(k,3)*9}deg)`; e.style.opacity=o;};
+      if(fresh){e.style.transition="none"; put(d*(x+60),0); e.offsetWidth; e.style.transition="";} put(d*x,k?Math.max(.4,1.08-.14*k):1);
+      e.style.width=w0+"px"; e.style.zIndex=9-k; e.classList.toggle("mid0",!k); e.tabIndex=k?0:-1; e.setAttribute("aria-label",k?"Перейти до "+z.n:z.n); e.title=z.n;}}
+  for(const [id,e] of WI)if(!keep.has(id)){e.style.opacity=0; e.style.pointerEvents="none"; WI.delete(id); setTimeout(()=>e.remove(),350);} pump();}
+{const H=$("wheel"); let x0=null, sw=false; H.addEventListener("click",e=>{const b=e.target.closest(".wi"); if(b&&!sw&&b.dataset.id!==cur)stage(b.dataset.id,1);});
+  H.addEventListener("touchstart",e=>{x0=e.touches[0].clientX; sw=false;},{passive:true}); H.addEventListener("touchend",e=>{if(x0==null)return; const d=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(d)>34){sw=true; sfxFrame(d<0?1:-1); step(d<0?1:-1); setTimeout(()=>sw=false,350);}});
+  let w=0; new ResizeObserver(()=>{if(H.clientWidth!==w){w=H.clientWidth; wheel();}}).observe(H);}
 
 /* ---- the note for the designer */
 function changes(id){const o=OV(id), x=BY[id], C=Object.fromEntries(colorsOf(id).map(c=>[c[0],c[1]])), r=[], k2=x.k==="title"&&!one(id)?"другий рядок":"ключове слово";
