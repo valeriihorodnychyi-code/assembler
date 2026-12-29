@@ -1682,5 +1682,9 @@ window.I18N_UA={
 "How far the word moves or grows: Kick, Pop, Rise. 1 = as before, 0.3 = a light touch": "Наскільки слово рухається або росте: Kick, Pop, Rise. 1 = як раніше, 0.3 = ледь помітно",
 "Our captions on these rows (in the preview and the render)": "Наші титри на цих рядках (у прев'ю і в рендері)",
 "No captions on these rows: the render goes without them, the words stay for later": "Без титрів на цих рядках: рендер іде без них, слова лишаються на потім",
-"The creative’s name: the file in the archive and in Finished Work. Without captions it ends in _nSub by itself": "Назва креативу: так зветься файл в архіві та у Finished Work. Без титрів сама закінчується на _nSub"
+"The creative’s name: the file in the archive and in Finished Work. Without captions it ends in _nSub by itself": "Назва креативу: так зветься файл в архіві та у Finished Work. Без титрів сама закінчується на _nSub",
+"Back to the preset as it was saved": "Повернути пресет, яким він збережений",
+"Save the changes into this preset": "Зберегти зміни в цей пресет",
+"A new preset ★ with your changes. The original stays as it is": "Новий пресет ★ з твоїми змінами. Оригінал лишається як був",
+"Your changes become the standard preset. The team gets it after Push and an update": "Твої зміни стають стандартним пресетом. Команда отримає його після Push і оновлення"
 };

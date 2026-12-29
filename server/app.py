@@ -1480,7 +1480,7 @@ def post_title_templates(req: TplReq):
 @app.get("/api/styles")
 def get_styles():
     # `official` = the shipped defaults (repo styles/); the UI shows these WITHOUT a ★.
-    return {"styles": st.list_styles(), "official": _official_names()}
+    return {"styles": st.list_styles(), "official": _official_names(), "shadowed": st.shadowed_names()}
 
 
 @app.get("/api/styles/{name}")
@@ -1529,15 +1529,33 @@ def delete_official_style(name: str):
     return {"deleted": name if ok else None, "official": _official_names(), "styles": st.list_styles()}
 
 
+def _trash_custom_style(fname: str) -> int:
+    """Move custom copies of a preset (shared folder + local mirror) to ~/.assembler/styles_trash. Nothing is erased."""
+    import time as _t
+    bin_, n = os.path.join(_ASSEMBLER_HOME, "styles_trash"), 0
+    for src in dict.fromkeys(os.path.abspath(x) for x in (st.STYLES_DIR, os.path.join(_ASSEMBLER_HOME, "styles"))):
+        p = os.path.join(src, fname)
+        if src == os.path.abspath(st.OFFICIAL_STYLES_DIR) or not os.path.exists(p):
+            continue
+        os.makedirs(bin_, exist_ok=True)
+        shutil.move(p, os.path.join(bin_, "%s %d-%d.json" % (fname[:-5], int(_t.time()), n)))
+        n += 1
+    return n
+
+
 @app.post("/api/styles/official")
 def post_official_style(body: SaveStyle):
     """Save a style into the SHIPPED defaults (repo styles/) so it becomes a permanent base
     preset — it travels with every code update and gets bundled into every repackaged .app.
-    Writes into the code's styles/ folder; the maintainer then Commits + Pushes it on GitHub."""
+    Writes into the code's styles/ folder; the maintainer then Commits + Pushes it on GitHub.
+    2.26.0: a custom preset with the same name would hide the new standard one → it goes to ~/.assembler/styles_trash."""
+    if not os.path.isdir(os.path.join(ROOT, ".git")):
+        raise HTTPException(403, "Standard presets can only be changed in the repository (run.command)")
     d = st.OFFICIAL_STYLES_DIR
     os.makedirs(d, exist_ok=True)
     path = st.save_style(body.name, body.style, styles_dir=d)
-    return {"saved": os.path.basename(path), "dir": d,
+    moved = _trash_custom_style(os.path.basename(path))
+    return {"saved": os.path.basename(path), "dir": d, "moved": moved,
             "official": _official_names(), "styles": st.list_styles()}
 
 

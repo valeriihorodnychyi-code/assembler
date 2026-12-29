@@ -96,10 +96,24 @@ def load_style(name: str, styles_dir: str = None) -> dict:
     raise FileNotFoundError(name)
 
 
+def safe_name(name: str) -> str:
+    """Preset name → file name. 2.26.0: «+ ( ) & ' ,» stay — «Title - Caps + Script» was saved as a second preset
+    without the «+» and the original never changed."""
+    return "".join(c for c in name if c.isalnum() or c in " _-+()&',").strip() or "style"
+
+
+def shadowed_names(styles_dir: str = None) -> list:
+    """Official presets hidden by a custom one with the same name (custom wins in load_style)."""
+    d = styles_dir or STYLES_DIR
+    if not OFFICIAL_STYLES_DIR or os.path.abspath(d) == os.path.abspath(OFFICIAL_STYLES_DIR):
+        return []
+    return sorted(set(_json_names(OFFICIAL_STYLES_DIR)) & set(_json_names(d)))
+
+
 def save_style(name: str, style: dict, styles_dir: str = None) -> str:
     d = styles_dir or STYLES_DIR
     os.makedirs(d, exist_ok=True)
-    safe = "".join(c for c in name if c.isalnum() or c in (" ", "_", "-")).strip() or "style"
+    safe = safe_name(name)
     path = os.path.join(d, safe + ".json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(style, f, ensure_ascii=False, indent=2)
@@ -109,7 +123,7 @@ def save_style(name: str, style: dict, styles_dir: str = None) -> str:
 def delete_style(name: str, styles_dir: str = None) -> bool:
     """Delete a custom style by name from the custom styles dir. Returns True if removed."""
     d = styles_dir or STYLES_DIR
-    safe = "".join(c for c in name if c.isalnum() or c in (" ", "_", "-")).strip() or "style"
+    safe = safe_name(name)
     path = os.path.join(d, safe + ".json")
     if os.path.exists(path):
         os.remove(path)

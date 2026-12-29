@@ -1171,7 +1171,10 @@
   #pbThumb{flex:0 0 auto;width:46px;height:26px;border-radius:6px;background:#0e1119;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:800;font-size:13px;line-height:1;color:#fff}
   .pbar .pbarr{font-size:14px;line-height:1;padding:5px 9px;border-radius:7px}
   .pbar #saveStyleBtn2{font-size:11px;font-weight:700;padding:6px 10px;border-radius:7px}
-  .pbar #savePresetChanges{order:10;flex-basis:100%;margin:5px 0 0!important;font-size:11px;padding:5px 8px}
+  #presetDirtyBar{display:none;order:10;flex-basis:100%;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px;padding:7px 8px;border:1px solid #3a3e4a;border-radius:8px;background:rgba(255,255,255,.03)}
+  #presetDirtyBar.on{display:flex} #presetDirtyBar span{flex:1 1 100%;font-size:11px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #presetDirtyBar button{width:auto;margin:0;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px}
+  #presetDirtyBar button.all{background:#22a35a;border-color:#22a35a;color:#fff}
   .ppop{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--panel2);border:1px solid #3a3e4a;border-radius:10px;
     padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:62vh;overflow:auto}
   .ppop.open{display:block}

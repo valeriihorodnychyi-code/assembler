@@ -216,10 +216,11 @@ function wordsToText(ws){let out="";(ws||[]).forEach(w=>{out+=(w.word||w.text||"
 
 // ---------- presets + custom styles ----------
 let savedStyles={};   // name -> engine-schema JSON (loaded from the shared styles/ folder)
+let _shadowed=new Set();   // 2.26.0: official presets hidden by a ★ one with the same name
 let officialNames=new Set();   // names that ship with the code (repo styles/) → shown WITHOUT a ★, not deletable
 let IS_MAINTAINER=false;       // true only in the git-clone dev run (run.command from the repo); gates the 'Save as app default' button
 function markPreset(b){document.querySelectorAll(".preset").forEach(p=>p.classList.remove("active"));if(b)b.classList.add("active");
-  window._activePreset=(b&&b.dataset.pname)||null; setTimeout(presetDirtyCheck,0); presetBarSync();}
+  window._activePreset=(b&&b.dataset.pname)||null; window._activePresetK=_sentEdit?_sentEdit.k:null; setTimeout(presetDirtyCheck,0); presetBarSync();}
 function presetBarSync(){const t=$("pbNameT"); if(!t)return; const n=window._activePreset;
   // 2.2.28 · a small «Aa» in the look that is on now (font, colour, plate, stroke) — the bar says WHAT the preset is
   try{let th=$("pbThumb"); if(!th){th=document.createElement("span"); th.id="pbThumb"; t.parentElement.insertBefore(th,t);}
@@ -420,26 +421,39 @@ function logFmt(sec){sec=Math.max(0,Math.round(sec)); return sec<60?sec+" s":Mat
 function presetEngine(name){return (savedStyles&&savedStyles[name])||((typeof BUILTIN_STYLES!=="undefined"&&BUILTIN_STYLES)||{})[name]||null;}
 function presetDirty(name){const e=presetEngine(name); if(!e)return false;
   try{return Object.keys(ctrlDiff(readPanel(),{...readPanel(),...fromEngineStyle(e)})).length>0;}catch(_){return false;}}
+/* 2.26.0 · the bar under the preset's name: «X» changed · Reset · Save as mine · Update for everyone (the repo clone only).
+   For titles too, but only while the title that got the preset is open (another title has its own look). */
 function presetDirtyCheck(){
-  let b=$("savePresetChanges"), anchor=$("saveStyleBtn2"); const n=window._activePreset;
-  if(!anchor)return;
-  if(!b){b=document.createElement("button");b.type="button";b.id="savePresetChanges";b.className="go";b.style.cssText="margin-left:6px";anchor.insertAdjacentElement("afterend",b);
-    b.onclick=()=>savePresetChanges(window._activePreset);}
-  const show=!!(n&&!_sentEdit&&presetDirty(n));
-  b.style.display=show?"":"none"; if(show)b.textContent="💾 Save to «"+n+"»";
+  const pb=document.querySelector(".pbar"), n=window._activePreset; let b=$("presetDirtyBar"); if(!pb)return;
+  if(!b){b=document.createElement("div"); b.id="presetDirtyBar"; pb.appendChild(b);}
+  const own=!_sentEdit||(isTitlePreset(n)&&titleEditing()&&window._activePresetK===_sentEdit.k);
+  const show=!!(n&&own&&presetDirty(n)); b.classList.toggle("on",show);
+  if(show){const k=presetKind(n), key=n+"|"+k+"|"+IS_MAINTAINER; if(b._k!==key){b._k=key; b.innerHTML="";
+    const t=document.createElement("span"); t.textContent="«"+n+"» changed"; b.appendChild(t);
+    const add=(l,tip,on,c)=>{const x=document.createElement("button"); x.type="button"; x.textContent=l; x.title=tip; if(c)x.className=c; x.onclick=on; b.appendChild(x);};
+    add("Reset","Back to the preset as it was saved",()=>presetReset(window._activePreset));
+    if(k==="custom")add("Save","Save the changes into this preset",()=>savePresetChanges(window._activePreset),"go");
+    add("Save as mine","A new preset ★ with your changes. The original stays as it is",()=>savePresetMine(window._activePreset),k==="custom"||IS_MAINTAINER?"":"go");
+    if(k!=="custom"&&IS_MAINTAINER)add("Update for everyone","Your changes become the standard preset. The team gets it after Push and an update",()=>savePresetChanges(window._activePreset),"all");}}
   presetBarSync();
 }
+function presetReset(name){const e=presetEngine(name); if(!e)return; writeControls(fromEngineStyle(e)); if(typeof saveLastStyle==="function")saveLastStyle();
+  if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); presetDirtyCheck(); setStatus("«"+name+"»: back to the saved look.","ok");}
+function savePresetMine(name){const nm=(prompt("Name of your preset ★:",name+" (mine)")||"").trim(); if(nm)return presetWrite(nm,"/api/styles",name===nm?presetKind(name):"custom");}
 async function savePresetChanges(name){
-  if(!name)return; const k=presetKind(name), style=toEngineStyle(readPanel());
-  let url="/api/styles", nm=name;
-  if(k==="official"){ if(IS_MAINTAINER){if(!confirm("Overwrite the STANDARD preset «"+name+"» in styles/? After Commit + Push it changes for the whole team."))return; url="/api/styles/official";}
-    else{nm=(prompt("«"+name+"» — standard team preset. Save your version as a new preset ★:",name+" (mine)")||"").trim(); if(!nm)return;}}
-  else if(k==="builtin"){nm=(prompt("«"+name+"» is built-in. Save as a new preset ★:",name+" (mine)")||"").trim(); if(!nm)return;}
-  try{const r=await fetch(API+url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nm,style})});
-    if(!r.ok)throw new Error("save failed"); await loadSavedStyles();
-    const card=[...document.querySelectorAll("#presets .preset")].find(x=>x.dataset.pname===nm); if(card)markPreset(card);
-    _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
-    setStatus("💾 «"+nm+"» updated"+(k==="official"&&IS_MAINTAINER?" in styles/ — now Commit + Push.":". Sentences and voices using this preset were updated too."),"ok");
+  if(!name)return; const k=presetKind(name);
+  if(k==="custom")return presetWrite(name,"/api/styles",k);
+  if(!IS_MAINTAINER)return savePresetMine(name);
+  if(!confirm("Update the STANDARD preset «"+name+"» for everyone? The team gets it after Commit + Push."
+    +(_shadowed.has(name)?"\n\nThere is also a ★ preset with this name, it hides the standard one. It will move to ~/.assembler/styles_trash.":"")))return;
+  return presetWrite(name,"/api/styles/official","official");
+}
+async function presetWrite(nm,url,k){
+  try{const r=await fetch(API+url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nm,style:toEngineStyle(readPanel())})});
+    const d=await r.json().catch(()=>({})); if(!r.ok)throw new Error(d.detail||"save failed"); await loadSavedStyles();
+    const real=String(d.saved||nm).replace(/\.json$/i,""), card=[...document.querySelectorAll(".preset")].find(x=>x.dataset.pname===real); if(card)markPreset(card);
+    _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); presetDirtyCheck();
+    setStatus("💾 «"+real+"» updated"+(k==="official"?" for everyone: now Commit + Push.":". Captions and voices with this preset changed too."),"ok");
   }catch(e){setStatus("Save: "+e.message,"err");}
 }
 function applyPreset(name){const p={...PRESETS[name]};delete p.fontFamily;/* keep chosen font */["shadowOn","plateOn","kpOn","karaokeOn"].forEach(id=>{$(id).checked=false;});writeControls(p);}
@@ -613,7 +627,7 @@ function exportCurrentStyle(){
   setStatus("Style exported: "+a.download+" — you can send it to a colleague, they’ll open it via ⤴ Import.","ok");
 }
 async function loadSavedStyles(){
-  try{const d=await(await fetch(API+"/api/styles")).json();const names=d.styles||[];savedStyles={};officialNames=new Set(d.official||[]);
+  try{const d=await(await fetch(API+"/api/styles")).json();const names=d.styles||[];savedStyles={};officialNames=new Set(d.official||[]); _shadowed=new Set(d.shadowed||[]);
     await Promise.all(names.map(async n=>{try{savedStyles[n]=await(await fetch(API+"/api/styles/"+encodeURIComponent(n))).json();}catch(e){}}));
   }catch(e){}
   renderPresetRail(); renderTitleGroup();
