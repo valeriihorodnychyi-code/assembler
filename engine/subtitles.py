@@ -1141,7 +1141,7 @@ def caption_column(width, height, style_cfg, event=None):
 
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
                         draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None, fx_t=None, pick=None, backdrop=True,
-                        active_plate=False):
+                        active_plate=False, plate_only=False):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
 
     `word_filter(idx, is_active) -> bool` picks WHICH words are drawn (positions are always
@@ -1167,7 +1167,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         inner = dict(style_cfg, cap_col="full")
         vw_in = max(200, int(round(cw * 1920.0 / height)))   # a narrower panel = a narrower 9:16-scale frame (it wraps more)
         render_subtitle_png(event, tmp, vw_in, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
-                            scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim, fx_t=fx_t)
+                            scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim, fx_t=fx_t,
+                            active_plate=active_plate, plate_only=plate_only)
         with Image.open(tmp) as _im:
             colimg = _im.convert("RGBA").resize((cw, height), Image.LANCZOS)
         out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -1437,6 +1438,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         lay.paste(_linear_gradient(width, height, g_colors[0], g_colors[1], g_dir), (0, 0), mask)
         return lay
 
+    if plate_only:   # 2.27.0 · Apple style: the full plate alone, its words come on their own layers
+        _hidden[0] = False
     if plate_on and not text_only:
         plate = style_cfg["plate"]
         pad_x = int(int(plate.get("pad_x", 30)) * scale_factor)
@@ -1926,6 +1929,52 @@ def anim_word_state(kind, prog, scale_factor=1.0, strength=1.0):
     if kind == "pulse":   # the spoken word kicks: grows and settles back, always visible
         return 1.0, 1.0 + 0.22 * k * math.sin(math.pi * p), 0.0
     return 1.0, 1.0, 0.0
+
+
+# ---- 2.27.0 · Apple style: every word floats up from below with a soft fade, one after another, from the moment the
+# caption appears (not when it is said). Mirrors appleAt() in web/js/01_caption_rules.js.
+APPLE_STAGGER, APPLE_LEN, APPLE_DY, APPLE_SHARE = 0.075, 2.9, 0.62, 0.6
+
+
+def apple_fit(n, dur, speed):
+    """(stagger, one word's length, whole move) in seconds. A short caption moves faster: the last word is in place
+    by 60% of the caption's time."""
+    d = max(0.05, float(speed or 0.25)) * APPLE_LEN
+    total = max(0, n - 1) * APPLE_STAGGER + d
+    f = min(1.0, max(0.1, dur * APPLE_SHARE) / total)
+    return APPLE_STAGGER * f, d * f, total * f
+
+
+def apple_state(i, n, t, dur, speed, strength, font_px):
+    """(alpha, dy) of word i, t seconds after the caption appeared."""
+    st_, d, _ = apple_fit(n, dur, speed)
+    p = max(0.0, min(1.0, (t - i * st_) / d))
+    u = 1 - (1 - p) ** 5
+    k = max(0.0, min(2.0, float(1.0 if strength is None else strength)))
+    return min(1.0, u * 1.08), (1 - u) * APPLE_DY * k * font_px
+
+
+def compose_apple_frame(base, layers, states, out_png):
+    """base / layers: RGBA images (the plate; one per word). states: (alpha, dy) per word; the plate comes with word 1."""
+    def _fade(im, a):
+        if a < 0.999:
+            im = im.copy()
+            im.putalpha(im.getchannel("A").point(lambda v, _a=a: int(v * _a)))
+        return im
+    out = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    bb = base.getbbox()
+    if bb and states:
+        out.alpha_composite(_fade(base.crop(bb), states[0][0]), (bb[0], bb[1]))
+    for im, (a, dy) in zip(layers, states):
+        bb = im.getbbox()
+        if bb is None or a <= 0.002:
+            continue
+        y = bb[1] + int(round(dy))
+        cut = min(bb[3] - bb[1], im.size[1] - y)
+        if cut > 0:
+            out.alpha_composite(_fade(im.crop((bb[0], bb[1], bb[2], bb[1] + cut)), a), (bb[0], y))
+    out.save(out_png)
+    return out_png
 
 
 # ---- caption In / Out: the WHOLE caption (plate included) eases in when it appears and out

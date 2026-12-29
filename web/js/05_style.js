@@ -477,7 +477,7 @@ function fromEngineStyle(e){
     gradC0:hx((gr.colors&&gr.colors[0])||[255,90,44,255]),gradC1:hx((gr.colors&&gr.colors[1])||[255,212,0,255]),gradDir:gr.direction||"vertical",gradText:!!gr.on_text,gradActive:!!gr.on_active,gradPlate:!!gr.on_plate,
     scrimOn:!!(e.scrim&&e.scrim.enabled),scrimColor:hx((e.scrim&&e.scrim.color)||[0,0,0,150]),scrimAlpha:(e.scrim&&e.scrim.color&&e.scrim.color[3]!=null)?e.scrim.color[3]:150,scrimFeather:+g(e.scrim||{},"feather",70),scrimFade:+g(e.scrim||{},"fade",0.25),
     animType:(e.animation&&e.animation.type)||"none",animSpeed:+g(e.animation||{},"speed",0.25),animStrength:+g(e.animation||{},"strength",1),
-    animIn:(e.animation&&e.animation.in)||"none",animOut:(e.animation&&e.animation.out)||"none",animIO:+g(e.animation||{},"io",0.2),holdLast:!!e.hold_last};
+    animIn:(e.animation&&e.animation.in)||"none",animOut:(e.animation&&e.animation.out)||"none",animIO:+g(e.animation||{},"io",0.2),animFps:+g(e.animation||{},"fps",0)||0,holdLast:!!e.hold_last};
 }
 // mini "Aa" sample CSS derived from an engine style
 function styleSampleCSS(e){

@@ -1686,5 +1686,7 @@ window.I18N_UA={
 "Back to the preset as it was saved": "Повернути пресет, яким він збережений",
 "Save the changes into this preset": "Зберегти зміни в цей пресет",
 "A new preset ★ with your changes. The original stays as it is": "Новий пресет ★ з твоїми змінами. Оригінал лишається як був",
-"Your changes become the standard preset. The team gets it after Push and an update": "Твої зміни стають стандартним пресетом. Команда отримає його після Push і оновлення"
+"Your changes become the standard preset. The team gets it after Push and an update": "Твої зміни стають стандартним пресетом. Команда отримає його після Push і оновлення",
+"Words float up from below with a soft fade, one after another": "Слова випливають знизу з м'яким фейдом, одне за одним",
+"How many times a second the caption moves. 12 or 8 = a hand-made, stepped look": "Скільки разів на секунду рухається титр. 12 або 8 = рваний, ручний рух"
 };

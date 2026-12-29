@@ -237,7 +237,8 @@ def _title_style(style):
     s = dict(style)
     s["karaoke"] = dict(style.get("karaoke") or {}, enabled=False)
     s["karaoke_plate"] = dict(style.get("karaoke_plate") or {}, enabled=False)
-    s["animation"] = dict(style.get("animation") or {}, type="none")
+    _a = style.get("animation") or {}
+    s["animation"] = dict(_a, type="apple" if _a.get("type") == "apple" else "none")   # 2.27.0: Apple style runs from the caption's start, so a title has it too
     return s
 
 
@@ -407,6 +408,58 @@ def _anim_fit(tagged):
             x["afit"] = round(fit, 3)
 
 
+def _apple_segs(event, style, span, draw, sub_dir, i, size, font, scale, draw_scrim, fps):
+    """2.27.0 · one event of a caption in Apple style → [(png, seconds)]: the plate and every word are drawn once, then
+    put together frame by frame while the words are still on their way (subtitles.apple_state)."""
+    W, H = size
+    es, ee = float(event["start"]), float(event["end"])
+    cs, ce = (span[0], span[1]) if span else (es, ee)
+    an = style.get("animation") or {}
+    n = sum(len(ln) for ln in event.get("lines") or [])
+    end = cs + subtitles_mod.apple_fit(n, ce - cs, an.get("speed", 0.25))[2]
+    fx = subtitles_mod.event_has_fx(event, style)
+    F = fps if fps > 0 else 30
+    px = float(style.get("font_size", 80)) * scale * (H / 1920.0 if subtitles_mod.caption_column(W, H, style, event) is not None else 1.0)
+    bare = dict(style, plate=dict(style.get("plate") or {}, enabled=False))
+    tmp = os.path.join(sub_dir, f"apple_{i}.png")
+
+    def _im(st_, **kw):
+        draw(event, tmp, W, H, font, st_, scale, **kw)
+        with Image.open(tmp) as im:
+            return im.convert("RGBA").copy()
+
+    def _words(t):
+        return [_im(bare, draw_scrim=False, fx_t=t, word_filter=lambda idx, act, _q=q: idx == _q) for q in range(n)]
+
+    segs, layers, base = [], None, None
+    k = max(0, int(math.floor((es - cs) * F + 1e-6)))
+    while n:
+        a, b = max(es, cs + k / F), min(ee, cs + (k + 1) / F)
+        if a >= min(ee, end) - 1e-4:
+            break
+        k += 1
+        if b - a < 1e-4:
+            continue
+        if base is None:
+            base = _im(style, draw_scrim=draw_scrim, plate_only=True, word_filter=lambda idx, act: False)
+        if layers is None or fx:
+            layers = _words(a)
+        fr = f"sub_{i}_{len(segs)}.png"
+        subtitles_mod.compose_apple_frame(base, layers, [subtitles_mod.apple_state(q, n, k / F, ce - cs, an.get("speed", 0.25), an.get("strength", 1.0), px)
+                                                         for q in range(n)], os.path.join(sub_dir, fr))
+        segs.append((fr, b - a))
+    t = es + sum(d for _, d in segs)
+    while fx and ee - t > 1e-3:   # a word with its own effect goes on moving after it has landed
+        fr, d = f"sub_{i}_{len(segs)}.png", min(1 / 30.0, ee - t)
+        draw(event, os.path.join(sub_dir, fr), W, H, font, style, scale, draw_scrim=draw_scrim, fx_t=t)
+        segs.append((fr, d))
+        t += d
+    draw(event, os.path.join(sub_dir, f"sub_{i}.png"), W, H, font, style, scale, draw_scrim=draw_scrim, **({"fx_t": ee} if fx else {}))
+    if ee - t > 1e-3:
+        segs.append((f"sub_{i}.png", ee - t))
+    return segs
+
+
 def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                   body_path=None, scale_factors=None, bitrates=None, smart_trim=False,
                   hold_last=False, headline=None, src_trim=None, alpha=False):
@@ -555,6 +608,10 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 if not event.get("lyric") and _atype in ("slam", "slide", "marker", "letters"):
                     _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}[_atype]
                     style = dict(style, animation=dict(_an, type=_atype))
+                if event.get("lyric") and _atype == "apple":   # Kinetic words come when they are said: the nearest move
+                    _atype = "rise"
+                    style = dict(style, animation=dict(_an, type=_atype))
+                _pfps = 0 if event.get("lyric") else int(float(_an.get("fps") or 0))   # 2.27.0: Style → Animation → Frame rate (plain captions, titles)
                 _lay = event.get("lyric") or {}
                 _fps = int(float(((style.get("lyrics") or {}).get("fps")) or 0)) if event.get("lyric") else 0   # 🎞 «on twos»: the kinetic moves at 8–24 fps
                 _act = int(event.get("active_word_index", 0) or 0)
@@ -594,6 +651,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     else:   # the last-frame repeat (hold_last) still needs sub_i.png
                         _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim)
+                elif _atype == "apple" and not event.get("lyric") and _ev_len > 0.001:
+                    segs = _apple_segs(event, style, _cio[i], _draw, sub_dir, i, (TARGET_W, TARGET_H), font, scale, not use_scrim, _pfps)
                 # Pop / Rise / Pulse: the caption track is a concat of PNGs, so an animation is just a
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
                 # step by step (same easing as the preview), then the settled caption for the
@@ -616,7 +675,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                             _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
                                                 word_filter=lambda idx, act: act)
                             _join(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
-                                                             prog=min(1.0, (_k + 1) / max(1, round(_d * _F))), scale_factor=scale,
+                                                             prog=(min(1.0, (int(_k / _F * _pfps + 1e-6) + 1) / max(1, round(_d * _pfps))) if _pfps > 0
+                                                                   else min(1.0, (_k + 1) / max(1, round(_d * _F)))), scale_factor=scale,
                                                              strength=_an.get("strength", 1.0))   # 2.22.13: Word strength
                         else:
                             _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
@@ -627,7 +687,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                         draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
                 elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
-                    _steps = max(1, min(9, int(round(_d * 30))))
+                    _steps = max(1, int(round(_d * _pfps))) if _pfps > 0 else max(1, min(9, int(round(_d * 30))))
                     _step_d = _d / _steps
                     # Parity with the preview: words already spoken are settled, the new word
                     # animates, and words NOT yet spoken are invisible (their own progress is 0).
@@ -661,7 +721,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                         TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim)
                     segs.append((png, _ev_len))
-                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps, hold=_hold)
+                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps or _pfps, hold=_hold)
                 for _fn, _dd in segs:
                     f.write(f"file '{_fn}'\n")
                     f.write(f"duration {_dd:.3f}\n")

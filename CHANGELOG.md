@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — **Apple style** in Style → Animation: words float up from below with a soft fade, one after another, for captions and titles. In a short caption it plays faster, so the last word can be read. **Frame rate** in the same place: Smooth, 15, 12 or 8 fps for plain captions and titles (2.27.0)
 - **2026-12-29** — **A changed preset shows its own bar.** Reset puts it back, Save as mine keeps a copy ★, Update for everyone (Assembler started from the repository) makes your version the standard preset for the team after Push. Title presets with «+» in the name are now really overwritten instead of saved as a second one (2.26.0)
 - **2026-12-24** — Kinetic: the on / off switches (Shadow, Outline, New block at a cut, Avoid faces, loop…) are right in the section's line now — one click, no panel. The panel on the right is only for the fine settings, and it no longer scrolls sideways (the Outline colour was cut off). (2.25.7)
 - **2026-12-24** — Fix: with Typewriter, Pop or Rise, a caption plate (per line or round the caption) was drawn full size before its words — empty white boxes waiting for the text. Now the plate covers only the words already on screen and grows with them. Captions without a word-by-word reveal look as before; preview = render. (2.25.6)

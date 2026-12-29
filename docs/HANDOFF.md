@@ -143,6 +143,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   selected → «▤ Title · this caption / these N as one»; nothing → how to start. `isTitlePreset` keeps them out of the caption preset
   list and out of `presetNames()` (caption menus, Rows, the table). The old title in Extras stays until free text + Macro templates move.
   Animation in presets (agreed 2026-12-26): smooth, as performance ads do; 12 / 8 fps stays a manual choice (word effects, Kinetic).
+- **Apple style + Frame rate, 2.27.0:** `animation.type="apple"` = word motion from the caption's START (not when a word is said): `subtitles.apple_fit / apple_state`,
+  `compose._apple_segs` = JS `appleSpan / appleAt`. Kinetic falls back to Rise. `animation.fps` (0 = smooth) is for plain captions and titles; Kinetic keeps `lyrics.fps`.
+- **Preset bar, 2.26.0:** `presetDirtyCheck` (05_style.js): Reset / Save as mine / Update for everyone (`IS_MAINTAINER`, `POST /api/styles/official`; a ★ copy with
+  the same name moves to `~/.assembler/styles_trash`). Next: the simple panel from the approved mockup (Captions / Kinetic / Title; all text → caption → word).
 - **Presets tidied, 2.22.2:** every caption preset in `styles/` (and its copy in `BUILTIN_STYLES`) has margin_bottom 750 and a font_size
   that gives a 60 px capital H, so switching presets does not jump in height or size; «Title - …» presets keep 1250 and their sizes.
 - **Karaoke by line, 2.22.0 (Val's favourite style, his reference WF_14960):** `karaoke.scope = "line"` + `karaoke.font_name`: the

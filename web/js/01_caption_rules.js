@@ -505,7 +505,7 @@ function drawCaptions(t,dur,ctx,W,H){
   if(ev.fonts){const F=ev.fonts, bare=f=>String(f).replace(/\.(ttf|otf|ttc)$/i,""), reg=f=>{if(typeof registerServerFont==="function")registerServerFont(f);};   /* 🔤 2.22.14: the render's fonts for this text (Cyrillic in Poppins…) */
     s={...s}; if(F.base){reg(F.base); s.fontFamily=bare(F.base);} if(F.kl){reg(F.kl); s.karaokeFont=F.kl;}
     if(F.acc){if(F.acc.a1){reg(F.acc.a1); s.accFont=F.acc.a1;} if(s.accentsX)s.accentsX=s.accentsX.map(x=>(x&&F.acc[x.id])?(reg(F.acc[x.id]),{...x,accFont:F.acc[x.id]}):x);}}
-  if(ev.title)s={...s,karaokeOn:false,kpOn:false,animType:"none"};   // ▤ 2.20: a caption marked as a title: all of it at once, nothing word by word (= engine _title_style)
+  if(ev.title)s={...s,karaokeOn:false,kpOn:false,animType:s.animType==="apple"?"apple":"none"};   // ▤ 2.20: a caption marked as a title: all of it at once, nothing word by word (= engine _title_style)
   if(ev.lyric){drawLyric(ev,t,s,W,H,(typeof video!=="undefined"&&video&&videoLoaded&&!video.paused),events);return;}   // 🎵 Lyrics: placed by the server   // whole caption phrase range → highlight the full phrase, not one word
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)
   // several accents: word.accent = true / "a1" → the main one (s.acc*), "a2"… → s.accentsX (same field names)
@@ -580,12 +580,19 @@ function drawCaptions(t,dur,ctx,W,H){
   const animDur=Math.max(0.05,+s.animSpeed||0.25);
   const _eOutCubic=x=>1-Math.pow(1-x,3);
   const _eOutBack=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+  /* 2.27.0 · Apple style (= engine apple_state): word after word from the caption's start, up from below with a soft fade */
+  const APL=animType==="apple"?appleSpan(events,ev,pos.length,+s.animSpeed||0.25):null, aFps=+s.animFps||0;
+  const appleAt=i=>{let T=t-APL.cs; if(aFps>0)T=(Math.floor(T*aFps+1e-6)+1)/aFps; const u=1-Math.pow(1-Math.max(0,Math.min(1,(T-i*APL.st)/APL.d)),5);
+    const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); return {a:Math.min(1,u*1.08),sc:1,dy:(1-u)*0.62*K*s.fontSize*scale};};
   function animAt(p){
+    if(APL)return appleAt(pos.indexOf(p));
     if(animType==="none")return{a:1,sc:1,dy:0};
     const ws=(typeof p.start==="number"&&isFinite(p.start))?p.start:null;
     if(ws===null)return{a:1,sc:1,dy:0};                  // unknown timing → always visible
     if(animType==="type")return{a:(t>=ws)?1:0,sc:1,dy:0};
-    const prog=Math.max(0,Math.min(1,(t-ws)/Math.min(animDur,(ev&&+ev.afit)||99)));   // 2.24.4: one length per caption (engine _anim_fit)
+    const _wd=Math.min(animDur,(ev&&+ev.afit)||99); let prog=Math.max(0,Math.min(1,(t-ws)/_wd));
+    if(aFps>0&&t>=ws){const n=Math.max(1,Math.round(_wd*aFps)); prog=Math.min(1,(Math.floor(prog*n+1e-6)+1)/n);}   // 2.27.0 Frame rate, stepped like the render
+    // 2.24.4: one length per caption (engine _anim_fit)
     if(!isFinite(prog))return{a:1,sc:1,dy:0};
     const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength));   /* 2.22.13: Word strength (= engine anim_word_state) */
     if(animType==="rise")return{a:prog,sc:1,dy:(1-_eOutCubic(prog))*22*scale*K};
@@ -607,15 +614,16 @@ function drawCaptions(t,dur,ctx,W,H){
     paintScrim(y0,Hh,_scFac);}          // opacity follows the window fade (in before 1st caption, out after last)
   ctx.save();   // 🎬 caption In / Out: the whole caption (plate too), restored at the end of render()
   if(_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){
-    const io=capIO(t,events,ev,s), cy=startY+totalH/2-boff+io.dy;
+    const io=capIO(t,events,ev,s,+s.animFps||0), cy=startY+totalH/2-boff+io.dy;
     if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(W/2,cy); ctx.scale(io.sc,io.sc); ctx.translate(-W/2,-(startY+totalH/2-boff));}}
   const capGrad=()=>{const top=startY-boff,bot=startY+totalH-boff;
     const g=(s.gradDir==="horizontal")?ctx.createLinearGradient(0,0,W,0):(s.gradDir==="diag")?ctx.createLinearGradient(0,top,W,bot):ctx.createLinearGradient(0,top,0,bot);
     g.addColorStop(0,s.gradC0||"#ff5a2c");g.addColorStop(1,s.gradC1||"#ffd400");return g;};
   const pshadow=()=>{if(s.plateShadowOn){ctx.shadowColor=rgba(s.pshColor,255);ctx.shadowBlur=s.pshBlur*scale;ctx.shadowOffsetX=s.pshX*scale;ctx.shadowOffsetY=s.pshY*scale;}};
-  if(s.plateOn){ctx.save();pshadow();ctx.fillStyle=s.gradPlate?capGrad():rgba(s.plateColor,s.plateAlpha);const px=s.platePadX*scale,py=s.platePadY*scale,rad=s.plateRadius*scale;
+  const aw2=(p,fn)=>APL?awrap(p,fn):fn();   // Apple style: a word’s own plate / underline / glow / stripe travels with it
+  if(s.plateOn){ctx.save();if(APL&&pos.length)ctx.globalAlpha*=appleAt(0).a;pshadow();ctx.fillStyle=s.gradPlate?capGrad():rgba(s.plateColor,s.plateAlpha);const px=s.platePadX*scale,py=s.platePadY*scale,rad=s.plateRadius*scale;
     // 2.25.6: while words are still to come (typewriter / pop / rise), the plate covers only the words on screen (= engine)
-    const VIS={}; let hid=false; for(const p of pos){if(animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
+    const VIS={}; let hid=false; for(const p of pos){if(APL||animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
     const VK=Object.keys(VIS).map(Number).sort((a,b)=>a-b);
     if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
     else if(s.plateLine&&hid){for(const li of VK){const ly=startY+LT[li]-boff, v=VIS[li]; rr(v[0]-px,ly-py,v[1]-v[0]+px*2,lineH+py*2,rad);ctx.fill();}}
@@ -625,20 +633,20 @@ function drawCaptions(t,dur,ctx,W,H){
     else{const m=Math.max(...lw,0);rr(W/2-m/2-px,startY-py-boff,m+px*2,totalH+py*2,rad);ctx.fill();}
     ctx.restore();}
   if(s.kpOn){ctx.save();pshadow();
-    for(const p of posB)if(p.active){const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:asc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;const top=(p.y+asc)-ga;const h=ga+gd;ctx.fillStyle=s.gradPlate?capGrad():rgba(s.kpColor,255);rr(p.x-s.kpPadX*scale,top-s.kpPadY*scale-boff,p.wide+s.kpPadX*2*scale,h+s.kpPadY*2*scale,s.kpRadius*scale);ctx.fill();}
+    for(const p of posB)if(p.active)aw2(p,()=>{const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:asc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;const top=(p.y+asc)-ga;const h=ga+gd;ctx.fillStyle=s.gradPlate?capGrad():rgba(s.kpColor,255);rr(p.x-s.kpPadX*scale,top-s.kpPadY*scale-boff,p.wide+s.kpPadX*2*scale,h+s.kpPadY*2*scale,s.kpRadius*scale);ctx.fill();});
     ctx.restore();}
   for(const p of posA){const a=AC(p.ak); if(!a.accUlOn)continue;   // ＿ underline (= engine): a flat bar under the baseline, before the glyphs
     const th=(+a.accUlTh||8)*scale, yb=p.y+aascOf(p.ak)-boff+(+a.accUlOff||0)*scale, col=a.accUlSame===false?(a.accUlColor||"#ffffff"):(a.accColorOn===false?s.textColor:(a.accentColor||"#ff5a2c"));
-    ctx.save(); ctx.fillStyle=rgba(col,255); rr(p.x,yb,p.wide,th,th>=2?th/2:0); ctx.fill(); ctx.restore();}
+    aw2(p,()=>{ctx.save(); ctx.fillStyle=rgba(col,255); rr(p.x,yb,p.wide,th,th>=2?th/2:0); ctx.fill(); ctx.restore();});}
   for(const p of posA){const a=AC(p.ak); if(!a.accPlateOn)continue; const aasc=aascOf(p.ak);
     ctx.save();ctx.font=aFont(p.ak);ctx.fillStyle=rgba(a.accPlateColor||"#ffffff",255);
     const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:aasc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;
     const top=(p.y+aasc)-ga, xr=a.accItalic?ga*ACCENT_ITALIC*0.5:0;
-    rr(p.x-a.accPlatePadX*scale,top-a.accPlatePadY*scale-boff,p.wide+xr+a.accPlatePadX*2*scale,ga+gd+a.accPlatePadY*2*scale,a.accPlateRadius*scale);ctx.fill();
+    aw2(p,()=>{rr(p.x-a.accPlatePadX*scale,top-a.accPlatePadY*scale-boff,p.wide+xr+a.accPlatePadX*2*scale,ga+gd+a.accPlatePadY*2*scale,a.accPlateRadius*scale);ctx.fill();});
     ctx.font=bFont();ctx.restore();}
   for(const p of pos){if(p.fx2!=="glow"||t<(p.t0!=null?p.t0:+p.start||0)-1e-4)continue; const g=lyrFxGlow(p.fxa,lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf),!!p.fxo); if(g<=0.01)continue;   // ✨ glow under the words (= engine)
     ctx.save(); ctx.font=p.ak?aFont(p.ak):bFont(); ctx.shadowColor=rgba(s.textColor,Math.round(255*Math.min(1,0.7*g))); ctx.shadowBlur=(p.ak?Math.floor(fs*aSc(p.ak)):fs)*0.18*Math.max(0.3,g); ctx.fillStyle=rgba(s.textColor,255);
-    FXT("fillText",{...p,fx2:""},p.x,p.y+(p.ak?aascOf(p.ak):asc),p.trk); ctx.restore();}
+    aw2(p,()=>FXT("fillText",{...p,fx2:""},p.x,p.y+(p.ak?aascOf(p.ak):asc),p.trk)); ctx.restore();}
   if(s.shadowOn&&s.shadow2On){ctx.save();ctx.shadowColor=rgba(s.sh2Color,255);ctx.shadowBlur=s.sh2Blur*scale;ctx.shadowOffsetX=s.sh2X*scale;ctx.shadowOffsetY=s.sh2Y*scale;ctx.fillStyle=rgba(s.sh2Color,255);for(const p of posB)awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));ctx.restore();}   // #11 second word shadow — gated by the master Shadow toggle, drawn UNDER the first
   if(s.shadowOn){ctx.save();ctx.shadowColor=rgba(s.shColor,255);ctx.shadowBlur=s.shBlur*scale;ctx.shadowOffsetX=s.shX*scale;ctx.shadowOffsetY=s.shY*scale;ctx.fillStyle=rgba(s.shColor,255);for(const p of posB)awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));ctx.restore();}   // word shadow — over the plate too
   if(s.strokeOn!==false){
@@ -678,6 +686,11 @@ function drawCaptions(t,dur,ctx,W,H){
     ctx.fillStyle="rgba("+MC[1].slice(0,3).join(",")+",1)"; FXT("fillText",{...p,fx2:""},p.x,base,p.trk); ctx.restore();}   // the ink moves with the letters
   ctx.restore();
 }
+// 2.27.0 · Apple style: when the caption appeared, the step between words and one word's length (= engine _caption_spans + apple_fit)
+function appleSpan(events,ev,n,speed){let i=events.indexOf(ev), a=+ev.start, b=+ev.end;
+  if(i>=0){const k=_capKey(ev); let q=i; while(q>0&&_capKey(events[q-1])===k&&Math.abs(events[q-1].end-events[q].start)<0.02)q--; a=+events[q].start;
+    q=i; while(q<events.length-1&&_capKey(events[q+1])===k&&Math.abs(events[q+1].start-events[q].end)<0.02)q++; b=+events[q].end;}
+  const d=Math.max(0.05,speed)*2.9, tot=Math.max(0,n-1)*0.075+d, f=Math.min(1,Math.max(0.1,(b-a)*0.6)/tot); return {cs:a,st:0.075*f,d:d*f};}
 // 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
 const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
 function capIO(t,events,ev,s,F){

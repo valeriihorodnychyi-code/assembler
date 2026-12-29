@@ -675,7 +675,7 @@ function updateAnimWarn(){
     (($("animIO")&&$("animIO").closest(".row"))||sel.closest(".row")).insertAdjacentElement("afterend",w);}
   const v=sel.value;
   const io=($("animIn")&&$("animIn").value!=="none")||($("animOut")&&$("animOut").value!=="none");
-  w.style.display=(v==="pop"||v==="rise"||v==="pulse"||LYR_ANIMS.includes(v)||io)?"block":"none";
+  w.style.display=(v==="pop"||v==="rise"||v==="pulse"||v==="apple"||LYR_ANIMS.includes(v)||io)?"block":"none";
   w.style.color="var(--muted)";w.style.fontWeight="500";
   w.textContent="Animation renders a few extra frames per caption — rendering takes slightly longer (about +1–2 s per hook).";
 }

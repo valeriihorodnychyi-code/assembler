@@ -444,7 +444,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
       const pad=(+bd.pad||50)*sc, a=(bd.alpha!=null?+bd.alpha:(bd.mode==="dark"?0.45:0.6));
       ctx.save(); ioSet(ioOf(L.words.slice().sort((a,b)=>lyrIoGroup(a).join()<lyrIoGroup(b).join()?-1:1)[0]),cy); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
       rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
-  const aType=playing?s.animType:"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
+  const aType=playing?(s.animType==="apple"?"rise":s.animType):"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
   const FPS=+s.lyrFps||0, tq=FPS>0?ev.start+Math.floor((t-ev.start)*FPS+1e-6)/FPS:t;   // 🎞 «on twos»: the moves step at FPS (= the render's frames)
   /* 🖍 2.22.12 = engine _mk_next: neighbouring Marker words of one line share one stripe */
   const _mkw=q=>(q.fx2||(LYR_LOOK.includes(q.fx)?q.fx:""))==="marker"&&!(s.animType==="marker"&&q.role==="hero"&&!q.plate), _mkN={};
@@ -634,10 +634,10 @@ function lyrResetAll(){ if(typeof txtSnap==="function")txtSnap("↺ reset all bl
   const ws=(realWords||[]).map(w=>{if(!LYR_OVR.some(q=>q in w))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
   if($("lyrSeed"))$("lyrSeed").value="0"; commitWords(ws); lyrChanged(); setStatus("↺ All blocks reset to original.","ok");}
 // 🎬 presets: one click sets Поява · Слова · Зникнення
-const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"]};
+const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"],apple:["none","apple","fade"]};
 function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
   const hit=Object.entries(ANIM_PRESETS).find(([k,a])=>a[0]===v("animIn")&&a[1]===v("animType")&&a[2]===v("animOut"));
-  const lab={none:"",soft:"Soft",pop:"Pop",kick:"Kick",type:"Type",rise:"Rise"};
+  const lab={none:"",soft:"Soft",pop:"Pop",kick:"Kick",type:"Type",rise:"Rise",apple:"Apple style"};
   el.textContent=hit?(lab[hit[0]]||""):"custom";
   document.querySelectorAll("#animPresets [data-ap]").forEach(b=>b.classList.toggle("on",!!hit&&b.dataset.ap===hit[0]));}
 function animPlay(){ if(!videoLoaded)return; const t=video.currentTime||0;
