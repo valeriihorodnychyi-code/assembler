@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PYLIB = os.path.join(os.path.expanduser("~"), ".assembler", "pylib")
 if os.path.isdir(PYLIB) and PYLIB not in sys.path:
     sys.path.append(PYLIB)
-from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect  # noqa: E402
+from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect, selfupdate  # noqa: E402
 from engine.render_queue import RenderQueue  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -444,7 +444,7 @@ app = FastAPI(title="Captions Studio", version="0.1.0")
 # Everything else (Loc, Assemble, Seedance, re-voice, music, Jira, the library…) is hidden in the
 # UI AND refused here, so a Sub_ install can't reach it even by URL. Default = the full Assembler.
 PROFILE = (os.environ.get("CS_PROFILE") or "full").strip().lower()
-SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
+SUB_API = ("/api/info", "/api/settings", "/api/shutdown", "/api/restart", "/api/update", "/api/styles", "/api/transcribe", "/api/transcribe_clip",
            "/api/layout", "/api/preview_frame", "/api/render", "/api/srt", "/api/font_metrics", "/api/text/clean", "/api/text/song", "/api/text/translate", "/api/captions/improve",
            "/api/caption_rules", "/api/project", "/api/projects", "/api/project_package", "/api/project_import", "/api/upload_clip", "/api/detect_cuts",
            "/api/voices", "/api/clip_info", "/api/reveal", "/api/setup/export", "/api/setup/import", "/api/waveform", "/api/stats",
@@ -1402,7 +1402,69 @@ def _tab_watchdog():
             _lib.flush_probe_cache()
         except Exception:  # noqa: BLE001
             pass
+        _swap_update()
         os._exit(0)
+
+
+# ---------- ⬆ 2.30.0 · updates from Google Drive (engine/selfupdate.py) ----------
+_UPD = {"at": 0.0, "info": None, "error": ""}
+
+
+def _update_look():
+    import time as _t
+    try:
+        _UPD["info"] = selfupdate.look()
+    except Exception as e:  # noqa: BLE001  (Drive not ready, a half-synced file…)
+        _UPD["info"] = {"state": "bad", "current": app_version(), "version": app_version(), "notes": "", "ready": False,
+                        "can": False, "error": f"{type(e).__name__}: {e}"}
+    _UPD["at"] = _t.time()
+    return _UPD["info"]
+
+
+def _update_loop():
+    """A minute after the start, then every 30 min: is there a newer version? It is made ready quietly and goes in at quit / start."""
+    import time as _t
+    _t.sleep(20)
+    while True:
+        if _update_look().get("state") == "new" and _UPD["info"].get("can"):
+            try:
+                _UPD["info"]["ready"] = bool(selfupdate.stage())
+                _UPD["error"] = ""
+            except Exception as e:  # noqa: BLE001
+                _UPD["error"] = str(e)
+        _t.sleep(1800)
+
+
+def _swap_update():
+    try:
+        return selfupdate.swap_ready()
+    except Exception as e:  # noqa: BLE001
+        print(f"[update] not swapped ({type(e).__name__}: {e})", flush=True)
+        return False
+
+
+@app.get("/api/update")
+def update_info(check: int = 0):
+    if check:   # «Check for updates»
+        _update_look()
+    if not _UPD["info"]:   # the first look is still to come (it reads Google Drive, so never at the start itself)
+        return {"state": "wait", "current": app_version()}
+    return dict(_UPD["info"], stage_error=_UPD["error"])
+
+
+@app.post("/api/update")
+def update_now():
+    """The Update button: take the newest version now and restart with it."""
+    if not selfupdate.can_update():
+        raise HTTPException(400, "This copy runs from the repository: it is updated with git")
+    try:
+        if not selfupdate.stage():
+            raise HTTPException(409, "You already have the latest version")
+    except (OSError, ValueError, SyntaxError) as e:
+        raise HTTPException(409, f"Not updated: {e}. Your version is untouched, try again in a minute")
+    if not _swap_update():
+        raise HTTPException(409, "Not updated. Your version is untouched")
+    return restart()
 
 
 @app.post("/api/restart")
@@ -1416,6 +1478,7 @@ def restart():
     QUEUE.cancel()                      # no ffmpeg left running without its app
 
     def _again():
+        _swap_update()
         os.environ["CS_NO_BROWSER"] = "1"
         args = list(getattr(_sys, "orig_argv", None) or ([_sys.executable] + _sys.argv))
         try:
@@ -1431,6 +1494,7 @@ def shutdown():
     """Cleanly stop the local server (the Quit button) instead of force-killing the terminal."""
     import threading
     QUEUE.cancel()                      # no ffmpeg left running without its app
+    _swap_update()                      # ⬆ an update that is ready goes in now, the next start is the new version
     threading.Timer(0.4, lambda: os._exit(0)).start()
     return {"ok": True}
 
@@ -4730,10 +4794,18 @@ def main():
     import threading
     import uvicorn
 
+    if not os.environ.get("CS_SWAPPED") and _swap_update():   # it was ready but Assembler was killed, not quit: start as the new version
+        import sys as _sys
+        os.environ["CS_SWAPPED"] = "1"
+        try:
+            os.execv(_sys.executable, list(getattr(_sys, "orig_argv", None) or ([_sys.executable] + _sys.argv)))
+        except OSError:
+            pass
     host, port = "127.0.0.1", int(os.environ.get("CS_PORT", "8765"))
     if not os.environ.pop("CS_NO_BROWSER", None):   # a ↻ Restart keeps the tab you are in
         threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Captions Studio -> http://{host}:{port}  (encoder: {ffmpeg_utils.video_encoder()})\n")
+    threading.Thread(target=_update_loop, daemon=True).start()
     threading.Thread(target=_tab_watchdog, daemon=True).start()   # close the last tab → quit
     # log_config=None: don't let uvicorn run its dictConfig (fails in a frozen .app
     # with "Unable to configure formatter 'default'"). loop/http forced to pure-Python

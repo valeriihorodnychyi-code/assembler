@@ -181,6 +181,9 @@ def try_update(python_exe=None):
             return False
         new_ver = _version_of(new_root)
         cur_ver = _version_of(CODE_HOME) if _is_code_root(CODE_HOME) else "(none)"
+        if _ver_tuple(new_ver) < _ver_tuple(cur_ver):   # 2.30.0: Google Drive (engine/selfupdate.py) may have given a newer one
+            _log(f"v{new_ver} is older than v{cur_ver} — keeping what we have")
+            return False
         if not _healthcheck(new_root, python_exe):
             _log(f"candidate v{new_ver} FAILED healthcheck — keeping v{cur_ver}")
             return False

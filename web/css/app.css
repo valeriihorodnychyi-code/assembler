@@ -1421,3 +1421,5 @@ header .logo{cursor:pointer;user-select:none}
 .spaccs{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:10px} #spBox .spacc{border:1.5px solid #343846;background:#12131a;border-radius:10px;padding:7px 12px;font-size:15px;font-weight:700;line-height:1.2} #spBox .spacc.on{border-color:#ff5a4f} #spBox .spacc.add{border-style:dashed;color:#c9cedb;font-size:12px;font-weight:600;padding:10px 12px} .spaccs .spmore{margin:0!important}
 #spDirty:not(:empty){margin-top:9px} #spDirty #presetDirtyBar{margin:0;background:#0e0f14}
 body.sentedit #quickPanel .ipane.spon[data-ip='style']{box-shadow:none}
+/* ⬆ 2.30.0 · Update next to the version */
+#updBtn{background:#1f9d57;border:0;color:#fff;font-size:12px;font-weight:800;padding:7px 12px;border-radius:9px;white-space:nowrap;cursor:pointer;animation:updIn .5s cubic-bezier(.3,1.5,.5,1)} #updBtn:hover{background:#27b566} @keyframes updIn{from{transform:scale(.6);opacity:0}}

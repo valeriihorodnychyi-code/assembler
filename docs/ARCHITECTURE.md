@@ -37,6 +37,8 @@ later file. The `NN_` prefix is the order; keep it when adding a file. Tests rea
 | `01_caption_rules.js` | caption grouping (mirror of `engine/subtitles.py`, incl. the phrase wrap `phraseWrap` = `_phrase_wrap`), per-phrase presets |
 | `25_hier.js` | ◧ style hierarchy: kinds of change per caption (`capChanges`, coloured stripes on cards / the Captions lane), dots on a caption's own fields in Style (`chgMarkStyle`, click = as all captions) |
 | `26_kinfly.js` | ▸ Style → ⚡ Kinetic: each `.kgrp` section is one summary line (`kfSummary`); a click moves its rows into a panel to the right of Style (`.kfly`, back on close; in place on a narrow window) |
+| `27_simple.js` | ◎ the Simple Style panel: draws from the real controls and writes them with `spSet`; no state of its own |
+| `28_update.js` | ⬆ the Update button next to the version (`/api/update`) |
 | `02_kinetic.js` | 🎵 Kinetic (lyrics) layout + drawing, Avoid faces, Translate captions |
 | `03_video_jira.js` | loading clips, the pack (`editPack`), Jira import, Projects strip |
 | `04_trim_titles.js` | trim bar, audio scrub, ✓ exact preview, Titles overlays |

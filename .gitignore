@@ -2,6 +2,7 @@
 config.json
 license.json
 packaging/preconfig.json
+packaging/publish_key.json
 
 # --- python runtime / build artifacts ---
 venv/
