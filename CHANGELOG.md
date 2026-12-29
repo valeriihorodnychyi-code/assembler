@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: with Typewriter, Pop or Rise, a caption plate (per line or round the caption) was drawn full size before its words — empty white boxes waiting for the text. Now the plate covers only the words already on screen and grows with them. Captions without a word-by-word reveal look as before; preview = render. (2.25.6)
 - **2026-12-24** — Fix: «7 minutes», «2 hours», «30 seconds» could split between lines or captions (only «min / sec / hrs» were glued). Now every number keeps its unit, spelled out or short. (2.25.5)
 - **2026-12-24** — A caption made from a preset now shows everything the preset changes against all captions — the stripes and tooltip on its card, and the dots in Style (e.g. its own Caption out, which is why a general Block out didn't reach it). Click a dot — that field is as all captions again. Fields without a label are named in words (Font family, Karaoke…). (2.25.4)
 - **2026-12-24** — Pulse (the word beats), Glow (a soft halo) and Flicker (neon drop-outs) are back as the «+ look» of a word: Style → Accent → Motion, Kinetic A⁺ / A motion, and the word bar in Captions. They mix with a move (Shake, Wave, Ladder) and start when the word is said. (2.25.3)

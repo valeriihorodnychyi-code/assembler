@@ -1363,6 +1363,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     # the FULL caption (so the layout never shifts) but words after the active one aren't drawn —
     # this matches the preview, and costs nothing: the engine already renders one PNG per word.
     typewriter = ((style_cfg.get("animation") or {}).get("type") == "type")
+    _vis, _hidden = {}, [False]   # 2.25.6: line → [x0, x1] of the words drawn now; whether any word waits
     kp_extra = []   # 2.22.16: the karaoke word plate of the active word when the word itself is left out (it animates on its own layer)
     for i, line in enumerate(lines):
         current_x = cx - (line_widths[i] / 2)
@@ -1374,6 +1375,11 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _keep = not (typewriter and word_counter > active_idx)
             if not _keep and active_plate and _is_act and not _akey(w):
                 kp_extra.append((current_x, current_y, w["text"], True))
+            if _keep or (active_plate and _is_act):   # 2.25.6: the plate covers only the words on screen
+                _x1 = current_x + _wlen(w, font, font_size)
+                _v = _vis.setdefault(i, [current_x, _x1]); _v[0] = min(_v[0], current_x); _v[1] = max(_v[1], _x1)
+            else:
+                _hidden[0] = True
             _fx = _wfx(w) if _keep else None
             if _keep and _fx and _fx[4] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
                 _k = _akey(w)
@@ -1446,11 +1452,23 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             radius = 0  # an edge-to-edge bar reads better with square corners
             rects.append([0, start_y - pad_y - box_off,
                           width, start_y + total_height + pad_y - box_off])
+        elif per_line and _hidden[0]:   # 2.25.6 (Val): typewriter / pop / rise — each line's plate grows with its words
+            for i in sorted(_vis):
+                ly = start_y + line_tops[i] - box_off
+                x0, x1 = _vis[i]
+                rects.append([x0 - pad_x, ly - pad_y, x1 + pad_x, ly + line_height + pad_y])
         elif per_line:
             for i, lw in enumerate(line_widths):
                 ly = start_y + line_tops[i] - box_off
                 rx0 = cx - (lw / 2) - pad_x
                 rects.append([rx0, ly - pad_y, rx0 + lw + pad_x * 2, ly + line_height + pad_y])
+        elif _hidden[0] and _vis:   # one plate round the words on screen so far
+            ks = sorted(_vis)
+            x0 = min(_vis[k][0] for k in ks); x1 = max(_vis[k][1] for k in ks)
+            y0 = start_y + line_tops[ks[0]] - box_off; y1 = start_y + line_tops[ks[-1]] - box_off + line_height
+            rects.append([x0 - pad_x, y0 - pad_y, x1 + pad_x, y1 + pad_y])
+        elif _hidden[0]:
+            pass   # nothing on screen yet → no plate
         else:
             max_lw = max(line_widths) if line_widths else 0
             rx0 = cx - (max_lw / 2) - pad_x

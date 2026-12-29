@@ -614,8 +614,14 @@ function drawCaptions(t,dur,ctx,W,H){
     g.addColorStop(0,s.gradC0||"#ff5a2c");g.addColorStop(1,s.gradC1||"#ffd400");return g;};
   const pshadow=()=>{if(s.plateShadowOn){ctx.shadowColor=rgba(s.pshColor,255);ctx.shadowBlur=s.pshBlur*scale;ctx.shadowOffsetX=s.pshX*scale;ctx.shadowOffsetY=s.pshY*scale;}};
   if(s.plateOn){ctx.save();pshadow();ctx.fillStyle=s.gradPlate?capGrad():rgba(s.plateColor,s.plateAlpha);const px=s.platePadX*scale,py=s.platePadY*scale,rad=s.plateRadius*scale;
+    // 2.25.6: while words are still to come (typewriter / pop / rise), the plate covers only the words on screen (= engine)
+    const VIS={}; let hid=false; for(const p of pos){if(animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
+    const VK=Object.keys(VIS).map(Number).sort((a,b)=>a-b);
     if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
+    else if(s.plateLine&&hid){for(const li of VK){const ly=startY+LT[li]-boff, v=VIS[li]; rr(v[0]-px,ly-py,v[1]-v[0]+px*2,lineH+py*2,rad);ctx.fill();}}
     else if(s.plateLine){for(let li=0;li<lines.length;li++){const ly=startY+LT[li]-boff;rr(W/2-lw[li]/2-px,ly-py,lw[li]+px*2,lineH+py*2,rad);ctx.fill();}}
+    else if(hid){if(VK.length){const x0=Math.min(...VK.map(k=>VIS[k][0])), x1=Math.max(...VK.map(k=>VIS[k][1])), y0=startY+LT[VK[0]]-boff, y1=startY+LT[VK[VK.length-1]]-boff+lineH;
+      rr(x0-px,y0-py,x1-x0+px*2,y1-y0+py*2,rad);ctx.fill();}}
     else{const m=Math.max(...lw,0);rr(W/2-m/2-px,startY-py-boff,m+px*2,totalH+py*2,rad);ctx.fill();}
     ctx.restore();}
   if(s.kpOn){ctx.save();pshadow();
