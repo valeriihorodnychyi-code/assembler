@@ -148,7 +148,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   plain captions and titles; Kinetic keeps `lyrics.fps`.
 - **Mixed formats, 2.28.0:** `rowFmt(h)` (12_assemble.js): clips of different formats in a project → each video in its clip's own format; one format → the
   project's `ratio`. `compose.pillar_width` decides fill or blurred sides by the clip's proportions. Centred captions in 1:1 / 16:9 use the whole frame
-  (`caption_column` = `capColumn`), the scrim always spans it. Editor layout: `--par`, `--pmax`, `body.pack2` set in `fitVideo`.
+  (`caption_column` = `capColumn`), the scrim always spans it. Editor layout: `--par`, `body.pack2` set in `fitVideo`.
 - **Preset bar, 2.26.0:** `presetDirtyCheck` (05_style.js): Reset / Save as mine / Update for everyone (`IS_MAINTAINER`, `POST /api/styles/official`; a ★ copy with
   the same name moves to `~/.assembler/styles_trash`). Next: the simple panel from the approved mockup, behind a Simple / All settings switch (Simple by default) (Captions / Kinetic / Title; all text → caption → word).
 - **Presets tidied, 2.22.2:** every caption preset in `styles/` (and its copy in `BUILTIN_STYLES`) has margin_bottom 750 and a font_size

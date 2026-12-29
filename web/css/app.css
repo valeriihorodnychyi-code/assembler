@@ -1103,8 +1103,8 @@
   /* the side panels follow the PREVIEW column's height and never set the row size themselves:
      opening a long Style group used to make the row taller and push the preview + timeline down */
   body.edit2 .editstage>.insleft:not(.col),body.edit2 .editstage>.qpanel.insp:not(.col){contain:size;height:auto;align-self:stretch;min-height:240px}
-  /* 2.27.2 · one layout for every format: the row is as tall as a vertical clip needs, the middle as wide as the widest clip of the project (--pmax), the picture sits in its centre */
-  body.edit2 .editstage,body.edit2 .editstage.wide{--vh:calc(100vh - var(--ctlh,300px));grid-template-columns:var(--lw) minmax(0,calc(var(--vh)*var(--pmax,.5625))) var(--rw);grid-template-rows:minmax(calc(var(--vh) + 42px),auto);justify-content:center}
+  /* 2.27.2 · one layout for every format: the row is as tall as a vertical clip needs, the middle as wide as this clip (--par), the panels stand next to it */
+  body.edit2 .editstage,body.edit2 .editstage.wide{--vh:calc(100vh - var(--ctlh,300px));grid-template-columns:var(--lw) minmax(0,calc(var(--vh)*var(--par,.5625))) var(--rw);grid-template-rows:minmax(calc(var(--vh) + 42px),auto);justify-content:center}
   body.edit2 .editstage .viewport:not(.cardv){max-width:min(100%,calc(var(--vh)*var(--par,.5625)))}
   body.edit2 .editstage .viewport video{max-height:var(--vh)}
   body.edit2.pack2 .editstage{padding-top:62px}
