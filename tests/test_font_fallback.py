@@ -24,6 +24,10 @@ def test_cover_and_choice():
     assert st.font_for_text("Poppins-Bold.ttf", "Привіт") == "Montserrat/Montserrat-SemiBold.ttf"
     assert st.font_for_text("Poppins-Bold.ttf", "Hello") == "Poppins-Bold.ttf"
     assert st.font_for_text("BebasNeue-Regular.ttf", "Їжак") == "Oswald-Bold.ttf"
+    # 2.30.2: Line Bold in Poppins — the quiet and the spoken line must not end up in the same font
+    assert st.font_for_text("Poppins/Poppins-Light.ttf", "Привіт") == "Montserrat/Montserrat-Regular.ttf"
+    # the flat file is what presets and old projects name
+    assert os.path.exists(os.path.join(st.FONTS_DIR, "Poppins-Bold.ttf"))
 
 
 def test_cyrillic_caption_is_drawn_in_a_font_that_has_it():
