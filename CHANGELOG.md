@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — Presets with a key word (Marker Word, Two Fonts, Scribble Circle…): **Key word font**, its size and letters are now right under the main font in Make it yours (2.35.2)
 - **2026-12-29** — Kinetic lockups: a number and its unit («15 min») always share a line (2.35.1)
 - **2026-12-29** — **Chat Bubble**: choose which side the dialogue starts from; whoever speaks first is on that side. New looks have a green **NEW** tag and come first in the gallery. Twelve older presets got fonts of their own, so they no longer look alike (6 new fonts: Nunito Black, Kaushan Script, Lobster, Great Vibes, Marck Script, Satisfy). The Kinetic / Title / Own style tabs next to a caption stay by the panel when it moves (2.35.0)
 - **2026-12-29** — **Chat Bubble**: captions as a conversation. White messages on the left, blue on the right; typing dots in a pause, the bubble grows with the words and pushes the last one up. Two voices each get a side, one voice changes sides with every sentence, or set the side by hand (all text or one caption). Look after AI Video Library (MIT) (2.34.0)
