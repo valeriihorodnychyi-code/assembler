@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — The browser tab has our logo: the three bars (Sub_ has its own S_) (2.31.1)
 - **2026-12-29** — Titles: four new presets with colour bands (Soft Band, Soft Band Low, Slanted Ribbon, Band + Script), and a preset now really gives two fonts: the title splits in two by itself, click a word to move the split. Band shape and colours from the video. Opening Kinetic or Title only shows the styles, the tab that is on stays filled. A caption is a title or Kinetic, never both. The caption you work on glows in the list. Motion has a colourful header. No more pop-up about a changed preset: 💾 Save preset… when you want it. New font Fira Sans Extra Condensed (2.31.0)
 - **2026-12-29** — Poppins now comes in five weights: Light, Regular, SemiBold, Bold and Medium Italic. Line Bold has a Poppins pair: quiet line in Light, spoken line in Bold. In Ukrainian, where Poppins has no letters, the quiet line stays light too (2.30.2)
 - **2026-12-29** — **Line Bold is easy to change now.** Pick a font and its light weight goes to the quiet lines, its heavy one to the spoken line. Below, each line can get its own weight or another font. Changing the font in All settings keeps the pair together too, and a note says when both lines would look the same (2.30.1)

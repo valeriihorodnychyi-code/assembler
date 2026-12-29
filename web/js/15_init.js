@@ -83,7 +83,7 @@ async function init(){
   else{applyPreset(FALLBACK_PRESET);const _p=document.querySelector(".preset");if(_p)_p.classList.add("active");}  // …or the safety-net default on a truly fresh install
   autoGrow();
   if(SUB){   // Sub_: the captions tool — its own name, only the settings it uses
-    document.title="Sub_ · captions";
+    document.title="Sub_ · captions"; if($("tabIcon"))$("tabIcon").href="icon_sub.svg";
     const wm=document.querySelector(".logo .wm"); if(wm){wm.textContent="Sub"; const c=document.createElement("span"); c.className="subcaret"; c.textContent="_"; wm.after(c);
       const box=wm.parentElement; if(box){box.style.flexDirection="row"; box.style.alignItems="baseline"; box.style.gap="1px";} const sv=box&&box.querySelector("svg"); if(sv)sv.remove();}
     ["keyHeygen","keySynclab","keyWavespeed","libDir"].forEach(id=>{const e=$(id); if(!e)return; e.style.display="none";
