@@ -166,15 +166,17 @@ const bigOn=on=>{$("phone").classList.toggle("big",on); document.documentElement
 $("full").onclick=()=>{const P=$("phone"); if(P.classList.contains("big"))return bigOn(false); const p=!matchMedia("(pointer:coarse)").matches&&P.requestFullscreen&&P.requestFullscreen(); if(p)p.catch(()=>bigOn(true)); else bigOn(true);};
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("phone").classList.contains("big"))bigOn(false);});
 /* the caption is dragged with the mouse or a finger: up and down, a kinetic one sideways too. A finger beside the caption scrolls the page as usual */
-{let y0=null,v0=0,x0=0,h0=0,was=false,moved=false; const V=()=>+OV(cur).y||y0of(cur), big=()=>$("phone").classList.contains("big");
+{let y0=null,v0=0,x0=0,h0=0,was=false,moved=false,sx=null; const V=()=>+OV(cur).y||y0of(cur), big=()=>$("phone").classList.contains("big");
   const band=()=>{const v=t; let R=B&&inkOf(B,t); if(!R&&B){t=bestT(B); R=inkOf(B,t);} if(!R){t=v; return null;} return R;};
   const onIt=(cy)=>{const r=canvas.getBoundingClientRect(), y=(cy-r.top)/r.height*1920, R=B&&(inkOf(B,t)||inkOf(B,bestT(B))); return !!R&&y>R.y0-110&&y<R.y1+110;};
-  canvas.addEventListener("touchstart",e=>{if(e.touches.length===1&&(big()||onIt(e.touches[0].clientY)))e.preventDefault();},{passive:false});
-  canvas.onpointerdown=e=>{if(e.pointerType!=="mouse"&&!big()&&!onIt(e.clientY))return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; was=run&&!ended; moved=false; canvas.setPointerCapture(e.pointerId);};
+  canvas.addEventListener("touchstart",e=>{const T=e.touches[0]; if(e.touches.length!==1)return; const hit=onIt(T.clientY); sx=hit?null:[T.clientX,T.clientY]; if(hit||big())e.preventDefault();},{passive:false});
+  // beside the caption a finger turns the styles, like stories
+  canvas.addEventListener("touchend",e=>{if(!sx)return; const T=e.changedTouches[0], dx=T.clientX-sx[0], dy=T.clientY-sx[1]; sx=null; if(Math.abs(dx)>42&&Math.abs(dx)>1.5*Math.abs(dy)){sfxFrame(dx<0?1:-1); step(dx<0?1:-1);} else if(big()&&Math.hypot(dx,dy)<8){t=0; run=true; ended=false; dirty=true;}});
+  canvas.onpointerdown=e=>{if(e.pointerType!=="mouse"&&!onIt(e.clientY))return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; was=run&&!ended; moved=false; canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(y0==null)return; if(!moved){if(Math.hypot(e.clientX-x0,e.clientY-y0)<5)return; moved=true; if(!ended){run=false; band();} $("tip").hidden=true; try{localStorage.setItem("asm_tip","1");}catch(_){}}
     const k=Math.min(canvas.clientHeight/1920,canvas.clientWidth/1080), v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)/k))); setOv(cur,"y",v); if(BY[cur].k==="kin"){const h=Math.round(Math.max(-400,Math.min(400,h0+(e.clientX-x0)/k))); setOv(cur,"x",Math.abs(h)<12?null:h); const q=$("r_x"); if(q){q.value=h; q.nextElementSibling.textContent=xs(h);}} rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}};
   canvas.onpointerup=canvas.onpointercancel=()=>{if(y0==null)return; y0=null; if(moved){if(was)run=true; sets();} else if(big()){t=0; run=true; ended=false; dirty=true;}};
-  try{$("tip").hidden=!!localStorage.getItem("asm_tip");}catch(_){}}
+  if(matchMedia("(pointer:coarse)").matches)$("tip").textContent="Гортай стилі, тягни титр"; try{$("tip").hidden=!!localStorage.getItem("asm_tip");}catch(_){}}
 
 /* ---- replicas, like Assembler's Captions panel */
 let edit=-1, picked=null; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
@@ -279,7 +281,7 @@ $("list").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||still)r
 $("list").addEventListener("pointerleave",()=>{const p=hover; hover=null; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false);});
 
 const seen={cap:"cap-orange-keyword",kin:"kin-letter-trail",title:"title-slanted-ribbon"}; $("kt").onclick=e=>{const b=e.target.closest("button"); if(b&&b.dataset.k!==BY[cur].k)stage(seen[b.dataset.k],1);};
-function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("show").style.setProperty("--k",TINT[x.k]); seen[x.k]=id; $("kt").innerHTML=["cap","kin","title"].map(k=>`<button data-k="${k}" aria-pressed="${k===x.k}" style="--c:${TINT[k]};--a:${FILL[k]}"><b>${KIND[k][0]}</b>${SHORT[k]}</button>`).join(""); canvas.style.cursor=x.k==="kin"?"move":"ns-resize"; if(auto())bgs(1); wheel(); $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
+function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=$("nm2").textContent=x.n; $("ds").textContent=x.d; $("show").style.setProperty("--k",TINT[x.k]); seen[x.k]=id; $("kt").innerHTML=["cap","kin","title"].map(k=>`<button data-k="${k}" aria-pressed="${k===x.k}" style="--c:${TINT[k]};--a:${FILL[k]}"><b>${KIND[k][0]}</b>${SHORT[k]}</button>`).join(""); canvas.style.cursor=x.k==="kin"?"move":"ns-resize"; if(auto())bgs(1); wheel(); $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
   $("pick").textContent=has(id)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(id)); document.querySelectorAll(".card").forEach(c=>c.classList.toggle("cur",c.dataset.id===id));
   edit=-1; reps(); sets(); $("sets").scrollTop=0; rebuild();
   if(jump){history.replaceState(null,"","#"+id); if(jump===2)$("show").scrollIntoView({behavior:still?"auto":"smooth",block:"start"});}}
