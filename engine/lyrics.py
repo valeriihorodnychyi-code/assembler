@@ -500,7 +500,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
             L = lines[-1]
             trial = L["w"] + max(f.getlength(" "), size * 0.22) + _wlen(i, r, size, True)
             prev_nl = block[i - 1].get("brk") == "nl"
-            if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7) and trial <= maxw:
+            if L["role"] == r and not prev_nl and (r != "hero" or trial <= maxw * 0.7 or (cfg.get("short") and _isnum(_clean(block[i - 1].get("word") or block[i - 1].get("text"))))) and trial <= maxw:
                 L["items"].append(i)
                 L["w"] = trial
                 continue
