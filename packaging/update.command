@@ -24,7 +24,8 @@ sleep 1
 echo "▸ Downloading the latest code…"
 TMP="$(mktemp -d)"
 if ! curl -fsSL "$REPO_ZIP" -o "$TMP/code.zip"; then
-  echo "✗ Could not download the update (check your internet) — your current version is untouched."
+  echo "✗ Could not download the update — your current version is untouched."
+  echo "  Open Assembler and use the Update button next to the version: updates come through Google Drive now."
   rm -rf "$TMP"; read -n 1 -s -r -p "Press any key to close."; exit 1
 fi
 # Prefer macOS-native `ditto` (handles unicode filenames cleanly); fall back to unzip.

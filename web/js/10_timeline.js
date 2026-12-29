@@ -517,9 +517,9 @@ function capLaneOnAir(){const B=$("laneCapsBody"); if(!B||!B.firstChild)return; 
     setInterval(()=>{capLaneSync();},700);};
   setTimeout(go,0);})();
 // ↻ Restart: save the project, restart the server in place, come back to the same tab when it's up
-async function appRestart(){if(rq.active&&!confirm(rq.active+" render(s) are still running and will be stopped. Restart?"))return; window._restarting=true;
+async function appRestart(url){if(rq.active&&!confirm(rq.active+" render(s) are still running and will be stopped. Restart?"))return; window._restarting=true;
   try{if(typeof projHasWork==="function"&&projHasWork())await projSave(true);}catch(_){}
-  let boot=null; try{boot=(await (await fetch(API+"/api/restart",{method:"POST"})).json()).boot;}catch(_){}
+  let boot=null; try{const r=await fetch(API+(url||"/api/restart"),{method:"POST"}), d=await r.json(); if(url&&!r.ok){window._restarting=false; setStatus("⬆ "+(d.detail||"Not updated."),"err"); return;} boot=d.boot;}catch(_){}
   setStatus("↻ Restarting… (don’t close the window)","",true);
   const ov=document.createElement("div"); ov.id="restartOv"; ov.innerHTML="<div>↻ Restarting…<small>applying update, a few seconds</small></div>"; document.body.appendChild(ov);
   const t0=Date.now();

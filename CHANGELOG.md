@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — **Updates come through Google Drive.** When a new version is out, a green Update button appears next to the version number: one click, about ten seconds. If you don't click, the new version goes in by itself when you close Assembler. A click on the version checks right now. Every update is signed, a damaged or foreign one is never installed (2.30.0)
 - **2026-12-29** — **A new Style panel: Simple.** Captions, Kinetic and Title on top; below it says what you work on: all text, this caption or a word. Presets are real pictures of how they look, then Make it yours (only the colours this preset has, font, size, place), Motion with moving samples, and Accent with everything inside. The old panel is one click away: All settings. Kinetic starts without animation and has its own Apple style. A caption's own preset no longer shows up as the preset of all text. Save is back left of the Text panel and glides with it when the format changes (2.29.0)
 - **2026-12-29** — The empty window is back to normal: the Text and Style tabs stand next to the drop zone. A new file «Build without keys (freelancer).command» makes an Assembler without our keys, checks that none got inside, and leaves the team's build alone (2.28.2)
 - **2026-12-29** — The Text and Style panels stand right next to the video again in every format: in a project with 16:9 clips a 9:16 one no longer sits alone in a wide gap. Save has one place for all formats: under the header, left of Projects (2.28.1)

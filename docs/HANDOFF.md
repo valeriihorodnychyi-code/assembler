@@ -146,6 +146,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
 - **Apple style + Frame rate, 2.27.0 / 2.28.0:** `animation.type="apple"`: a word floats up when it is SAID (a title: one after another from its start):
   `subtitles.apple_plan / apple_state`, `compose._apple_segs` = JS `appleSpan / appleAt`. Kinetic: `anim_word_state("apple")` on the word being said. `animation.fps` (0 = smooth) is for
   plain captions and titles; Kinetic keeps `lyrics.fps`.
+- **Updates through Google Drive, 2.30.0:** `engine/selfupdate.py` (look / stage / swap_ready), `engine/ed25519.py`, `web/js/28_update.js`, `GET / POST /api/update`.
+  Val sends a version with `Publish update to the team.command` (`tools/publish_update.py`: code of `main` → `Assembler Library/_update`, signed). The private key
+  `packaging/publish_key.json` is git-ignored: never open, print or commit it. New release order: move `main` → Val pushes → Val publishes. The old GitHub update
+  in the .app (`packaging/update.py`) fails quietly once the repository is private.
 - **Simple panel, 2.29.0:** `web/js/27_simple.js` (`#spTop`, `#spBox` in the Style pane, `.ipane.spon` hides the old groups; `localStorage.cs_simple`). It has no state
   of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`. Not ported from the mockup:
   title presets with a soft colour band and band colours taken from the video (need the engine).
