@@ -1694,5 +1694,7 @@ window.I18N_UA={
 "The style of all captions": "Стиль усіх титрів",
 "Only this one": "Тільки цей",
 "Style only what is selected on the left": "Стиль тільки того, що виділено зліва",
-"The accent of this word": "Акцент цього слова"
+"The accent of this word": "Акцент цього слова",
+"The quiet lines light, the spoken one heavy": "Спокійні рядки тонкі, активний жирний",
+"The font of the line being spoken. The other lines use Base text → Font": "Шрифт рядка, який зараз кажуть. Решта рядків беруть шрифт із Base text → Font"
 };

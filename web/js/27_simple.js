@@ -48,6 +48,25 @@ const spFName=f=>String(f).split("/").pop().replace(/\.(ttf|otf|ttc)$/i,"").repl
 function spFonts(id,list,def){const cur=String(spVal(id)||""), all=new Set([...($("fontSelect")||{options:[]}).options].map(o=>o.value)); let L=list.filter(f=>all.has(f)); if(cur&&!L.includes(cur))L=[cur,...L];
   return (def?spChip(!cur,"set:"+id+":",def):"")+L.map(f=>spChip(f===cur,"set:"+id+":"+f,spEsc(spFName(f)),"","font-family:'"+spEsc(FP_FAM(f))+"',system-ui")).join("")+spChip(false,"font:"+id,"All fonts…");}
 
+// ---------- ▬ 2.30.1 · line karaoke (Line Bold): ONE font in two weights ----------
+// The preset is a pair: the quiet lines are light, the spoken one is heavy. «Font» used to change only the quiet half, so Montserrat Black
+// stood next to Figtree ExtraBold and both looked bold (Val). Now a font = its lightest + its heavy weight, and each half can be tuned.
+const spLine=()=>!!spVal("karaokeOn")&&spVal("karaokeScope")==="line";
+const lnPart=f=>{const m=String(f||"").split("/").pop().replace(/\.(ttf|otf|ttc)$/i,"").match(/^(.+?)-([A-Za-z]+)$/); return m?{fam:m[1],w:m[2]}:{fam:String(f||"").split("/").pop().replace(/\.(ttf|otf|ttc)$/i,""),w:"Regular"};};
+const lnRank=w=>WEIGHT_ORDER.findIndex(x=>x.toLowerCase()===String(w).toLowerCase());
+function lnFams(){const M=new Map(); [...($("fontSelect")||{options:[]}).options].forEach(o=>{if(!/\.(ttf|otf|ttc)$/i.test(o.value))return; const p=lnPart(o.value), r=lnRank(p.w); if(r<0)return; if(!M.has(p.fam))M.set(p.fam,[]); M.get(p.fam).push({f:o.value,w:p.w,r});});
+  M.forEach(L=>L.sort((a,b)=>a.r-b.r)); return M;}
+function lnPair(fam){const L=lnFams().get(fam); if(!L||L.length<2)return null; return {q:L[0].f,s:(L.find(x=>x.w==="ExtraBold")||L[L.length-1]).f};}
+const lnBase=()=>{const s=$("fontSelect"), v=spVal("fontFamily"), o=s&&[...s.options].find(x=>FP_FAM(x.value)===v); return o?o.value:v;};
+function spLineRows(){const q=lnBase(), s=spVal("karaokeFont")||q, F=lnFams(), qf=lnPart(q).fam, sf=lnPart(s).fam, names=[...F.keys()].filter(k=>F.get(k).length>1).sort((a,b)=>{const c=k=>{const p=lnPair(k); return lnRank(lnPart(p.s).w)-lnRank(lnPart(p.q).w);}; return c(b)-c(a)||a.localeCompare(b);});
+  const nice=k=>k.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," "), wn=w=>w.replace(/([a-z])([A-Z])/g,"$1 $2"), W=(id,cur)=>((F.get(lnPart(cur).fam)||[]).map(x=>spChip(x.f===cur,"set:"+id+":"+x.f,wn(x.w),"","font-family:'"+spEsc(FP_FAM(x.f))+"',system-ui")).join(""))+spChip(false,"font:"+id,"Another font…");
+  return spRow("Font",names.map(k=>{const p=lnPair(k); return spChip(qf===k&&sf===k,"pair:"+k,"<span style=\"font-family:'"+spEsc(FP_FAM(p.q))+"'\">"+spEsc(nice(k).split(" ")[0])+"</span> <span style=\"font-family:'"+spEsc(FP_FAM(p.s))+"'\">"+spEsc(nice(k).split(" ").slice(1).join(" ")||"Bold")+"</span>","The quiet lines light, the spoken one heavy");}).join(""))
+    +spRow("Quiet line",W("fontSelect",q))+spRow("Spoken line",W("karaokeFont",s))
+    +(q===s&&spVal("textColor")===spVal("karaokeColor")?"<div class='sphint y'>Both lines look the same now. Make the quiet one lighter, or give the spoken line its own colour.</div>":"");}
+// the font changed in «All settings» or in the list: the spoken line follows into the same family (only if it was in the old one)
+document.addEventListener("change",e=>{const t=e.target; if(!t||t.id!=="fontSelect"||!spLine()||t._pair)return; const was=lnPart(spVal("fontFamily")).fam, now=lnPart(t.value).fam, k=spVal("karaokeFont"); if(was===now||(k&&lnPart(k).fam!==was))return;
+  const p=lnPair(now); setTimeout(()=>{spSet("karaokeFont",p?p.s:""); if(!p)setStatus("This font has one weight only: both lines look the same. Give the spoken line a colour or its own font.","");},0);},true);
+
 // ---------- motion ----------
 const SP_MO=[["Still","none","none","none"],["Apple style","none","apple","fade"],["Float","rise","none","fade"],["Soft pop","pop","none","fade"],["Kick","fade","pulse","fade"],["Word rise","none","rise","fade"],["Word pop","none","pop","fade"],["Typewriter","none","type","fade"],["Up and sink","rise","none","sink"]];
 const SP_IN=[["none","—"],["fade","Fade"],["pop","Pop"],["rise","Rise"],["drop","Drop"]], SP_WD=[["none","—"],["apple","Apple"],["type","Type"],["pop","Pop"],["rise","Rise"],["pulse","Kick"]], SP_OUT=[["none","—"],["fade","Fade"],["shrink","Shrink"],["sink","Sink"]];
@@ -102,9 +121,9 @@ const spNice=n=>{const s=String(n).replace(/^title\s*-\s*/i,"").replace(/karaoke
 function spPlaces(){const m=+spVal("marginBottom"); return [[1450,"Top"],[960,"Middle"],[750,"Low"],[430,"Bottom"]].map(([v,l])=>spChip(Math.abs(m-v)<45,"set:marginBottom:"+v,l)).join("");}
 function spCapBody(){const names=[...Object.keys(savedStyles||{}).filter(n=>!isTitlePreset(n)),...Object.keys(BUILTIN_STYLES||{}).filter(n=>!savedStyles[n])].filter(n=>!_hiddenPresets.has(n)).sort((a,b)=>((savedStyles[a]&&!officialNames.has(a))?1:0)-((savedStyles[b]&&!officialNames.has(b))?1:0)||spNice(a).localeCompare(spNice(b)));
   let h=spGal("cap",names,window._activePreset,"pre",n=>(officialNames.has(n)||!savedStyles[n]?"":"★ ")+spNice(n)); h+="<div id='spDirty'></div><h4>Make it yours</h4>";
-  const C=[spCol("textColor","Letters")]; if(spVal("karaokeOn"))C.push(spCol("karaokeColor",spVal("karaokeScope")==="line"?"Spoken line":"Spoken word")); if(spVal("kpOn"))C.push(spCol("kpColor","Box on the word")); if(spVal("plateOn"))C.push(spCol("plateColor","Plate"));
+  const C=[spCol("textColor",spLine()?"Quiet line":"Letters")]; if(spVal("karaokeOn"))C.push(spCol("karaokeColor",spVal("karaokeScope")==="line"?"Spoken line":"Spoken word")); if(spVal("kpOn"))C.push(spCol("kpColor","Box on the word")); if(spVal("plateOn"))C.push(spCol("plateColor","Plate"));
   if(spVal("strokeOn")){if(+spVal("strokeW")>0)C.push(spCol("strokeColor","Outline")); if(+spVal("strokeOuterW")>0)C.push(spCol("strokeOuterColor",+spVal("strokeW")>0?"Outer outline":"Outline"));} if(spVal("shadowOn"))C.push(spCol("shColor","Shadow")); if(spVal("scrimOn"))C.push(spCol("scrimColor","Darkening"));
-  h+="<div class='spcols'>"+C.join("")+"</div>"+spRow("Font",spFonts("fontSelect",SP_FONTS))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Place",spPlaces())
+  h+="<div class='spcols'>"+C.join("")+"</div>"+(spLine()?spLineRows():spRow("Font",spFonts("fontSelect",SP_FONTS)))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Place",spPlaces())
     +spRow("Lines",[["1","1"],["2","2"]].map(([v,l])=>spChip(String(spVal("maxLines"))===v,"lines:"+v,l)).join("")+"<span class='spgap'></span>"+[["none","Aa"],["uppercase","AA"]].map(([v,l])=>spChip((spVal("textCase")||"none")===v,"case:"+v,l)).join(""));
   return h+"<button type='button' class='spmore' data-sp='all'>All settings: outline, shadow, plate, gradients…</button>"+(window._activePreset?"":"<button type='button' class='spmore' data-sp='savenew'>＋ Save as my preset</button>");}
 function spKinBody(){const L=$("lyrLook"), names=L?[...L.querySelectorAll("option")].map(o=>o.value):[], lab=n=>{const o=[...L.options].find(x=>x.value===n); return o?o.textContent.replace(/\s*·.*$/,"").trim():n;};
@@ -149,6 +168,7 @@ function spClick(act,btn){const i=act.indexOf(":"), k=i<0?act:act.slice(0,i), v=
   const caps=()=>{const L=$("insLeft"); if(L&&L.classList.contains("col")&&$("ilRail"))$("ilRail").click(); const b=document.querySelector("#txtViewSeg [data-v='caps']"); if(b)b.click();};
   if(k==="open")sp.open=sp.open===v?"":v;
   else if(k==="set"){const j=v.indexOf(":"); spSet(v.slice(0,j),v.slice(j+1));}
+  else if(k==="pair"){const p=lnPair(v), s=$("fontSelect"); if(p){s._pair=true; spSet("fontSelect",p.q); s._pair=false; spSet("karaokeFont",p.s);}}
   else if(k==="tab"){sp.word=false;
     if(v==="title"){sp.title=true; sp.open="preset";}
     else{sp.title=false; if(spEdTitle())sentEditDone(); if(v==="kin"&&!spVal("lyrOn")){if(!spVal("lyrAnimIn")&&!spVal("lyrAnimType")&&!spVal("lyrAnimOut"))["lyrAnimIn","lyrAnimType","lyrAnimOut"].forEach(x=>spSet(x,"none"));   // Kinetic starts without animation (Val)
