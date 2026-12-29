@@ -1004,10 +1004,16 @@ def build_lyric_events(words, style, cuts=None):
             bend = float(nxt["start"]) if gap <= 1.5 else last_end + 0.4
         else:
             bend = last_end + 0.4
+        soft = False
         if cfg.get("cut_split") and not block[0].get("title"):   # ▤ a title stays on through the cuts
             for c in cl:
                 if float(block[0]["start"]) < c < bend:
-                    bend = c
+                    x = None
+                    if style.get("cut_finish") and c > float(block[-1]["start"]):   # ✂ 2.36.0: the last word gets its time
+                        from .subtitles import over_cut
+                        x = over_cut(float(block[-1]["start"]), last_end, c, float(nxt["start"]) if nxt is not None else 1e9)
+                    soft = x is not None and x > c + 0.01
+                    bend = c if x is None else x
                     break
         # ⇥ the end set by hand on the timeline wins over pauses and cuts (only the next block limits it)
         ce = block[-1].get("cend")
@@ -1033,6 +1039,8 @@ def build_lyric_events(words, style, cuts=None):
             if e <= s:
                 e = s + 0.04
             ev = {"start": s, "end": e, "lines": lines, "active_word_index": k, "lyric": lay}
+            if soft and k == len(block) - 1 and ce is None:
+                ev["soft_out"] = True
             events.append(ev)
         if events and bi == len(blocks) - 1 and ce is None:
             events[-1]["_nat_end"] = last_end     # only the region's LAST block is re-bridged by build_timeline
@@ -1502,6 +1510,11 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         x, y = cx + float(p["x"]) * s, cyw + float(p["y"]) * s
         trk = float(p.get("trk") or 0) * s
         text = p["text"]
+        if anim and anim.get("typed") is not None:   # ⌨ 2.36.0: letter by letter
+            _tn = anim["typed"][i] if i < len(anim["typed"]) else 0
+            if _tn <= 0:
+                continue
+            text = text[:_tn]
         if lf_ < 1.0:
             text = text[:max(1, int(_m.ceil(len(text) * lf_)))]
         ast = p.get("astroke")
@@ -1567,6 +1580,9 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         if p.get("grad") and not mk and not _ga:   # 🌈 A⁺ in a two-colour gradient
             _gb = (x + min(0, l_), y + t_, x + wlen, y + b_) if p["grad"][2] == "h" else (x, y + t_, x + wlen, y + b_)
             _grad_fill(one_t, lambda dm, _x=x, _y=y, _t=text, _f=f, _k=trk, _q=_fx: _draw_word(dm, (_x, _y), _t, _f, _k, fx=_q, fill=255), _gb, p["grad"])
+        if anim and anim.get("typed") is not None and anim.get("cursor") and not any(int(q["i"]) > i and anim["typed"][int(q["i"])] > 0 for q in vis if int(q["i"]) < len(anim["typed"])):
+            from .subtitles import typed_cursor as _tcb
+            ImageDraw.Draw(one_t).rectangle(_tcb(x + f.getlength(text) + trk * len(text), y, float(p["size"]) * s), fill=tuple(int(v) for v in fill[:3]) + (255,))
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is
             cut = Image.new("L", (width, height), 0)
             ImageDraw.Draw(cut).rectangle([0, 0, int(x + (wlen + 24 * s) * mf_), height], fill=255)

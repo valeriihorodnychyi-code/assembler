@@ -390,7 +390,7 @@ def _phrase_wrap(groups, lim, max_lines, rules, lang="en"):
 
 def build_events(words, limit, text_case="uppercase", replacements=None,
                  pause_gap=0.5, max_lines=2, wrap_mode="chars", lang="en", rules=None,
-                 cuts=None, punctuation=False):
+                 cuts=None, punctuation=False, cut_finish=False):
     """Group a flat list of {text,start,end} words into karaoke events.
 
     Each event = a visible 1-2 line chunk + the index of the currently active word.
@@ -646,7 +646,13 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                 continue
             for c in cl:
                 if e["start"] < c < e["end"]:
-                    e["end"] = c
+                    x = None
+                    if cut_finish:   # ✂ 2.36.0: the last word gets its time
+                        w_ = e["lines"][-1][-1]
+                        x = over_cut(e["start"], float(w_["end"]), c, float(events[k + 1]["start"]) if k + 1 < len(events) else 1e9)
+                    e["end"] = c if x is None else x
+                    if x is not None and x > c + 0.01:
+                        e["soft_out"] = True
                     break
     # ✂ a caption whose first word starts just before a cut switches ON the cut (not a few frames
     # early over the old shot); the caption before it ends there too
@@ -1415,6 +1421,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     # the FULL caption (so the layout never shifts) but words after the active one aren't drawn —
     # this matches the preview, and costs nothing: the engine already renders one PNG per word.
     typewriter = ((style_cfg.get("animation") or {}).get("type") == "type")
+    _typed, _tcur = (anim or {}).get("typed"), None   # ⌨ 2.36.0
     _vis, _hidden = {}, [False]   # 2.25.6: line → [x0, x1] of the words drawn now; whether any word waits
     kp_extra = []   # 2.22.16: the karaoke word plate of the active word when the word itself is left out (it animates on its own layer)
     for i, line in enumerate(lines):
@@ -1426,12 +1433,20 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _keep = bool(word_filter(word_counter, _is_act))
             else:
                 _keep = not (typewriter and word_counter > active_idx) or _line_on
+            if _typed is not None:   # ⌨ 2.36.0: only the letters typed so far; the places are those of the whole caption
+                _n_ = _typed[word_counter] if word_counter < len(_typed) else 0
+                _keep = _n_ > 0
             if _tl is not None and i != _tl:
                 _keep = False
+            _wd = w
+            if _typed is not None and _keep and _n_ < len(w["text"]):
+                _wd = dict(w, text=w["text"][:_n_], **({"otext": w["otext"][:_n_]} if w.get("otext") else {}))
             if not _keep and active_plate and _is_act and not _akey(w):
                 kp_extra.append((current_x, current_y, w["text"], True))
             if _keep or (active_plate and _is_act):   # 2.25.6: the plate covers only the words on screen
-                _x1 = current_x + _wlen(w, font, font_size)
+                _x1 = current_x + _wlen(_wd, font, font_size)
+                if _typed is not None:
+                    _tcur = (_x1, current_y + ascent, w)
                 _v = _vis.setdefault(i, [current_x, _x1]); _v[0] = min(_v[0], current_x); _v[1] = max(_v[1], _x1)
             else:
                 _hidden[0] = True
@@ -1461,9 +1476,9 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 if _akey(w):   # same baseline as the caption, its own font (2.22: or the karaoke line «_kl»)
                     _k = _akey(w)
                     _aa = _afont_k(_k, font_size).getmetrics()[0]
-                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(w), _is_act, _k, _trk(w), _fx))
+                    acc_items.append((current_x, current_y + (ascent - _aa), _disp(_wd), _is_act, _k, _trk(w), _fx))
                 else:
-                    word_positions.append((current_x, current_y, w["text"], _is_act))
+                    word_positions.append((current_x, current_y, _wd["text"], _is_act))
                     word_accent.append(False)
                     word_paint.append(w.get("paint"))
                     word_line.append(i)
@@ -1766,7 +1781,19 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 and _mcs(_nx[5], _nx[8])[0] == _mcs(col, mcol)[0]):
             _br = _nx[0]
         _draw_marker(final_img, x, y - box_off, text, mfont, trk, col, mf, scale_factor, width, height, mv, own=mcol, bridge=_br)
+    if _tcur is not None and (anim or {}).get("cursor"):   # ⌨ the cursor stands after the last letter
+        _k = _akey(_tcur[2])
+        _cz = float(getattr(_afont_k(_k, font_size) if _k else font, "size", font_size))
+        _cc = (text_c if (not _k or _acc_list[_k].get("keep_color")) else tuple(_acc_list[_k].get("color") or text_c))
+        if not _k and karaoke_on:
+            _cc = karaoke_c
+        ImageDraw.Draw(final_img).rectangle(typed_cursor(_tcur[0], _tcur[1], _cz), fill=tuple(int(v) for v in _cc[:3]) + (255,))
     final_img.save(filename)
+
+
+def typed_cursor(x, base, size):
+    """⌨ the cursor's box, after the letters that end at x (= the preview)."""
+    return [x + 0.05 * size, base - 0.76 * size, x + 0.05 * size + max(2.0, 0.065 * size), base + 0.16 * size]
 
 
 SOFT_BAND = ((0.0, 0.0), (0.17, 0.92), (0.5, 1.0), (0.83, 0.92), (1.0, 0.0))   # where a soft band is solid = SOFT_BAND in the preview
@@ -2239,6 +2266,43 @@ def compose_apple_frame(base, layers, states, out_png, base_alpha=1.0):
 
 # ---- caption In / Out: the WHOLE caption (plate included) eases in when it appears and out
 # before a gap. Mirrors capIO() in web/index.html — same curves, so preview = render.
+def typed_state(starts, lens, cs, ce, t, speed=0.25, title=False, cursor=True):
+    """⌨ 2.36.0 · Typewriter, letter by letter: how many letters of every word are there at t, and whether the cursor shows.
+    A word is typed from the moment it is said and is done before the next one; a title is typed from its start.
+    = typedState in web/js/30_typing.js (compared by tests/test_typing.py)."""
+    ci = max(0.012, 0.18 * float(speed or 0.25))
+    n, out, last, done = len(starts), [], None, True
+    if title:
+        total = max(1, sum(lens))
+        ci = min(ci, max(0.05, (ce - cs) * 0.55) / total)
+        k = int(math.floor((t - cs) / ci + 1e-6)) + 1 if t >= cs else 0
+        for ln in lens:
+            out.append(max(0, min(ln, k)))
+            k -= ln
+        done, last = sum(out) >= total, cs + ci * total
+    else:
+        for i in range(n):
+            room = max(0.04, (starts[i + 1] if i + 1 < n else ce) - starts[i])
+            c = min(ci, room * 0.8 / max(1, lens[i]))
+            k = int(math.floor((t - starts[i]) / c + 1e-6)) + 1 if t >= starts[i] - 1e-6 else 0
+            out.append(max(0, min(lens[i], k)))
+            if k > 0:
+                done, last = k >= lens[i], starts[i] + c * lens[i]
+    on = bool(cursor) and last is not None and (not done or max(0.0, t - last) % 0.9 < 0.5)
+    return out, on
+
+
+CUT_READ, CUT_STAY = 0.5, 0.7   # ✂ 2.36.0
+
+
+def over_cut(start, word_end, cut, natural):
+    """✂ 2.36.0 (Val: «50» was there for three frames): the last word is said right before a scene cut → the caption stays over the
+    cut until the word can be read. None = it had time, the caption ends on the cut as before. natural = the latest it may stay."""
+    if cut - start >= CUT_READ:
+        return None
+    return max(cut, min(natural, max(start + CUT_STAY, word_end + 0.2)))
+
+
 def caption_io_state(kin, kout, pin, pout, scale_factor=1.0):
     """(alpha, scale, dy) of the whole caption. pin / pout: 0→1 progress of In / Out (1 = settled)."""
     a, sc, dy = 1.0, 1.0, 0.0

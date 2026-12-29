@@ -240,7 +240,7 @@ def _title_style(style):
     s["karaoke"] = dict(style.get("karaoke") or {}, enabled=False)
     s["karaoke_plate"] = dict(style.get("karaoke_plate") or {}, enabled=False)
     _a = style.get("animation") or {}
-    s["animation"] = dict(_a, type="apple" if _a.get("type") == "apple" else "none")   # 2.27.0: Apple style runs from the caption's start, so a title has it too
+    s["animation"] = dict(_a, type=_a.get("type") if _a.get("type") in ("apple", "typing") else "none")   # 2.36.0: a title can be typed   # 2.27.0: Apple style runs from the caption's start, so a title has it too
     return s
 
 
@@ -356,6 +356,7 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
             lang=lang,
             cuts=cuts,
             punctuation=style.get("punctuation", False),
+            cut_finish=bool(style.get("cut_finish")),
         )
         for e in evs:
             if e.get("title"):
@@ -386,7 +387,10 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         end = nxt if gap <= 1.5 else min(nxt, float(nat) + 0.4)
         for c in ([] if e.get("title") else cl):      # never across a scene cut (a title: through them)
             if e["start"] < c < end:
-                end = c
+                x = subtitles_mod.over_cut(float(e["start"]), float(nat), c, nxt) if tagged[k][1].get("cut_finish") else None   # ✂ 2.36.0
+                end = c if x is None else x
+                if x is not None and x > c + 0.01:
+                    e["soft_out"] = True
                 break
         if end > e["start"]:
             e["end"] = end
@@ -661,7 +665,31 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _gw = next((w for w in (_lay.get("words") or []) if int(w.get("i", -1)) == _act), {})
                     _an = dict(_an, speed=_LYR.glyph_len(_atype, _gw.get("role") == "hero", len(str(_gw.get("text") or ""))) * max(0.3, float(_an.get("speed", 0.3) or 0.3) / 0.3))
                 _fxw = [w for w in (_lay.get("words") or []) if (w.get("fx") or w.get("fx2")) and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
-                if event.get("chat"):   # 💬 2.34.0: frame by frame while something moves; a still picture stays on
+                if _atype == "typing" and (style.get("plate") or {}).get("shape") == "tape" and (style.get("plate") or {}).get("enabled"):
+                    _atype = "type"   # ▰ a torn label comes whole
+                    style = dict(style, animation=dict(_an, type="type"))
+                if _atype == "typing" and not event.get("chat"):   # ⌨ 2.36.0: letter by letter, a new picture only when a letter or the cursor changes
+                    _tw = [w for ln in event["lines"] for w in ln]
+                    _sp = _cio[i] or (float(event["start"]), float(event["end"]), True)
+                    _ts = lambda t: subtitles_mod.typed_state([float(w["start"]) for w in _tw], [len(w["text"]) for w in _tw], float(_sp[0]), float(_sp[1]), t,
+                                                              _an.get("speed", 0.25), bool(event.get("title")), _an.get("cursor", True))
+                    _fxon = bool(_fxw) or subtitles_mod.event_has_fx(event, style)
+                    _was = None
+                    for _k in range(max(1, int(math.ceil(_ev_len * 30 - 1e-6)))):
+                        _tk = float(event["start"]) + _k / 30.0
+                        _a0, _a1 = round(_k / 30.0, 3), round(min(_ev_len, (_k + 1) / 30.0), 3)
+                        _cn, _con = _ts(_tk)
+                        _key = (tuple(_cn), _con, _k if _fxon else 0)
+                        if _key == _was:
+                            segs[-1] = (segs[-1][0], round(segs[-1][1] + _a1 - _a0, 3))
+                            continue
+                        _was = _key
+                        _fr = f"sub_{i}_{_k}.png"
+                        _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim,
+                              anim={"kind": "typing", "p": 1.0, "typed": _cn, "cursor": _con}, **({"fx_t": _tk} if _fxon else {}))
+                        segs.append((_fr, max(0.001, _a1 - _a0)))
+                    _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, **({"fx_t": float(event["end"])} if _fxon else {}))
+                elif event.get("chat"):   # 💬 2.34.0: frame by frame while something moves; a still picture stays on
                     _was = None
                     for _k in range(max(1, int(math.ceil(_ev_len * 30 - 1e-6)))):
                         _tk = float(event["start"]) + _k / 30.0
@@ -794,6 +822,8 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                         TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim)
                     segs.append((png, _ev_len))
+                if event.get("soft_out") and (_an.get("out") or "none") == "none":   # ✂ 2.36.0: over a cut the caption fades, it does not blink off
+                    _an = dict(_an, out="fade", **({} if (_an.get("in") or "none") != "none" else {"io": 0.18}))
                 segs = segs if event.get("chat") else _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps or _pfps, hold=_hold)
                 for _fn, _dd in segs:
                     f.write(f"file '{_fn}'\n")

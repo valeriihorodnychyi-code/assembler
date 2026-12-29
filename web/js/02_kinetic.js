@@ -469,7 +469,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
   const L=ev.lyric, sc=1, cx=W/2, cy=(+L.yc||0.45)*H, act=+ev.active||0;
   const sh=L.shadow||{}, sk=L.stroke||{};
   // 📌 2.6.4: In / Out per word: a held word has no In, and no Out at a join it lives through (= engine lyrics.io_group)
-  const ioOn=playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none")), ios={};
+  const ioOn=playing&&(ev.soft||(s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none")), ios={};
   const ioOf=p=>{if(!ioOn)return null; const [i,o]=lyrIoGroup(p), k=(i?"i":"")+(o?"o":""); if(!(k in ios))ios[k]=k?capIO(t,events,ev,{...s,animIn:i?s.animIn:"none",animOut:o?s.animOut:"none"},+s.lyrFps||0):null; return ios[k];};
   const ioSet=(io,y0)=>{if(io&&(io.a<1||io.sc!==1||io.dy!==0)){ctx.globalAlpha*=io.a; ctx.translate(cx,y0+io.dy); ctx.scale(io.sc,io.sc); ctx.translate(-cx,-y0);}};
   {const bd=L.backdrop||{};   // ▒ backdrop: a soft cloud behind the whole block (= engine render_png)
@@ -480,11 +480,12 @@ function drawLyric(ev,t,s,W,H,playing,events){
       ctx.save(); ioSet(ioOf(L.words.slice().sort((a,b)=>lyrIoGroup(a).join()<lyrIoGroup(b).join()?-1:1)[0]),cy); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
       rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
   const aType=playing?s.animType:"none", _aw=L.words.find(q=>+q.i===act)||{}, aDur=GLYPH_ANIMS.includes(aType)?Math.max(.05,Math.min(glyphLen(aType,_aw.role==="hero",String(_aw.text||"").length)*Math.max(.3,(+s.animSpeed||.3)/.3),ev.end-ev.start)):aType==="apple"?Math.max(0.05,Math.min(Math.max(0.05,+s.animSpeed||0.25)*2.9,ev.end-ev.start)):Math.max(0.05,+s.animSpeed||0.25);
+  const TY=aType==="typing"?typedOf(events,ev,s,t):null;   // ⌨ 2.36.0
   const FPS=+s.lyrFps||0, tq=FPS>0?ev.start+Math.floor((t-ev.start)*FPS+1e-6)/FPS:t;   // 🎞 «on twos»: the moves step at FPS (= the render's frames)
   /* 🖍 2.22.12 = engine _mk_next: neighbouring Marker words of one line share one stripe */
   const _mkw=q=>(q.fx2||(LYR_LOOK.includes(q.fx)?q.fx:""))==="marker"&&!(s.animType==="marker"&&q.role==="hero"&&!q.plate), _mkN={};
   {const V=L.words.filter(q=>+q.i<=act); V.forEach(q=>{if(!_mkw(q))return; const r=V.find(r=>+r.i===+q.i+1&&r.ln===q.ln&&_mkw(r)&&Math.abs(+r.size-+q.size)<0.5&&String(markerCols(r.color,r.fxc)[0])===String(markerCols(q.color,q.fxc)[0])); if(r)_mkN[+q.i]=r;});}
-  for(const p of L.words){ if(+p.i>act)continue;
+  for(const p of L.words){ if(+p.i>act||(TY&&!(TY.n[+p.i]>0)))continue;
     const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
     ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
     const cyw=p.yc!=null?(+p.yc)*H:cy;   // 📌 a held block keeps its own centre
@@ -496,7 +497,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(Math.abs(+p.wrot||0)>0.01){const m0=ctx.measureText(p.text), wx=x+wlen/2, wy=y-((m0.actualBoundingBoxAscent||p.size*0.75)-(m0.actualBoundingBoxDescent||0))/2;
       ctx.translate(wx,wy); ctx.rotate((+p.wrot)*Math.PI/180); ctx.translate(-wx,-wy);}   // R + drag: the word turns on its own
     let ST={a:1,sc:1,dx:0,dy:0,lf:1,mf:1}; const GA=+p.i===act&&GLYPH_ANIMS.includes(aType);
-    if(!GA&&+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
+    if(!GA&&+p.i===act&&aType&&aType!=="none"&&aType!=="type"&&aType!=="typing"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
       else {let a=prog,k=1,dy=0; const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); if(aType==="apple"){const u=1-Math.pow(1-prog,5); a=Math.min(1,u*1.08); dy=(1-u)*0.62*(+p.size||80)*K;} else if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22*K; else if(aType==="pulse"){a=1;k=1+0.22*K*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
     const _said=tq>=(+p.t0||0)-1e-4;   // 2.25.2: not said yet → the word stands still (= engine)
@@ -505,7 +506,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     if(LK==="flicker")ST={...ST,a:ST.a*lyrFxFlicker(p.fxa,ftau0,!!p.fxo)};
     if(ST.a<=0.002){ctx.restore();continue;}
     if(ST.a<1||ST.sc!==1||ST.dx||ST.dy){ctx.globalAlpha*=ST.a; ctx.translate(x+wlen/2+ST.dx,y-p.size*0.35+ST.dy); ctx.scale(ST.sc,ST.sc); ctx.translate(-(x+wlen/2),-(y-p.size*0.35));}
-    const txt=ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
+    const txt=TY?p.text.slice(0,TY.n[+p.i]):ST.lf<1?p.text.slice(0,Math.max(1,Math.ceil(p.text.length*ST.lf))):p.text;
     const FX=(_said&&LYR_MOVE.includes(p.fx))?p.fx:"", fsz=p.size*sc, fam0='px "'+fam+'"';
     const T=(fn,xx,yy)=>{
       if(FX){const ch=[...txt], ks=ch.map((_,i)=>lyrFxChar(FX,p.fxa,ftau,i,!!p.fxo)), f0=Math.round(fsz)+fam0;   // ✦ letter by letter (= engine _draw_word fx)
@@ -526,7 +527,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
       if(mk&&ST.mf<1){ctx.beginPath(); ctx.rect(0,0,x+(wlen+24*sc)*ST.mf,H); ctx.clip();}}
     if(GA||p.mirror||p.halo){   // ◆ letters on their way / the light round them / the reflection: on their own layer (= engine _glyph_layer, _mirror_layer)
       const hero=p.role==="hero", prog=GA?Math.max(0,Math.min(1,(tq-ev.start)/aDur)):1, tau=prog*glyphLen(aType,hero,p.text.length), pad=Math.ceil(p.size*.6+60), gw=Math.ceil(wlen+pad*2), gh=Math.ceil(p.size*2.2+pad*2), bx=pad, by=pad+p.size*1.15, [C1,C2]=glyphCanvas(gw,gh), g=C1.getContext("2d");
-      g.save(); g.font=ctx.font; g.textBaseline="alphabetic"; g.lineJoin="round"; const chs=[...p.text], kst=mk?{width:0}:(p.astroke||sk);
+      g.save(); g.font=ctx.font; g.textBaseline="alphabetic"; g.lineJoin="round"; const chs=[...txt], kst=mk?{width:0}:(p.astroke||sk);
       chs.forEach((ch,i)=>{const G=GA?glyphState(aType,hero,tau,i):{a:1,k:1,dx:0,dy:0,dye:0,b:0,be:0,red:0}; if(G.a<=.004||G.k<=.01||!ch.trim())return;
         const cw=g.measureText(ch).width, gx=bx+g.measureText(p.text.slice(0,i+1)).width-cw+trk*i, bl=Math.min(G.b,G.be*p.size), F=[232,21,46], q=[0,1,2].map(k=>Math.round(c[k]+(F[k]-c[k])*G.red));
         g.save(); g.globalAlpha=G.a; if(bl>.4)g.filter="blur("+bl.toFixed(2)+"px)"; g.translate(G.dx,G.dy+G.dye*p.size); if(Math.abs(G.k-1)>.004){const cy0=G.mid?by-.36*p.size:by; g.translate(gx+cw/2,cy0); g.scale(G.k,G.k); g.translate(-(gx+cw/2),-cy0);}
@@ -550,7 +551,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     ctx.fillStyle="rgba("+fc[0]+","+fc[1]+","+fc[2]+","+((fc[3]!=null?fc[3]:255)/255)+")";
     if(p.grad&&!mk){const m=ctx.measureText(p.text), ga=m.actualBoundingBoxAscent||p.size*sc*0.75, gd=m.actualBoundingBoxDescent||0, G=p.grad, q=k=>"rgba("+G[k][0]+","+G[k][1]+","+G[k][2]+","+((G[k][3]!=null?G[k][3]:255)/255)+")";   // 🌈 = engine _grad_fill
       const gr=G[2]==="h"?ctx.createLinearGradient(x,0,x+wlen,0):ctx.createLinearGradient(0,y-ga,0,y+gd); gr.addColorStop(0,q(0)); gr.addColorStop(1,q(1)); ctx.fillStyle=gr;}
-    T("fillText",x,y);
+    T("fillText",x,y); if(TY&&TY.cur&&!L.words.some(q=>+q.i>+p.i&&TY.n[+q.i]>0))typedCursor(ctx,x+ctx.measureText(txt).width+trk*txt.length,y,p.size*sc,"rgb("+fc.slice(0,3).join(",")+")");
     if(mkFx&&mfx>0.002){ctx.restore(); if(p.italic)ctx.transform(1,0,-ACCENT_ITALIC,1,ACCENT_ITALIC*y,0); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;   // 🖍 = engine render_png one_m
       const m=ctx.measureText("Hx"), ga=m.actualBoundingBoxAscent||p.size*0.75, gd=Math.max(0,m.actualBoundingBoxDescent||0)+0.06*p.size*sc, px=12*sc, py=4*sc, w2=(wlen+2*px)*mfx;   /* 2.22.11 = engine marker_band */
       const MC=markerCols(c,p.fxc), ms=MC[0], mi=MC[1]; let _w2=w2; {const nq=_mkN[+p.i]; if(nq&&mfx>=1)_w2=Math.max(w2,(cx+nq.x*sc-px+12*sc)-(x-px));}
@@ -685,7 +686,7 @@ function lyrResetAll(){ if(typeof txtSnap==="function")txtSnap("↺ reset all bl
   const ws=(realWords||[]).map(w=>{if(!LYR_OVR.some(q=>q in w))return w; const x={...w}; LYR_OVR.forEach(q=>delete x[q]); return x;});
   if($("lyrSeed"))$("lyrSeed").value="0"; commitWords(ws); lyrChanged(); setStatus("↺ All blocks reset to original.","ok");}
 // 🎬 presets: one click sets Поява · Слова · Зникнення
-const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","type","fade"],rise:["rise","rise","sink"],apple:["none","apple","fade"]};
+const ANIM_PRESETS={none:["none","none","none"],soft:["fade","none","fade"],pop:["pop","pop","fade"],kick:["fade","pulse","fade"],type:["none","typing","fade"],rise:["rise","rise","sink"],apple:["none","apple","fade"]};
 function animSummary(){const el=$("animSum"); if(!el)return; const v=id=>$(id)?$(id).value:"none";
   const hit=Object.entries(ANIM_PRESETS).find(([k,a])=>a[0]===v("animIn")&&a[1]===v("animType")&&a[2]===v("animOut"));
   const lab={none:"",soft:"Soft",pop:"Pop",kick:"Kick",type:"Type",rise:"Rise",apple:"Apple style"};
