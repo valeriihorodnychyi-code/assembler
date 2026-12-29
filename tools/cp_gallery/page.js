@@ -89,10 +89,10 @@ const FL=Object.keys(FONTS).map(f=>[f,fname(f)]).sort((a,b)=>a[1].localeCompare(
 
 /* ---- what the person set: kept in this browser */
 let S={rep:SAMPLE.map(t=>({t,k:[]})),tit:["Home workouts","for women"],tk:null,bg:1,loop:0,tempo:.75,v:2,ov:{}}, sel=[], kind="all",mood="",q="";
-try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x,...(x.rep.map(r=>r.t).join("|")===WAS?{rep:S.rep}:{}),...(x.v!==2?{v:2,...(!x.tempo||x.tempo===1?{tempo:.75}:{})}:{})}; /* v2: slower by default, so that the motion is seen */ if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
+try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x,...(x.rep.map(r=>r.t).join("|")===WAS?{rep:S.rep}:{}),...(x.v!==2?{v:2,...(!x.tempo||x.tempo===1?{tempo:.75}:{})}:{})}; /* v2: slower by default, so that the motion is seen */ if(!(S.bg>0&&S.bg<11))S.bg=1;}catch(e){}
 try{sel=JSON.parse(localStorage.getItem("asm_pick")||"[]").filter(x=>BY[x.id])}catch(e){}
 const save=()=>{try{localStorage.setItem("asm_pick",JSON.stringify(sel)); localStorage.setItem("asm_fit",JSON.stringify(S));}catch(e){}};
-let cur=BY[location.hash.slice(1)]?location.hash.slice(1):"cap-chat-bubble";
+let cur=BY[location.hash.slice(1)]?location.hash.slice(1):"cap-scribble-circle";
 const OV=id=>S.ov[id]||{}, setOv=(id,k,v)=>{const o={...OV(id)}; if(v==null||v==="")delete o[k]; else o[k]=v; if(Object.keys(o).length)S.ov[id]=o; else delete S.ov[id]; save();};
 
 /* ---- a style with the person's changes on it */
@@ -139,7 +139,7 @@ function paint(g,B,t,playing){if(!B||!B.ev.length)return; ctx=g; video.paused=!p
 const G0=canvas.getContext("2d");
 
 /* ---- the stage */
-const BG=Array.from({length:9},(_,i)=>"w/"+(i+1)+".jpg"); let bgi=null, own=null, B=null, t=0, run=true, ended=false, seq=0, dirty=true, act=-1;
+const BG=[10,2,3,4,5,6,7,8,9,1].map(n=>"w/"+n+".jpg"); /* the dark drama shot first: every caption reads on it */ let bgi=null, own=null, B=null, t=0, run=true, ended=false, seq=0, dirty=true, act=-1;
 const cover=(g,im,W,H)=>{const w=im.videoWidth||im.naturalWidth||im.width,h=im.videoHeight||im.naturalHeight||im.height,k=Math.max(W/w,H/h); g.drawImage(im,(W-w*k)/2,(H-h*k)/2,w*k,h*k);};
 function setBg(n){if(n==="own"){bgi=own; dirty=true; bgs(); return;} S.bg=n; save(); bgs(n); fetch(BG[n-1]).then(r=>r.blob()).then(createImageBitmap).then(im=>{if(onBg===n){bgi=im; dirty=true;}}).catch(()=>{});}
 let onBg=1; function bgs(n){onBg=n||"own"; $("bgs").innerHTML='<label tabindex="-1">Свій кадр<input type="file" id="up" accept="image/*,video/*"></label>'+(own?`<button data-b="own" aria-pressed="${onBg==="own"}" aria-label="Твій кадр" style="background-image:url(${own.toDataURL("image/jpeg",.6)})"></button>`:"")+BG.map((b,i)=>`<button data-b="${i+1}" aria-pressed="${onBg===i+1}" aria-label="Кадр із нашого відео ${i+1}" style="background-image:url(${b})"></button>`).join("");}

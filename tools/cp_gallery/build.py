@@ -2,7 +2,7 @@
   npm i --no-save --prefix /tmp/cpg acorn acorn-walk; pip install fonttools brotli
   NODE_PATH=/tmp/cpg/node_modules python3 tools/cp_gallery/build.py /tmp/cpg/out      (outside the repo: nothing to commit by mistake)
 -> data.js (styles, looks, caption rules, font metrics), engine.js (the preview's own drawing code), sound.js (UI sounds, the logo), f/*.woff2, index.html, layout.js, page.js.
-The frames w/1.jpg ... w/9.jpg and gifenc.js (npm gifenc@1.0.3, dist/gifenc.esm.js) are only in the artifact: keep them when you update it.
+The frames w/1.jpg ... w/10.jpg and gifenc.js (npm gifenc@1.0.3, dist/gifenc.esm.js) are only in the artifact: keep them when you update it.
 layout.js is a port of engine/lyrics.py, chat.py and compose.py: a change there goes here too. A new preset also needs its line in D (page.js)."""
 import sys,os,re,json,glob,math,subprocess,shutil
 HERE=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(os.path.dirname(HERE)); OUT=os.path.abspath(sys.argv[1]); os.makedirs(OUT+'/f',exist_ok=True)
