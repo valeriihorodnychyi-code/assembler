@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — A **title** now goes to the top of the frame by itself: a new one and every Title preset (Style, Place: move it if you like). Titles in your old projects stay where they were (2.36.1)
 - **2026-12-29** — **Typewriter** now types letter by letter, with a blinking cursor (Motion, Cursor), in Captions, Kinetic and Title; the old one is called Word by word. **At a cut, Finish the word**: when the last word is said right before a scene cut, the caption stays over the cut until it can be read and then fades. On in new projects; in an older project switch it on in Motion. **Motion** stays at the bottom of the panel while you pick a look (2.36.0)
 - **2026-12-29** — Presets with a key word (Marker Word, Two Fonts, Scribble Circle…): **Key word font**, its size and letters are now right under the main font in Make it yours (2.35.2)
 - **2026-12-29** — Kinetic lockups: a number and its unit («15 min») always share a line (2.35.1)

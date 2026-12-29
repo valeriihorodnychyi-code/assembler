@@ -99,7 +99,7 @@ const OV=id=>S.ov[id]||{}, setOv=(id,k,v)=>{const o={...OV(id)}; if(v==null||v==
 const CF={ // colour key → where it lives in the style
   text:["text_color"],l2:["line2_color"],key:["accent","color"],kplate:["accent","plate","color"],kar:["karaoke","active_color"],box:["karaoke_plate","color"],plate:["plate","color"],plate2:["plate","color2"],g1:["gradient","colors",0],g2:["gradient","colors",1]};
 const at=(o,p)=>p.reduce((a,k)=>a&&a[k],o), put=(o,p,v)=>{const l=p[p.length-1]; let a=o; p.slice(0,-1).forEach(k=>a=a[k]); a[l]=v;};
-const one=id=>id==="title-scribble-circle", TOP=1530, y0of=id=>BY[id].k==="kin"?1037:BY[id].k==="title"?TOP:STY[id].margin_bottom; // a title stands at the top of the frame
+const one=id=>id==="title-scribble-circle", TOP=1450, y0of=id=>BY[id].k==="kin"?1037:BY[id].k==="title"?TOP:STY[id].margin_bottom; // a title stands at the top of the frame
 function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
   const chat=(s.plate||{}).shape==="bubble", L=[]; const add=(k,l)=>{const v=at(s,CF[k]); if(v)L.push([k,l,v]);};
   if(chat){add("plate","Бульбашка А"); add("text","Текст А"); add("plate2","Бульбашка Б"); add("l2","Текст Б"); return L;}
@@ -263,7 +263,7 @@ function step(d){const L=shown(); if(!L.length)return; const i=L.findIndex(x=>x.
 /* ---- the note for the designer */
 function changes(id){const o=OV(id), x=BY[id], C=Object.fromEntries(colorsOf(id).map(c=>[c[0],c[1]])), r=[], k2=x.k==="title"&&!one(id)?"другий рядок":"ключове слово";
   if(o.f1)r.push("шрифт "+fname(o.f1)); if(o.f2)r.push(k2+": "+fname(o.f2)); [["f_hero","головні слова"],["f_mid","акцент"],["f_small","решта слів"]].forEach(([k,l])=>{if(o[k])r.push(l+": "+fname(o[k]));});
-  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу"); else if(x.k==="title")r.push("угорі кадру"); if(o.x)r.push("зсунути "+(o.x<0?"ліворуч":"праворуч")+" на "+Math.round(Math.abs(o.x)/10.8)+"% ширини");
+  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу"); if(o.x)r.push("зсунути "+(o.x<0?"ліворуч":"праворуч")+" на "+Math.round(Math.abs(o.x)/10.8)+"% ширини");
   if(o.side)r.push({"start-right":"розмова починається справа",left:"усі репліки зліва",right:"усі репліки справа"}[o.side]); return r.join(", ");}
 const text=()=>"Титри для ролика (стилі з Assembler):\n"+sel.map(x=>{const c=changes(x.id); return `• ${WHERE[x.w]}: ${KIND[BY[x.id].k][0]} → ${BY[x.id].n}${x.t.trim()?" ("+x.t.trim()+")":""}${c?"\n  Змінити: "+c:""}\n  ${PAGE}#${x.id}`;}).join("\n");
 function toggle(id){if(has(id))sel=sel.filter(x=>x.id!==id); else sel.push({id,w:DEF[BY[id].k],t:""}); save(); tray(); $("pick").textContent=has(cur)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(cur));

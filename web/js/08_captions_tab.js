@@ -25,6 +25,10 @@ function capRec(k){const c=_caps[k]; return c?recFor(c.a,c.next,false):null;}
 const capIsTitle=c=>!!(c&&c.words.length&&c.words.every(w=>(realWords||[])[w.i]&&(realWords||[])[w.i].title));
 /* 2.31.0 (Val: a caption is one thing, a title or Kinetic): a new title says so itself (lyrOn:false in its own style), so turning
    Kinetic on for all text does not repaint it; a title made Kinetic stops being a title. Old projects stay as they were saved. */
+/* 2.36.1 (Val: a title belongs at the top): a NEW title goes up there by itself (= «Top» in the Style panel), unless its caption was already moved
+   by hand. Titles of old projects are not touched. */
+const TITLE_TOP=1450;
+function titleTop(a,b){const m=recFor(a,b,true); if(m&&(m.diff||{}).marginBottom==null)m.diff={...(m.diff||{}),marginBottom:TITLE_TOP};}
 function titlePin(a,b,on){const m=recFor(a,b,on); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{})}; if(on){m.diff.lyrOn=false; return;} delete m.diff.lyrOn; if(!m.name&&!Object.keys(m.diff).length){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}}
 /* 2.31.3 (Val: «the title is off, its design stays»): a title is gone WITH its look: its mark, its second font and the line break before
@@ -42,7 +46,7 @@ document.addEventListener("change",e=>{if(!e.target||e.target.id!=="lyrOn"||!e.t
 function capTitleSet(k,on){if(!on)return titleUndo([k]); const c=_caps[k]; if(!c||!c.words.length)return; if(typeof txtSnap==="function")txtSnap(on?"▤ title":"Aa caption again");
   const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c.a).toFixed(2);
   c.words.forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title;});
-  titlePin(c.a,c.next,on); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
+  titlePin(c.a,c.next,on); titleTop(c.a,c.next); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   if(on){const R=[c.a,c.next]; setTimeout(()=>sentEditStart(k,undefined,R),350);
     setStatus("▤ Caption "+(k+1)+" is a title: all its words at once. The Style tab now edits only it (✓ Done — back to all). Its end: drag the edge on the Captions lane.","ok");}
   else setStatus("Aa Caption "+(k+1)+" is a caption again, word by word.","ok");}
@@ -54,7 +58,7 @@ function capTitleMany(ks,on){if(!on)return titleUndo(ks); ks=ks.slice().sort((a,
   for(let k=k0;k<=k1;k++)(_caps[k]?_caps[k].words:[]).forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title; span.push(k);});
   if(on){let src=null; for(let k=k0;k<=k1&&!src;k++){const m=recFor(_caps[k].a,_caps[k].next,false); if(m&&(m.name||Object.keys(m.diff||{}).length||m.ctrl))src=JSON.parse(JSON.stringify(m));}
     const m=recFor(c0.a,c1.next,true); if(m&&src){if(src.ctrl&&!src.diff){src.diff=ctrlDiff(src.ctrl,readPanel());} m.diff=src.diff||{}; m.name=src.name||null;}}
-  titlePin(c0.a,c1.next,on);
+  titlePin(c0.a,c1.next,on); titleTop(c0.a,c1.next);
   _capMulti=new Set(); setTimeout(capPoolPaint,0); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
   if(on){const R=[c0.a,c1.next]; setTimeout(()=>sentEditStart(k0,undefined,R),400);   // the whole title's range, not the layout of a moment ago
     setStatus("▤ "+(k1-k0+1)+" captions are one title now: all the words at once. The Style tab edits only it (✓ Done — back to all), Enter in the text — a new line.","ok");}
