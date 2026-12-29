@@ -25,6 +25,7 @@ async function rqCall(path,body){const r=await fetch(API+"/api/queue"+path,body?
 async function runBatch(only){
   if(!hooks.length){setStatus("Add hooks first.","err");return;}
   if(!fileId){setStatus("No session.","err");return;}
+  await arReady();   // the format of every clip, before the recipes are made
   const sh=rqShared(), recipes=buildRecipes(only||undefined), n=recipes.length;
   try{const d=await rqCall("/add",{file_id:fileId,items:recipes.map(r=>({recipe:r,sig:rqSig(r,sh)})),music:sh.music,card:sh.card});
     rq.hide=false; rqApply(d);

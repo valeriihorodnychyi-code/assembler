@@ -422,7 +422,13 @@ setInterval(kinDim,600); setTimeout(kinDim,500);
 function fitVideo(){
   const col=$("previewCol"), vp=$("viewport"); if(!col||!vp)return;
   let ctl=0;
-  ["transport","trimRow","status","varTabs","groupCol"].forEach(id=>{const e=$(id); if(e&&e.offsetParent!==null){const r=e.getBoundingClientRect(); ctl+=r.height+12;}});
+  ["transport","trimRow","status","varTabs"].forEach(id=>{const e=$(id); if(e&&e.offsetParent!==null){const r=e.getBoundingClientRect(); ctl+=r.height+12;}});
+  // 2.27.2 (Val: everything jumps between 9:16, 1:1 and 16:9) · the middle column is as wide as the widest clip of the project, the row as
+  // tall as a vertical one, the Projects strip has its own fixed place under the header → only the picture itself changes
+  {const pk=editPack.length>1, ar=r=>{const d=DIMS[r]||[1080,1920]; return d[0]/d[1];}, S=document.documentElement.style;
+    document.body.classList.toggle("pack2",pk); if(pk)ctl+=62;
+    const all=[ratio].concat(pk&&typeof arKnown==="function"&&!cardOn()?editPack.map(h=>arKnown(hookThumb(h))).filter(Boolean):[]);
+    S.setProperty("--par",ar(ratio).toFixed(4)); S.setProperty("--pmax",Math.max(...all.map(ar)).toFixed(4));}
   const strip=$("filmstrip"), extra=58+36+30+(document.querySelector(".tut-wrap")?0:0);   // header + stage padding + breathing room
   const v=Math.round(ctl+extra+(fitVideo._corr||0));
   if(Math.abs((fitVideo._v||0)-v)>2){fitVideo._v=v;document.documentElement.style.setProperty("--ctlh",v+"px");}

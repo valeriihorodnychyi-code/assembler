@@ -49,7 +49,7 @@ addEventListener("resize",()=>{if(drOn())drLayout(true);});
 })();
 // T the titles on the picture of the editor, drawn by the same code as in Edit: a letter or another size shows at once
 function reTitleDraw(){if(!rowEd)return; const pr=$("rowEdPrev"); if(!pr)return; let cv=$("reTtCv"); if(!cv){cv=document.createElement("canvas"); cv.id="reTtCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4"; pr.appendChild(cv);}
-  const D=DIMS[ratio]||[1080,1920], W=D[0]>=D[1]?960:540, H=Math.round(W*D[1]/D[0]), Q=rowEd.Q, p=Q&&Q.seq[reAt(rowEd.t)], h=p&&(p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null)), t=p?p.in+(rowEd.t-p.t0)*p.sp:0;
+  const D=DIMS[reRat()]||[1080,1920], W=D[0]>=D[1]?960:540, H=Math.round(W*D[1]/D[0]), Q=rowEd.Q, p=Q&&Q.seq[reAt(rowEd.t)], h=p&&(p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null)), t=p?p.in+(rowEd.t-p.t0)*p.sp:0;
   const T=h?(hookHeadline(h,h.lang)||[]).filter(c=>(c.in==null||t>=c.in)&&(c.out==null||t<=c.out)):[], miss=T.filter(c=>c.font_name&&!_loadedFonts.has(String(c.font_name).replace(/\.(ttf|otf|ttc)$/i,""))), key=JSON.stringify([T,W,H,miss.length]);
   if(cv._k===key)return; cv._k=key; if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H;} const x=cv.getContext("2d"); x.clearRect(0,0,W,H);
   if(miss.length)Promise.all(miss.map(c=>registerServerFont(c.font_name))).then(()=>{if(cv._k===key){cv._k=null; reTitleDraw();}});

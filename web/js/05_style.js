@@ -82,7 +82,8 @@ async function populateFonts(fonts){
       o.textContent=(items.length>1)?weight:(fam+" "+weight).trim();holder.appendChild(o);});
     if(items.length>1)sel.appendChild(holder);
   });
-  const pref=fonts.find(f=>/poppins-bold/i.test(f))||fonts.find(f=>/bold/i.test(f))||fonts[0];
+  /* 2.27.2 (Val: Line Bold came up all bold after a start): the style is restored before the fonts are here, and this put Poppins Bold over its font */
+  const want=$("fontFamily").value, pref=fonts.find(f=>f.replace(/\.(ttf|otf|ttc)$/i,"")===want)||fonts.find(f=>/poppins-bold/i.test(f))||fonts.find(f=>/bold/i.test(f))||fonts[0];
   sel.value=pref;await setFont(pref);
   if(typeof fillAccFont==="function")fillAccFont();   /* 2.22.1: the font lists of accents / the karaoke line, once the fonts are here */
 }
@@ -332,7 +333,7 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
     // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
     const r=L.getBoundingClientRect(), w=156, h=b.offsetHeight||80, tight=b.classList.contains("tight");
     const left=r.left-w-160, top=r.top+Math.min(320,Math.max(60,r.height*0.38));
-    if(left<(tight?40:16)){b.classList.add("tight"); b.style.left="12px"; b.style.top="112px";}   // + hysteresis
+    if(left<(tight?40:16)){b.classList.add("tight"); b.style.left="12px"; b.style.top="63px";   /* 2.27.2: above the panels, it lay on the Text panel */ }   // + hysteresis
     else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}}};
   const vis=()=>{let on=false; try{on=currentMode==="edit"&&projHasWork();}catch(_){} stkShow(b,on,place);};
   window._stickPlace=place;
@@ -631,6 +632,7 @@ async function loadSavedStyles(){
     await Promise.all(names.map(async n=>{try{savedStyles[n]=await(await fetch(API+"/api/styles/"+encodeURIComponent(n))).json();}catch(e){}}));
   }catch(e){}
   renderPresetRail(); renderTitleGroup();
+  if(!window._activePreset&&!_sentEdit){const same=()=>{if(window._activePreset||_sentEdit)return; const n=Object.keys(savedStyles).find(x=>!isTitlePreset(x)&&!presetDirty(x)), c=n&&[...document.querySelectorAll("#presets .preset")].find(x=>x.dataset.pname===n); if(c)markPreset(c);}; same(); setTimeout(same,2500);}   // the last look IS a preset → the bar says which
   if(typeof renderVoices==="function"){_effCache.k=null;renderVoices();}   // a new / imported preset shows up in 🗣 Voices at once
 }
 async function saveCurrentStyle(){

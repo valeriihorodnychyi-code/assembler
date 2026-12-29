@@ -1103,6 +1103,15 @@
   /* the side panels follow the PREVIEW column's height and never set the row size themselves:
      opening a long Style group used to make the row taller and push the preview + timeline down */
   body.edit2 .editstage>.insleft:not(.col),body.edit2 .editstage>.qpanel.insp:not(.col){contain:size;height:auto;align-self:stretch;min-height:240px}
+  /* 2.27.2 · one layout for every format: the row is as tall as a vertical clip needs, the middle as wide as the widest clip of the project (--pmax), the picture sits in its centre */
+  body.edit2 .editstage,body.edit2 .editstage.wide{--vh:calc(100vh - var(--ctlh,300px));grid-template-columns:var(--lw) minmax(0,calc(var(--vh)*var(--pmax,.5625))) var(--rw);grid-template-rows:minmax(calc(var(--vh) + 42px),auto);justify-content:center}
+  body.edit2 .editstage .viewport:not(.cardv){max-width:min(100%,calc(var(--vh)*var(--par,.5625)))}
+  body.edit2 .editstage .viewport video{max-height:var(--vh)}
+  body.edit2.pack2 .editstage{padding-top:62px}
+  body.edit2.pack2 .editstage>.insleft,body.edit2.pack2 .editstage>.qpanel.insp{margin-top:0!important}
+  body.edit2 .groupcol.pstrip{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:auto;max-width:min(900px,calc(100vw - 460px));z-index:30}
+  body.edit2 .groupcol.pstrip #filmstrip .fcard canvas{width:40px;height:50px;object-fit:cover} body.edit2 .groupcol.pstrip #filmstrip .fcard{width:40px}
+  body.edit2 .groupcol.pstrip #filmstrip .fcard.fmini canvas{width:32px;height:42px} body.edit2 .groupcol.pstrip #filmstrip .fcard.fmini{width:32px}
   .itabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);flex:0 0 auto}
   .itabs button{flex:1;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font-weight:600;font-size:12.5px;padding:8px 6px;position:relative}
   .itabs button.on{color:#fff;background:var(--panel2)}

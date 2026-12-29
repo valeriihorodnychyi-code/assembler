@@ -371,7 +371,7 @@ function partLookHook(){const c=JSON.parse(JSON.stringify(cardCfg)); return {h:c
 const partWide=()=>{const d=DIMS[ratio]||[1080,1920]; return d[0]>d[1]*0.95;};
 const partCardOn=()=>partWide()&&partFit!=="crop";
 const partIsCard=(w,h)=>{const d=DIMS[ratio]||[1080,1920]; return partCardOn()&&w>0&&h>0&&w/h<d[0]/d[1]*0.9;};
-function partPayload(){const c=cardPayload(); if(!partWide())return c; const p=partFit==="crop"?{on:false}:Object.assign(JSON.parse(JSON.stringify(partLook)),{on:true,fmt:ratio});
+function partPayload(){const c=cardPayload(); if(!partWide()&&!(typeof packMixed==="function"&&packMixed()&&hooks.some(h=>rowFmt(h)!=="9:16")))return c; const p=partFit==="crop"?{on:false}:Object.assign(JSON.parse(JSON.stringify(partLook)),{on:true,fmt:ratio});
   return c?Object.assign(c,{parts:p}):p.on?{on:true,only:"parts",fmt:ratio,parts:p}:null;}
 function cardPayload(){return cardOn()?JSON.parse(JSON.stringify(cardCfg)):null;}
 function cardBgUrl(cfg){const c=cfg||cardCfg, n=c.bg&&c.bg.name; if(!n)return ""; return /^(bodies|packshots|music|backgrounds)\//.test(n)?(API+"/library_video/"+encodeURIComponent(n)):(API+"/clip/"+fileId+"/"+encodeURIComponent(n));}
@@ -444,8 +444,10 @@ function capColumn(W,H,s,ev){if(!s||s.lyrOn||H>=W*1.5)return null; const m=s.cap
   const side=m==="alt"?((ev&&ev.side)||"left"):m, full=Math.round(H*9/16);
   if(cardApplies()){const g=cardGeom(W,H); let a,b; if(side==="left"){a=0;b=g.x0;} else if(side==="right"){a=g.x0+g.w;b=W;} else {a=g.x0;b=g.x0+g.w;}
     let pw=b-a; if(pw<80){a=g.x0;b=g.x0+g.w;pw=g.w;} const cw=Math.min(full,pw); return {x0:Math.round(a+(pw-cw)/2),cw};}
-  const cw=full; if(cw>=W)return null; const cx=(m!=="alt"&&s.capX!=null&&s.capX!=="")?(+s.capX)/100:(CAP_COL_X[side]||0.5);
-  return {x0:Math.max(0,Math.min(W-cw,Math.round(cx*W-cw/2))),cw};}
+  let cw=full; if(cw>=W)return null; const cx=(m!=="alt"&&s.capX!=null&&s.capX!=="")?(+s.capX)/100:(CAP_COL_X[side]||0.5);
+  if(side==="center"&&m!=="alt")cw=Math.max(cw,Math.min(W,Math.round(2*Math.min(cx,1-cx)*W)));   // 2.27.2: in the centre the text may use the whole frame (= engine)
+  return {x0:Math.max(0,Math.min(W-cw,Math.round(cx*W-cw/2))),cw,free:1};}
+let _scrimWide=null;   // 2.27.2: the scrim goes across the whole frame, drawn on the main canvas under the caption's column
 const _capOff=document.createElement("canvas"); let _capOffCtx=null;
 function render(t,dur){
   const[W,H]=DIMS[ratio];if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}else{ctx.clearRect(0,0,W,H);}   // only resize the backing store on format change; otherwise just clear (no per-frame reflow/churn)
@@ -456,7 +458,7 @@ function render(t,dur){
   const VW_=Math.max(200,Math.round(col.cw*1920/H));   // a narrower side panel = a narrower 9:16-scale frame (= engine)
   if(_capOff.width!==VW_||_capOff.height!==1920){_capOff.width=VW_;_capOff.height=1920;}
   const oc=_capOffCtx||(_capOffCtx=_capOff.getContext("2d")); oc.setTransform(1,0,0,1,0,0); oc.globalAlpha=1; oc.clearRect(0,0,VW_,1920);
-  drawCaptions(t,dur,oc,VW_,1920);
+  _scrimWide=(col.free&&col.cw<W)?{ctx,W,H}:null; try{drawCaptions(t,dur,oc,VW_,1920);}finally{_scrimWide=null;}
   ctx.drawImage(_capOff,col.x0,0,col.cw,H);
   const cd=$("capDrag"); if(cd&&cd.style.display!=="none"){cd.style.left=(col.x0/W*100)+"%"; cd.style.width=(col.cw/W*100)+"%";}}
 var _capHit=null;
@@ -491,11 +493,12 @@ function drawCaptions(t,dur,ctx,W,H){
   // #12 continuous faded scrim: opacity from the window fade, drawn even in gaps / pre-roll
   const _scFade=(s.scrimFade!=null?s.scrimFade:0.25);
   const _scFac=(s.scrimOn&&!s.lyrOn)?scrimFactor(t,events,_scFade):0;   // 🎵 Lyrics never use the scrim (= render)
-  const paintScrim=(y0,Hh,fac)=>{if(!(fac>0)||!(Hh>0))return;const f=Math.max(1,(s.scrimFeather||70)*scale);
+  const _ctx0=ctx, _W0=W;
+  const paintScrim=(y0,Hh,fac)=>{if(!(fac>0)||!(Hh>0))return; const X=_scrimWide, ctx=X?X.ctx:_ctx0; if(X){ctx.save(); ctx.scale(X.H/1920,X.H/1920);} const W=X?X.W*1920/X.H:_W0;const f=Math.max(1,(s.scrimFeather||70)*scale);
     const c=n=>rgba(s.scrimColor,n*fac);const gr=ctx.createLinearGradient(0,y0,0,y0+Hh);
     gr.addColorStop(0,c(0));gr.addColorStop(Math.min(.49,f/Hh),c(s.scrimAlpha));
     gr.addColorStop(Math.max(.51,1-f/Hh),c(s.scrimAlpha));gr.addColorStop(1,c(0));
-    ctx.fillStyle=gr;ctx.fillRect(0,y0,W,Hh);};
+    ctx.fillStyle=gr;ctx.fillRect(0,y0,W,Hh); if(X)ctx.restore();};
   const fallbackRect=()=>{const pad=40*scale,f=Math.max(1,(s.scrimFeather||70)*scale);
     const lh=s.fontSize*scale*1.2,th=Math.max(1,s.maxLines)*lh,sy=(H-s.marginBottom*(H/1920))-th/2,bo=(s.boxOffsetY||0)*scale;
     const y0=sy-pad-bo-f,y1=sy+th+pad-bo+f;return{y0,Hh:Math.max(1,y1-y0)};};
@@ -580,9 +583,9 @@ function drawCaptions(t,dur,ctx,W,H){
   const animDur=Math.max(0.05,+s.animSpeed||0.25);
   const _eOutCubic=x=>1-Math.pow(1-x,3);
   const _eOutBack=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
-  /* 2.27.0 · Apple style (= engine apple_state): word after word from the caption's start, up from below with a soft fade */
-  const APL=animType==="apple"?appleSpan(events,ev,pos.length,+s.animSpeed||0.25):null, aFps=+s.animFps||0;
-  const appleAt=i=>{let T=t-APL.cs; if(aFps>0)T=(Math.floor(T*aFps+1e-6)+1)/aFps; const u=1-Math.pow(1-Math.max(0,Math.min(1,(T-i*APL.st)/APL.d)),5);
+  /* 2.27.0 · Apple style (= engine apple_state): a word floats up from below with a soft fade when it is said; a title sends them one after another */
+  const APL=animType==="apple"?appleSpan(events,ev,pos.map(p=>+p.start),+s.animSpeed||0.25,!!ev.title):null, aFps=+s.animFps||0;
+  const appleAt=i=>{let T=t-APL.cs; if(aFps>0)T=(Math.floor(T*aFps+1e-6)+1)/aFps; const u=1-Math.pow(1-Math.max(0,Math.min(1,(T-APL.t0[i])/APL.d)),5);
     const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); return {a:Math.min(1,u*1.08),sc:1,dy:(1-u)*0.62*K*s.fontSize*scale};};
   function animAt(p){
     if(APL)return appleAt(pos.indexOf(p));
@@ -621,9 +624,9 @@ function drawCaptions(t,dur,ctx,W,H){
     g.addColorStop(0,s.gradC0||"#ff5a2c");g.addColorStop(1,s.gradC1||"#ffd400");return g;};
   const pshadow=()=>{if(s.plateShadowOn){ctx.shadowColor=rgba(s.pshColor,255);ctx.shadowBlur=s.pshBlur*scale;ctx.shadowOffsetX=s.pshX*scale;ctx.shadowOffsetY=s.pshY*scale;}};
   const aw2=(p,fn)=>APL?awrap(p,fn):fn();   // Apple style: a word’s own plate / underline / glow / stripe travels with it
-  if(s.plateOn){ctx.save();if(APL&&pos.length)ctx.globalAlpha*=appleAt(0).a;pshadow();ctx.fillStyle=s.gradPlate?capGrad():rgba(s.plateColor,s.plateAlpha);const px=s.platePadX*scale,py=s.platePadY*scale,rad=s.plateRadius*scale;
+  if(s.plateOn){ctx.save();if(APL&&ev.title&&pos.length)ctx.globalAlpha*=appleAt(0).a;pshadow();ctx.fillStyle=s.gradPlate?capGrad():rgba(s.plateColor,s.plateAlpha);const px=s.platePadX*scale,py=s.platePadY*scale,rad=s.plateRadius*scale;
     // 2.25.6: while words are still to come (typewriter / pop / rise), the plate covers only the words on screen (= engine)
-    const VIS={}; let hid=false; for(const p of pos){if(APL||animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
+    const VIS={}; let hid=false; for(const p of pos){if((APL&&ev.title)||animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
     const VK=Object.keys(VIS).map(Number).sort((a,b)=>a-b);
     if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
     else if(s.plateLine&&hid){for(const li of VK){const ly=startY+LT[li]-boff, v=VIS[li]; rr(v[0]-px,ly-py,v[1]-v[0]+px*2,lineH+py*2,rad);ctx.fill();}}
@@ -686,11 +689,13 @@ function drawCaptions(t,dur,ctx,W,H){
     ctx.fillStyle="rgba("+MC[1].slice(0,3).join(",")+",1)"; FXT("fillText",{...p,fx2:""},p.x,base,p.trk); ctx.restore();}   // the ink moves with the letters
   ctx.restore();
 }
-// 2.27.0 · Apple style: when the caption appeared, the step between words and one word's length (= engine _caption_spans + apple_fit)
-function appleSpan(events,ev,n,speed){let i=events.indexOf(ev), a=+ev.start, b=+ev.end;
+// 2.27.0 · Apple style: when the caption appeared, when each word starts and one word's length (= engine _caption_spans + apple_plan)
+function appleSpan(events,ev,starts,speed,title){let i=events.indexOf(ev), a=+ev.start, b=+ev.end; const n=starts.length;
   if(i>=0){const k=_capKey(ev); let q=i; while(q>0&&_capKey(events[q-1])===k&&Math.abs(events[q-1].end-events[q].start)<0.02)q--; a=+events[q].start;
     q=i; while(q<events.length-1&&_capKey(events[q+1])===k&&Math.abs(events[q+1].start-events[q].end)<0.02)q++; b=+events[q].end;}
-  const d=Math.max(0.05,speed)*2.9, tot=Math.max(0,n-1)*0.075+d, f=Math.min(1,Math.max(0.1,(b-a)*0.6)/tot); return {cs:a,st:0.075*f,d:d*f};}
+  const d=Math.max(0.05,speed)*2.9;
+  if(title){const f=Math.min(1,Math.max(0.1,(b-a)*0.6)/(Math.max(0,n-1)*0.075+d)); return {cs:a,t0:starts.map((_,j)=>j*0.075*f),d:d*f};}
+  const t0=starts.map(x=>Math.max(0,(isFinite(x)?x:a)-a)); return {cs:a,t0,d:Math.min(d,Math.max(0.1,(b-a-Math.max(0,...t0))*0.8))};}
 // 🎬 the caption In / Out state at t — mirrors caption_io_state() + _caption_spans() in the engine
 const _capKey=e=>e.lines.map(l=>l.map(w=>w.text+"@"+(+w.start).toFixed(2)).join(" ")).join("|");
 function capIO(t,events,ev,s,F){

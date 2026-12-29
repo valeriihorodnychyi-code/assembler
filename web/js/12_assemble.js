@@ -244,10 +244,10 @@ function hookThumb(h){return fileId&&h.clip?(API+"/session_thumb/"+encodeURIComp
 const _capThumbs={}, _capThumbBusy=new Set();
 // 🖼 2.2.45 · Rows / Macro show the hook's captions EXACTLY as Edit (the engine's own frame from
 // /api/preview_frame: font, colours, plates, kinetic layout) — not a sketch. Cached per look + moment.
-function hookCapPayload(h){const R=[h.words,h.style,h.ctrl,h.regions,h.cuts,ratio,h.cap_in,h.cap_out];
+function hookCapPayload(h){const F=rowFmt(h), R=[h.words,h.style,h.ctrl,h.regions,h.cuts,F,h.cap_in,h.cap_out];
   if(!h._capRef||h._capRef.some((x,i)=>x!==R[i])){h._capRef=R;
     const st=h.style||toEngineStyle(h.ctrl||readControls()), ws=h.words||[], last=ws.length?+ws[ws.length-1].end||0:0;
-    h._capPay={style:st,words:ws,format:ratio,dur:last+1,regions:h.regions||null,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null};
+    h._capPay={style:st,words:ws,format:F,dur:last+1,regions:h.regions||null,cuts:h.cuts||null,lang:h.lang||"en",cap_in:h.cap_in!=null?h.cap_in:null,cap_out:h.cap_out!=null?h.cap_out:null};
     h._capSig=_crc32(JSON.stringify(h._capPay));}
   return h._capPay;}
 const _hcf=new Map();   // key → Promise<img|null>
@@ -266,7 +266,7 @@ function hookThumbCap(h){const url=hookThumb(h); if(!url||h.capsOff||!(h.words&&
   if(_capThumbs[key])return _capThumbs[key];
   if(!_capThumbBusy.has(key)){_capThumbBusy.add(key);
     const im=new Image(); im.crossOrigin="anonymous";
-    im.onload=async()=>{try{const D=DIMS[ratio]||[1080,1920], W=480, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+    im.onload=async()=>{try{const D=DIMS[rowFmt(h)]||[1080,1920], W=480, H=Math.round(W*D[1]/D[0]), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
         x.drawImage(im,0,0,W,H);
         const ov=await hookCapFrame(h,hookCapMid(h)); if(ov)x.drawImage(ov,0,0,W,H);   // the engine's exact captions over the frame
         const data=cv.toDataURL("image/jpeg",0.85); _capThumbs[key]=data; tbRepaint();   // ▤ Pack draws its own pictures
@@ -309,10 +309,10 @@ $("batchFiles").onchange=async e=>{const files=[...e.target.files]; e.target.val
 const _arOf=new Map();   // picture address → format | "" while it is read
 const arName=(w,h)=>Math.abs(w-h)/Math.max(w,h)<0.06?"1:1":w>h?"16:9":"9:16";
 function arRead(u){return new Promise(res=>{const im=new Image(); im.onload=()=>res(im.naturalWidth?arName(im.naturalWidth,im.naturalHeight):null); im.onerror=()=>res(null); im.src=u;});}
-function arKnown(u){if(!u)return ""; if(!_arOf.has(u)){_arOf.set(u,""); arRead(u).then(r=>{_arOf.set(u,r||""); if(r&&r!==ratio&&currentMode==="asm")renderBatchStage();});} return _arOf.get(u);}
+function arKnown(u){if(!u)return ""; if(!_arOf.has(u)){_arOf.set(u,""); arRead(u).then(r=>{_arOf.set(u,r||""); if(r&&currentMode==="asm")renderBatchStage(); else if(r&&typeof fitVideo==="function")fitVideo();});} return _arOf.get(u);}
 // clips dropped straight on the board: the first ones set the format of the project, as opening them in Edit does
 async function boardFormat(added,first){const R=(await Promise.all(added.map(h=>arRead(hookThumb(h))))).filter(Boolean); if(!R.length)return; const S=[...new Set(R)]; if(first&&!editPack.length&&!cardOn()&&S.length===1&&S[0]!==ratio){partFit="card"; partLook=partLookNew(); setRatio(S[0]); setStatus("Format: "+S[0]+" (from the clips).","ok"); return;}
-  const bad=S.filter(r=>r!==ratio); if(bad.length)setStatus("⚠ "+bad.join(", ")+" clips in a "+ratio+" project: they are cut to fit. Better one format per project.","err");}
+  const bad=S.filter(r=>r!==ratio); if(bad.length)setStatus("Different formats in one project ("+S.concat(S.includes(ratio)?[]:[ratio]).join(", ")+"): each video is rendered in its own format.","ok");}
 async function addHookFiles(files){   // ＋ add hook · the Rows inbox (drop clips) — each file = a new hook / row
   files=(files||[]).filter(f=>/^video\//.test(f.type||"")||/\.(mp4|mov|m4v)$/i.test(f.name||"")); if(!files.length)return;
   setStatus("Uploading "+files.length+" hook(s)…","",true); const was=hooks.slice();
@@ -491,8 +491,13 @@ function rowCopy(h){const c=JSON.parse(JSON.stringify(h)); delete c.uid; delete 
   c.name=base+"_v"+k+".mp4"; c.dupOf=h.clip; return c;}
 function rowDuplicate(i){const h=hooks[i]; if(!h)return; const c=rowCopy(h), o=tbRoot(h); c.varOf=o.uid=o.uid||newUid(); hooks.splice(i+1,0,c); renderHookTiles();
   setStatus("⧉ «"+c.name+"» — same hook, give it another body / packshot / music.","ok");}
+/* 2.27.1 (Val: 3 sizes of one video in a project all came out 1:1) · a project with clips of DIFFERENT formats: every video keeps the
+   format of its own clip. Clips of one format: the project's format, as before (a vertical clip may be made 16:9 on purpose). */
+function packMixed(){const S=new Set(hooks.map(h=>arKnown(hookThumb(h))).filter(Boolean)); return S.size>1;}
+function rowFmt(h){return (!cardOn()&&packMixed()&&arKnown(hookThumb(h)))||ratio;}
+const arReady=()=>Promise.all(hooks.map(async h=>{const u=hookThumb(h); if(u&&!arKnown(u)){const r=await arRead(u); if(r)_arOf.set(u,r);}}));
 function buildRecipes(){
-  const packBase=$("packAsset").value,fmt=ratio;   // project format (9:16 / 1:1 / 16:9)
+  const packBase=$("packAsset").value;
   // one place that turns a board clip into a segment — used for the Hook column AND for a hook
   // reused as a Body part, so a reused hook keeps its captions/titles/trim instead of going in raw
   const segFromHook=(h,ref)=>{const s={type:"session",ref:ref||h.clip||h.name};
@@ -521,7 +526,7 @@ function buildRecipes(){
         prs.forEach((r,j)=>{const ps=Object.assign({type:"library",ref:p.id},sp(r)); if(r)ps.trim=[r[0],r[1]]; if(!j&&segs.length&&$("packFade")&&$("packFade").checked)ps.fade_in=0.5; segs.push(ps);}); packN++; return;}
       const b=libItemFor(it.ref,h.lang,"body"); if(!b)return;         // a body part, per language
       if(rs)rs.forEach(r=>segs.push(Object.assign({type:"library",ref:b.id,trim:[r[0],r[1]]},sp(r)))); else segs.push({type:"library",ref:b.id});});
-    const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:fmt,segments:segs};
+    const rec={name:(h.name||h.clip).replace(/\.[^.]+$/,""),format:rowFmt(h),segments:segs};
     const m=rowMusic(h); if(m)rec.music={tracks:[{name:m.name,at:+m.at||0,in:+m.in||0,out:m.out!=null?+m.out:(m.dur?(+m.dur):1e6),volume:m.vol!=null?+m.vol:0.25,duck:m.duck!==false,...(m.fi>0?{fade_in:+m.fi}:{}),...(m.fo>0?{fade_out:+m.fo}:{})}]};
     return rec;});
   return recipes;

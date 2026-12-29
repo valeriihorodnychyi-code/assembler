@@ -320,9 +320,10 @@ function reSeq(h){const S=reSrc(h), seq=[]; let t=0, ok=true; const FADE=($("pac
 function reAt(t){const q=rowEd.Q.seq; for(let k=0;k<q.length;k++){if(t<q[k].t0+q[k].len-1e-4)return k;} return Math.max(0,q.length-1);}
 function reVid(url){let v=rowEd.vids[url]; if(!v){v=document.createElement("video"); v.src=url; v.preload="auto"; v.playsInline=true; v.className="revid"; $("rowEdPrev").appendChild(v); rowEd.vids[url]=v; v.addEventListener("loadeddata",()=>{reCardFit(v); reCardBg();}); v.addEventListener("seeked",reCardBg);} return v;}
 // ▭ 2.15 · a vertical Library part in a wide project = a card on its background, as the render makes it (compose.card_frame)
+const reRat=()=>(rowEd&&rowEd.h)?rowFmt(rowEd.h):ratio;   // 2.27.1: the row in the editor in its own format
 const reCardOf=v=>/\/library_video\//.test(v.src)?(partIsCard(v.videoWidth,v.videoHeight)?partLook:null):(cardOn()&&partWide()&&v.videoWidth&&v.videoWidth/v.videoHeight<DIMS[ratio][0]/DIMS[ratio][1]*0.9?cardCfg:null);   // a hook: the card of Edit
 function reCardFit(v){const c=reCardOf(v), on=!!c, S=v.style; if(!on){if(v._bg){v._bg.remove(); v._bg=null; ["inset","left","top","width","height","borderRadius","boxShadow"].forEach(k=>S[k]="");} return;}
-  const [W,H]=DIMS[ratio], g=cardGeom(W,H,{w:v.videoWidth,h:v.videoHeight},c), k=($("rowEdPrev").clientWidth||W)/W, t=(c.bg||{}).type||"blur"; S.inset="auto"; S.left=g.x0/W*100+"%"; S.top=g.y0/H*100+"%"; S.width=g.w/W*100+"%"; S.height=g.h/H*100+"%"; S.borderRadius=Math.round((+c.radius||0)*k)+"px"; S.boxShadow=c.shadow?"0 "+Math.round(14*k)+"px "+Math.round(40*k)+"px rgba(0,0,0,.6)":"none";
+  const [W,H]=DIMS[reRat()], g=cardGeom(W,H,{w:v.videoWidth,h:v.videoHeight},c), k=($("rowEdPrev").clientWidth||W)/W, t=(c.bg||{}).type||"blur"; S.inset="auto"; S.left=g.x0/W*100+"%"; S.top=g.y0/H*100+"%"; S.width=g.w/W*100+"%"; S.height=g.h/H*100+"%"; S.borderRadius=Math.round((+c.radius||0)*k)+"px"; S.boxShadow=c.shadow?"0 "+Math.round(14*k)+"px "+Math.round(40*k)+"px rgba(0,0,0,.6)":"none";
   if(!v._bg){v._bg=document.createElement("canvas"); v._bg.className="recbg"; v.before(v._bg);} const bw=Math.round(180*W/H); if(v._bg.height!==180||v._bg.width!==bw){v._bg.height=180; v._bg.width=bw;} v._bg._k=null; if(t==="color"||t==="gradient"||(t==="image"&&c.bg.name))v._bg.getContext("2d").clearRect(0,0,bw,180);   // the blurred picture of before
   v._bg.style.background=t==="color"?c.bg.c1:t==="gradient"?"linear-gradient(180deg,"+c.bg.c1+","+c.bg.c2+")":(t==="image"&&c.bg.name)?"#111 url('"+cardBgUrl(c)+"') center/cover no-repeat":"none";}
 function reCardBg(){if(!rowEd)return; Object.values(rowEd.vids).forEach(v=>{const b=v._bg; if(!b)return; const cb=(reCardOf(v)||partLook).bg||{}, t=cb.type||"blur"; const ov=v.classList.contains("ov"), on=ov||v.classList.contains("on"); b.style.zIndex=ov?2:""; b.style.opacity=on?(ov?v.style.opacity||1:1):0; if(!on||t==="color"||t==="gradient"||(t==="image"&&cb.name)||!v.videoWidth||v.readyState<2)return;
@@ -357,7 +358,7 @@ const reFmt=t=>{t=Math.max(0,t||0); const F=Math.round(t*RE_FPS), m=Math.floor(F
 // 🖼 2.2.37 · the row editor's picture shows the captions of the hook that is playing (sketch, like the board)
 function reCapDraw(){if(!rowEd)return; const pr=$("rowEdPrev"); if(!pr)return; let cv=$("reCapCv");
   if(!cv){cv=document.createElement("canvas"); cv.id="reCapCv"; cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; pr.style.position=pr.style.position||"relative"; pr.appendChild(cv); reCapDraw._wk=null;}
-  const D=DIMS[ratio]||[1080,1920], W=540, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H; reCapDraw._wk=null;}
+  const D=DIMS[reRat()]||[1080,1920], W=540, H=Math.round(W*D[1]/D[0]); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H; reCapDraw._wk=null;}
   const R=reCapDraw, paint=im=>{const x=cv.getContext("2d"); x.clearRect(0,0,W,H); if(im)x.drawImage(im,0,0,W,H); R._img=im;};
   const Q=rowEd.Q, k=reAt(rowEd.t), p=Q&&Q.seq[k]; if(!p){paint(null); R._want=null; return;}
   const h=p.s.kind==="hook"?rowEd.h:(p.s.hb?hooks.find(y=>(y.clip||y.name)===sessionRefName(p.s.ref||reBaseOf(p.s.key))):null);
@@ -387,7 +388,7 @@ function reOpen(h){if(!h)return; const same=rowEd&&rowEd.h===h; if(same)return;
   const P=RE_P; P.classList.remove("bump"); P.classList.toggle("open",drOn()); P.style.display="block";   // in the drum it has its full height at once: the centre is measured from it
  
   $("reLang").textContent=(h.lang||"?").toUpperCase(); $("reLang").style.background=langColor(h.lang); $("reName").textContent=String(h.name||h.clip).replace(/\.mp4$/i,"");
-  {const pr=$("rowEdPrev"), a=String(ratio||"9:16").split(":").map(Number); pr.style.aspectRatio=(a[0]||9)+" / "+(a[1]||16);}
+  {const pr=$("rowEdPrev"), a=String(reRat()||"9:16").split(":").map(Number); pr.style.aspectRatio=(a[0]||9)+" / "+(a[1]||16);}
   reLane(); reSeek(0); renderBatchStage();   // ← puts the panel right under this row
   void P.offsetHeight; P.classList.add("open","bump");
   if(!drOn())reScrollToRow();}

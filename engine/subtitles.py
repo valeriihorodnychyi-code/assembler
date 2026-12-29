@@ -1135,13 +1135,15 @@ def caption_column(width, height, style_cfg, event=None):
         cx = float(cx) if cx is not None and cx != "" else CAP_COL_X.get(side, 0.5)
     except (TypeError, ValueError):
         cx = CAP_COL_X.get(side, 0.5)
-    x0 = int(round(cx * width - cw / 2.0))
+    if side == "center" and mode != "alt":   # 2.27.2 (Val: a size over 110 did nothing in 1:1 / 16:9): in the centre the text may use the whole frame
+        cw = max(cw, min(width, int(math.floor(2 * min(cx, 1 - cx) * width + 0.5))))
+    x0 = int(math.floor(cx * width - cw / 2.0 + 0.5))
     return max(0, min(width - cw, x0)), cw
 
 
 def render_subtitle_png(event, filename, width, height, font_path, style_cfg, scale_factor=1.0,
                         draw_scrim=True, scrim_only=False, word_filter=None, text_only=False, anim=None, fx_t=None, pick=None, backdrop=True,
-                        active_plate=False, plate_only=False):
+                        active_plate=False, plate_only=False, measure=False):
     """Render a single karaoke event to a transparent PNG (pixel-faithful to preview).
 
     `word_filter(idx, is_active) -> bool` picks WHICH words are drawn (positions are always
@@ -1165,13 +1167,30 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         x0, cw = col
         tmp = filename + ".col.png"
         inner = dict(style_cfg, cap_col="full")
+        carded = isinstance((style_cfg or {}).get("_card"), dict)
+        slim = int(round(height * 9 / 16.0))
+        if cw > slim and not (style_cfg.get("plate") or {}).get("full_width"):   # draw no wider than the text needs (the result is the same, the PNG is 2-3 times smaller)
+            need = render_subtitle_png(event, None, 1080, 1920, font_path, dict(style_cfg, cap_col="full"), scale_factor, measure=True) / 0.92 + 160
+            w2 = min(cw, max(slim, int(math.ceil(need * height / 1920.0 / 2)) * 2))
+            x0, cw = x0 + int(math.floor((cw - w2) / 2.0 + 0.5)), w2
         vw_in = max(200, int(round(cw * 1920.0 / height)))   # a narrower panel = a narrower 9:16-scale frame (it wraps more)
+        band = None
+        if not carded and cw < width and not text_only and (scrim_only or (draw_scrim and (style_cfg.get("scrim") or {}).get("enabled"))):
+            # 2.27.2 (Val): the scrim goes across the whole frame, not only behind the caption's column
+            render_subtitle_png(event, tmp, vw_in, 1920, font_path, inner, scale_factor, scrim_only=True)
+            with Image.open(tmp) as _im:
+                band = _im.convert("RGBA").crop((vw_in // 2, 0, vw_in // 2 + 1, 1920)).resize((width, height), Image.LANCZOS)
+            if scrim_only:
+                band.save(filename)
+                os.remove(tmp)
+                return filename
+            draw_scrim = False
         render_subtitle_png(event, tmp, vw_in, 1920, font_path, inner, scale_factor, draw_scrim=draw_scrim,
                             scrim_only=scrim_only, word_filter=word_filter, text_only=text_only, anim=anim, fx_t=fx_t,
                             active_plate=active_plate, plate_only=plate_only)
         with Image.open(tmp) as _im:
             colimg = _im.convert("RGBA").resize((cw, height), Image.LANCZOS)
-        out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        out = band or Image.new("RGBA", (width, height), (0, 0, 0, 0))
         out.alpha_composite(colimg, (x0, 0))
         out.save(filename)
         try:
@@ -1266,6 +1285,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     _fs0 = font_size
     _maxw = max((sum(_wlen(w, font, _fs0) for w in line) + (len(line) - 1) * _sp
                  for line in lines), default=0)
+    if measure:   # the widest line at the size asked for
+        return _maxw
     # 2.22.3: ALWAYS fit (Val: size 243 → «on the mountain» went off the frame). Before, it never went below 55 % and
     # skipped MANUAL layouts, so a big size or your own line breaks could push a line past the edge.
     if _maxw > safe_w > 0:
@@ -1438,8 +1459,8 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         lay.paste(_linear_gradient(width, height, g_colors[0], g_colors[1], g_dir), (0, 0), mask)
         return lay
 
-    if plate_only:   # 2.27.0 · Apple style: the full plate alone, its words come on their own layers
-        _hidden[0] = False
+    if plate_only:   # 2.27.0 · Apple style: the plate of these words alone, the words come on their own layers
+        word_positions, acc_items, marker_items, kp_extra = [], [], [], []
     if plate_on and not text_only:
         plate = style_cfg["plate"]
         pad_x = int(int(plate.get("pad_x", 30)) * scale_factor)
@@ -1931,31 +1952,32 @@ def anim_word_state(kind, prog, scale_factor=1.0, strength=1.0):
     return 1.0, 1.0, 0.0
 
 
-# ---- 2.27.0 · Apple style: every word floats up from below with a soft fade, one after another, from the moment the
-# caption appears (not when it is said). Mirrors appleAt() in web/js/01_caption_rules.js.
-APPLE_STAGGER, APPLE_LEN, APPLE_DY, APPLE_SHARE = 0.075, 2.9, 0.62, 0.6
+# ---- 2.27.0 · Apple style: every word floats up from below with a soft fade. 2.27.2 (Val): at the moment it is SAID, like the
+# karaoke; a title (all of it at once) sends its words one after another. Mirrors appleSpan / appleAt() in web/js/01_caption_rules.js.
+APPLE_STAGGER, APPLE_LEN, APPLE_DY, APPLE_SHARE, APPLE_DONE = 0.075, 2.9, 0.62, 0.6, 0.65
 
 
-def apple_fit(n, dur, speed):
-    """(stagger, one word's length, whole move) in seconds. A short caption moves faster: the last word is in place
-    by 60% of the caption's time."""
-    d = max(0.05, float(speed or 0.25)) * APPLE_LEN
-    total = max(0, n - 1) * APPLE_STAGGER + d
-    f = min(1.0, max(0.1, dur * APPLE_SHARE) / total)
-    return APPLE_STAGGER * f, d * f, total * f
+def apple_plan(starts, dur, speed, title=False):
+    """([when each word starts], one word's length) in seconds from the caption's start. starts: when the words are said.
+    A last word said right before the caption leaves moves faster, so it can be read."""
+    n, d = len(starts), max(0.05, float(speed or 0.25)) * APPLE_LEN
+    if title:
+        f = min(1.0, max(0.1, dur * APPLE_SHARE) / (max(0, n - 1) * APPLE_STAGGER + d))
+        return [i * APPLE_STAGGER * f for i in range(n)], d * f
+    t0 = [max(0.0, float(x)) for x in starts]
+    return t0, min(d, max(0.1, (dur - max(t0, default=0.0)) * 0.8))
 
 
-def apple_state(i, n, t, dur, speed, strength, font_px):
-    """(alpha, dy) of word i, t seconds after the caption appeared."""
-    st_, d, _ = apple_fit(n, dur, speed)
-    p = max(0.0, min(1.0, (t - i * st_) / d))
+def apple_state(t, t0, d, strength, font_px):
+    """(alpha, dy) of a word, t seconds after the caption appeared."""
+    p = max(0.0, min(1.0, (t - t0) / d))
     u = 1 - (1 - p) ** 5
     k = max(0.0, min(2.0, float(1.0 if strength is None else strength)))
     return min(1.0, u * 1.08), (1 - u) * APPLE_DY * k * font_px
 
 
-def compose_apple_frame(base, layers, states, out_png):
-    """base / layers: RGBA images (the plate; one per word). states: (alpha, dy) per word; the plate comes with word 1."""
+def compose_apple_frame(base, layers, states, out_png, base_alpha=1.0):
+    """base / layers: RGBA images (the plate; one per word). states: (alpha, dy) per word."""
     def _fade(im, a):
         if a < 0.999:
             im = im.copy()
@@ -1963,11 +1985,11 @@ def compose_apple_frame(base, layers, states, out_png):
         return im
     out = Image.new("RGBA", base.size, (0, 0, 0, 0))
     bb = base.getbbox()
-    if bb and states:
-        out.alpha_composite(_fade(base.crop(bb), states[0][0]), (bb[0], bb[1]))
+    if bb:
+        out.alpha_composite(_fade(base.crop(bb), base_alpha), (bb[0], bb[1]))
     for im, (a, dy) in zip(layers, states):
         bb = im.getbbox()
-        if bb is None or a <= 0.002:
+        if a <= 0.002 or bb is None:
             continue
         y = bb[1] + int(round(dy))
         cut = min(bb[3] - bb[1], im.size[1] - y)

@@ -408,19 +408,29 @@ def _anim_fit(tagged):
             x["afit"] = round(fit, 3)
 
 
-def _apple_segs(event, style, span, draw, sub_dir, i, size, font, scale, draw_scrim, fps):
+def _apple_segs(event, style, span, draw, sub_dir, i, size, font, scale, draw_scrim, fps, cache=None):
     """2.27.0 · one event of a caption in Apple style → [(png, seconds)]: the plate and every word are drawn once, then
-    put together frame by frame while the words are still on their way (subtitles.apple_state)."""
+    put together frame by frame while words are on their way (subtitles.apple_state). cache: the layers of this caption,
+    shared by its karaoke events."""
     W, H = size
+    S = subtitles_mod
     es, ee = float(event["start"]), float(event["end"])
     cs, ce = (span[0], span[1]) if span else (es, ee)
     an = style.get("animation") or {}
-    n = sum(len(ln) for ln in event.get("lines") or [])
-    end = cs + subtitles_mod.apple_fit(n, ce - cs, an.get("speed", 0.25))[2]
-    fx = subtitles_mod.event_has_fx(event, style)
+    lines = event.get("lines") or []
+    flat = [(w, li) for li, ln in enumerate(lines) for w in ln]
+    n, title = len(flat), bool(event.get("title"))
+    t0, d = S.apple_plan([float(w.get("start") or cs) - cs for w, _ in flat], ce - cs, an.get("speed", 0.25), title)
+    fx = S.event_has_fx(event, style)
     F = fps if fps > 0 else 30
-    px = float(style.get("font_size", 80)) * scale * (H / 1920.0 if subtitles_mod.caption_column(W, H, style, event) is not None else 1.0)
+    px = float(style.get("font_size", 80)) * scale * (H / 1920.0 if S.caption_column(W, H, style, event) is not None else 1.0)
     bare = dict(style, plate=dict(style.get("plate") or {}, enabled=False))
+    act = int(event.get("active_word_index", 0) or 0)
+    al = flat[act][1] if 0 <= act < n else -1
+    cache = cache if cache is not None else {}
+    if cache.get("cs") != (cs, ce):
+        cache.clear()
+        cache["cs"] = (cs, ce)
     tmp = os.path.join(sub_dir, f"apple_{i}.png")
 
     def _im(st_, **kw):
@@ -428,36 +438,54 @@ def _apple_segs(event, style, span, draw, sub_dir, i, size, font, scale, draw_sc
         with Image.open(tmp) as im:
             return im.convert("RGBA").copy()
 
-    def _words(t):
-        return [_im(bare, draw_scrim=False, fx_t=t, word_filter=lambda idx, act, _q=q: idx == _q) for q in range(n)]
+    def _word(q, t):
+        mk = lambda: _im(bare, draw_scrim=False, fx_t=t, word_filter=lambda idx, a_, _q=q: idx == _q)
+        if fx:
+            return mk()
+        k = ("w", q, q == act, flat[q][1] == al)
+        if k not in cache:
+            cache[k] = mk()
+        return cache[k]
 
-    segs, layers, base = [], None, None
-    k = max(0, int(math.floor((es - cs) * F + 1e-6)))
+    segs, k = [], max(0, int(math.floor((es - cs) * F + 1e-6)))
     while n:
-        a, b = max(es, cs + k / F), min(ee, cs + (k + 1) / F)
-        if a >= min(ee, end) - 1e-4:
+        a = max(es, cs + k / F)
+        if a >= ee - 1e-4:
             break
-        k += 1
-        if b - a < 1e-4:
-            continue
-        if base is None:
-            base = _im(style, draw_scrim=draw_scrim, plate_only=True, word_filter=lambda idx, act: False)
-        if layers is None or fx:
-            layers = _words(a)
+        T = (k + 1) / F   # like every other move: a frame shows the state at its end
+        vis = [q for q in range(n) if T > t0[q] + 1e-9]
+        on = (lambda idx, a_, _v=frozenset(vis): idx in _v)
         fr = f"sub_{i}_{len(segs)}.png"
-        subtitles_mod.compose_apple_frame(base, layers, [subtitles_mod.apple_state(q, n, k / F, ce - cs, an.get("speed", 0.25), an.get("strength", 1.0), px)
-                                                         for q in range(n)], os.path.join(sub_dir, fr))
-        segs.append((fr, b - a))
-    t = es + sum(d for _, d in segs)
-    while fx and ee - t > 1e-3:   # a word with its own effect goes on moving after it has landed
-        fr, d = f"sub_{i}_{len(segs)}.png", min(1 / 30.0, ee - t)
-        draw(event, os.path.join(sub_dir, fr), W, H, font, style, scale, draw_scrim=draw_scrim, fx_t=t)
-        segs.append((fr, d))
-        t += d
+        out = os.path.join(sub_dir, fr)
+        if any(T < t0[q] + d * S.APPLE_DONE for q in vis):
+            k += 1
+            pk = ("p", tuple(vis) if not title else 0)
+            if pk not in cache:
+                cache[pk] = _im(style, draw_scrim=draw_scrim, plate_only=True, word_filter=None if title else on)
+            sts = [S.apple_state(T, t0[q], d, an.get("strength", 1.0), px) for q in vis]
+            S.compose_apple_frame(cache[pk], [_word(q, a) for q in vis], sts, out, base_alpha=sts[0][0] if title else 1.0)
+        elif fx:   # a word with its own effect goes on moving after it has landed
+            k += 1
+            draw(event, out, W, H, font, style, scale, draw_scrim=draw_scrim, fx_t=a, word_filter=on)
+        else:      # everything said so far stands still: one picture up to the next word
+            nx = min((t0[q] for q in range(n) if q not in vis), default=1e9)
+            k += 1
+            while (k + 1) / F <= nx + 1e-9 and cs + k / F < ee:
+                k += 1
+            draw(event, out, W, H, font, style, scale, draw_scrim=draw_scrim, word_filter=on)
+        b = min(ee, cs + k / F)
+        segs.append((fr, max(0.001, b - a)))
     draw(event, os.path.join(sub_dir, f"sub_{i}.png"), W, H, font, style, scale, draw_scrim=draw_scrim, **({"fx_t": ee} if fx else {}))
-    if ee - t > 1e-3:
-        segs.append((f"sub_{i}.png", ee - t))
-    return segs
+    return segs or [(f"sub_{i}.png", ee - es)]
+
+
+def pillar_width(fmt, w, h):
+    """2.27.1 · width of the picture when a narrower clip stands on a blurred background in a 16:9 / 1:1 frame, else None
+    (it fills the frame). By the clip's OWN proportions: a 1:1 clip used to be taken for a vertical one and squeezed to 9:16."""
+    TW, TH = ff.DIMS[fmt]
+    if fmt not in ("16:9", "1:1") or not w or not h or w / float(h) >= TW / float(TH) * 0.9:
+        return None
+    return int(TH * w / float(h))
 
 
 def render_format(video_path, tagged_events, fmt, output_path, work_dir,
@@ -476,7 +504,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
     scale = 1.0   # NO per-format scaling — font px is absolute, identical caption in every format (9:16 look)
 
     input_w, input_h = ff.get_video_size(video_path)
-    is_wide = input_w > input_h
+    vid_w = pillar_width(fmt, input_w, input_h)
     duration = ff.video_stream_duration(video_path)   # the PICTURE, not a longer audio tail
     src_ss = 0.0
     if src_trim:
@@ -538,14 +566,13 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
     if alpha:   # transparent frame: only the captions go on it (the clip stays input 0 for its sound)
         fc = f"color=c=black@0.0:s={TARGET_W}x{TARGET_H}:r=30:d={render_duration + 0.5:.3f},format=rgba[bg]; "
         sub_idx = 1
-    elif fmt in ("16:9", "1:1") and not is_wide:
-        vid_w = int(TARGET_H * 9 / 16)
+    elif vid_w:
         x_off = int((TARGET_W - vid_w) / 2)
         generate_shadow_asset(vid_w, TARGET_H, TARGET_W, TARGET_H, temp_shadow)
         cmd += ["-i", temp_shadow]
         fc = (f"[0:v]fps=30,scale={TARGET_W}:{TARGET_H}:force_original_aspect_ratio=increase,"
               f"crop={TARGET_W}:{TARGET_H},boxblur=40,colorchannelmixer=rr=0.4:gg=0.4:bb=0.4[bgd]; "
-              f"[bgd][1:v]overlay=0:0[bgs]; [0:v]fps=30,scale={vid_w}:{TARGET_H}[fg]; "
+              f"[bgd][1:v]overlay=0:0[bgs]; [0:v]fps=30,scale={vid_w}:{TARGET_H},setsar=1[fg]; "
               f"[bgs][fg]overlay={x_off}:0[bg]; ")
         sub_idx = 2
     else:
@@ -590,6 +617,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
             current = 0.0
             # 🎬 caption In / Out: which events make up one on-screen caption (same words, back to back)
             _cio = _caption_spans(tagged_events)
+            _apple_cache = {}
             for i, (event, style) in enumerate(tagged_events):
                 if event["start"] > current:
                     f.write("file 'blank.png'\n")
@@ -652,7 +680,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                             draw_scrim=not use_scrim)
                 elif _atype == "apple" and not event.get("lyric") and _ev_len > 0.001:
-                    segs = _apple_segs(event, style, _cio[i], _draw, sub_dir, i, (TARGET_W, TARGET_H), font, scale, not use_scrim, _pfps)
+                    segs = _apple_segs(event, style, _cio[i], _draw, sub_dir, i, (TARGET_W, TARGET_H), font, scale, not use_scrim, _pfps, _apple_cache)
                 # Pop / Rise / Pulse: the caption track is a concat of PNGs, so an animation is just a
                 # few EXTRA short PNGs at the start of the event — the new word scaled/offset
                 # step by step (same easing as the preview), then the settled caption for the
@@ -876,8 +904,8 @@ def _concat_body(hook, body, fmt, output_path, work_dir, bitrates):
                        f"asetpts=PTS-STARTPTS[a{i}]; ")
     temp_shadow = os.path.join(work_dir, "temp_shadow_body.png")
 
-    if fmt in ("16:9", "1:1") and not (body_w >= body_h):
-        vid_w = int(TARGET_H * 9 / 16)
+    vid_w = pillar_width(fmt, body_w, body_h)
+    if vid_w:
         x_off = int((TARGET_W - vid_w) / 2)
         generate_shadow_asset(vid_w, TARGET_H, TARGET_W, TARGET_H, temp_shadow)
         inputs += ["-i", temp_shadow]
@@ -1633,6 +1661,8 @@ def _bake_key(seg, fmt):
            "style": seg.get("style"), "regions": seg.get("regions"), "headline": seg.get("headline"),
            "cap": [seg.get("cap_in"), seg.get("cap_out")], "cuts": seg.get("cuts"),
            "ov": [_ov(o) for o in (seg.get("overlays") or [])]}
+    if fmt != "9:16":
+        sig["fit"] = 2   # 2.27.1: 1:1 clips squeezed to 9:16 may lie in the cache → baked anew
     return hashlib.sha1(_json.dumps(sig, sort_keys=True, default=str).encode()).hexdigest()[:20]
 
 

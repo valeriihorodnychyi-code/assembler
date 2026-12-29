@@ -8,7 +8,7 @@ function setRatio(r){if(!DIMS[r])return;ratio=r; if(typeof libJoinFetch==="funct
   if(typeof scheduleExact==="function")scheduleExact();
   if(typeof refreshAssembleHints==="function")refreshAssembleHints();
   if(typeof renderBatchStage==="function"&&currentMode==="asm")renderBatchStage();
-  if(typeof renderSafeZones==="function")renderSafeZones();}   // re-fit safe-zone bands to the new format
+  if(typeof renderSafeZones==="function")renderSafeZones(); if(typeof fitVideo==="function")fitVideo();}   // re-fit safe-zone bands to the new format
 $("ratioTabs").querySelectorAll("button").forEach(b=>{b.onclick=()=>{setRatio(b.dataset.r);setStatus("Format: "+ratio,"");};});
 // ▯ caption column controls (16:9 / 1:1 only)
 function capColUi(){const vert=(DIMS[ratio]||[1080,1920])[1]>=(DIMS[ratio]||[1080,1920])[0]*1.5, m=$("capCol")?$("capCol").value:"center";
@@ -26,7 +26,7 @@ function autoDetectRatio(){if(!video||!video.videoWidth||!video.videoHeight)retu
   const r=(Math.abs(w-h)/Math.max(w,h)<0.06)?"1:1":(w>h?"16:9":"9:16");
   if(r!==ratio){setRatio(r);setStatus("Auto format: "+r+" (from video)","");}
   if(editPack.length>0){_packFormats.add(r);
-    if(_packFormats.size>1)setStatus("⚠️ Mixed formats in the pack ("+[..._packFormats].join(", ")+") — best to keep ONE format per project.","err");}}
+    if(_packFormats.size>1)setStatus("Different formats in one project ("+[..._packFormats].join(", ")+"): each video is rendered in its own format.","ok");}}
 if(typeof video!=="undefined"&&video)video.addEventListener("loadedmetadata",autoDetectRatio);
 
 // ---------- split styling ----------

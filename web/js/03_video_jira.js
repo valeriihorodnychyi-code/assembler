@@ -342,7 +342,7 @@ function renderHookStrip(){
   const fs=$("filmstrip");if(!fs)return;
   const gh=$("groupCol")&&$("groupCol").querySelector(".railhead");
   if(gh)gh.style.display=editPack.length?"":"none";        // an empty "Projects" column costs no width
-  {const gcol=$("groupCol"); if(gcol&&gcol.classList.contains("pstrip"))gcol.style.display=editPack.length>1?"":"none";}   // the strip only for a pack
+  {const gcol=$("groupCol"); if(gcol&&gcol.classList.contains("pstrip"))gcol.style.display=editPack.length>1?"":"none"; if(typeof fitVideo==="function")setTimeout(fitVideo,0);}   // the strip only for a pack
   if(!editPack.length){fs.style.display="none";fs.innerHTML="";return;}
   fs.style.display="flex";fs.innerHTML="";
   // EN = the PROJECT, its localizations = sub-items: one column per project, the language
