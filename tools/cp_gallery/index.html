@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Стилі титрів Assembler</title>
+<meta name="claude:search" content="Примірочна анімованих стилів титрів із застосунку Assembler: Captions, Kinetic і Title. Можна вписати свої репліки, підкласти свій кадр, змінити шрифти, кольори й анімацію, подивитися один раз або по колу, вибрати стилі та скопіювати записку для дизайнера, зберегти GIF. Галерея стилів, style picker, caption fitting room для креативних продюсерів.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17131a);--ink:light-dark(#1b151d,#f6f1f5);--dim:light-dark(#675d69,#b3a7b4);--line:light-dark(#e2dbe2,#3a323e);--soft:light-dark(#f4eff3,#241e28);--red:light-dark(#e5301a,#ff5a41);--onred:#fff;--stage:#57475a;--new:#2ee56b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(16px,3vw)}
+.btn{min-height:44px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--red);border-color:var(--red);color:var(--onred)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:clamp(18px,2.4vw,30px) 16px}
+.top h1{font-size:clamp(32px,4.2vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+.top p{margin:0;max-width:110ch;color:var(--dim)}
+.show{background:#33283a;border-radius:18px;color:#fff;color-scheme:dark;--cw:clamp(236px,min(29vw,calc((100vh - 345px)*.5625)),372px)}
+.hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:16px 20px 12px}
+.hd h2{margin:0;font-size:clamp(25px,2.8vw,34px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
+.hd p{margin:0;flex:1 1 260px;font-size:15px;line-height:1.35;color:#d9cddc}
+.hd p b{display:block;color:#fff;font-weight:600}
+.show .btn{background:transparent;border-color:#8d7a94;color:#fff}
+#pick{margin-left:auto}
+.show .btn:hover{border-color:#fff}
+.show .btn.pri{background:#e5301a;border-color:#e5301a}
+.show .btn.pri.on{background:#fff;border-color:#fff;color:#1b151d}
+.show .ar{width:44px;padding:0;font-size:20px;line-height:1}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) var(--cw) minmax(0,1.08fr);background:#3d3045;border-radius:0 0 18px 18px;overflow:hidden}
+.pan{background:#3d3045;padding:16px 18px;overflow:auto;height:calc(var(--cw)*1.7778 + 164px);scrollbar-width:thin}
+.pan h3{margin:0 0 4px;font-size:19px;line-height:1.2}
+.pan .hint{margin:0 0 12px;font-size:14px;line-height:1.35;color:#cdbfd1}
+.mid{background:#241b29;display:flex;flex-direction:column}
+.phone{position:relative;aspect-ratio:9/16;background:#120d15}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.phone:fullscreen{display:grid;place-items:center;background:#000}.phone:fullscreen canvas{position:static;width:auto;height:100vh;aspect-ratio:9/16}
+#full{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(20,12,24,.5);font-size:18px;opacity:.75}#full:hover{opacity:1}.phone:fullscreen #full{display:none}
+.ply{display:flex;gap:8px;padding:10px 10px 0;align-items:center}
+.ply .btn{padding:0;width:44px;flex:none;font-size:17px}
+.two{display:flex;flex:1;background:#3d3045;border-radius:10px;padding:3px}
+.two button{flex:1;min-height:38px;border:0;border-radius:8px;background:none;font-weight:600;font-size:15px;padding:0 4px;white-space:nowrap}
+.two button[aria-pressed=true]{background:#fff;color:#1b151d}
+#scr{width:calc(100% - 20px);margin:8px 10px 2px;height:28px;accent-color:#ff5a41}
+.bgs{display:flex;gap:6px;padding:4px 10px 10px;overflow-x:auto;scrollbar-width:thin}
+.bgs button,.bgs label{flex:none;width:34px;height:60px;border-radius:6px;border:2px solid transparent;padding:0;background:#57475a center/cover;cursor:pointer}
+.bgs button[aria-pressed=true]{border-color:#fff}
+.bgs label{width:62px;border:1.5px dashed #a894af;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.1;font-weight:600;background-color:transparent}
+.bgs label:focus-within{outline:3px solid #ff5a41}
+.bgs input{position:absolute;opacity:0;width:1px;height:1px}
+.tabs{display:none}
+@media(max-width:1040px){.hd p{order:3;flex-basis:100%}}
+@media(max-width:1040px){.show{--cw:clamp(236px,min(42vw,calc((100vh - 345px)*.5625)),350px)}.desk{grid-template-columns:var(--cw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.mid{grid-row:1/3}.tabs{display:flex;margin:12px 14px 0;grid-column:2}.desk{background:#3d3045}.tabs.two{background:#241b29}.pan{grid-column:2;height:calc(var(--cw)*1.7778 + 104px)}.pan.off{display:none}}
+@media(max-width:600px){.desk{grid-template-columns:minmax(0,1fr)}.mid{grid-row:auto;order:-1}.hd p{order:3}.phone{width:min(62vw,46vh);margin:12px auto 0;border-radius:10px;overflow:hidden}.tabs,.pan{grid-column:1}.pan{height:auto;max-height:none}.show{margin-inline:-8px}}
+</style>
+<header class="wrap top">
+  <h1>Стилі титрів Assembler</h1>
+  <p>Приміряй стиль на свій текст і свій кадр, вибери ті, що пасують, і скопіюй їх для дизайнера. Він знайде їх в Assembler за тими самими назвами.</p>
+</header>
+<main>
+<section class="wrap">
+  <div class="show" id="show">
+    <div class="hd">
+      <button class="btn ar" id="prev" aria-label="Попередній стиль">‹</button><button class="btn ar" id="next" aria-label="Наступний стиль">›</button>
+      <h2 id="nm"></h2><p><b id="ds"></b><span id="wy"></span></p>
+      <button class="btn pri" id="pick">Вибрати</button>
+    </div>
+    <div class="desk">
+      <div class="two tabs" id="tabs"><button data-t="reps" aria-pressed="true">Репліки</button><button data-t="sets" aria-pressed="false">Налаштування</button></div>
+      <div class="pan" id="reps"></div>
+      <div class="mid">
+        <div class="phone" id="phone"><canvas id="canvas" width="1080" height="1920" role="img" aria-label="Кадр 9:16 із титрами вибраного стилю"></canvas><button id="full" aria-label="На весь екран">⛶</button></div>
+        <div class="ply"><button class="btn" id="play" aria-label="Показати ще раз">▶</button><div class="two" id="mode"><button data-l="0">Один раз</button><button data-l="1">По колу</button></div></div>
+        <input type="range" id="scr" min="0" max="1000" value="0" aria-label="Перемотати">
+        <div class="bgs" id="bgs"></div>
+      </div>
+      <div class="pan off" id="sets"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rp{background:#4b3c53;border-radius:11px;padding:8px 6px 8px 11px;border:2px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
+.rp.on{border-color:#ffd84a}
+.rp .tc{border:0;background:none;padding:0;text-align:left;color:#cdbfd1;font-size:14px;font-variant-numeric:tabular-nums;min-height:28px}
+.rp .tc:hover{color:#fff}
+.rp .tl{display:flex}
+.rp .tl button{border:0;background:none;width:34px;height:32px;padding:0;color:#cdbfd1;font-size:17px;border-radius:7px}
+.rp .tl button:hover{background:#5d4c66;color:#fff}
+.ws{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}
+.ws button{border:0;background:none;border-radius:7px;padding:4px 6px;font-size:17px;font-weight:600;line-height:1.25;min-height:34px;overflow-wrap:anywhere}
+.ws button:hover{background:#5d4c66}
+.ws button.key{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:#ff7a5f}
+.ws button.now{background:#ffd84a;color:#1b151d}
+.rp input,.pan textarea,.pan select,.pan .ttl{width:100%;min-height:44px;background:#2b2131;border:1.5px solid #7d6b85;border-radius:9px;padding:8px 10px;font-size:16px}
+.rp input{grid-column:1/-1}
+.pan textarea{min-height:120px;resize:vertical;display:block;margin:8px 0}
+.addr{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pan details{margin-top:8px}.pan summary{cursor:pointer;font-weight:600;min-height:36px}
+.st{padding:0 0 15px;margin:0;border:0}
+.st+.st{border-top:1px solid #57475f;padding-top:13px}
+.st h4{margin:0 0 8px;font-size:16px}
+.cp{display:flex;flex-wrap:wrap;gap:6px}
+.cp button{border:1.5px solid #7d6b85;background:none;border-radius:20px;min-height:36px;padding:4px 12px;font-size:15px;font-weight:600}
+.cp button:hover{border-color:#fff}
+.cp button[aria-pressed=true]{background:#fff;color:#1b151d;border-color:#fff}
+.fl{display:grid;gap:4px;margin-bottom:9px;font-size:15px}
+.cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.cl label{display:flex;gap:9px;align-items:center;font-size:15px;line-height:1.2}
+.cl input{width:44px;height:44px;flex:none;border:1.5px solid #7d6b85;border-radius:9px;background:none;padding:3px;cursor:pointer}
+.rg{display:grid;grid-template-columns:92px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:15px;min-height:40px}
+.rg input{width:100%;accent-color:#ff5a41}.rg output{text-align:right;font-variant-numeric:tabular-nums;color:#d9cddc}
+.svs{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:26px 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 15px;border-radius:22px;border:1.5px solid var(--line);background:none;font-weight:600}
+.seg button:hover{border-color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg small{font-size:13px;opacity:.7;margin-left:4px;font-weight:500}
+.bar input{min-height:44px;flex:1 1 190px;max-width:300px;margin-left:auto;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.mood{padding-block:4px 18px}
+.mood button{padding:6px 13px;font-weight:500;font-size:15px}
+.grp{margin:26px 0 4px;font-size:27px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.gnote{margin:0 0 14px;color:var(--dim);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:18px 14px}
+.vars{background:var(--soft);border-radius:16px;padding:16px 18px 18px;margin-top:20px}
+.vars h4{margin:0 0 2px;font-size:20px;line-height:1.2}
+.vars .gnote{margin-bottom:12px;font-size:15px}
+.vars .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:12px 10px}
+.card{position:relative;display:block}
+.card .see{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.card .pv{display:block;position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--stage)}
+.card canvas{position:absolute;inset:0;width:100%;height:100%}
+.card .see:hover .pv{outline:3px solid var(--ink);outline-offset:2px}
+.card.cur .pv{outline:3px solid var(--red);outline-offset:2px}
+.card .cap{display:block;padding:9px 48px 0 2px;font-weight:700;line-height:1.25}
+.card .cap i{display:block;font-style:normal;font-weight:500;font-size:14px;color:var(--dim)}
+.vars .card .cap{font-size:15px;padding:6px 40px 6px 2px;min-height:44px}.vars .card .cap i{display:none}
+.new{position:absolute;top:0;left:0;background:var(--new);color:#0b2414;font-size:13px;font-weight:800;line-height:1;padding:6px 10px;border-radius:0 0 10px 0}
+.add{position:absolute;right:0;bottom:0;width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+
+.add span{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--dim);display:grid;place-items:center;font-size:18px;line-height:1;font-weight:600}
+.add:hover span{border-color:var(--ink)}
+.add[aria-pressed=true] span{background:var(--red);border-color:var(--red);color:var(--onred)}
+.none{padding:40px 0;color:var(--dim)}
+@media(max-width:560px){.grid,.vars .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.bar input{max-width:none;margin-left:0}}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="seg" id="kinds"></div><input id="q" type="search" placeholder="Знайти за назвою" aria-label="Знайти за назвою"></div>
+  <div class="seg mood" id="moods"></div>
+  <div id="list"></div>
+</section>
+</main>
+
+<style>
+.tray{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);z-index:5;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.tray .wrap{display:flex;gap:12px;align-items:center;padding-block:12px}
+.tray b{font-size:17px}.tray .sp{flex:1}
+.tray .btn{background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg)}
+.tray .btn.pri{background:var(--red);border-color:var(--red);color:var(--onred)}
+dialog{border:0;border-radius:16px;padding:22px;width:min(640px,calc(100vw - 32px));max-height:86vh;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(20,12,24,.6)}
+dialog h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+dialog .where{margin:0 0 14px;background:var(--soft);border-radius:10px;padding:12px 14px}
+.li{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:10px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li img{width:76px;border-radius:7px;display:block}
+.li b{display:block;line-height:1.2}
+.li small{display:block;font-size:14px;line-height:1.3;color:var(--dim)}
+.li .f{display:flex;gap:8px;grid-column:1/-1}
+.li select,.li input{min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);padding:6px 10px;font-size:16px}
+.li input{flex:1}
+.li button{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim)}
+#out{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;font-size:15px;margin:14px 0;overflow-wrap:anywhere}
+.end{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:480px){.li .f{flex-wrap:wrap}}
+</style>
+<div class="tray" id="tray" hidden><div class="wrap"><b id="cnt"></b><span class="sp"></span><button class="btn" id="clr">Очистити</button><button class="btn pri" id="open">Для дизайнера</button></div></div>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Що передати дизайнеру</h2><p class="where">Це коротка записка: які титри ти хочеш у ролику. Скопіюй її та встав туди, де пишеш дизайнеру завдання: в опис задачі або в Slack. За посиланням він побачить стиль у русі.</p><div id="sel"></div><div id="out"></div><div class="end"><button class="btn pri" id="copy">Скопіювати</button><button class="btn" id="close">Закрити</button></div></dialog>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="layout.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

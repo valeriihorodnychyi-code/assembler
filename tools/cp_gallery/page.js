@@ -1,0 +1,274 @@
+{
+const KIND={cap:["Captions","Титри на весь ролик, слово за словом у такт озвучці."],kin:["Kinetic","Великі й дрібні слова рухаються по кадру. Для хука або яскравого моменту."],title:["Title","Один заголовок двома шрифтами, усі слова одразу."]};
+const MOOD={loud:"Гучні",calm:"Спокійні",pro:"Елегантні",fun:"Грайливі",hand:"Від руки"};
+// id · name in Assembler · mood · new · what it is
+const D=[
+["cap-bone-gold","Bone + Gold","calm",1,"Два рядки від лівого краю, другий золотий. Спокійно й дорого."],
+["cap-chat-bubble","Chat Bubble","fun",1,"Репліки як у месенджері: крапки «друкує», бульбашка росте зі словами. Для діалогів."],
+["cap-ink-strip","Ink Strip","loud",1,"Один рядок на чорній смузі, ключове слово червоне."],
+["cap-marker-word","Marker Word","hand",1,"Тонкий шрифт, а ключове слово написане маркером."],
+["cap-orange-keyword","Orange Keyword","loud",1,"Один жирний рядок, ключове слово помаранчеве."],
+["cap-quiet-serif","Quiet Serif","pro",1,"Тонкий курсив без прикрас. Для особистої історії."],
+["cap-scribble-circle","Scribble Circle","hand",1,"Ключове слово обводить жовта ручка."],
+["cap-taped-labels","Taped Labels","loud",1,"Рвані наліпки, чорна й червона. Дуже помітно."],
+["cap-two-fonts","Two Fonts","pro",1,"Один рядок: курсив і жирний разом. Схоже на документальне кіно."],
+["cap-word-box","Word Box","loud",1,"Одне слово на екрані в червоній плашці. Швидкий ритм."],
+["cap-bold-plate","Bold plate","calm",0,"Білі літери на темній плашці. Читається на будь-якому фоні."],
+["cap-clean-grotesk","Clean Grotesk","calm",0,"Плашка під кожен рядок, поточне слово жовте."],
+["cap-clean-white","Clean White","calm",0,"Білі вузькі літери з тінню, нічого зайвого."],
+["cap-double-stroke-karaoke","Double stroke karaoke","loud",0,"Подвійна обводка, поточне слово жовте."],
+["cap-editorial-serif","Editorial Serif","pro",0,"Журнальний шрифт із засічками."],
+["cap-fatface-glow","Fatface Glow","pro",0,"Контрастний серіф зі світінням."],
+["cap-highlight-box","Highlight box","loud",0,"Червона рамка стрибає по словах."],
+["cap-karaoke-pop","Karaoke pop","loud",0,"Високі літери з товстою чорною обводкою."],
+["cap-line-bold","Line Bold","calm",0,"Рядок, який зараз звучить, стає жирним."],
+["cap-marker-hand","Marker Hand","hand",0,"Усе написано маркером, з обводкою."],
+["cap-neon-glow","Neon glow","fun",0,"Округлі літери, поточне слово блакитне."],
+["cap-poster-block","Poster Block","fun",0,"Масивні літери на червоних блоках."],
+["cap-retro-pop","Retro Pop","fun",0,"Ретро-шрифт із сімдесятих."],
+["cap-shdw-boxkaraoke","Shadow box karaoke","loud",0,"Білі плашки з твердою тінню, поточне слово помаранчеве."],
+["cap-white-per-line-plate","White per-line plate","calm",0,"Біла плашка під кожен рядок, як у соцмережах."],
+["cap-wide-tech","Wide Tech","loud",0,"Широкі технічні літери, слово в м’ятній рамці."],
+["kin-letter-trail","Letter Trail","loud",1,"Букви виростають одна за одною, головне слово синє."],
+["kin-letter-blur","Letter Blur","pro",1,"Букви виходять із розмиття, головне слово світиться."],
+["kin-mixed-lockup","Mixed Lockup","loud",1,"Гігантські вузькі літери й жовтий курсив."],
+["kin-gold-hero","Gold Hero","pro",1,"Золоте слово відкривається зліва направо."],
+["kin-reflection","Reflection","pro",1,"Слово виринає з води, під ним відображення."],
+["kin-slide-stack","Slide Stack","calm",1,"Дрібне заїжджає збоку, велике знизу. Усе біле."],
+["kin-serif-bold","Serif","pro",0,"Жирний серіф, синє з жовтим."],
+["kin-serif-script","Serif + pink script","fun",0,"Серіф і рожевий рукописний."],
+["kin-bold-sans","Sans","loud",0,"Високі помаранчеві літери, гучно."],
+["kin-editorial","Editorial","pro",0,"Курсив із засічками й простий шрифт поруч."],
+["kin-poster","Poster","loud",0,"Як афіша: вузько, високо, біло."],
+["kin-marker-pop","Pop","fun",0,"Круглий рукописний, салатовий акцент."],
+["kin-handwritten","Handwritten","hand",0,"Написано від руки, кремове з жовтим."],
+["kin-slab","Slab","loud",0,"Важкі брускові літери, блакитні."],
+["kin-luxe","Luxe","pro",0,"Золотий серіф, преміум."],
+["kin-street","Street","loud",0,"Зелений неон з обводкою, вулична афіша."],
+["kin-soft-round","Soft","calm",0,"М’який округлий рожевий."],
+["kin-script-mix","Script","hand",0,"Вузькі літери й червоний рукопис."],
+["kin-doodle","Doodle","fun",0,"Мультяшні літери з обводкою."],
+["kin-ink","Ink","hand",0,"Темний маркер. Лише для світлого фону."],
+["kin-sticker","Sticker","fun",0,"Літери як вирізані наліпки."],
+["kin-fatface","Fatface","pro",0,"Контрастний серіф, помаранчевий."],
+["kin-instrument","Instrument","pro",0,"Тонкий великий курсив, легкий і чистий."],
+["kin-marker-hand","Marker","hand",0,"Жовтий маркер, великий і грубий."],
+["kin-retro","Retro","fun",0,"Ретро, рожеве з кремовим."],
+["kin-tech-wide","Tech","loud",0,"Широкі технічні літери."],
+["kin-serif-duo","Serif duo","pro",0,"Прямий серіф і рожевий курсив."],
+["kin-block-poster","Block","fun",0,"Блакитні блокові літери з обводкою."],
+["kin-tactile","Tactile","hand",0,"Нерівні літери, ніби дряпані."],
+["title-band-script","Band + Script","pro",1,"Фіолетова смуга з м’якими краями й рукопис."],
+["title-slanted-ribbon","Slanted Ribbon","loud",1,"Жовта скошена стрічка."],
+["title-soft-band","Soft Band","loud",1,"Рожева смуга під першим рядком."],
+["title-soft-band-low","Soft Band Low","loud",1,"Бірюзова смуга під другим рядком."],
+["title-scribble-circle","Scribble Circle","hand",1,"Головне слово обводить жовта ручка."],
+["title-taped-labels","Taped Labels","loud",1,"Два рвані клапті, чорний і червоний."],
+["title-caps-script","Caps + Script","pro",0,"Високі літери й пензлик."],
+["title-handwritten","Handwritten","hand",0,"Обидва рядки від руки."],
+["title-lilac-caps-script","Lilac Caps + Script","fun",0,"Бузкові літери й жирний рукопис."],
+["title-sans-script","Sans + Script","fun",0,"Простий шрифт і рожевий рукопис."],
+["title-sans-serif","Sans + Serif","calm",0,"Простий шрифт і жовтий серіф."],
+["title-serif-script","Serif + Script","pro",0,"Найтонша пара: серіф і каліграфія."],
+["title-white-band","White Band","calm",0,"Чорне на білій плашці."]
+].map(([id,n,m,w,d])=>({id,n,m,w,d,k:id.split("-")[0]}));
+const BY=Object.fromEntries(D.map(x=>[x.id,x])), WHERE=["Весь ролик","Хук","Заголовок","Один момент"], DEF={cap:0,kin:1,title:2}, PAGE="https://claude.ai/artifact/7zwv5C5FUy2HBt34H9MDyc";
+// plain font pairs: the same look in other letters. The rest have something of their own (a plate, a pen, a move)
+const LOCK=["letter-trail","letter-blur","mixed-lockup","gold-hero","reflection","slide-stack"].map(x=>"kin-"+x);
+const VAR=new Set([..."clean-white double-stroke-karaoke editorial-serif fatface-glow marker-hand neon-glow retro-pop karaoke-pop".split(" ").map(x=>"cap-"+x),...D.filter(x=>x.k==="kin"&&!LOCK.includes(x.id)).map(x=>x.id),..."caps-script handwritten lilac-caps-script sans-script sans-serif serif-script".split(" ").map(x=>"title-"+x)]);
+const VN={cap:["Варіанти простих титрів","Один принцип, різні шрифти. Без плашок та інших елементів."],kin:["Варіанти: пари шрифтів","Одна розкладка, різні пари шрифтів і кольори. Анімацію вибираєш у налаштуваннях."],title:["Варіанти: пари шрифтів","Два рядки, два шрифти, без смуг і наліпок."]};
+// Motion of Assembler: name, In, by word, Out, only Kinetic
+const MO=[["Still","none","none","none"],["Apple style","none","apple","fade"],["Float","rise","none","fade"],["Soft pop","pop","none","fade"],["Kick","fade","pulse","fade"],["Word rise","none","rise","fade"],["Word pop","none","pop","fade"],["Typewriter","none","typing","fade"],["Word by word","none","type","fade"],["Up and sink","rise","none","sink"],["Snap","snap","none","none"],["Letter trail","none","trail","none",1],["Letter blur","none","blur","fade",1],["Slide + rise","none","stack","none",1],["Blur + land","none","lockup","fade",1],["Wipe","none","wipe","fade",1],["Out of water","none","reflect","fade",1]];
+const SAMPLE=["You work out at home?","Every single morning","Just 15 minutes a day","In my living room"];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"), clone=o=>JSON.parse(JSON.stringify(o)), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const hex=a=>"#"+a.slice(0,3).map(n=>(+n).toString(16).padStart(2,"0")).join(""), arr=(h,a)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).concat(a==null?255:a);
+const fname=f=>f.split("/").pop().replace(/\.(ttf|otf)$/,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/-/g," ").replace("Inter 24pt","Inter").replace(/ Regular$/,"");
+const FL=Object.keys(FONTS).map(f=>[f,fname(f)]).sort((a,b)=>a[1].localeCompare(b[1]));
+
+/* ---- what the person set: kept in this browser */
+let S={rep:SAMPLE.map(t=>({t,k:[]})),tit:["Home workouts","for women"],tk:null,bg:1,loop:0,tempo:1,ov:{}}, sel=[], kind="all",mood="",q="";
+try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x}; if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
+try{sel=JSON.parse(localStorage.getItem("asm_pick")||"[]").filter(x=>BY[x.id])}catch(e){}
+const save=()=>{try{localStorage.setItem("asm_pick",JSON.stringify(sel)); localStorage.setItem("asm_fit",JSON.stringify(S));}catch(e){}};
+let cur=BY[location.hash.slice(1)]?location.hash.slice(1):"cap-chat-bubble";
+const OV=id=>S.ov[id]||{}, setOv=(id,k,v)=>{const o={...OV(id)}; if(v==null||v==="")delete o[k]; else o[k]=v; if(Object.keys(o).length)S.ov[id]=o; else delete S.ov[id]; save();};
+
+/* ---- a style with the person's changes on it */
+const CF={ // colour key → where it lives in the style
+  text:["text_color"],l2:["line2_color"],key:["accent","color"],kplate:["accent","plate","color"],kar:["karaoke","active_color"],box:["karaoke_plate","color"],plate:["plate","color"],plate2:["plate","color2"],g1:["gradient","colors",0],g2:["gradient","colors",1]};
+const at=(o,p)=>p.reduce((a,k)=>a&&a[k],o), put=(o,p,v)=>{const l=p[p.length-1]; let a=o; p.slice(0,-1).forEach(k=>a=a[k]); a[l]=v;};
+const one=id=>id==="title-scribble-circle";
+function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
+  const chat=(s.plate||{}).shape==="bubble", L=[]; const add=(k,l)=>{const v=at(s,CF[k]); if(v)L.push([k,l,v]);};
+  if(chat){add("plate","Бульбашка А"); add("text","Текст А"); add("plate2","Бульбашка Б"); add("l2","Текст Б"); return L;}
+  if(s.gradient.on_text){add("g1","Градієнт"); add("g2","Градієнт, низ");} else add("text",s.line2_color?"Перший рядок":"Текст");
+  if(s.line2_color)add("l2","Другий рядок"); add("key",x.k==="title"&&!one(id)?"Другий рядок":"Ключове слово");
+  if(((s.accent||{}).plate||{}).enabled)add("kplate","Плашка слова"); if(s.karaoke.enabled)add("kar","Слово, що звучить"); if(s.karaoke_plate.enabled)add("box","Рамка слова");
+  if(s.plate.enabled){add("plate","Плашка"); if(s.plate.color2)add("plate2","Друга плашка");} return L;}
+function dress(id,base){const x=BY[id], o=OV(id), st=clone(base||STY[id]), A=st.animation=st.animation||{type:"none",in:"none",out:"none"}, k={};
+  if(o.an!=null&&MO[o.an]){[,A.in,A.type,A.out]=MO[o.an]; if(!A.speed)A.speed=.25; if(!A.io)A.io=.18;}
+  if(x.k==="kin"){const c=kinCfg(st); k.base=c.base*(o.sz||100)/100; k.yc=1-(o.y||1037)/1920; k.fonts={}; ["hero","mid","small"].forEach(r=>{if(o["f_"+r])k.fonts[r]=o["f_"+r];});
+    k.colors={}; const H=clone(Array.isArray(c.colors.hero[0])?c.colors.hero:[c.colors.hero]); if(o.c_h1)H[0]=arr(o.c_h1); if(o.c_h2&&H[1])H[1]=arr(o.c_h2); k.colors.hero=H; if(o.c_mid)k.colors.mid=arr(o.c_mid); if(o.c_small)k.colors.small=arr(o.c_small);}
+  else {if(o.f1)st.font_name=o.f1; if(o.f2){st.accent=st.accent||{}; st.accent.font_name=o.f2;} if(o.sz)st.font_size=Math.round(st.font_size*o.sz/100); if(o.y)st.margin_bottom=+o.y;
+    for(const c in CF)if(o["c_"+c]&&at(st,CF[c]))put(st,CF[c],arr(o["c_"+c],at(st,CF[c])[3])); if(o.side&&st.plate){st.plate.side=o.side;}}
+  return {st,k};}
+
+/* ---- fonts: only those a style needs, before it is drawn */
+const FF={}; window.loadFont=f=>FF[f]=FF[f]||(async()=>{const F=FONTS[f]; if(!F)return; try{const r=await fetch(F[0]); if(!r.ok)throw 0; const x=new FontFace(bare(f),await r.arrayBuffer()); await x.load(); document.fonts.add(x); _loadedFonts.add(bare(f));}catch(e){delete FF[f];}})();
+/* ---- text → words with time, as if somebody said them */
+function words(id,reps){const chat=id==="cap-chat-bubble", W=[]; let t=chat?.5:.2; const sp=1/(S.tempo||1);
+  reps.forEach((r,ri)=>{const T=r.t.trim().split(/\s+/).filter(Boolean); T.forEach((w,wi)=>{const d=(.13+.034*w.replace(/[^\p{L}\p{N}]/gu,"").length)*sp; W.push({word:w,start:+t.toFixed(3),end:+(t+d*.9).toFixed(3),ri,wi,...((r.k||[]).includes(wi)?{accent:true}:{}),...(wi===T.length-1?{brk:"soft"}:{}),...(wi===0?{newRep:1}:{}),...(r.s?{side:r.s}:{})}); t+=d+(/[,;:]$/.test(w)?.1*sp:0);}); if(T.length)t+=(chat?.55:.3)*sp;});
+  if(W.length)W[W.length-1].end+=.9; return W;}
+async function build(id,card){const x=BY[id], {st,k}=dress(id); let F;
+  if(x.k==="kin"){F=Object.values(kinCfg(st,k).fonts);} else F=[st.font_name,(st.accent||{}).font_name,(st.karaoke||{}).font_name,(st.karaoke||{}).line_font];
+  await Promise.all(F.filter(Boolean).map(loadFont)); let W=[],E,dur;
+  if(card){if(x.k==="kin")k.yc=.5; else st.margin_bottom=id==="cap-chat-bubble"?880:960; if(st.scrim)st.scrim.enabled=false;}
+  if(x.k==="title"){dur=4.4; const T=S.tit.join(" ").trim().split(/\s+/); E=titleEvents(S.tit,dur,one(id)?(S.tk!=null&&S.tk<T.length?S.tk:T.length-1):null,st);}
+  else {W=words(id,card?S.rep.slice(0,id==="cap-chat-bubble"?3:2):S.rep); if(!W.length)return {id,ev:[],s:fromEngineStyle(st),W,dur:1,hold:.5,keys:new Set()};
+    E=x.k==="kin"?kinEvents(W,st,k):capEvents(W,fromEngineStyle(st),st); dur=Math.max(...E.map(e=>e.end));}
+  const keys=new Set(); E.forEach(e=>{const L=e.lines.flat(); if(e.lyric)e.lyric.words.forEach(p=>{if(p.role==="hero")keys.add(L[p.i].start);}); else L.forEach(w=>{if(w.accent)keys.add(w.start);});});
+  return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys};}
+function paint(g,B,t,playing){if(!B||!B.ev.length)return; ctx=g; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; g.save(); try{drawCaptions(t,B.dur,g,1080,1920);}catch(e){console.error(e);} g.restore(); ctx=G0;}
+const G0=canvas.getContext("2d");
+
+/* ---- the stage */
+const BG=Array.from({length:9},(_,i)=>"w/"+(i+1)+".jpg"); let bgi=null, own=null, B=null, t=0, run=true, ended=false, seq=0, dirty=true, act=-1;
+const cover=(g,im,W,H)=>{const w=im.videoWidth||im.naturalWidth||im.width,h=im.videoHeight||im.naturalHeight||im.height,k=Math.max(W/w,H/h); g.drawImage(im,(W-w*k)/2,(H-h*k)/2,w*k,h*k);};
+function setBg(n){if(n==="own"){bgi=own; dirty=true; bgs(); return;} S.bg=n; save(); bgs(n); fetch(BG[n-1]).then(r=>r.blob()).then(createImageBitmap).then(im=>{if(onBg===n){bgi=im; dirty=true;}}).catch(()=>{});}
+let onBg=1; function bgs(n){onBg=n||"own"; $("bgs").innerHTML='<label tabindex="-1">Свій кадр<input type="file" id="up" accept="image/*,video/*"></label>'+(own?`<button data-b="own" aria-pressed="${onBg==="own"}" aria-label="Твій кадр" style="background-image:url(${own.toDataURL("image/jpeg",.6)})"></button>`:"")+BG.map((b,i)=>`<button data-b="${i+1}" aria-pressed="${onBg===i+1}" aria-label="Кадр із нашого відео ${i+1}" style="background-image:url(${b})"></button>`).join("");}
+$("bgs").onclick=e=>{const b=e.target.closest("button"); if(b)setBg(b.dataset.b==="own"?"own":+b.dataset.b);};
+$("bgs").onchange=e=>{const f=e.target.files&&e.target.files[0]; if(f)ownFrame(f);};
+function ownFrame(f){const u=URL.createObjectURL(f), L=$("bgs").querySelector("label"), keep=im=>{own=document.createElement("canvas"); own.width=720; own.height=1280; cover(own.getContext("2d"),im,720,1280); URL.revokeObjectURL(u); setBg("own");}, bad=()=>{L.firstChild.textContent="Не відкрилось. JPG або MP4?";};
+  if(f.type.startsWith("video")||/\.(mov|mp4|webm)$/i.test(f.name)){const v=document.createElement("video"); v.muted=v.playsInline=true; v.preload="auto"; v.onloadeddata=()=>{v.onseeked=()=>keep(v); v.currentTime=.05;}; v.onerror=bad; v.src=u; v.load();} else {const im=new Image; im.onload=()=>keep(im); im.onerror=bad; im.src=u;}}
+$("phone").ondragover=e=>e.preventDefault(); $("phone").ondrop=e=>{e.preventDefault(); const f=e.dataTransfer.files[0]; if(f)ownFrame(f);};
+function frame(g,B,t,playing){if(bgi)cover(g,bgi,1080,1920); else{g.fillStyle="#57475a"; g.fillRect(0,0,1080,1920);} paint(g,B,t,playing);}
+// the new look is built first and shown whole: nothing of the old one is left in between
+async function rebuild(keep){const n=++seq, b=await build(cur); if(n!==seq)return; B=b; if(!keep){t=0; run=true; ended=false;} else if(ended)t=B.hold; act=-1; dirty=true; marks();}
+let last=0; function tick(now){const dt=Math.min(.1,(now-last)/1000); last=now;
+  if(B&&run&&!ended){t+=dt; if(!S.loop&&t>=B.hold){t=B.hold; ended=true;} else if(S.loop&&t>B.dur+.6)t=0; dirty=true;}
+  if(dirty&&B){dirty=false; frame(G0,B,t,!ended); $("scr").value=Math.min(1000,t/B.dur*1000); $("play").textContent=run&&!ended?"❚❚":"▶"; $("play").setAttribute("aria-label",run&&!ended?"Пауза":"Показати ще раз"); lit();}
+  requestAnimationFrame(tick);}
+$("play").onclick=()=>{if(ended){t=0; ended=false; run=true;} else run=!run; dirty=true;};
+const modes=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===+S.loop));
+$("mode").onclick=e=>{const b=e.target.closest("button"); if(b){S.loop=+b.dataset.l; save(); modes(); if(ended){t=0; ended=false;} run=true; dirty=true;}};
+$("scr").oninput=e=>{run=false; ended=false; t=e.target.value/1000*(B?B.dur:1); dirty=true;};
+$("full").onclick=()=>{const p=$("phone").requestFullscreen&&$("phone").requestFullscreen(); if(p)p.catch(()=>{$("full").title="Тут не вийде: відкрий сторінку окремо";});};
+{let y0=null,v0=0; const V=()=>+OV(cur).y||(BY[cur].k==="kin"?1037:STY[cur].margin_bottom); // the caption is dragged up and down with the mouse
+  canvas.style.cursor="ns-resize"; canvas.onpointerdown=e=>{if(e.pointerType!=="mouse")return; y0=e.clientY; v0=V(); canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(y0==null)return; const v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)*1920/canvas.clientHeight))); setOv(cur,"y",v); rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}}; canvas.onpointerup=canvas.onpointercancel=()=>{if(y0!=null){y0=null; sets();}};}
+
+/* ---- replicas, like Assembler's Captions panel */
+let edit=-1; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
+function reps(){const x=BY[cur], P=$("reps");
+  if(x.k==="title"){const T=S.tit.join(" ").trim().split(/\s+/); P.innerHTML=`<h3>Заголовок</h3><p class="hint">${one(cur)?"Натисни на слово, яке обвести.":"Другий рядок пишеться другим шрифтом."}</p><label class="fl">Перший рядок<input class="ttl" id="t0"></label><label class="fl">Другий рядок<input class="ttl" id="t1"></label>${one(cur)?'<div class="ws" id="tws">'+T.map((w,i)=>`<button data-w="${i}" class="${i===(S.tk!=null&&S.tk<T.length?S.tk:T.length-1)?"key":""}">${esc(w)}</button>`).join("")+"</div>":""}`; $("t0").value=S.tit[0]; $("t1").value=S.tit[1]; return;}
+  const chat=cur==="cap-chat-bubble";
+  P.innerHTML=`<h3>Репліки</h3><p class="hint">${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб зробити його головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><button class="tc" title="Показати звідси"></button><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':'<div class="ws">'+r.t.trim().split(/\s+/).filter(Boolean).map((w,j)=>`<button data-w="${j}">${esc(w)}</button>`).join("")+"</div>"}</li>`).join("")}</ol>
+  <div class="addr"><button class="btn" data-a="add">＋ Репліка</button><button class="btn" data-a="smp">Повернути приклад</button></div>
+  <details><summary>Вставити весь скрипт</summary><textarea id="scrpt" placeholder="Кожен рядок стане окремою реплікою" aria-label="Скрипт"></textarea><button class="btn" data-a="scr">Приміряти</button></details>`;
+  if(edit>=0){const i=P.querySelector(".rp input"); if(i){i.value=S.rep[edit].t; i.focus();}} marks();}
+function marks(){if(!B||BY[cur].k==="title")return; document.querySelectorAll("#reps .rp").forEach((c,i)=>{const w=B.W.filter(w=>w.ri===i); c.querySelector(".tc").textContent=w.length?tc(w[0].start)+" – "+tc(w[w.length-1].end-(i===S.rep.length-1?.9:0)):"порожньо"; c.querySelectorAll("[data-w]").forEach((b,j)=>b.classList.toggle("key",!!w[j]&&B.keys.has(w[j].start)));}); act=-2; lit();}
+function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(k===act)return; act=k; const w=B.W[k];
+  document.querySelectorAll("#reps .rp").forEach((c,i)=>{c.classList.toggle("on",!!w&&w.ri===i); c.querySelectorAll("[data-w]").forEach((b,j)=>b.classList.toggle("now",!!w&&w.ri===i&&w.wi===j));});}
+let tm=0; const retext=()=>{save(); clearTimeout(tm); tm=setTimeout(()=>{rebuild(); recard();},350);};
+$("reps").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const c=b.closest(".rp"), i=c?+c.dataset.i:-1, a=b.dataset.a;
+  if(b.closest("#tws")){S.tk=+b.dataset.w; save(); reps(); rebuild(); recard(); return;}
+  if(b.className==="tc"){const w=B&&B.W.find(w=>w.ri===i); if(w){t=Math.max(0,w.start-.05); run=true; ended=false; dirty=true;} return;}
+  if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); const w=B&&B.W.find(w=>w.ri===i); rebuild(true).then(()=>{if(w){t=Math.max(0,w.start-.05); run=true; ended=false;}}); recard(); return;}
+  if(a==="edit"){edit=edit===i?-1:i; reps();}
+  else if(a==="del"){S.rep.splice(i,1); edit=-1; reps(); retext();}
+  else if(a==="side"){const w=B&&B.W.find(w=>w.ri===i), v=w&&B.ev.find(v=>v.lines.flat()[0].start===w.start); S.rep[i].s=v&&v.chat&&v.chat.me?"l":"r"; retext();}
+  else if(a==="add"){S.rep.push({t:"New line here",k:[]}); edit=S.rep.length-1; reps(); retext();}
+  else if(a==="smp"){S.rep=SAMPLE.map(t=>({t,k:[]})); edit=-1; reps(); retext();}
+  else if(a==="scr"){const L=$("scrpt").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,60); if(L.length){S.rep=L.map(t=>({t:t.slice(0,300),k:[]})); edit=-1; reps(); retext();}}};
+$("reps").addEventListener("input",e=>{const c=e.target.closest(".rp"); if(c){const r=S.rep[+c.dataset.i]; r.t=e.target.value; r.k=[]; retext();} else if(/^t[01]$/.test(e.target.id)){S.tit[+e.target.id[1]]=e.target.value; S.tk=null; retext();}});
+$("reps").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest(".rp")&&e.target.tagName==="INPUT"){edit=-1; reps();}});
+$("reps").addEventListener("change",e=>{if(e.target.id==="t0"||e.target.id==="t1"){if(one(cur))reps();}});
+
+/* ---- settings */
+const own2=id=>{const A=STY[id].animation||{}; return MO.findIndex(m=>m[1]===(A.in||"none")&&m[2]===(A.type||"none")&&m[3]===(A.out||"none"));};
+const pickF=(k,l,v,none)=>`<label class="fl">${l}<select data-f="${k}">${none?`<option value="">${none}</option>`:""}${FL.map(([f,n])=>`<option value="${esc(f)}"${f===v?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
+function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur==="cap-chat-bubble", kf=K?kinCfg(s).fonts:null, y=+o.y||(K?1037:s.margin_bottom), nat=own2(cur), G=D.filter(z=>z.k===x.k&&VAR.has(z.id));
+  $("sets").innerHTML=`<h3>Налаштування</h3><p class="hint">Зміни видно одразу. Дизайнер отримає лише те, що ти змінив.</p>`
+  +(VAR.has(cur)?`<div class="st"><h4>Варіант</h4><select id="vr" aria-label="Варіант">${G.map(z=>`<option value="${z.id}"${z.id===cur?" selected":""}>${z.n}</option>`).join("")}</select></div>`:"")
+  +(chat?`<div class="st"><h4>Розмова починається</h4><div class="cp">${[["","Зліва"],["start-right","Справа"],["left","Усе зліва"],["right","Усе справа"]].map(([v,l])=>`<button data-s="${v}" aria-pressed="${(o.side||"")===v}">${l}</button>`).join("")}</div></div>`:
+  `<div class="st"><h4>Анімація</h4><div class="cp"><button data-m="" aria-pressed="${o.an==null}">Як у стилі${nat>=0?": "+MO[nat][0]:""}</button>${MO.map((m,i)=>(m[4]&&!K)||i===nat?"":`<button data-m="${i}" aria-pressed="${o.an===i}">${m[0]}</button>`).join("")}</div></div>`)
+  +`<div class="st"><h4>Шрифти</h4>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
+  +`<div class="st"><h4>Кольори</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${l}</label>`).join("")}</div></div>`
+  +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],["tempo","Темп",60,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="y"?Math.round(v/19.2):v}${u}</output></label>`).join("")}</div>`
+  +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">Скинути зміни</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>Зберегти GIF</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="Дизайнер відкриє його в Assembler: Import preset">Файл стилю для дизайнера</button>`}</div>`;}
+let dl=null; const redo=()=>{rebuild(); recard(cur);};
+$("sets").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+  if(d.m!=null){setOv(cur,"an",d.m===""?null:+d.m); sets(); redo();} else if(d.s!=null){setOv(cur,"side",d.s); S.rep.forEach(r=>delete r.s); save(); sets(); redo();}
+  else if(d.x){delete S.ov[cur]; save(); sets(); redo();} else if(b.id==="gif")gif(b); else if(b.id==="jsn")jsn(b);};
+let ct=0; $("sets").addEventListener("input",e=>{if(e.target.id==="vr"){stage(e.target.value,1); $("vr").focus(); return;} const d=e.target.dataset, v=e.target.value;
+  if(d.f)setOv(cur,d.f,v); else if(d.c)setOv(cur,"c_"+d.c,v); else if(d.r==="tempo"){S.tempo=v/100; save();} else if(d.r)setOv(cur,d.r,+v); else return;
+  if(d.r)e.target.nextElementSibling.textContent=(d.r==="y"?Math.round(v/19.2):v)+"%"; if(d.f)redo(); else {rebuild(true); clearTimeout(ct); ct=setTimeout(()=>recard(cur),300);}});
+$("sets").addEventListener("change",()=>{const y=$("sets").scrollTop, a=document.activeElement, k=a&&a.dataset&&(a.dataset.f||a.dataset.c||a.dataset.r), w=a&&a.type==="color"; if(!w){sets(); $("sets").scrollTop=y; if(k){const n=$("sets").querySelector(`[data-f="${k}"],[data-c="${k}"],[data-r="${k}"]`); if(n)n.focus();}} else if(!$("sets").querySelector("[data-x]"))$("sets").querySelector(".svs").insertAdjacentHTML("afterbegin",'<button class="btn" data-x="1">Скинути зміни</button>');});
+$("tabs").onclick=e=>{const b=e.target.closest("button"); if(b)document.querySelectorAll("#tabs button").forEach(x=>{x.setAttribute("aria-pressed",x===b); $(x.dataset.t).classList.toggle("off",x!==b);});};
+
+/* ---- saving */
+const fileN=id=>"Assembler "+KIND[BY[id].k][0]+" "+BY[id].n.replace(/\+/g,"and");
+async function gif(b){const T="Зберегти GIF", id=cur; b.disabled=true; try{const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.js"), X=B, W=360,H=640,F=12, big=document.createElement("canvas"), sm=document.createElement("canvas"); big.width=1080; big.height=1920; sm.width=W; sm.height=H; const g=big.getContext("2d"), q=sm.getContext("2d",{willReadFrequently:true}), N=Math.round(Math.min(9,X.dur)*F), E=GIFEncoder();
+    const shot=i=>{frame(g,X,i/F,true); q.drawImage(big,0,0,W,H); return q.getImageData(0,0,W,H).data;}, mix=new Uint8ClampedArray(W*H*4*4); for(let i=0;i<4;i++)mix.set(shot(Math.round(N*(i+.8)/4.6)),i*W*H*4);
+    const P=quantize(mix,255); P.length=Math.min(255,P.length); const none=P.length, pal=[...P,[0,0,0]]; let was=null; // one palette; a pixel that did not change is left out, so the still frame costs nothing
+    for(let i=0;i<N;i++){const ix=applyPalette(shot(i),P), o=new Uint8Array(ix); if(was)for(let j=0;j<o.length;j++)if(ix[j]===was[j])o[j]=none; was=ix; E.writeFrame(o,W,H,{...(i?{}:{palette:pal}),transparent:true,transparentIndex:none,dispose:1,delay:Math.round(1000/F)}); if(i%3===0){b.textContent="Готую "+Math.round(i/N*100)+"%"; await new Promise(r=>setTimeout(r));}}
+    E.finish(); window.__gif=E.bytes(); if(dl)await dl.save({filename:fileN(id)+".gif",data:new Blob([E.bytes()],{type:"image/gif"})}); b.textContent=T;}catch(e){console.error(e); b.textContent="Не збереглося, ще раз"; setTimeout(()=>b.textContent=T,2500);} b.disabled=false;}
+async function jsn(b){try{await dl.save({filename:fileN(cur)+".json",data:new Blob([JSON.stringify(dress(cur,RAW[cur]).st,null,1)],{type:"application/json"})});}catch(e){}}
+
+/* ---- the grid: every card is drawn by the same engine, with the person's text */
+function chips(){const c=k=>k==="all"?D.length:k==="new"?D.filter(x=>x.w).length:D.filter(x=>x.k===k).length;
+  $("kinds").innerHTML=[["all","Усі"],["new","Нові"],["cap","Captions"],["kin","Kinetic"],["title","Title"]].map(([k,l])=>`<button data-k="${k}" aria-pressed="${kind===k}">${l}<small>${c(k)}</small></button>`).join("");
+  $("moods").innerHTML=Object.entries(MOOD).map(([k,l])=>`<button data-m="${k}" aria-pressed="${mood===k}">${l}</button>`).join("");}
+const has=id=>sel.some(x=>x.id===id), shown=()=>["cap","kin","title"].flatMap(k=>{const g=D.filter(x=>x.k===k&&(kind==="all"||(kind==="new"?x.w:x.k===kind))&&(!mood||x.m===mood)&&(!q||(x.n+" "+x.d).toLowerCase().includes(q))); return [...g.filter(x=>!VAR.has(x.id)),...g.filter(x=>VAR.has(x.id))];});
+const card=x=>`<div class="card${x.id===cur?" cur":""}" data-id="${x.id}"><button class="see" aria-label="Приміряти ${x.n}"><span class="pv"><canvas width="440" height="330"></canvas>${x.w?'<span class="new">NEW</span>':""}</span><span class="cap">${x.n}<i>${x.d}</i></span></button><button class="add" aria-pressed="${has(x.id)}" aria-label="Вибрати ${x.n}"><span>${has(x.id)?"✓":"+"}</span></button></div>`;
+function list(){const L=shown(); see.disconnect(); hover=null;
+  $("list").innerHTML=L.length?["cap","kin","title"].map(k=>{const g=L.filter(x=>x.k===k), a=g.filter(x=>!VAR.has(x.id)), v=g.filter(x=>VAR.has(x.id)); return g.length?`<h3 class="grp">${KIND[k][0]}</h3><p class="gnote">${KIND[k][1]}</p>${a.length?`<div class="grid">${a.map(card).join("")}</div>`:""}${v.length?`<div class="vars"><h4>${VN[k][0]}</h4><p class="gnote">${VN[k][1]}</p><div class="grid">${v.map(card).join("")}</div></div>`:""}`:"";}).join(""):'<p class="none">Такого стилю немає. Зніми один із фільтрів або зміни пошук.</p>';
+  document.querySelectorAll(".card").forEach(e=>see.observe(e));}
+const pad=document.createElement("canvas"); pad.width=1080; pad.height=1920; const pg=pad.getContext("2d");
+const lo=document.createElement("canvas"); lo.width=108; lo.height=192; const lg=lo.getContext("2d",{willReadFrequently:true});
+// how close the card may look: the caption fills it, never past the edges
+function view(X){pg.clearRect(0,0,1080,1920); paint(pg,X,bestT(X),false); lg.clearRect(0,0,108,192); lg.drawImage(pad,0,0,108,192); const d=lg.getImageData(0,0,108,192).data; let a=108,b=0,c=192,e=0; for(let y=0;y<192;y++)for(let x=0;x<108;x++)if(d[(y*108+x)*4+3]>60){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);}
+  if(b<=a)return {z:1,x:0,y:555}; const z=Math.max(1,Math.min(1.55,900/((b-a+1)*10),600/((e-c+1)*10))), w=1080/z, h=810/z; return {z,x:Math.max(0,Math.min(1080-w,(a+b)*5-w/2)),y:(c+e)*5-h/2};}
+function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#57475a"; pg.fillRect(0,0,1080,1920); paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
+function bestT(X){let b=null,s=-1; const C=[]; X.ev.forEach(e=>{const c=C[C.length-1]; if(c&&c[0].lines===e.lines)c.push(e); else C.push([e]);}); if(!C.length)return 0; if(X.id==="cap-chat-bubble")b=C[C.length-1]; else C.forEach(c=>{const n=c[0].lines.flat().reduce((a,w)=>a+w.text.length,0); if(n>s){s=n; b=c;}});
+  const e=!X.ev[0].lyric&&(X.s.karaokeOn||X.s.kpOn)?b[Math.floor((b.length-1)/2)]:b[b.length-1]; return e.start+(e.end-e.start)*.6;}
+const queue=[]; let busy=false; async function pump(){if(busy)return; busy=true; while(queue.length){const c=queue.shift(); if(!c.isConnected)continue; const X=await build(c.dataset.id,1); c._x=X; if(hover!==c)cardPaint(c.querySelector("canvas"),X,bestT(X),false); await new Promise(r=>setTimeout(r));} busy=false;}
+const see=new IntersectionObserver(E=>E.forEach(({target:c,isIntersecting:on})=>{c._on=on; if(on&&!c._x){c._x=1; queue.push(c); pump();}}),{rootMargin:"200px"});
+function recard(id){document.querySelectorAll(".card").forEach(c=>{if(id&&c.dataset.id!==id)return; if(c._on){if(!queue.includes(c))queue.push(c);} else c._x=null;}); pump();}
+let hover=null,h0=0; function live(now){if(!hover)return; const X=hover._x; if(X&&X.ev&&X.ev.length){const t=((now-h0)/1000)%(X.dur+.5); cardPaint(hover.querySelector("canvas"),X,t,true);} requestAnimationFrame(live);}
+$("list").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||still)return; const c=e.target.closest(".card"); if(c===hover)return; const p=hover; hover=c; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false); if(c&&!p){h0=performance.now(); requestAnimationFrame(live);} else h0=performance.now();});
+$("list").addEventListener("pointerleave",()=>{const p=hover; hover=null; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false);});
+
+function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
+  $("pick").textContent=has(id)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(id)); document.querySelectorAll(".card").forEach(c=>c.classList.toggle("cur",c.dataset.id===id));
+  edit=-1; reps(); sets(); $("sets").scrollTop=0; rebuild();
+  if(jump){history.replaceState(null,"","#"+id); if(jump===2)$("show").scrollIntoView({behavior:still?"auto":"smooth",block:"start"});}}
+function step(d){const L=shown(); if(!L.length)return; const i=L.findIndex(x=>x.id===cur); stage(L[(i+d+L.length)%L.length].id,1);}
+
+/* ---- the note for the designer */
+function changes(id){const o=OV(id), x=BY[id], C=Object.fromEntries(colorsOf(id).map(c=>[c[0],c[1]])), r=[], k2=x.k==="title"&&!one(id)?"другий рядок":"ключове слово";
+  if(o.f1)r.push("шрифт "+fname(o.f1)); if(o.f2)r.push(k2+": "+fname(o.f2)); [["f_hero","головні слова"],["f_mid","акцент"],["f_small","решта слів"]].forEach(([k,l])=>{if(o[k])r.push(l+": "+fname(o[k]));});
+  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу");
+  if(o.side)r.push({"start-right":"розмова починається справа",left:"усі репліки зліва",right:"усі репліки справа"}[o.side]); return r.join(", ");}
+const text=()=>"Титри для ролика (стилі з Assembler):\n"+sel.map(x=>{const c=changes(x.id); return `• ${WHERE[x.w]}: ${KIND[BY[x.id].k][0]} → ${BY[x.id].n}${x.t.trim()?" ("+x.t.trim()+")":""}${c?"\n  Змінити: "+c:""}\n  ${PAGE}#${x.id}`;}).join("\n");
+function toggle(id){if(has(id))sel=sel.filter(x=>x.id!==id); else sel.push({id,w:DEF[BY[id].k],t:""}); save(); tray(); $("pick").textContent=has(cur)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(cur));
+  document.querySelectorAll(".card").forEach(c=>{const b=c.querySelector(".add"),h=has(c.dataset.id); b.setAttribute("aria-pressed",h); b.firstChild.textContent=h?"✓":"+";});}
+function tray(){$("tray").hidden=!sel.length; $("cnt").textContent="Вибрано: "+sel.length; if(!sel.length&&$("dlg").open)$("dlg").close();}
+function dlg(){$("sel").innerHTML=sel.map((x,i)=>`<div class="li"><img alt="" id="i${i}"><div><b>${BY[x.id].n}</b>${KIND[BY[x.id].k][0]}<small>${esc(changes(x.id))}</small></div><button data-rm="${x.id}" aria-label="Прибрати ${BY[x.id].n}">×</button><div class="f"><select data-i="${i}" id="w${i}" aria-label="Де в ролику">${WHERE.map((w,j)=>`<option value="${j}"${j===x.w?" selected":""}>${w}</option>`).join("")}</select><input data-i="${i}" id="n${i}" placeholder="Коментар, якщо треба" aria-label="Коментар"></div></div>`).join("");
+  sel.forEach(async(x,i)=>{$("n"+i).value=x.t; const X=await build(x.id,1), c=document.createElement("canvas"); c.width=228; c.height=171; cardPaint(c,X,bestT(X),false); const m=$("i"+i); if(m)m.src=c.toDataURL("image/jpeg",.85);}); $("out").textContent=text(); $("copy").textContent="Скопіювати";}
+$("kinds").onclick=e=>{const b=e.target.closest("button"); if(b){kind=b.dataset.k; chips(); list();}};
+$("moods").onclick=e=>{const b=e.target.closest("button"); if(b){mood=mood===b.dataset.m?"":b.dataset.m; chips(); list();}};
+$("q").oninput=e=>{q=e.target.value.trim().toLowerCase(); list();};
+$("list").onclick=e=>{const c=e.target.closest(".card"); if(!c)return; if(e.target.closest(".add"))toggle(c.dataset.id); else if(e.target.closest(".see"))stage(c.dataset.id,2);};
+$("prev").onclick=()=>step(-1); $("next").onclick=()=>step(1); $("pick").onclick=()=>toggle(cur);
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||$("dlg").open)return; if(e.key==="ArrowRight")step(1); if(e.key==="ArrowLeft")step(-1);});
+addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(BY[h]&&h!==cur)stage(h);});
+$("clr").onclick=()=>{sel=[]; save(); tray(); list(); $("pick").textContent="Вибрати"; $("pick").classList.remove("on");};
+$("open").onclick=()=>{dlg(); $("dlg").showModal();}; $("close").onclick=()=>$("dlg").close();
+$("sel").addEventListener("input",e=>{const x=sel[e.target.dataset.i]; if(!x)return; if(e.target.tagName==="SELECT")x.w=+e.target.value; else x.t=e.target.value; save(); $("out").textContent=text(); $("copy").textContent="Скопіювати";});
+$("sel").onclick=e=>{const b=e.target.closest("[data-rm]"); if(b){toggle(b.dataset.rm); if(sel.length)dlg();}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text()); $("copy").textContent="Скопійовано ✓";}catch(e){const r=document.createRange(); r.selectNodeContents($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent="Виділено, натисни Cmd + C";}};
+if(still)S.loop=0; modes(); setBg(S.bg); chips(); list(); stage(cur); tray(); requestAnimationFrame(tick);
+window.__t={build,paint,S,get B(){return B},stage,setOv,gif,text,cardPaint,bestT,VAR,D};
+(async()=>{try{dl=window.claude&&await claude.use("downloads"); if(dl)sets();}catch(e){}})();
+}
