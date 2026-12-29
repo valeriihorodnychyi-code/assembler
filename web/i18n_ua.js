@@ -1695,6 +1695,7 @@ window.I18N_UA={
 "Only this one": "Тільки цей",
 "On now": "Увімкнено зараз",
 "The accent finds its word in every caption by itself. A word you mark by hand wins": "Акцент сам знаходить слово в кожному титрі. Якщо позначиш слово вручну, береться воно",
+"One word on the screen at a time":"По одному слову на екрані",
 "Only the words you mark": "Тільки ті слова, що ти позначив",
 "Captions in the middle, or from the left edge": "Титри по центру або від лівого краю",
 "The lines after the first one in their own colour": "Рядки після першого своїм кольором",

@@ -513,6 +513,9 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
         for phrase in phrases:
             # Build atomic groups first (keep_together / numbers / dates / stopwords),
             # then wrap by GROUPS so a glued unit never breaks across a line or caption.
+            if wrap_mode == "one":   # ◆ 2.33.0: one word on screen, nothing is kept together (= JS buildEvents)
+                chunks += [[phrase]] if phrase[0].get("title") else [[[w]] for w in phrase]
+                continue
             groups = build_groups(phrase, rules, lang=lang, pause_gap=pause_gap)
             # ↵ a designer's line break wins over keep-together glue: split the group there
             _g2 = []
@@ -2237,8 +2240,10 @@ def caption_io_state(kin, kout, pin, pout, scale_factor=1.0):
     a, sc, dy = 1.0, 1.0, 0.0
     if kin and kin != "none" and pin < 1.0:
         p = max(0.0, min(1.0, float(pin)))
-        a *= _ease_out_cubic(p) if kin != "pop" else p
-        if kin == "pop":
+        a *= 1.0 if kin == "snap" else _ease_out_cubic(p) if kin != "pop" else p
+        if kin == "snap":   # ◆ 2.33.0: a hard cut with a small push, never see-through
+            sc *= 0.86 + 0.14 * _ease_out_cubic(p)
+        elif kin == "pop":
             sc *= 0.7 + 0.3 * _ease_out_back(p)
         elif kin == "rise":
             dy += (1 - _ease_out_cubic(p)) * 40.0 * scale_factor

@@ -45,7 +45,7 @@ def to_mrtech(style, name="", clean=False):
     stroke_on = bool(s.get("stroke_on", True))
     sw = int((s.get("stroke") or {}).get("width", 0)) if stroke_on else 0
     so = int((s.get("stroke_outer") or {}).get("width", 0)) if stroke_on else 0
-    words_mode = s.get("wrap_mode") == "words"
+    words_mode = s.get("wrap_mode") in ("words", "one")
     ka, kp = s.get("karaoke") or {}, s.get("karaoke_plate") or {}
     sh = s.get("shadow") or {}
     out = {
@@ -86,7 +86,7 @@ def to_mrtech(style, name="", clean=False):
         "punctuation": {True: "all", "off": "off"}.get(s.get("punctuation"), "question_exclamation_only"),
         "layout": {"max_lines": lines,
                    "max_chars_per_line": None if words_mode else int(s.get("max_chars_per_line", 15)),
-                   "max_words_per_line": int(s.get("words_per_line", 3)) if words_mode else None,
+                   "max_words_per_line": (1 if s.get("wrap_mode") == "one" else int(s.get("words_per_line", 3))) if words_mode else None,
                    "new_caption_after_pause_s": float(s.get("sentence_pause", 0.5)),
                    "min_last_line_words": 2, "shrink_to_fit_width_ratio": 0.92},
         "plate": ({"mode": "full_width" if pl.get("full_width") else "per_line" if pl.get("per_line") else "block",

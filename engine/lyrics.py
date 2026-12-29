@@ -48,7 +48,7 @@ except ImportError:      # a frozen .app without the stdlib module — a tiny se
     class random:            # noqa: N801 — same surface as the module
         Random = _R
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
 from . import styles as st
 
@@ -233,6 +233,36 @@ LOOKS = {
         "align": "zigzag"},
 }
 
+# ◆ 2.33.0 · lockups (after AI Video Library, docs/CREDITS.md): short blocks around ONE key word, with their own entrance.
+#   short: words in a block at most · mids: how many middle words · pair: the key word may take the word before it ·
+#   mix: middle words stand inside the small line · case: by role · halo: {role: [colour, reach in em]} · mirror: a reflection
+_IT = "Inter_Tight/InterTight-"
+_W = [255, 255, 255, 255]
+_SOFT = {"enabled": True, "blur": 10, "dx": 0, "dy": 5, "color": [0, 0, 0, 120]}
+_NOST = {"width": 0, "color": [0, 0, 0, 255]}
+
+
+def _lockup(base, small, mid, hero, fonts, cols, align, **kw):
+    return dict({"base": base, "scales": {"small": small, "mid": mid, "hero": hero}, "fonts": dict(zip(("small", "mid", "hero"), fonts)),
+                 "colors": {"small": cols[0], "mid": cols[1], "hero": cols[2]}, "shadow": _SOFT, "stroke": _NOST, "align": align,
+                 "short": 5, "mids": 0, "case": {"hero": "uppercase"}, "line_gap": 0.09}, **kw)
+
+
+LOOKS.update({
+    "letter_trail": _lockup(150, 0.6, 0.8, 1.0, (_IT + "Medium.ttf", _IT + "Bold.ttf", _IT + "SemiBold.ttf"),
+                            (_W, _W, [[98, 222, 255, 255], [28, 143, 252, 255]]), "stairs", mids=1, pair=True, mix=True),
+    "slide_stack": _lockup(150, 0.6, 0.8, 1.0, (_IT + "Medium.ttf", _IT + "Bold.ttf", _IT + "SemiBold.ttf"),
+                           (_W, _W, [_W]), "stairs", mids=1, pair=True, mix=True),
+    "letter_blur": _lockup(190, 0.48, 0.57, 1.0, (_IT + "Light.ttf", _IT + "Bold.ttf", _IT + "Black.ttf"), (_W, _W, [_W]), "stairs",
+                           shadow={"enabled": True, "blur": 12, "dx": 0, "dy": 0, "color": [0, 0, 0, 90]}, halo={"hero": [_W, 0.2], "small": [_W, 0.2], "mid": [_W, 0.2]}),
+    "mixed_lockup": _lockup(235, 0.27, 0.9, 1.0, (_IT + "SemiBold.ttf", "Instrument_Serif/InstrumentSerif-Italic.ttf", "Anton-Regular.ttf"),
+                            (_W, [255, 205, 48, 255], [_W]), "center", mids=1, mix=True, halo={"mid": [[255, 185, 30, 255], 0.16]}, line_gap=0.07),
+    "gold_hero": _lockup(230, 0.44, 0.44, 1.0, ("Noto_Sans/NotoSans-Regular.ttf", "Noto_Sans/NotoSans-Regular.ttf", "Noto_Sans/NotoSans-Bold.ttf"),
+                         ([255, 252, 255, 255], [255, 252, 255, 255], [[252, 149, 2, 255], [254, 204, 56, 255]]), "center", case={}, mix=True, line_gap=0.05),
+    "reflection": _lockup(185, 0.64, 0.64, 1.0, ("Instrument_Serif/InstrumentSerif-Italic.ttf", "Instrument_Serif/InstrumentSerif-Italic.ttf", "Poppins/Poppins-ExtraBold.ttf"),
+                          ([255, 253, 246, 255], [255, 253, 246, 255], [[143, 224, 255, 255]]), "center", mix=True, mirror=True),
+})
+
 DEFAULT = {"enabled": False, "look": "serif_bold", "zone": [0.3, 0.62], "max_width": 0.84,
            "pause": 0.6, "max_words": 16, "seed": 0, "line_gap": 0.06, "tilt": 0,
            "cut_split": False}   # a sung line usually runs OVER the scene cuts; True = cut blocks at cuts
@@ -302,8 +332,68 @@ def auto_roles(words):
     return roles
 
 
+# ◆ words a lockup never makes its key word, and never leaves hanging at the end of a block
+GLUE = SMALL_WORDS | set("""without because only any every never while about after before off get got take told said ask asked very really
+too also even still make makes made need want like than more most let let's there here some""".split())
+NUMS = set("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty hundred thousand".split())
+_isnum = lambda t: t in NUMS or any(ch.isdigit() for ch in t)
+
+
+def _short_blocks(b, hi):
+    """◆ one phrase → blocks of up to `hi` words (3-4 at best): never after a glue word («in | the»), rather at a pause."""
+    n = len(b)
+    if n <= hi:
+        return [b]
+    cl = [_clean(w.get("word") or w.get("text")) for w in b]
+    best, back = [0.0] + [1e9] * n, [0] * (n + 1)
+    for j in range(1, n + 1):
+        for i in range(max(0, j - hi), j):
+            k, c = j - i, best[i]
+            c += {1: 8, 2: 2.5, 3: 0.4, 4: 0}.get(k, 0.4)
+            if j < n:
+                w = b[j - 1]
+                if w.get("brk") == "join":
+                    c += 50
+                if cl[j - 1] in GLUE:
+                    c += 9 if cl[j - 1] in SMALL_WORDS else 5
+                if _isnum(cl[j - 1]) and cl[j] not in SMALL_WORDS:
+                    c += 6
+                c += -1.5 if float(b[j]["start"]) - float(w["end"]) > 0.2 else (0 if re.search(r"[,;:—-]$", str(w.get("word") or w.get("text") or "")) else (0.3 if cl[j] in GLUE else 2.8))
+            if c < best[j]:
+                best[j], back[j] = c, i
+    out, j = [], n
+    while j:
+        out.append(b[back[j]:j])
+        j = back[j]
+    return out[::-1]
+
+
+def lockup_roles(words, cfg):
+    """◆ one key word (a number with its unit, else the word the phrase lands on; «pair»: with the word before it), then
+    `mids` middle words, the rest small."""
+    n = len(words)
+    cl = [_clean(w.get("word") or w.get("text")) for w in words]
+    hero = set(key_words(words)) or {n - 1}
+    N = [i for i in range(n) if _isnum(cl[i]) and i + 1 < n and cl[i + 1] not in GLUE]   # «ten pounds», «seven minutes»: together
+    if N:
+        hero = {N[-1], N[-1] + 1}
+    elif any(cl[i] in GLUE for i in hero) and any(t not in GLUE for t in cl):
+        hero = {max(i for i in range(n) if cl[i] not in GLUE)}
+    if cfg.get("pair") and len(hero) == 1:
+        h = next(iter(hero))
+        if h > 0 and cl[h - 1] not in GLUE and len(cl[h]) + len(cl[h - 1]) <= 12 and n > 2:
+            hero.add(h - 1)
+    rest = sorted((i for i in range(n) if i not in hero and cl[i] not in GLUE), key=lambda i: (-len(cl[i]), i))[:int(cfg.get("mids") or 0)]
+    return ["hero" if i in hero else ("mid" if i in rest else "small") for i in range(n)]
+
+
 def split_blocks(words, cfg, cuts=None):
     """Sung phrases: break after brk=soft, a sentence end, a pause, a scene cut or max words."""
+    if cfg.get("short"):   # ◆ 2.33.0: lockups live on short blocks, cut where the phrase allows
+        out = []
+        for b in split_blocks(words, dict(cfg, short=0, max_words=60), cuts):
+            out += [b] if b[0].get("title") else _short_blocks(b, int(cfg["short"]))
+        return out
     blocks, cur = [], []
     cl = sorted(float(c) for c in (cuts or []))
     for k, w in enumerate(words):
@@ -349,10 +439,17 @@ def layout_block(block, cfg, palette=None, block_index=0):
     seed = block[0].get("lseed")
     seed = int(seed) if seed is not None else (zlib.crc32(f"{float(block[0]['start']):.2f}".encode()) + int(cfg.get("seed") or 0))
     rnd = random.Random(seed)
-    roles = auto_roles(block)
+    roles = lockup_roles(block, cfg) if cfg.get("short") else auto_roles(block)
     for i, w in enumerate(block):
         if w.get("lrole") in ("hero", "mid", "small"):
             roles[i] = w["lrole"]
+    _case = cfg.get("case") or {}
+    if _case:   # ◆ a role can have its own case («PATIENCE» under «it starts with»)
+        _up = {id(w): _case.get(r) for w, r in zip(block, roles)}
+        _T0 = _T
+        _T = lambda w: (_T0(w).upper() if _up.get(id(w)) == "uppercase" else _T0(w))
+    _mix = bool(cfg.get("mix"))
+    _in = lambda i, r: _mix and r == "small" and roles[i] == "mid"   # a middle word inside a small line
     base = float(cfg["base"])
     maxw = REF_W * float(cfg["max_width"])
     ACC = cfg.get("_acc") or {}
@@ -368,6 +465,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
         bring its own font, scale, case and letter spacing; the word keeps its place in the line."""
         w = block[i]
         t, fn, sz, trk = _T(w), cfg["fonts"][r], size, 0.0
+        if _in(i, r):
+            fn, sz = cfg["fonts"]["mid"], size * float(cfg["scales"]["mid"]) / float(cfg["scales"]["small"])
         a = _acc(w)
         if a:
             if a.get("font_name"):
@@ -392,6 +491,8 @@ def layout_block(block, cfg, palette=None, block_index=0):
     # lines: words of one role share a line; a hero starts its own line; brk=nl forces a break
     lines = []
     for i, (w, r) in enumerate(zip(block, roles)):
+        if _mix and r == "mid":
+            r = "small"
         txt = _T(w)
         size = base * float(cfg["scales"][r])
         f = _font(cfg["fonts"][r], size)
@@ -474,7 +575,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         txt = " ".join(_T(block[i]) for i in L["items"])
         l, t, rr, b = f.getbbox(txt, anchor="ls")
         for i in L["items"]:   # an accent (or a resized word) can be taller — the line makes room
-            if _acc(block[i]) or block[i].get("lsc"):
+            if _acc(block[i]) or block[i].get("lsc") or _in(i, r):
                 fn2, sz2, t2, _k = _wlook(i, r, L["size"])
                 _l, _t, _r, _b = _font(fn2, sz2).getbbox(t2, anchor="ls")
                 pl = ((_acc(block[i]) or {}).get("plate") or {})
@@ -483,7 +584,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         y = 0.0 if prev_b is None else y + prev_b + float(cfg["line_gap"]) * L["size"] + (-t)
         if prev_b is None:
             top0 = t
-        prev_b = b
+        prev_b = b + (0.6 * L["size"] if cfg.get("mirror") and r == "hero" else 0)   # ◆ room for the reflection
         lx = L["lx"]
         # ✋ the designer's moves: a LINE (its first word keeps {dx, dy}) and a WORD along its line (dx)
         lo = block[L["items"][0]].get("lline") or {}
@@ -499,7 +600,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
         for i in L["items"]:
             w = block[i]
             wt = _T(w)
-            c = col
+            c = cfg["colors"]["mid"] if _in(i, r) else col
             wf = fname
             if script and any(ch.isdigit() for ch in wt):      # "November 1": the 1 in the serif, white
                 wf, c = cfg["fonts"]["mid"], cfg["colors"]["mid"]
@@ -522,13 +623,19 @@ def layout_block(block, cfg, palette=None, block_index=0):
                          "uline": ({"color": list(ul_.get("color") or [255, 255, 255, 255]) if ul_.get("same") is False else list(c),
                                     "th": float(ul_.get("thickness", 8)), "off": float(ul_.get("offset", 10))} if ul_.get("enabled") else None)}
                 wlen = _font(wf, sz).getlength(wt) + trk * len(wt)
-            elif w.get("lsc"):   # ⤢ a resized word, same place in the line
+            elif w.get("lsc") or _in(i, r):   # ⤢ a resized word, same place in the line (or a middle word in a small line)
                 _f2, sz, wt, _tk = _wlook(i, r, L["size"])
+                wf = _f2 if _in(i, r) else wf
                 wlen = _font(wf, sz).getlength(wt)
             rec = {"i": i, "text": wt, "x": round(x + float(w.get("lnx") or 0), 1), "y": round(y + ly + float(w.get("lny") or 0), 1),
-                   "size": round(sz, 1), "font": wf, "color": list(c), "role": r, "ln": li, "lf": L["items"][0],
+                   "size": round(sz, 1), "font": wf, "color": list(c), "role": roles[i], "ln": li, "lf": L["items"][0],
                    "al": L["al"], "rot": L["rot"], "wrot": float(w.get("lwrot") or 0), "pvx": round(lx + L["w"] / 2, 1), "pvy": round(y + ly, 1)}
             rec.update(extra)
+            _hl = (cfg.get("halo") or {}).get(roles[i])
+            if _hl:
+                rec["halo"] = [list(_hl[0]), float(_hl[1])]
+            if cfg.get("mirror") and r == "hero":
+                rec["mirror"] = 1
             # 🖱 2.7.2: a big word's own colour (right-click on the frame): lcol = 1 | 2 = that A⁺ colour, "g" = the gradient; without it = automatic
             _lc = str(w.get("lcol") or "") if r == "hero" and hero_cols else ""
             if _lc in ("1", "2") and int(_lc) <= len(hero_cols):
@@ -546,7 +653,7 @@ def layout_block(block, cfg, palette=None, block_index=0):
                     rec["hc1"] = 1
             # the effect's source: the word's own · its accent's Motion · ⚡ Kinetic → A⁺ / A motion for hero / mid words
             A_ = a if (a and (a.get("motion") or a.get("motion2"))) else \
-                ((cfg.get("hero_fx") or {}) if r == "hero" else ((cfg.get("mid_fx") or {}) if r == "mid" else {}))
+                ((cfg.get("hero_fx") or {}) if r == "hero" else ((cfg.get("mid_fx") or {}) if roles[i] == "mid" else {}))
             _fx = w.get("fx") if w.get("fx") is not None else (A_.get("motion") or "")
             _fx2 = w.get("fx2") if w.get("fx2") is not None else (A_.get("motion2") or "")
             if _fx in LOOK_KINDS and not _fx2:     # an older «marker» as the motion → the look layer
@@ -1089,8 +1196,9 @@ def _grad_fill(one_t, mask_draw, box, G):
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, max(x0 + 1, x1)), min(H, max(y0 + 1, y1))
     if x1 - x0 < 1 or y1 - y0 < 1:
         return
-    m = Image.new("L", (W, H), 0)
-    mask_draw(ImageDraw.Draw(m))
+    m = one_t.getchannel("A") if mask_draw is None else Image.new("L", (W, H), 0)   # None: the layer is the word itself (◆ letters on their way)
+    if mask_draw is not None:
+        mask_draw(ImageDraw.Draw(m))
     g = Image.linear_gradient("L")                          # black at the top → white at the bottom
     if G[2] == "h":
         g = g.transpose(Image.Transpose.ROTATE_90)   # black left → white right
@@ -1187,6 +1295,114 @@ def _eoc(x):
 
 
 LYRIC_ANIMS = ("slam", "slide", "marker", "letters")
+GLYPH_ANIMS = ("trail", "stack", "blur", "lockup", "wipe", "reflect")   # ◆ 2.33.0: letter by letter / by role
+FLASH = (232, 21, 46)   # «blur»: letters come in red and cool down to their colour
+CAP_H = 0.74            # ◆ a capital's height in em, for the reflection
+
+
+def glyph_len(kind, hero, n):
+    """◆ seconds the entrance of a word of n letters takes at normal speed (= glyphLen in the preview)."""
+    n = max(1, int(n))
+    if kind == "trail":
+        return 0.2 if hero else 0.36 + (n - 1) / 30.0
+    if kind == "stack":
+        return 0.2 if hero else 0.17
+    if kind == "blur":
+        return 0.36 + (n - 1) * 0.016
+    if kind == "lockup":
+        return 0.3 + (n - 1) * 0.012
+    if kind == "wipe":
+        return 0.42 if hero else 0.34
+    return 0.5 if hero else 0.3
+
+
+def glyph_state(kind, hero, tau, i):
+    """◆ letter i of a word, tau seconds after it is said: (alpha, scale, dx px, dy px + dy em, blur px cap, blur em, red 0..1, scale
+    round the middle?). = glyphState in the preview."""
+    q = lambda d, st=0.0: max(0.0, min(1.0, (tau - i * st) / d))
+    if kind == "trail" and not hero:
+        p = q(0.36, 1 / 30.0)
+        k = 1 + 2.45 * (p - 1) ** 3 + 1.45 * (p - 1) ** 2
+        return min(1.0, q(0.05, 1 / 30.0)), max(0.0, k), 0, 0, 0, 0, 0, 0, False
+    if kind in ("trail", "stack"):
+        p = q(0.2 if hero else 0.17)
+        return (p, 1, 0, 50 * (1 - p), 0, 0, 0, 0, False) if hero else (p, 1, -50 * (1 - p), 0, 0, 0, 0, 0, False)
+    if kind == "blur":
+        e, r = _eoc(q(0.3, 0.016)), 1 - q(0.32, 0.016)
+        return e, 1, 0, 0, 0.16 * (1 - e), 26 * (1 - e), 0.16 * (1 - e), r * r, False
+    if kind == "lockup":
+        e = _eoc(q(0.28, 0.012) if hero else q(0.3, 0.016))
+        return (e, 1 + 0.35 * (1 - e), 0, 0, 0, 22 * (1 - e), 1, 0, True) if hero else (e, 1, 0, 0, 0.16 * (1 - e), 26 * (1 - e), 0.16 * (1 - e), 0, False)
+    if kind == "wipe":
+        e = 1 - (1 - q(0.36 if hero else 0.34)) ** 2
+        return (e, 1, 0, 38 * (1 - e), 0, 10 * (1 - e), 1, 0, False) if hero else (q(0.25), 1, 0, 14 * (1 - e), 0, 22 * (1 - e), 1, 0, False)
+    if hero:   # reflect: out of the waterline
+        p = q(0.5)
+        return 1, 1, 0, 0, (0.0 if p >= 1 else 2 ** (-10 * p)) * CAP_H * 1.05, 0, 0, 0, False
+    e = _eoc(q(0.3))
+    return e, 1, 0, 24 * (1 - e), 0, 0, 0, 0, False
+
+
+def _glyph_layer(size, text, f, xy, trk, s, kind, hero, tau, fill, grad_box, grad, sw, sc):
+    """◆ the word mid-way: every letter at its place, moved / scaled / blurred on its own."""
+    W, H = size
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    x, y = xy
+    px = float(getattr(f, "size", 60))
+    asc, desc = f.getmetrics()
+    for i, ch in enumerate(text):
+        a, k, dx, dy, dye, bmax, bem, red, mid = glyph_state(kind, hero, tau, i)
+        if a <= 0.004 or k <= 0.01 or not ch.strip():
+            continue
+        gx = x + f.getlength(text[:i + 1]) - f.getlength(ch) + trk * i
+        b = min(bmax * s, bem * px)
+        m = int(b * 3 + sw + 6)
+        w_ = int(f.getlength(ch) + px * 0.3) + 2 * m
+        h_ = asc + desc + 2 * m
+        col = tuple(int(round(fill[q] + (FLASH[q] - fill[q]) * red)) for q in range(3)) + (fill[3] if len(fill) > 3 else 255,)
+        g = Image.new("RGBA", (w_, h_), col[:3] + (0,))
+        ImageDraw.Draw(g).text((m + px * 0.15, m + asc), ch, font=f, anchor="ls", fill=col, **({"stroke_width": sw, "stroke_fill": sc} if sw else {}))
+        ox, oy = gx - m - px * 0.15, y - m - asc
+        if abs(k - 1) > 0.004:
+            nw, nh = max(1, int(round(w_ * k))), max(1, int(round(h_ * k)))
+            cxg, cyg = gx + f.getlength(ch) / 2, (y - 0.36 * px if mid else y)
+            g = g.resize((nw, nh), Image.LANCZOS)
+            ox, oy = cxg - (cxg - ox) * k, cyg - (cyg - oy) * k
+        if b > 0.4:
+            g = g.filter(ImageFilter.GaussianBlur(b))
+        if a < 0.999:
+            g.putalpha(g.getchannel("A").point(lambda v, _a=a: int(v * _a)))
+        ox, oy = int(round(ox + dx * s)), int(round(oy + dy * s + dye * px))
+        t = Image.new("RGBA", size, (0, 0, 0, 0))
+        t.paste(g, (ox, oy))
+        out.alpha_composite(t)
+    if grad:
+        _grad_fill(out, None, grad_box, grad)
+    if kind == "wipe" and hero:   # a soft edge runs over the word from the left
+        p = 1.7 * (1 - (1 - max(0.0, min(1.0, tau / 0.42))) ** 2)
+        wl = f.getlength(text) + trk * max(0, len(text) - 1)
+        row = Image.new("L", (W, 1))
+        row.putdata([int(255 * max(0.0, min(1.0, (p - (q - x) / max(1.0, wl)) / 0.7))) for q in range(W)])
+        out.putalpha(ImageChops.multiply(out.getchannel("A"), row.resize((W, H))))
+    return out
+
+
+def _mirror_layer(one_t, x, y, wlen, px, s):
+    """◆ the reflection of what stands above the waterline: flipped, half as strong, gone by three quarters of its height."""
+    W, H = one_t.size
+    y0, h = int(round(y + 0.02 * px)), max(4, int(round(CAP_H * px)))
+    x0, x1 = max(0, int(x - px * 0.2)), min(W, int(x + wlen + px * 0.2))
+    if x1 <= x0 or y0 - h < 0:
+        return None
+    m = one_t.crop((x0, y0 - h, x1, y0)).transpose(Image.Transpose.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(max(0.3, 2 * s)))
+    col = Image.new("L", (1, h))
+    col.putdata([int(255 * 0.5 * (1 - 0.75 * t / 0.45 if t < 0.45 else max(0.0, 0.25 * (1 - (t - 0.45) / 0.33)))) for t in ((q + 0.5) / h for q in range(h))])
+    m.putalpha(ImageChops.multiply(m.getchannel("A"), col.resize(m.size)))
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    out.paste(m, (x0, y0 + int(round(6 * s))))
+    return out
+
+
 MARKER_INK = (17, 18, 22, 255)
 MARKER_LIGHT = (255, 226, 77, 255)   # 2.22.6: a highlighter yellow under a DARK word
 
@@ -1276,7 +1492,8 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
                     _mk_next[int(q["i"])] = r
     for p in vis:
         i = int(p["i"])
-        st_ = anim_state(anim["kind"], anim["p"], p) if (anim and i == act) else (1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
+        _ga = bool(anim and i == act and anim["kind"] in GLYPH_ANIMS)
+        st_ = anim_state(anim["kind"], anim["p"], p) if (anim and i == act and not _ga) else (1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
         a_, sc_, dx_, dy_, lf_, mf_ = st_
         if a_ <= 0.002:
             continue
@@ -1327,8 +1544,27 @@ def render_png(event, filename, width, height, style_cfg, scale_factor=1.0, word
         _fx = None
         if fx_t is not None and p.get("fx") in MOVE_KINDS:   # ✦ the word's own move, at clip time fx_t
             _fx = (p["fx"], p.get("fxa", 1.0), _tau, p["font"], float(p["size"]) * s, bool(p.get("fxo")))
-        _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
-        if p.get("grad") and not mk:   # 🌈 A⁺ in a two-colour gradient
+        _gb0 = (x + min(0, l_), y + t_, x + wlen, y + b_)
+        if _ga:
+            _her = p.get("role") == "hero"
+            one_t = _glyph_layer((width, height), text, f, (x, y), trk, s, anim["kind"], _her, float(anim["p"]) * glyph_len(anim["kind"], _her, len(text)), fill, _gb0, p.get("grad"), sw, sc)
+            if anim["kind"] == "reflect" and _her:   # nothing shows under the waterline
+                ImageDraw.Draw(one_t).rectangle([0, int(y + 0.02 * float(p["size"]) * s), width, height], fill=(0, 0, 0, 0))
+        else:
+            _draw_word(ImageDraw.Draw(one_t), (x, y), text, f, trk, fx=_fx, fill=fill, stroke_width=sw, stroke_fill=sc)
+        if p.get("mirror"):
+            _mi = _mirror_layer(one_t, x, y, wlen, float(p["size"]) * s, s)
+            if _mi is not None:
+                one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0)) if one_p is none_ else one_p
+                one_p.alpha_composite(_mi)
+        if p.get("halo"):   # ◆ a still, soft light round the letters
+            one_p = Image.new("RGBA", (width, height), (0, 0, 0, 0)) if one_p is none_ else one_p
+            hl = Image.new("RGBA", (width, height), tuple(int(v) for v in p["halo"][0][:3]) + (0,))
+            hl.putalpha(one_t.getchannel("A"))
+            hl = _blur(hl, float(p["size"]) * s * float(p["halo"][1]))
+            hl.putalpha(hl.getchannel("A").point(lambda v: int(min(255, v * 0.62))))
+            one_p.alpha_composite(hl)
+        if p.get("grad") and not mk and not _ga:   # 🌈 A⁺ in a two-colour gradient
             _gb = (x + min(0, l_), y + t_, x + wlen, y + b_) if p["grad"][2] == "h" else (x, y + t_, x + wlen, y + b_)
             _grad_fill(one_t, lambda dm, _x=x, _y=y, _t=text, _f=f, _k=trk, _q=_fx: _draw_word(dm, (_x, _y), _t, _f, _k, fx=_q, fill=255), _gb, p["grad"])
         if mk and mf_ < 1.0:   # the ink shows only where the marker already is

@@ -18,6 +18,7 @@ from contextlib import contextmanager
 
 from . import ffmpeg_utils as ff
 from . import styles as st
+from . import lyrics as _LYR
 from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png, title_parts, title_frame, title_motion
 from . import lyrics as lyrics_mod
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
@@ -645,14 +646,18 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 segs = []   # (png, seconds) for this event, then caption In / Out on top
                 # 🎵 Slam / Slide / Marker / Letters are Lyrics moves; normal captions get the
                 # nearest classic one (same mapping as the preview's animKind())
-                _lyr_kind = bool(event.get("lyric")) and _atype in ("slam", "slide", "marker", "letters")
-                if not event.get("lyric") and _atype in ("slam", "slide", "marker", "letters"):
-                    _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}[_atype]
+                _glk = bool(event.get("lyric")) and _atype in _LYR.GLYPH_ANIMS   # ◆ 2.33.0: letters / roles, each word as long as it needs
+                _lyr_kind = bool(event.get("lyric")) and (_atype in _LYR.LYRIC_ANIMS or _glk)
+                if not event.get("lyric") and _atype in _LYR.LYRIC_ANIMS + _LYR.GLYPH_ANIMS:
+                    _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}.get(_atype, "rise")
                     style = dict(style, animation=dict(_an, type=_atype))
                 _pfps = 0 if event.get("lyric") else int(float(_an.get("fps") or 0))   # 2.27.0: Style → Animation → Frame rate (plain captions, titles)
                 _lay = event.get("lyric") or {}
                 _fps = int(float(((style.get("lyrics") or {}).get("fps")) or 0)) if event.get("lyric") else 0   # 🎞 «on twos»: the kinetic moves at 8–24 fps
                 _act = int(event.get("active_word_index", 0) or 0)
+                if _glk:
+                    _gw = next((w for w in (_lay.get("words") or []) if int(w.get("i", -1)) == _act), {})
+                    _an = dict(_an, speed=_LYR.glyph_len(_atype, _gw.get("role") == "hero", len(str(_gw.get("text") or ""))) * max(0.3, float(_an.get("speed", 0.3) or 0.3) / 0.3))
                 _fxw = [w for w in (_lay.get("words") or []) if (w.get("fx") or w.get("fx2")) and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
                 if _fxw and _ev_len > 0.04:
                     # ✦ a word with its own effect is on screen: the whole event frame by frame (the word
@@ -674,7 +679,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     # Lyrics engine draws the moving word itself (scale / slide / letters / marker
                     # growing) — a few step frames, then the settled block for the rest
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
-                    _steps = max(1, min(24, int(round(_d * _fps)))) if _fps > 0 else max(1, min(12, int(round(_d * 30))))
+                    _steps = max(1, min(24, int(round(_d * _fps)))) if _fps > 0 else max(1, min(24 if _glk else 12, int(round(_d * 30))))
                     _step_d = _d / _steps
                     for _k in range(_steps):
                         _fr = f"sub_{i}_{_k}.png"

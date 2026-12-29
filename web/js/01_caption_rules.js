@@ -203,6 +203,7 @@ function buildEvents(dur,limit,maxLines,wordsOverride,wrapMode,lang,cuts,keepPun
     const lim=Math.max(1,limit||((wrapMode==="words")?3:15));   // parity with engine: chars OR words
     const minw=+((CAPTION_RULES||{}).min_last_line_words||0)||0;
     for(const ph of phrases){
+      if(wrapMode==="one"){for(const w of ph)chunks.push([[w]]); continue;}   // ◆ 2.33.0 = engine: one word on screen
       // group atomic units first (keep_together / numbers / dates / stopwords), then wrap by GROUPS
       const groups=buildGroups(ph,lang,PAUSE);
       if(wrapMode!=="words"&&((CAPTION_RULES||{}).phrase_wrap||{}).on!==false){   // ¶ 2.23.0: wrap by phrases (= engine)
@@ -584,7 +585,7 @@ function drawCaptions(t,dur,ctx,W,H){
   // at rest → captions are always fully visible. And a word with an unknown/invalid timecode is
   // never hidden. So animation can never make captions "disappear".
   const _playing=(typeof video!=="undefined" && video && videoLoaded && !video.paused);
-  const animType=(_playing && s.animType && s.animType!=="none") ? ({slam:"pop",slide:"rise",marker:"pop",letters:"type"}[s.animType]||s.animType) : "none";   // Lyrics moves → nearest classic one
+  const animType=(_playing && s.animType && s.animType!=="none") ? ({slam:"pop",slide:"rise",marker:"pop",letters:"type",trail:"rise",stack:"rise",blur:"rise",lockup:"pop",wipe:"rise",reflect:"rise"}[s.animType]||s.animType) : "none";   // Lyrics moves → nearest classic one
   const animDur=Math.max(0.05,+s.animSpeed||0.25);
   const _eOutCubic=x=>1-Math.pow(1-x,3);
   const _eOutBack=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
@@ -733,7 +734,7 @@ function capIO(t,events,ev,s,F){
   if(F>0){const n=Math.max(1,Math.round(d*F)), h=d/n;   // 🎞 stepped like the render: In = the value at the step's end, Out = at its start
     if(t<cs+d)pin=Math.min(1,(Math.floor((t-cs)/h+1e-6)+1)*h/d);
     if(t>ce-d){const lo=ce-d, k=Math.floor((t-lo)/h+1e-6); pout=Math.max(0,Math.min(1,(ce-(lo+k*h))/d));}}
-  if(kin!=="none"&&pin<1){a*=kin==="pop"?pin:eoc(pin); if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
+  if(kin!=="none"&&pin<1){a*=kin==="snap"?1:kin==="pop"?pin:eoc(pin); if(kin==="snap")sc*=0.86+0.14*eoc(pin); else if(kin==="pop")sc*=0.7+0.3*eob(pin); else if(kin==="rise")dy+=(1-eoc(pin))*40; else if(kin==="drop")dy-=(1-eoc(pin))*40;}
   if(kout!=="none"&&pout<1){a*=pout; if(kout==="shrink")sc*=0.8+0.2*pout; else if(kout==="sink")dy+=(1-pout)*30;}
   return {a,sc,dy};
 }

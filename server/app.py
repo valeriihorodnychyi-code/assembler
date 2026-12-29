@@ -3258,6 +3258,8 @@ def api_captions_improve(req: CapFixReq):
     style = st.normalize(req.style or {})
     ws = [dict(w, _i=k) for k, w in enumerate(req.words or [])]
     wm = style.get("wrap_mode", "chars")
+    if wm == "one":
+        raise HTTPException(400, "One word at a time: there are no line breaks to improve.")
     chars = style.get("max_chars_per_line", 15)
     lines = style.get("max_lines", 1 if style.get("force_single_line") else 2)
     evs = subtitles.build_events(ws, style.get("words_per_line", 3) if wm == "words" else chars, "none",

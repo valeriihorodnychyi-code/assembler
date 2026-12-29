@@ -27,9 +27,9 @@ function spThumbReq(kind,name){
       words:[["Home",0,.3],["workouts",.3,.6,"nl"],["for",.6,.9],["women",.9,2.4]].map(([t,a,b,k],i)=>({word:t,start:a,end:b,title:"t",...(k?{brk:k}:{}),...(i>1?{accent:true}:{})}))};}
   if(kind==="kin"){const mine=name.startsWith("u:")?lyrMyLooks().find(q=>"u:"+q.name===name):null, L=LYR_LOOKS[name]; if(!mine&&!L)return null;
     const c={...readControls(),lyrOn:true,lyrAlign:"center",lyrZone:"0.5,0.5",lyrTilt:0,lyrBack:"off",lyrHeroFx:"",lyrHeroFx2:"",lyrMidFx:"",lyrMidFx2:"",lyrStrokeOn:false,
-      ...(mine?mine.v:{lyrLook:name,lyrBase:L.base,lyrHero1:L.hero[0],lyrHero2:L.hero[1],lyrMid:L.mid,lyrSmall:L.small,lyrFontHero:"",lyrFontMid:"",lyrFontText:""})};
-    return {time:1.4,style:toEngineStyle({...c,lyrZone:"0.5,0.5"}),words:SP_W.map((w,i)=>({...w,...(i===1||i===2?{lrole:"hero"}:{}),...(i===4?{lrole:"mid"}:{})}))};}
-  const e=presetEngine(name); return e&&{time:e.auto_accent||e.line2_color||(e.plate||{}).shape==="tape"?1.45:.45,words:SP_W,style:{...e,margin_bottom:960,font_size:Math.min(120,+e.font_size||80),wrap_mode:"chars",max_chars_per_line:11,max_lines:2,force_single_line:false,cap_col:"center",animation:{type:"none"},scrim:{enabled:false}}};}
+      ...(mine?mine.v:{lyrLook:name,lyrAnimType:"none",lyrBase:L.base,lyrHero1:L.hero[0],lyrHero2:L.hero[1],lyrHeroGrad:L.grad||"",lyrMid:L.mid,lyrSmall:L.small,lyrFontHero:"",lyrFontMid:"",lyrFontText:""})};
+    return {time:1.4,style:toEngineStyle({...c,lyrZone:"0.5,0.5"}),words:SP_W.map((w,i)=>({...w,...(i===1||i===2?{lrole:"hero"}:{}),...(i===4?{lrole:["letter_blur","gold_hero","reflection"].includes(name)?"small":"mid"}:{})}))};}
+  const e=presetEngine(name); return e&&{time:e.auto_accent||e.line2_color||(e.plate||{}).shape==="tape"?1.45:.45,words:SP_W,style:{...e,margin_bottom:960,font_size:Math.min(120,+e.font_size||80),...(+e.max_lines===1?{}:{wrap_mode:"chars",max_chars_per_line:11,max_lines:2}),force_single_line:false,cap_col:"center",animation:{type:"none"},scrim:{enabled:false}}};}
 function spThumb(kind,name){const r=spThumbReq(kind,name); if(!r)return ""; const key=JSON.stringify(r); const h=sp.th.get(key);
   if(h!==undefined)return h; sp.th.set(key,""); sp.q.push([key,r]); spPump(); return "";}
 async function spPump(){if(sp.busy>=3||!sp.q.length)return; sp.busy++; const [key,r]=sp.q.shift();
@@ -73,30 +73,35 @@ document.addEventListener("change",e=>{const t=e.target; if(!t||t.id!=="fontSele
   const p=lnPair(now); setTimeout(()=>{spSet("karaokeFont",p?p.s:""); if(!p)setStatus("This font has one weight only: both lines look the same. Give the spoken line a colour or its own font.","");},0);},true);
 
 // ---------- motion ----------
-const SP_MO=[["Still","none","none","none"],["Apple style","none","apple","fade"],["Float","rise","none","fade"],["Soft pop","pop","none","fade"],["Kick","fade","pulse","fade"],["Word rise","none","rise","fade"],["Word pop","none","pop","fade"],["Typewriter","none","type","fade"],["Up and sink","rise","none","sink"]];
-const SP_IN=[["none","—"],["fade","Fade"],["pop","Pop"],["rise","Rise"],["drop","Drop"]], SP_WD=[["none","—"],["apple","Apple"],["type","Type"],["pop","Pop"],["rise","Rise"],["pulse","Kick"]], SP_OUT=[["none","—"],["fade","Fade"],["shrink","Shrink"],["sink","Sink"]];
+const SP_MO=[["Still","none","none","none"],["Apple style","none","apple","fade"],["Float","rise","none","fade"],["Soft pop","pop","none","fade"],["Kick","fade","pulse","fade"],["Word rise","none","rise","fade"],["Word pop","none","pop","fade"],["Typewriter","none","type","fade"],["Up and sink","rise","none","sink"],["Snap","snap","none","none"],
+  ["Letter trail","none","trail","none","k"],["Letter blur","none","blur","fade","k"],["Slide + rise","none","stack","none","k"],["Blur + land","none","lockup","fade","k"],["Wipe","none","wipe","fade","k"],["Out of water","none","reflect","fade","k"]];
+const SP_IN=[["none","—"],["fade","Fade"],["pop","Pop"],["snap","Snap"],["rise","Rise"],["drop","Drop"]], SP_WD=[["none","—"],["apple","Apple"],["type","Type"],["pop","Pop"],["rise","Rise"],["pulse","Kick"]], SP_WDK=[["trail","Trail"],["blur","Blur"],["stack","Slide"],["lockup","Land"],["wipe","Wipe"],["reflect","Water"]], SP_OUT=[["none","—"],["fade","Fade"],["shrink","Shrink"],["sink","Sink"]];
 function spMot(){const k=spMode()==="kin", v=(a,b)=>k?(spVal(a)||spVal(b)||"none"):(spVal(b)||"none");
   return {k,in:v("lyrAnimIn","animIn"),word:v("lyrAnimType","animType"),out:v("lyrAnimOut","animOut"),sp:k&&+spVal("lyrAnimSpeed")>0?+spVal("lyrAnimSpeed"):+spVal("animSpeed")||.25,am:+spVal("animStrength")||1,fps:+spVal(k?"lyrFps":"animFps")||0};}
 function spMotSet(i,w,o){const k=spMode()==="kin"; const S=(a,b,v)=>{if(v!=null)spSet(k?a:b,v);}; S("lyrAnimIn","animIn",i); S("lyrAnimOut","animOut",o); S("lyrAnimType","animType",w); if(typeof animSummary==="function")animSummary(); if(typeof animPlay==="function"&&videoLoaded)animPlay();}
-function spMotBody(){const m=spMot(), t=spMode()==="title", L=SP_MO.filter(x=>!t||["none","apple"].includes(x[2]));
+function spMotBody(){const m=spMot(), t=spMode()==="title", L=SP_MO.filter(x=>x[4]?m.k:(!t||["none","apple"].includes(x[2]))).sort((a,b)=>(b[4]?1:0)-(a[4]?1:0));
   let h="<div class='spmo'>"+L.map((x,i)=>"<button type='button' class='sptile"+(x[1]===m.in&&x[2]===m.word&&x[3]===m.out?" on":"")+"' data-sp='mo:"+SP_MO.indexOf(x)+"'><span class='spdemo' data-spd='"+x[1]+","+x[2]+","+x[3]+"'><em>Just</em> <em>7</em> <em>min</em></span><b>"+x[0]+"</b></button>").join("")+"</div>";
   h+="<div class='sp2'>"+spRange("~speed","Speed",.08,.7,.01,m.sp,m.sp.toFixed(2)+" s")+spRange("animStrength","Strength",.1,2,.05,m.am,Math.round(m.am*100)+"%")+"</div>";
   const f=m.k?"lyrFps":"animFps"; h+=spRow("Frame rate",[[0,"Smooth"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>spChip(m.fps===v,"set:"+f+":"+v,l)).join(""));
   if(m.k){const fx=spVal("lyrHeroFx2")||spVal("lyrHeroFx"); h+=spRow("Big words",SP_FX.filter(x=>x[0]!=="circle").map(([v,l])=>spChip(fx===v,"kfx:"+v,l)).join("")); if(fx)h+=spRow("",spRange("lyrHeroFxAmt","Strength",20,250,1,spVal("lyrHeroFxAmt"),spVal("lyrHeroFxAmt")+"%"));}
   h+="<button type='button' class='spmore' data-sp='sep'>"+(sp.sep?"Hide in, words and out":"Set in, words and out separately")+"</button>";
-  if(sp.sep)h+=spRow("In",SP_IN.map(([v,l])=>spChip(m.in===v,"min:"+v,l)).join(""))+(t?"":spRow("Words",SP_WD.map(([v,l])=>spChip(m.word===v,"mwd:"+v,l)).join("")))+spRow("Out",SP_OUT.map(([v,l])=>spChip(m.out===v,"mou:"+v,l)).join(""));
+  if(sp.sep)h+=spRow("In",SP_IN.map(([v,l])=>spChip(m.in===v,"min:"+v,l)).join(""))+(t?"":spRow("Words",(m.k?SP_WD.concat(SP_WDK):SP_WD).map(([v,l])=>spChip(m.word===v,"mwd:"+v,l)).join("")))+spRow("Out",SP_OUT.map(([v,l])=>spChip(m.out===v,"mou:"+v,l)).join(""));
   return h;}
 function spMotSum(){const m=spMot(), x=SP_MO.find(x=>x[1]===m.in&&x[2]===m.word&&x[3]===m.out); return (x?x[0]:"Your own")+(x&&x[0]==="Still"?"":", "+m.sp.toFixed(2)+" s"+(m.fps?", "+m.fps+" fps":""));}
 function spTick(now){sp.raf=0; const els=document.querySelectorAll("#spBody .spdemo"); if(!els.length||!els[0].offsetParent)return;
   const m=spMot(), cl=x=>Math.max(0,Math.min(1,x)), eoc=x=>1-Math.pow(1-x,3), eob=x=>1+2.70158*Math.pow(x-1,3)+1.70158*Math.pow(x-1,2), io=Math.max(.08,m.sp*.8), end=2.05, K=m.am;
   els.forEach(el=>{const [I,Wd,O]=el.dataset.spd.split(","), ws=el.children, still=I==="none"&&Wd==="none"&&O==="none"; let t=(now/1000)%(end+.15); if(m.fps)t=Math.floor(t*m.fps)/m.fps;
     let a=t<end||still?1:0,sc=1,dy=0; const pi=cl(t/io), po=cl((end-t)/io);
-    if(I!=="none"&&pi<1){a*=I==="pop"?pi:eoc(pi); if(I==="pop")sc*=.7+.3*eob(pi); if(I==="rise")dy+=(1-eoc(pi))*14; if(I==="drop")dy-=(1-eoc(pi))*14;}
+    if(I!=="none"&&pi<1){a*=I==="snap"?1:I==="pop"?pi:eoc(pi); if(I==="snap")sc*=.86+.14*eoc(pi); if(I==="pop")sc*=.7+.3*eob(pi); if(I==="rise")dy+=(1-eoc(pi))*14; if(I==="drop")dy-=(1-eoc(pi))*14;}
     if(O!=="none"&&po<1){a*=po; if(O==="shrink")sc*=.8+.2*po; if(O==="sink")dy+=(1-po)*11;}
     el.style.opacity=a; el.style.transform="translateY("+dy.toFixed(1)+"px) scale("+sc.toFixed(3)+")";
     [...ws].forEach((w,i)=>{const e=t-.1-i*.34, p=cl(e/m.sp); let wa=1,ws_=1,wy=0;
       if(Wd==="type")wa=e>=0?1:0; else if(Wd==="rise"){wa=e>=0?p:0; wy=(1-eoc(p))*8*K;} else if(Wd==="pop"){wa=e>=0?p:0; ws_=1-.45*K*(1-eob(p));} else if(Wd==="pulse"&&e>=0&&p<1)ws_=1+.22*K*Math.sin(Math.PI*p);
       else if(Wd==="apple"){const u=1-Math.pow(1-cl(e/(m.sp*2.9)),5); wa=e>=0?Math.min(1,u*1.08):0; wy=(1-u)*10*K;}
+      let sx=1,fl="",cp=""; if(Wd==="trail"){const q=cl(e/.3), b=1+2.45*Math.pow(q-1,3)+1.45*Math.pow(q-1,2); wa=e>=0?1:0; if(i===1){ws_=1; wy=(1-q)*12; wa=q;} else ws_=Math.max(.01,b);} else if(Wd==="stack"){const q=cl(e/.2); wa=q; if(i===1)wy=(1-q)*12; else w.style.marginLeft="",sx=(1-q)*-10;}
+      else if(Wd==="blur"||Wd==="lockup"){const q=eoc(cl(e/.34)); wa=e>=0?q:0; fl="blur("+((1-q)*5).toFixed(1)+"px)"; if(Wd==="lockup"&&i===1)ws_=1+.35*(1-q); else wy=(1-q)*3;} else if(Wd==="wipe"){const q=cl(e/.42); wa=e>=0?1:0; cp=i===1?"inset(-20% "+((1-q)*100).toFixed(0)+"% -20% 0)":""; if(i!==1){wa=q; fl="blur("+((1-q)*4).toFixed(1)+"px)";}}
+      else if(Wd==="reflect"){const q=cl(e/.45), z=q>=1?0:Math.pow(2,-10*q); wa=e>=0?1:0; if(i===1){wy=z*16; cp="inset(-20% 0 "+(z*100).toFixed(0)+"% 0)";} else {wa=q; wy=(1-q)*6;}}
+      w.style.filter=fl; w.style.clipPath=cp; if(sx!==1){w.style.opacity=wa; w.style.transform="translateX("+sx.toFixed(1)+"px) translateY("+wy.toFixed(1)+"px)"; return;}
       w.style.opacity=wa; w.style.transform="translateY("+wy.toFixed(1)+"px) scale("+ws_.toFixed(3)+")";});});
   sp.raf=requestAnimationFrame(spTick);}
 
@@ -131,7 +136,7 @@ function spCapBody(){const names=[...Object.keys(savedStyles||{}).filter(n=>!isT
   if(spVal("strokeOn")){if(+spVal("strokeW")>0)C.push(spCol("strokeColor","Outline")); if(+spVal("strokeOuterW")>0)C.push(spCol("strokeOuterColor",+spVal("strokeW")>0?"Outer outline":"Outline"));} if(spVal("line2On"))C.push(spCol("line2Color","Second line")); if(spVal("keyAuto"))C.push(spCol("accentColor","Key word")); if(spVal("plateOn")&&spVal("plateShape")==="tape")C.push(spCol("plateColor2","Main label")); if(spVal("accMotion2")==="circle")C.push(spCol("accPen","Pen")); if(spVal("shadowOn"))C.push(spCol("shColor","Shadow")); if(spVal("scrimOn"))C.push(spCol("scrimColor","Darkening"));
   h+="<div class='spcols'>"+C.join("")+"</div>"+(spLine()?spLineRows():spRow("Font",spFonts("fontSelect",SP_FONTS)))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Line spacing",spRange("lineSpacing","",-80,120,1,spVal("lineSpacing"),spVal("lineSpacing")))+spRow("Place",spPlaces()+"<span class='spgap'></span>"+[["left","From the left"],["center","Centre"]].map(([v,l])=>spChip((spVal("textAlign")||"center")===v,"set:textAlign:"+v,l)).join(""))
     +spRow("Key word",[["","By hand"],["key","Finds one"],["all","Finds all"]].map(([v,l])=>spChip((spVal("keyAuto")||"")===v,"set:keyAuto:"+v,l,v?"The accent finds its word in every caption by itself. A word you mark by hand wins":"Only the words you mark")).join(""))
-    +spRow("Lines",[["1","1"],["2","2"]].map(([v,l])=>spChip(String(spVal("maxLines"))===v,"lines:"+v,l)).join("")+"<span class='spgap'></span>"+[["none","Aa"],["uppercase","AA"]].map(([v,l])=>spChip((spVal("textCase")||"none")===v,"case:"+v,l)).join(""));
+    +spRow("Lines",[["w","1 word"],["1","1"],["2","2"]].map(([v,l])=>spChip(spVal("wrapMode")==="one"?v==="w":String(spVal("maxLines"))===v,"lines:"+v,l,v==="w"?"One word on the screen at a time":"")).join("")+"<span class='spgap'></span>"+[["none","Aa"],["uppercase","AA"]].map(([v,l])=>spChip((spVal("textCase")||"none")===v,"case:"+v,l)).join(""));
   return h+"<button type='button' class='spmore' data-sp='all'>All settings: outline, shadow, plate, gradients…</button>"+SP_SAVE;}
 function spKinBody(){const L=$("lyrLook"), names=L?[...L.querySelectorAll("option")].map(o=>o.value):[], lab=n=>{const o=[...L.options].find(x=>x.value===n); return o?o.textContent.replace(/\s*·.*$/,"").trim():n;};
   let h=spGal("kin",names,spLook()?"":typeof _lyrMine!=="undefined"&&_lyrMine?"u:"+_lyrMine:spVal("lyrLook"),"look",lab); if(spLook())return h; h+="<h4>Make it yours</h4><div class='spcols'>"+spCol("lyrHero1","Big 1")+spCol("lyrHero2","Big 2")+spCol("lyrMid","Middle")+spCol("lyrSmall","Small")+"</div>";
@@ -234,7 +239,8 @@ function spClick(act,btn){const i=act.indexOf(":"), k=i<0?act:act.slice(0,i), v=
   else if(k==="mo"){const x=SP_MO[+v]; spMotSet(x[1],x[2],x[3]);} else if(k==="min")spMotSet(v,null,null); else if(k==="mwd")spMotSet(null,v,null); else if(k==="mou")spMotSet(null,null,v);
   else if(k==="kfx")spFxSet("lyrHeroFx","lyrHeroFx2",v); else if(k==="afx")spFxSet("accMotion","accMotion2",v);
   else if(k==="acase"){const b=[...document.querySelectorAll("#accCaseSeg button")].find(x=>x.dataset.v===v); if(b)b.click();}
-  else if(k==="lines"){const b=[...document.querySelectorAll("#linesSeg button")].find(x=>x.dataset.v===v); if(b)b.click(); if(typeof invalidateLayout==="function")invalidateLayout();}
+  else if(k==="lines"){const wm=v==="w"?"one":spVal("wrapMode")==="one"?"chars":""; if(wm){const w=[...document.querySelectorAll("#wrapSeg button")].find(x=>x.dataset.v===wm); if(w)w.click();} if(v==="w"){if(typeof invalidateLayout==="function")invalidateLayout(); return spSoon(30);}
+    const b=[...document.querySelectorAll("#linesSeg button")].find(x=>x.dataset.v===v); if(b)b.click(); if(typeof invalidateLayout==="function")invalidateLayout();}
   else if(k==="case"){const b=[...document.querySelectorAll("#caseSeg button")].find(x=>x.dataset.v===v||(v==="none"&&!x.dataset.v)); if(b)b.click();}
   else if(k==="acc")accSwitch(v); else if(k==="accadd"){accAdd(); if(sp.word&&spWord()){const w=spWord(); sentAccent(w.i0,w.i1,accTab,true);}} else if(k==="accdel")accDel(accTab);
   else if(k==="wacc"){const w=spWord(); if(w){sentAccent(w.i0,w.i1,v===""?null:(v==="a1"?true:v),true); if(v)accSwitch(v);}}

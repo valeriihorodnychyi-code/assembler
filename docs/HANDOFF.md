@@ -154,6 +154,10 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`.
   2.31.0: `spAct()` = what is ON for the text you work on, `spMode()` = the tab you look at (`sp.view`): Kinetic / Title change nothing until a click on a look; the Captions tab turns
   Kinetic off. `spSplit` = where a title's second font starts (`spSplitBest` picks it when a preset is put on), `spVidCols` = band colours from the frame.
+- **Kinetic lockups, 2.33.0 (same library):** six LOOKS made by `lyrics._lockup` with `short` (blocks of up to 5 words, `_short_blocks`: costs by glue words, numbers, pauses) and one key
+  word a block (`lockup_roles`; `GLUE`, `NUMS`). Their entrances are letter by letter: `GLYPH_ANIMS` trail / stack / blur / lockup / wipe / reflect, `glyph_len` + `glyph_state` (engine) = `glyphLen` + `glyphState`
+  (02_kinetic.js, compared by `tests/test_lockups.py`); `_glyph_layer`, `_mirror_layer`, `halo`. The look brings its entrance (`lyrLookApply`), leaving it takes the entrance off. In plain captions these types fall back to rise.
+  `wrap_mode: "one"` = one word on screen (Simple: Lines, 1 word), caption In `snap` = hard cut + push .86 to 1, preset Word Box. Next from the library: **Chat bubble** (`captions/chat-bubble`), then pills and outline fill.
 - **New looks, 2.32.0 (from AI Video Library, `docs/CREDITS.md`):** `auto_accent` key / all (`lyrics.key_words`, set in `build_timeline`; words marked by hand win), `text_align` left
   (`line_x` = `LX`), `line2_color`, look `circle` (`fx_circle`, `circle_points`, `accent.pen`; `event.cap_end` closes the loop in time; `circle_state` = when the render needs a new frame),
   `plate.shape` tape + `color2` (each line drawn alone and turned: `event._tape` = `_tapePass`). Next from there: chat bubble, pills, outline fill, letter blur.
