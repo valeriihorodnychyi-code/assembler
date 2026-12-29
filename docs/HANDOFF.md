@@ -81,8 +81,8 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   yellow, Own style blue, Own animation green, Own place orange, Words red; `chgKindOf` by key) on caption cards and the Captions
   lane, tooltip = the fields; while `_sentEdit` edits a caption, each own field gets a dot (click = `chgResetField`, as all captions)
   and closed sections show dots on their header. Next: the Kinetic panel as summaries + a flyout on the right (agreed idea);
-  Val's «Block out doesn't work on a custom Kinetic caption» not reproduced in the engine yet (animEff / caption_io look right) —
-  ask him to look at the dots.
+  Val's «Block out doesn't work on a custom Kinetic caption»: the engine gets the right out (checked); the likely cause is a caption
+  made from a preset — the preset's In / Out override all captions. 2.25.4 shows those values too (dots, stripes, tooltip).
 - **2.23.0 phrase wrap (Val 2026-12-28):** auto captions are cut by phrases, the way Val cuts them by hand: `subtitles._phrase_wrap`
   (= `phraseWrap` in 01_caption_rules.js, `tests/test_phrase_wrap.js` checks they match) picks captions and their lines together by
   cost: a break after a comma / a breath ≥ 0.1 s is free, before «and / but / if…» (strong) 0.5, before «to / is…» (weak) 1,

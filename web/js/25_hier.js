@@ -12,11 +12,15 @@ function chgKindOf(k){
   if(/^lyr/.test(k))return "kinetic";
   return "style";
 }
-function chgLabel(k){const el=$(k); if(!el)return k; const row=el.closest(".row"), lb=row&&row.querySelector("label");
-  const t=(lb?lb.textContent:k).replace(/\s+/g," ").trim(); return t||k;}
-function chgDiff(m){   // what this caption's own style changes (live while Style edits it)
-  if(!m)return {};
-  if(typeof _sentEdit!=="undefined"&&_sentEdit&&_sentEdit.rec===m&&typeof ctrlDiff==="function")return ctrlDiff(readPanel(),phraseStart(m,_sentEdit.base));
+function chgHuman(k){const t=String(k).replace(/On$/,"").replace(/([a-z])([A-Z0-9])/g,"$1 $2").toLowerCase(); return t.charAt(0).toUpperCase()+t.slice(1);}
+function chgLabel(k){const el=$(k), row=el&&el.closest(".row"), lb=row&&row.querySelector("label");
+  const t=lb?lb.textContent.replace(/\s+/g," ").replace(/\bNEW\b/,"").trim():""; return t||chgHuman(k);}
+function chgDiff(m){   // what this caption changes against ALL captions (live while Style edits it)
+  if(!m||typeof ctrlDiff!=="function")return (m&&m.diff)||{};
+  const ed=typeof _sentEdit!=="undefined"&&_sentEdit&&_sentEdit.rec===m;
+  const base=ed?_sentEdit.base:((typeof _ctrlBase!=="undefined"&&_ctrlBase)||readControls());
+  if(ed)return ctrlDiff(readPanel(),base);   // 2.25.4: a preset's values count too — they override all captions just the same
+  if(m.name)return ctrlDiff({...phraseStart(m,base),...(m.diff||{})},base);
   return m.diff||{};
 }
 function capChanges(c){
@@ -45,10 +49,10 @@ function chgMarkStyle(){
   pane.querySelectorAll(".row.ovr").forEach(r=>{r.classList.remove("ovr"); const d=r.querySelector(".ovrdot"); if(d)d.remove();});
   pane.querySelectorAll(".ovrsec").forEach(x=>x.remove());
   if(typeof _sentEdit==="undefined"||!_sentEdit)return;
-  const m=_sentEdit.rec, d=chgDiff(m), start=phraseStart(m,_sentEdit.base);
+  const m=_sentEdit.rec, d=chgDiff(m), start=_sentEdit.base;   // the dot = back to ALL captions (also over the caption's preset)
   Object.keys(d).forEach(k=>{const el=$(k); const row=el&&el.closest(".row"); if(!row||!(pane.contains(row)||row.closest(".kfly")))return;
     row.classList.add("ovr"); const b=document.createElement("button"); b.type="button"; b.className="ovrdot";
-    b.style.background=CHG_KIND[chgKindOf(k)].c; b.title="This caption's own value. Click — as all captions";
+    b.style.background=CHG_KIND[chgKindOf(k)].c; b.title=(m.name&&!((m.diff||{}).hasOwnProperty(k))?"From this caption's preset «"+m.name+"». ":"")+"This caption's own value. Click — as all captions";
     b.onclick=e=>{e.preventDefault(); e.stopPropagation(); chgResetField(k,start[k]);};
     const lb=row.querySelector("label"); (lb||row).insertBefore(b,(lb||row).firstChild);});
   // a closed section still shows that something inside it is this caption's own: a dot per kind on its header
