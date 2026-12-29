@@ -21,7 +21,7 @@ const D=[
 ["cap-fatface-glow","Fatface Glow","pro",0,"Контрастний серіф зі світінням."],
 ["cap-highlight-box","Highlight box","loud",0,"Червона рамка стрибає по словах."],
 ["cap-karaoke-pop","Karaoke pop","loud",0,"Високі літери з товстою чорною обводкою."],
-["cap-line-bold","Line Bold","calm",0,"Рядок, який зараз звучить, стає жирним."],
+["cap-line-bold","Line Bold","calm",0,"Два рядки: жирним стає той, який зараз звучить."],
 ["cap-marker-hand","Marker Hand","hand",0,"Усе написано маркером, з обводкою."],
 ["cap-neon-glow","Neon glow","fun",0,"Округлі літери, поточне слово блакитне."],
 ["cap-poster-block","Poster Block","fun",0,"Масивні літери на червоних блоках."],
@@ -79,15 +79,17 @@ const VAR=new Set([..."clean-white double-stroke-karaoke editorial-serif fatface
 const VN={cap:["Варіанти простих титрів","Один принцип, різні шрифти. Без плашок та інших елементів."],kin:["Варіанти: пари шрифтів","Одна розкладка, різні пари шрифтів і кольори. Анімацію вибираєш у налаштуваннях."],title:["Варіанти: пари шрифтів","Два рядки, два шрифти, без смуг і наліпок."]};
 // Motion of Assembler: name, In, by word, Out, only Kinetic
 const MO=[["Still","none","none","none"],["Apple style","none","apple","fade"],["Float","rise","none","fade"],["Soft pop","pop","none","fade"],["Kick","fade","pulse","fade"],["Word rise","none","rise","fade"],["Word pop","none","pop","fade"],["Typewriter","none","typing","fade"],["Word by word","none","type","fade"],["Up and sink","rise","none","sink"],["Snap","snap","none","none"],["Letter trail","none","trail","none",1],["Letter blur","none","blur","fade",1],["Slide + rise","none","stack","none",1],["Blur + land","none","lockup","fade",1],["Wipe","none","wipe","fade",1],["Out of water","none","reflect","fade",1]];
-const SAMPLE=["You work out at home?","Every single morning","Just 15 minutes a day","In my living room"];
+const SAMPLE=["You work out at home every single day?","Just 15 minutes in my living room","No gym, no equipment, just me and a mat"], WAS="You work out at home?|Every single morning|Just 15 minutes a day|In my living room";
+const TINT={cap:"#6cc4ff",kin:"#cf9bff",title:"#ffb63d"}, SHORT={cap:"титри на весь ролик",kin:"слова рухаються по кадру",title:"заголовок угорі"};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"), clone=o=>JSON.parse(JSON.stringify(o)), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const hex=a=>"#"+a.slice(0,3).map(n=>(+n).toString(16).padStart(2,"0")).join(""), arr=(h,a)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).concat(a==null?255:a);
 const fname=f=>f.split("/").pop().replace(/\.(ttf|otf)$/,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/-/g," ").replace("Inter 24pt","Inter").replace(/ Regular$/,"");
+const xs=v=>Math.abs(v)<12?"центр":(v<0?"← ":"→ ")+Math.round(Math.abs(v)/10.8)+"%";
 const FL=Object.keys(FONTS).map(f=>[f,fname(f)]).sort((a,b)=>a[1].localeCompare(b[1]));
 
 /* ---- what the person set: kept in this browser */
 let S={rep:SAMPLE.map(t=>({t,k:[]})),tit:["Home workouts","for women"],tk:null,bg:1,loop:0,tempo:1,ov:{}}, sel=[], kind="all",mood="",q="";
-try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x}; if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
+try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x,...(x.rep.map(r=>r.t).join("|")===WAS?{rep:S.rep}:{})}; if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
 try{sel=JSON.parse(localStorage.getItem("asm_pick")||"[]").filter(x=>BY[x.id])}catch(e){}
 const save=()=>{try{localStorage.setItem("asm_pick",JSON.stringify(sel)); localStorage.setItem("asm_fit",JSON.stringify(S));}catch(e){}};
 let cur=BY[location.hash.slice(1)]?location.hash.slice(1):"cap-chat-bubble";
@@ -97,7 +99,7 @@ const OV=id=>S.ov[id]||{}, setOv=(id,k,v)=>{const o={...OV(id)}; if(v==null||v==
 const CF={ // colour key → where it lives in the style
   text:["text_color"],l2:["line2_color"],key:["accent","color"],kplate:["accent","plate","color"],kar:["karaoke","active_color"],box:["karaoke_plate","color"],plate:["plate","color"],plate2:["plate","color2"],g1:["gradient","colors",0],g2:["gradient","colors",1]};
 const at=(o,p)=>p.reduce((a,k)=>a&&a[k],o), put=(o,p,v)=>{const l=p[p.length-1]; let a=o; p.slice(0,-1).forEach(k=>a=a[k]); a[l]=v;};
-const one=id=>id==="title-scribble-circle";
+const one=id=>id==="title-scribble-circle", TOP=1530, y0of=id=>BY[id].k==="kin"?1037:BY[id].k==="title"?TOP:STY[id].margin_bottom; // a title stands at the top of the frame
 function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
   const chat=(s.plate||{}).shape==="bubble", L=[]; const add=(k,l)=>{const v=at(s,CF[k]); if(v)L.push([k,l,v]);};
   if(chat){add("plate","Бульбашка А"); add("text","Текст А"); add("plate2","Бульбашка Б"); add("l2","Текст Б"); return L;}
@@ -107,9 +109,9 @@ function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(
   if(s.plate.enabled){add("plate","Плашка"); if(s.plate.color2)add("plate2","Друга плашка");} return L;}
 function dress(id,base){const x=BY[id], o=OV(id), st=clone(base||STY[id]), A=st.animation=st.animation||{type:"none",in:"none",out:"none"}, k={};
   if(o.an!=null&&MO[o.an]){[,A.in,A.type,A.out]=MO[o.an]; if(!A.speed)A.speed=.25; if(!A.io)A.io=.18;}
-  if(x.k==="kin"){const c=kinCfg(st); k.base=c.base*(o.sz||100)/100; k.yc=1-(o.y||1037)/1920; k.fonts={}; ["hero","mid","small"].forEach(r=>{if(o["f_"+r])k.fonts[r]=o["f_"+r];});
+  if(x.k==="kin"){const c=kinCfg(st); k.base=c.base*(o.sz||100)/100; k.yc=1-(o.y||1037)/1920; k.dx=+o.x||0; k.fonts={}; ["hero","mid","small"].forEach(r=>{if(o["f_"+r])k.fonts[r]=o["f_"+r];});
     k.colors={}; const H=clone(Array.isArray(c.colors.hero[0])?c.colors.hero:[c.colors.hero]); if(o.c_h1)H[0]=arr(o.c_h1); if(o.c_h2&&H[1])H[1]=arr(o.c_h2); k.colors.hero=H; if(o.c_mid)k.colors.mid=arr(o.c_mid); if(o.c_small)k.colors.small=arr(o.c_small);}
-  else {if(o.f1)st.font_name=o.f1; if(o.f2){st.accent=st.accent||{}; st.accent.font_name=o.f2;} if(o.sz)st.font_size=Math.round(st.font_size*o.sz/100); if(o.y)st.margin_bottom=+o.y;
+  else {if(o.f1)st.font_name=o.f1; if(o.f2){st.accent=st.accent||{}; st.accent.font_name=o.f2;} if(o.sz)st.font_size=Math.round(st.font_size*o.sz/100); if(o.y||x.k==="title")st.margin_bottom=+o.y||TOP;
     for(const c in CF)if(o["c_"+c]&&at(st,CF[c]))put(st,CF[c],arr(o["c_"+c],at(st,CF[c])[3])); if(o.side&&st.plate){st.plate.side=o.side;}}
   return {st,k};}
 
@@ -124,10 +126,14 @@ async function build(id,card){const x=BY[id], {st,k}=dress(id); let F;
   await Promise.all(F.filter(Boolean).map(loadFont)); let W=[],E,dur;
   if(card){if(x.k==="kin")k.yc=.5; else st.margin_bottom=id==="cap-chat-bubble"?880:960; if(st.scrim)st.scrim.enabled=false;}
   if(x.k==="title"){dur=4.4; const T=S.tit.join(" ").trim().split(/\s+/); E=titleEvents(S.tit,dur,one(id)?(S.tk!=null&&S.tk<T.length?S.tk:T.length-1):null,st);}
-  else {W=words(id,card?S.rep.slice(0,id==="cap-chat-bubble"?3:2):S.rep); if(!W.length)return {id,ev:[],s:fromEngineStyle(st),W,dur:1,hold:.5,keys:new Set()};
+  else {const R=card&&x.k==="kin"?[...S.rep].filter(r=>r.t.trim()).sort((a,b)=>a.t.length-b.t.length).slice(0,1).map(r=>({t:r.t.trim().split(/\s+/).slice(-4).join(" ")})):card?S.rep.slice(0,id==="cap-chat-bubble"?3:2):S.rep; W=words(id,R);  // a kinetic card: a few words, so the pair of fonts is seen if(!W.length)return {id,ev:[],s:fromEngineStyle(st),W,dur:1,hold:.5,keys:new Map(),sc:[]};
     E=x.k==="kin"?kinEvents(W,st,k):capEvents(W,fromEngineStyle(st),st); dur=Math.max(...E.map(e=>e.end));}
-  const keys=new Set(); E.forEach(e=>{const L=e.lines.flat(); if(e.lyric)e.lyric.words.forEach(p=>{if(p.role==="hero")keys.add(L[p.i].start);}); else L.forEach(w=>{if(w.accent)keys.add(w.start);});});
-  return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys};}
+  // what is on the screen, caption by caption and line by line, each word in the colour it really has
+  const keys=new Map(), sc=[], cs=fromEngineStyle(st), css=c=>typeof c==="string"?c:"rgb("+c.slice(0,3).join(",")+")", up=t=>cs.textCase==="uppercase"?t.toUpperCase():cs.textCase==="lowercase"?t.toLowerCase():t;
+  E.forEach(e=>{if(sc.length&&sc[sc.length-1].src===e.lines){sc[sc.length-1].end=e.end; return;} const c={src:e.lines,end:e.end,L:[]}; sc.push(c);
+    if(e.lyric){const F=e.lines.flat(); e.lyric.words.forEach(p=>{(c.L[p.ln]=c.L[p.ln]||[]).push({t:p.text,s:F[p.i].start,big:p.role==="hero"}); if(p.role!=="small")keys.set(F[p.i].start,css(p.color));});}
+    else e.lines.forEach((l,li)=>c.L.push(l.map(w=>{const k=w.accent?css(cs.accentColor):cs.line2On&&li&&!e.chat?css(cs.line2Color):null; if(k)keys.set(w.start,k); return {t:w.accent&&cs.accCase==="typed"?w.text:up(w.text),s:w.start};})));});
+  return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys,sc};}
 function paint(g,B,t,playing){if(!B||!B.ev.length)return; ctx=g; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; g.save(); try{drawCaptions(t,B.dur,g,1080,1920);}catch(e){console.error(e);} g.restore(); ctx=G0;}
 const G0=canvas.getContext("2d");
 
@@ -153,27 +159,31 @@ const modes=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttrib
 $("mode").onclick=e=>{const b=e.target.closest("button"); if(b){S.loop=+b.dataset.l; save(); modes(); if(ended){t=0; ended=false;} run=true; dirty=true;}};
 $("scr").oninput=e=>{run=false; ended=false; t=e.target.value/1000*(B?B.dur:1); dirty=true;};
 $("full").onclick=()=>{const p=$("phone").requestFullscreen&&$("phone").requestFullscreen(); if(p)p.catch(()=>{$("full").title="Тут не вийде: відкрий сторінку окремо";});};
-{let y0=null,v0=0; const V=()=>+OV(cur).y||(BY[cur].k==="kin"?1037:STY[cur].margin_bottom); // the caption is dragged up and down with the mouse
-  canvas.style.cursor="ns-resize"; canvas.onpointerdown=e=>{if(e.pointerType!=="mouse")return; y0=e.clientY; v0=V(); canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(y0==null)return; const v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)*1920/canvas.clientHeight))); setOv(cur,"y",v); rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}}; canvas.onpointerup=canvas.onpointercancel=()=>{if(y0!=null){y0=null; sets();}};}
+{let y0=null,v0=0; const V=()=>+OV(cur).y||y0of(cur); let x0=0,h0=0; // dragged with the mouse: up and down, a kinetic one sideways too
+  canvas.onpointerdown=e=>{if(e.pointerType!=="mouse")return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(y0==null)return; const v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)*1920/canvas.clientHeight))); setOv(cur,"y",v); if(BY[cur].k==="kin"){const h=Math.round(Math.max(-400,Math.min(400,h0+(e.clientX-x0)*1080/canvas.clientWidth))); setOv(cur,"x",Math.abs(h)<12?null:h); const q=$("r_x"); if(q){q.value=h; q.nextElementSibling.textContent=xs(h);}} rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}}; canvas.onpointerup=canvas.onpointercancel=()=>{if(y0!=null){y0=null; sets();}};}
 
 /* ---- replicas, like Assembler's Captions panel */
 let edit=-1; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
 function reps(){const x=BY[cur], P=$("reps");
   if(x.k==="title"){const T=S.tit.join(" ").trim().split(/\s+/); P.innerHTML=`<h3>Заголовок</h3><p class="hint">${one(cur)?"Натисни на слово, яке обвести.":"Другий рядок пишеться другим шрифтом."}</p><label class="fl">Перший рядок<input class="ttl" id="t0"></label><label class="fl">Другий рядок<input class="ttl" id="t1"></label>${one(cur)?'<div class="ws" id="tws">'+T.map((w,i)=>`<button data-w="${i}" class="${i===(S.tk!=null&&S.tk<T.length?S.tk:T.length-1)?"key":""}">${esc(w)}</button>`).join("")+"</div>":""}`; $("t0").value=S.tit[0]; $("t1").value=S.tit[1]; return;}
   const chat=cur==="cap-chat-bubble";
-  P.innerHTML=`<h3>Репліки</h3><p class="hint">${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб зробити його головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><button class="tc" title="Показати звідси"></button><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':'<div class="ws">'+r.t.trim().split(/\s+/).filter(Boolean).map((w,j)=>`<button data-w="${j}">${esc(w)}</button>`).join("")+"</div>"}</li>`).join("")}</ol>
+  P.classList.toggle("lb",STY[cur].karaoke.scope==="line"); P.innerHTML=`<h3>Репліки</h3><p class="hint">Кожен блок показує титр так, як він стоїть на екрані. ${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб зробити його головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><div class="scs"></div><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':""}</li>`).join("")}</ol>
   <div class="addr"><button class="btn" data-a="add">＋ Репліка</button><button class="btn" data-a="smp">Повернути приклад</button></div>
   <details><summary>Вставити весь скрипт</summary><textarea id="scrpt" placeholder="Кожен рядок стане окремою реплікою" aria-label="Скрипт"></textarea><button class="btn" data-a="scr">Приміряти</button></details>`;
   if(edit>=0){const i=P.querySelector(".rp input"); if(i){i.value=S.rep[edit].t; i.focus();}} marks();}
-function marks(){if(!B||BY[cur].k==="title")return; document.querySelectorAll("#reps .rp").forEach((c,i)=>{const w=B.W.filter(w=>w.ri===i); c.querySelector(".tc").textContent=w.length?tc(w[0].start)+" – "+tc(w[w.length-1].end-(i===S.rep.length-1?.9:0)):"порожньо"; c.querySelectorAll("[data-w]").forEach((b,j)=>b.classList.toggle("key",!!w[j]&&B.keys.has(w[j].start)));}); act=-2; lit();}
-function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(k===act)return; act=k; const w=B.W[k];
-  document.querySelectorAll("#reps .rp").forEach((c,i)=>{c.classList.toggle("on",!!w&&w.ri===i); c.querySelectorAll("[data-w]").forEach((b,j)=>b.classList.toggle("now",!!w&&w.ri===i&&w.wi===j));});}
+const lum=c=>{const m=c[0]==="#"?hexToRgb(c):c.match(/\d+/g).map(Number); return (m[0]*.3+m[1]*.59+m[2]*.11)/255;}, ink=c=>c?`color:${c}${lum(c)<.34?";background:#efe6ee":""}`:"";
+function marks(){if(!B)return; const at=new Map(B.W.map(w=>[w.start,w]));
+  if(BY[cur].k==="title"){document.querySelectorAll("#tws .key").forEach(b=>b.style.cssText=ink([...B.keys.values()][0])); return;}
+  document.querySelectorAll("#reps .rp").forEach((c,i)=>{const M=B.sc.filter(x=>x.L.some(l=>l&&l.some(w=>(at.get(w.s)||{}).ri===i)));
+    c.querySelector(".scs").innerHTML=M.length?M.map(x=>{const L=x.L.filter(Boolean), n=L.flat().length, s=L[0][0].s; return `<div class="sc${n===1?" one":""}" data-s="${s}"><button class="tc" data-s="${s}" title="Показати звідси">${tc(s)}${n===1?"":" – "+tc(x.end)}</button>${L.map(l=>`<div class="ws">${l.map(w=>`<button data-s="${w.s}" data-w="${(at.get(w.s)||{}).wi??-1}" class="${w.big?"big":""}" style="${ink(B.keys.get(w.s))}">${esc(w.t)}</button>`).join("")}</div>`).join("")}</div>`;}).join(""):'<div class="sc"><span class="tc">порожньо</span></div>';}); act=-2; lit();}
+function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(k===act)return; act=k; const w=B.W[k], P=$("reps");
+  P.querySelectorAll(".now").forEach(b=>b.classList.remove("now")); P.querySelectorAll(".sc.on,.ws.on").forEach(b=>b.classList.remove("on")); if(!w)return; const b=P.querySelector(`.ws [data-s="${w.start}"]`); if(b){b.classList.add("now"); b.closest(".sc").classList.add("on"); b.closest(".ws").classList.add("on");}}
 let tm=0; const retext=()=>{save(); clearTimeout(tm); tm=setTimeout(()=>{rebuild(); recard();},350);};
 $("reps").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const c=b.closest(".rp"), i=c?+c.dataset.i:-1, a=b.dataset.a;
   if(b.closest("#tws")){S.tk=+b.dataset.w; save(); reps(); rebuild(); recard(); return;}
-  if(b.className==="tc"){const w=B&&B.W.find(w=>w.ri===i); if(w){t=Math.max(0,w.start-.05); run=true; ended=false; dirty=true;} return;}
-  if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); const w=B&&B.W.find(w=>w.ri===i); rebuild(true).then(()=>{if(w){t=Math.max(0,w.start-.05); run=true; ended=false;}}); recard(); return;}
+  if(b.className==="tc"){t=Math.max(0,+b.dataset.s-.05); run=true; ended=false; dirty=true; return;}
+  if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w; if(j<0)return; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); const at=+b.closest(".sc").dataset.s, z=run&&!ended; rebuild(true).then(()=>{if(!z){t=B.sc.filter(x=>x.L.flat().some(w=>w.s<=+b.dataset.s+.001)).pop().end-.06; ended=false; run=false; dirty=true;}}); recard(); return;}
   if(a==="edit"){edit=edit===i?-1:i; reps();}
   else if(a==="del"){S.rep.splice(i,1); edit=-1; reps(); retext();}
   else if(a==="side"){const w=B&&B.W.find(w=>w.ri===i), v=w&&B.ev.find(v=>v.lines.flat()[0].start===w.start); S.rep[i].s=v&&v.chat&&v.chat.me?"l":"r"; retext();}
@@ -186,24 +196,28 @@ $("reps").addEventListener("change",e=>{if(e.target.id==="t0"||e.target.id==="t1
 
 /* ---- settings */
 const own2=id=>{const A=STY[id].animation||{}; return MO.findIndex(m=>m[1]===(A.in||"none")&&m[2]===(A.type||"none")&&m[3]===(A.out||"none"));};
-const pickF=(k,l,v,none)=>`<label class="fl">${l}<select data-f="${k}">${none?`<option value="">${none}</option>`:""}${FL.map(([f,n])=>`<option value="${esc(f)}"${f===v?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
-function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur==="cap-chat-bubble", kf=K?kinCfg(s).fonts:null, y=+o.y||(K?1037:s.margin_bottom), nat=own2(cur), G=D.filter(z=>z.k===x.k&&VAR.has(z.id));
+const pickF=(k,l,v,none)=>`<div class="fl"><span id="l_${k}">${l}</span><div class="fp" data-fp="${k}"><button class="fn" data-fk="${k}" aria-describedby="l_${k}">${v?esc(fname(v)):none}</button><button data-st="-1" aria-label="Попередній шрифт">▲</button><button data-st="1" aria-label="Наступний шрифт">▼</button><span class="all">☰<select data-f="${k}" aria-label="${l}: увесь список">${none?`<option value="">${none}</option>`:""}${FL.map(([f,n])=>`<option value="${esc(f)}"${f===v?" selected":""}>${esc(n)}</option>`).join("")}</select></span></div></div>`;
+// up and down: the next font, at once, and the picture stays where it is
+let ft=0; function fstep(k,d){const P=$("sets").querySelector(`[data-fp="${k}"]`), E=P.querySelector("select"), n=E.options.length, i=(E.selectedIndex+d+n)%n; E.selectedIndex=i; setOv(cur,k,E.value); P.querySelector(".fn").textContent=E.options[i].text; rebuild(true); [1,2].forEach(j=>{const f=E.options[(i+d*j+n*2)%n].value; if(f)loadFont(f);}); undo(); clearTimeout(ft); ft=setTimeout(()=>recard(cur),350);}
+const undo=()=>{const v=$("sets").querySelector(".svs"); if(S.ov[cur]&&!v.querySelector("[data-x]"))v.insertAdjacentHTML("afterbegin",'<button class="btn" data-x="1">Скинути зміни</button>');};
+$("sets").addEventListener("keydown",e=>{const k=e.target.dataset.fk||(e.target.dataset.st&&e.target.closest(".fp").dataset.fp); if(k&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault(); fstep(k,e.key==="ArrowDown"?1:-1);}});
+function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur==="cap-chat-bubble", kf=K?kinCfg(s).fonts:null, y=+o.y||y0of(cur), nat=own2(cur), G=D.filter(z=>z.k===x.k&&VAR.has(z.id));
   $("sets").innerHTML=`<h3>Налаштування</h3><p class="hint">Зміни видно одразу. Дизайнер отримає лише те, що ти змінив.</p>`
   +(VAR.has(cur)?`<div class="st"><h4>Варіант</h4><select id="vr" aria-label="Варіант">${G.map(z=>`<option value="${z.id}"${z.id===cur?" selected":""}>${z.n}</option>`).join("")}</select></div>`:"")
   +(chat?`<div class="st"><h4>Розмова починається</h4><div class="cp">${[["","Зліва"],["start-right","Справа"],["left","Усе зліва"],["right","Усе справа"]].map(([v,l])=>`<button data-s="${v}" aria-pressed="${(o.side||"")===v}">${l}</button>`).join("")}</div></div>`:
   `<div class="st"><h4>Анімація</h4><div class="cp"><button data-m="" aria-pressed="${o.an==null}">Як у стилі${nat>=0?": "+MO[nat][0]:""}</button>${MO.map((m,i)=>(m[4]&&!K)||i===nat?"":`<button data-m="${i}" aria-pressed="${o.an===i}">${m[0]}</button>`).join("")}</div></div>`)
-  +`<div class="st"><h4>Шрифти</h4>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
+  +`<div class="st"><h4>Шрифти</h4><p class="hint">Натисни на назву й гортай стрілками ↑ ↓</p>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
   +`<div class="st"><h4>Кольори</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${l}</label>`).join("")}</div></div>`
-  +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],["tempo","Темп",60,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="y"?Math.round(v/19.2):v}${u}</output></label>`).join("")}</div>`
+  +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],...(K?[["x","Вбік",-400,400,+o.x||0,""]]:[]),["tempo","Темп",60,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="x"?xs(v):(k==="y"?Math.round(v/19.2):v)+u}</output></label>`).join("")}</div>`
   +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">Скинути зміни</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>Зберегти GIF</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="Дизайнер відкриє його в Assembler: Import preset">Файл стилю для дизайнера</button>`}</div>`;}
 let dl=null; const redo=()=>{rebuild(); recard(cur);};
-$("sets").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+$("sets").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const d=b.dataset; if(d.st){const P=b.closest(".fp"); fstep(P.dataset.fp,+d.st); P.querySelector(".fn").focus({preventScroll:true}); return;} if(d.fk){b.focus(); return;}
   if(d.m!=null){setOv(cur,"an",d.m===""?null:+d.m); sets(); redo();} else if(d.s!=null){setOv(cur,"side",d.s); S.rep.forEach(r=>delete r.s); save(); sets(); redo();}
-  else if(d.x){delete S.ov[cur]; save(); sets(); redo();} else if(b.id==="gif")gif(b); else if(b.id==="jsn")jsn(b);};
+  else if(d.x){delete S.ov[cur]; save(); sets(); rebuild(true); recard(cur);} else if(b.id==="gif")gif(b); else if(b.id==="jsn")jsn(b);};
 let ct=0; $("sets").addEventListener("input",e=>{if(e.target.id==="vr"){stage(e.target.value,1); $("vr").focus(); return;} const d=e.target.dataset, v=e.target.value;
-  if(d.f)setOv(cur,d.f,v); else if(d.c)setOv(cur,"c_"+d.c,v); else if(d.r==="tempo"){S.tempo=v/100; save();} else if(d.r)setOv(cur,d.r,+v); else return;
-  if(d.r)e.target.nextElementSibling.textContent=(d.r==="y"?Math.round(v/19.2):v)+"%"; if(d.f)redo(); else {rebuild(true); clearTimeout(ct); ct=setTimeout(()=>recard(cur),300);}});
-$("sets").addEventListener("change",()=>{const y=$("sets").scrollTop, a=document.activeElement, k=a&&a.dataset&&(a.dataset.f||a.dataset.c||a.dataset.r), w=a&&a.type==="color"; if(!w){sets(); $("sets").scrollTop=y; if(k){const n=$("sets").querySelector(`[data-f="${k}"],[data-c="${k}"],[data-r="${k}"]`); if(n)n.focus();}} else if(!$("sets").querySelector("[data-x]"))$("sets").querySelector(".svs").insertAdjacentHTML("afterbegin",'<button class="btn" data-x="1">Скинути зміни</button>');});
+  if(d.f)setOv(cur,d.f,v); else if(d.c)setOv(cur,"c_"+d.c,v); else if(d.r==="tempo"){S.tempo=v/100; save();} else if(d.r)setOv(cur,d.r,d.r==="x"&&Math.abs(v)<12?null:+v); else return;
+  if(d.r)e.target.nextElementSibling.textContent=d.r==="x"?xs(v):(d.r==="y"?Math.round(v/19.2):v)+"%"; {rebuild(true); clearTimeout(ct); ct=setTimeout(()=>recard(cur),300);}});
+$("sets").addEventListener("change",()=>{const y=$("sets").scrollTop, a=document.activeElement, k=a&&a.dataset&&(a.dataset.f||a.dataset.c||a.dataset.r), w=a&&a.type==="color"; if(!w){sets(); $("sets").scrollTop=y; if(k){const n=$("sets").querySelector(`[data-f="${k}"],[data-c="${k}"],[data-r="${k}"]`); if(n)n.focus();}} else undo();});
 $("tabs").onclick=e=>{const b=e.target.closest("button"); if(b)document.querySelectorAll("#tabs button").forEach(x=>{x.setAttribute("aria-pressed",x===b); $(x.dataset.t).classList.toggle("off",x!==b);});};
 
 /* ---- saving */
@@ -217,12 +231,12 @@ async function jsn(b){try{await dl.save({filename:fileN(cur)+".json",data:new Bl
 
 /* ---- the grid: every card is drawn by the same engine, with the person's text */
 function chips(){const c=k=>k==="all"?D.length:k==="new"?D.filter(x=>x.w).length:D.filter(x=>x.k===k).length;
-  $("kinds").innerHTML=[["all","Усі"],["new","Нові"],["cap","Captions"],["kin","Kinetic"],["title","Title"]].map(([k,l])=>`<button data-k="${k}" aria-pressed="${kind===k}">${l}<small>${c(k)}</small></button>`).join("");
+  $("kinds").innerHTML=[["all","Усі"],["new","Нові"],["cap","Captions"],["kin","Kinetic"],["title","Title"]].map(([k,l])=>`<button data-k="${k}" aria-pressed="${kind===k}">${TINT[k]?`<i class="dot" style="--c:${TINT[k]}"></i>`:""}${l}<small>${c(k)}</small></button>`).join("");
   $("moods").innerHTML=Object.entries(MOOD).map(([k,l])=>`<button data-m="${k}" aria-pressed="${mood===k}">${l}</button>`).join("");}
 const has=id=>sel.some(x=>x.id===id), shown=()=>["cap","kin","title"].flatMap(k=>{const g=D.filter(x=>x.k===k&&(kind==="all"||(kind==="new"?x.w:x.k===kind))&&(!mood||x.m===mood)&&(!q||(x.n+" "+x.d).toLowerCase().includes(q))); return [...g.filter(x=>!VAR.has(x.id)),...g.filter(x=>VAR.has(x.id))];});
 const card=x=>`<div class="card${x.id===cur?" cur":""}" data-id="${x.id}"><button class="see" aria-label="Приміряти ${x.n}"><span class="pv"><canvas width="440" height="330"></canvas>${x.w?'<span class="new">NEW</span>':""}</span><span class="cap">${x.n}<i>${x.d}</i></span></button><button class="add" aria-pressed="${has(x.id)}" aria-label="Вибрати ${x.n}"><span>${has(x.id)?"✓":"+"}</span></button></div>`;
 function list(){const L=shown(); see.disconnect(); hover=null;
-  $("list").innerHTML=L.length?["cap","kin","title"].map(k=>{const g=L.filter(x=>x.k===k), a=g.filter(x=>!VAR.has(x.id)), v=g.filter(x=>VAR.has(x.id)); return g.length?`<h3 class="grp">${KIND[k][0]}</h3><p class="gnote">${KIND[k][1]}</p>${a.length?`<div class="grid">${a.map(card).join("")}</div>`:""}${v.length?`<div class="vars"><h4>${VN[k][0]}</h4><p class="gnote">${VN[k][1]}</p><div class="grid">${v.map(card).join("")}</div></div>`:""}`:"";}).join(""):'<p class="none">Такого стилю немає. Зніми один із фільтрів або зміни пошук.</p>';
+  $("list").innerHTML=L.length?["cap","kin","title"].map(k=>{const g=L.filter(x=>x.k===k), a=g.filter(x=>!VAR.has(x.id)), v=g.filter(x=>VAR.has(x.id)); return g.length?`<h3 class="grp" style="--c:${TINT[k]}">${KIND[k][0]}</h3><p class="gnote">${KIND[k][1]}</p>${a.length?`<div class="grid">${a.map(card).join("")}</div>`:""}${v.length?`<div class="vars"><h4>${VN[k][0]}</h4><p class="gnote">${VN[k][1]}</p><div class="grid">${v.map(card).join("")}</div></div>`:""}`:"";}).join(""):'<p class="none">Такого стилю немає. Зніми один із фільтрів або зміни пошук.</p>';
   document.querySelectorAll(".card").forEach(e=>see.observe(e));}
 const pad=document.createElement("canvas"); pad.width=1080; pad.height=1920; const pg=pad.getContext("2d");
 const lo=document.createElement("canvas"); lo.width=108; lo.height=192; const lg=lo.getContext("2d",{willReadFrequently:true});
@@ -239,7 +253,8 @@ let hover=null,h0=0; function live(now){if(!hover)return; const X=hover._x; if(X
 $("list").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||still)return; const c=e.target.closest(".card"); if(c===hover)return; const p=hover; hover=c; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false); if(c&&!p){h0=performance.now(); requestAnimationFrame(live);} else h0=performance.now();});
 $("list").addEventListener("pointerleave",()=>{const p=hover; hover=null; if(p&&p._x&&p._x.ev)cardPaint(p.querySelector("canvas"),p._x,bestT(p._x),false);});
 
-function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
+const seen={cap:"cap-orange-keyword",kin:"kin-letter-trail",title:"title-slanted-ribbon"}; $("kt").onclick=e=>{const b=e.target.closest("button"); if(b&&b.dataset.k!==BY[cur].k)stage(seen[b.dataset.k],1);};
+function stage(id,jump){cur=id; const x=BY[id]; $("nm").textContent=x.n; $("ds").textContent=x.d; $("show").style.setProperty("--k",TINT[x.k]); seen[x.k]=id; $("kt").innerHTML=["cap","kin","title"].map(k=>`<button data-k="${k}" aria-pressed="${k===x.k}" style="--c:${TINT[k]}"><b>${KIND[k][0]}</b> ${SHORT[k]}</button>`).join(""); canvas.style.cursor=x.k==="kin"?"move":"ns-resize"; $("wy").textContent=`В Assembler: Style → ${KIND[x.k][0]} → ${x.n}`;
   $("pick").textContent=has(id)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(id)); document.querySelectorAll(".card").forEach(c=>c.classList.toggle("cur",c.dataset.id===id));
   edit=-1; reps(); sets(); $("sets").scrollTop=0; rebuild();
   if(jump){history.replaceState(null,"","#"+id); if(jump===2)$("show").scrollIntoView({behavior:still?"auto":"smooth",block:"start"});}}
@@ -248,13 +263,13 @@ function step(d){const L=shown(); if(!L.length)return; const i=L.findIndex(x=>x.
 /* ---- the note for the designer */
 function changes(id){const o=OV(id), x=BY[id], C=Object.fromEntries(colorsOf(id).map(c=>[c[0],c[1]])), r=[], k2=x.k==="title"&&!one(id)?"другий рядок":"ключове слово";
   if(o.f1)r.push("шрифт "+fname(o.f1)); if(o.f2)r.push(k2+": "+fname(o.f2)); [["f_hero","головні слова"],["f_mid","акцент"],["f_small","решта слів"]].forEach(([k,l])=>{if(o[k])r.push(l+": "+fname(o[k]));});
-  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу");
+  for(const k in o)if(k.startsWith("c_")&&C[k.slice(2)])r.push(C[k.slice(2)].toLowerCase()+" "+o[k].toUpperCase()); if(o.an!=null&&MO[o.an])r.push("анімація "+MO[o.an][0]); if(o.sz&&o.sz!==100)r.push("розмір "+o.sz+"%"); if(o.y)r.push("висота "+Math.round(o.y/19.2)+"% від низу"); else if(x.k==="title")r.push("угорі кадру"); if(o.x)r.push("зсунути "+(o.x<0?"ліворуч":"праворуч")+" на "+Math.round(Math.abs(o.x)/10.8)+"% ширини");
   if(o.side)r.push({"start-right":"розмова починається справа",left:"усі репліки зліва",right:"усі репліки справа"}[o.side]); return r.join(", ");}
 const text=()=>"Титри для ролика (стилі з Assembler):\n"+sel.map(x=>{const c=changes(x.id); return `• ${WHERE[x.w]}: ${KIND[BY[x.id].k][0]} → ${BY[x.id].n}${x.t.trim()?" ("+x.t.trim()+")":""}${c?"\n  Змінити: "+c:""}\n  ${PAGE}#${x.id}`;}).join("\n");
 function toggle(id){if(has(id))sel=sel.filter(x=>x.id!==id); else sel.push({id,w:DEF[BY[id].k],t:""}); save(); tray(); $("pick").textContent=has(cur)?"Вибрано ✓":"Вибрати"; $("pick").classList.toggle("on",has(cur));
   document.querySelectorAll(".card").forEach(c=>{const b=c.querySelector(".add"),h=has(c.dataset.id); b.setAttribute("aria-pressed",h); b.firstChild.textContent=h?"✓":"+";});}
 function tray(){$("tray").hidden=!sel.length; $("cnt").textContent="Вибрано: "+sel.length; if(!sel.length&&$("dlg").open)$("dlg").close();}
-function dlg(){$("sel").innerHTML=sel.map((x,i)=>`<div class="li"><img alt="" id="i${i}"><div><b>${BY[x.id].n}</b>${KIND[BY[x.id].k][0]}<small>${esc(changes(x.id))}</small></div><button data-rm="${x.id}" aria-label="Прибрати ${BY[x.id].n}">×</button><div class="f"><select data-i="${i}" id="w${i}" aria-label="Де в ролику">${WHERE.map((w,j)=>`<option value="${j}"${j===x.w?" selected":""}>${w}</option>`).join("")}</select><input data-i="${i}" id="n${i}" placeholder="Коментар, якщо треба" aria-label="Коментар"></div></div>`).join("");
+function dlg(){$("sel").innerHTML=sel.map((x,i)=>`<div class="li"><img alt="" id="i${i}"><div><b>${BY[x.id].n}</b><i class="kd" style="--c:${TINT[BY[x.id].k]}">${KIND[BY[x.id].k][0]}</i><small>${esc(changes(x.id))}</small></div><button data-rm="${x.id}" aria-label="Прибрати ${BY[x.id].n}">×</button><div class="f"><select data-i="${i}" id="w${i}" aria-label="Де в ролику">${WHERE.map((w,j)=>`<option value="${j}"${j===x.w?" selected":""}>${w}</option>`).join("")}</select><input data-i="${i}" id="n${i}" placeholder="Коментар, якщо треба" aria-label="Коментар"></div></div>`).join("");
   sel.forEach(async(x,i)=>{$("n"+i).value=x.t; const X=await build(x.id,1), c=document.createElement("canvas"); c.width=228; c.height=171; cardPaint(c,X,bestT(X),false); const m=$("i"+i); if(m)m.src=c.toDataURL("image/jpeg",.85);}); $("out").textContent=text(); $("copy").textContent="Скопіювати";}
 $("kinds").onclick=e=>{const b=e.target.closest("button"); if(b){kind=b.dataset.k; chips(); list();}};
 $("moods").onclick=e=>{const b=e.target.closest("button"); if(b){mood=mood===b.dataset.m?"":b.dataset.m; chips(); list();}};

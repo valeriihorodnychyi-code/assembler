@@ -30,9 +30,15 @@ button{cursor:pointer}
 .top{padding-block:clamp(18px,2.4vw,30px) 16px}
 .top h1{font-size:clamp(32px,4.2vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
 .top p{margin:0;max-width:110ch;color:var(--dim)}
-.show{background:#33283a;border-radius:18px;color:#fff;color-scheme:dark;--cw:clamp(236px,min(29vw,calc((100vh - 345px)*.5625)),372px)}
+.show{background:#33283a;border-radius:20px;color:#fff;color-scheme:dark;--cw:clamp(236px,min(29vw,calc((100vh - 400px)*.5625)),372px)}
+.show{border:3px solid var(--k,#8d7a94);transition:border-color .2s}
+.kt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 4px 0}
+.kt button{min-height:46px;border:0;border-radius:12px;background:#241b29;color:var(--c);font-size:15px;line-height:1.2;padding:6px 10px}
+.kt button b{font-size:18px;font-weight:800;margin-right:4px}
+.kt button:hover{background:#4b3c53}
+.kt button[aria-pressed=true]{background:var(--c);color:#1b151d}
 .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:16px 20px 12px}
-.hd h2{margin:0;font-size:clamp(25px,2.8vw,34px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
+.hd h2{color:var(--k);margin:0;font-size:clamp(25px,2.8vw,34px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
 .hd p{margin:0;flex:1 1 260px;font-size:15px;line-height:1.35;color:#d9cddc}
 .hd p b{display:block;color:#fff;font-weight:600}
 .show .btn{background:transparent;border-color:#8d7a94;color:#fff}
@@ -64,8 +70,8 @@ button{cursor:pointer}
 .bgs input{position:absolute;opacity:0;width:1px;height:1px}
 .tabs{display:none}
 @media(max-width:1040px){.hd p{order:3;flex-basis:100%}}
-@media(max-width:1040px){.show{--cw:clamp(236px,min(42vw,calc((100vh - 345px)*.5625)),350px)}.desk{grid-template-columns:var(--cw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.mid{grid-row:1/3}.tabs{display:flex;margin:12px 14px 0;grid-column:2}.desk{background:#3d3045}.tabs.two{background:#241b29}.pan{grid-column:2;height:calc(var(--cw)*1.7778 + 104px)}.pan.off{display:none}}
-@media(max-width:600px){.desk{grid-template-columns:minmax(0,1fr)}.mid{grid-row:auto;order:-1}.hd p{order:3}.phone{width:min(62vw,46vh);margin:12px auto 0;border-radius:10px;overflow:hidden}.tabs,.pan{grid-column:1}.pan{height:auto;max-height:none}.show{margin-inline:-8px}}
+@media(max-width:1040px){.show{--cw:clamp(236px,min(42vw,calc((100vh - 400px)*.5625)),350px)}.desk{grid-template-columns:var(--cw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.mid{grid-row:1/3}.tabs{display:flex;margin:12px 14px 0;grid-column:2}.desk{background:#3d3045}.tabs.two{background:#241b29}.pan{grid-column:2;height:calc(var(--cw)*1.7778 + 104px)}.pan.off{display:none}}
+@media(max-width:600px){.desk{grid-template-columns:minmax(0,1fr)}.mid{grid-row:auto;order:-1}.hd p{order:3}.kt button{font-size:0;padding:4px}.kt button b{margin:0;font-size:17px}.phone{width:min(62vw,46vh);margin:12px auto 0;border-radius:10px;overflow:hidden}.tabs,.pan{grid-column:1}.pan{height:auto;max-height:none}.show{margin-inline:-8px}}
 </style>
 <header class="wrap top">
   <h1>Стилі титрів Assembler</h1>
@@ -74,6 +80,7 @@ button{cursor:pointer}
 <main>
 <section class="wrap">
   <div class="show" id="show">
+    <div class="kt" id="kt"></div>
     <div class="hd">
       <button class="btn ar" id="prev" aria-label="Попередній стиль">‹</button><button class="btn ar" id="next" aria-label="Наступний стиль">›</button>
       <h2 id="nm"></h2><p><b id="ds"></b><span id="wy"></span></p>
@@ -95,20 +102,35 @@ button{cursor:pointer}
 
 <style>
 .rl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.rp{background:#4b3c53;border-radius:11px;padding:8px 6px 8px 11px;border:2px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
-.rp.on{border-color:#ffd84a}
-.rp .tc{border:0;background:none;padding:0;text-align:left;color:#cdbfd1;font-size:14px;font-variant-numeric:tabular-nums;min-height:28px}
-.rp .tc:hover{color:#fff}
+.rp{background:#4b3c53;border-radius:11px;padding:5px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px}
+.scs{display:flex;flex-wrap:wrap;gap:4px}
+.sc{flex:1 1 100%;border:2px solid transparent;border-radius:8px;padding:2px 6px 6px}
+.sc.one{flex:0 1 auto;padding:0 4px 2px}
+.sc+.sc:not(.one){border-top-color:#665572;border-top-left-radius:0;border-top-right-radius:0}
+.sc.on,.sc+.sc.on{border-color:#fff;border-radius:8px}
+.sc .tc{border:0;background:none;padding:0 4px;text-align:left;color:#cdbfd1;font-size:14px;font-variant-numeric:tabular-nums;min-height:26px;display:block}
+.sc button.tc:hover{color:#fff}
 .rp .tl{display:flex}
-.rp .tl button{border:0;background:none;width:34px;height:32px;padding:0;color:#cdbfd1;font-size:17px;border-radius:7px}
+.rp .tl button{border:0;background:none;width:32px;height:32px;padding:0;color:#cdbfd1;font-size:17px;border-radius:7px}
 .rp .tl button:hover{background:#5d4c66;color:#fff}
-.ws{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}
-.ws button{border:0;background:none;border-radius:7px;padding:4px 6px;font-size:17px;font-weight:600;line-height:1.25;min-height:34px;overflow-wrap:anywhere}
-.ws button:hover{background:#5d4c66}
-.ws button.key{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:#ff7a5f}
-.ws button.now{background:#ffd84a;color:#1b151d}
+.ws{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1px}
+.ws button{border:0;background:none;border-radius:6px;padding:1px 4px;font-size:17px;font-weight:600;line-height:1.3;min-height:29px;overflow-wrap:anywhere}
+.ws button.big{font-size:21px;font-weight:800}
+.ws button.key{font-weight:800}
+.ws button:hover{box-shadow:inset 0 0 0 1.5px #a894af}
+.lb .ws button{font-weight:400}.lb .ws.on button{font-weight:800}
+.ws button.now{box-shadow:inset 0 0 0 2px #fff}
 .rp input,.pan textarea,.pan select,.pan .ttl{width:100%;min-height:44px;background:#2b2131;border:1.5px solid #7d6b85;border-radius:9px;padding:8px 10px;font-size:16px}
 .rp input{grid-column:1/-1}
+.fp{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;background:#2b2131;border:1.5px solid #7d6b85;border-radius:9px;overflow:hidden}
+.fp:focus-within{border-color:#fff}
+.fp button,.fp .all{border:0;background:none;min-height:44px;padding:0;font-size:15px}
+.fp .fn{text-align:left;padding:0 10px;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp .fn:focus{outline:0;background:#57475f}
+.fp button:not(.fn),.fp .all{border-left:1px solid #57475f}
+.fp button:hover,.fp .all:hover{background:#4b3c53}
+.fp .all{position:relative;display:grid;place-items:center}
+.fp .all select{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer;padding:0}
 .pan textarea{min-height:120px;resize:vertical;display:block;margin:8px 0}
 .addr{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pan details{margin-top:8px}.pan summary{cursor:pointer;font-weight:600;min-height:36px}
@@ -139,6 +161,8 @@ button{cursor:pointer}
 .mood{padding-block:4px 18px}
 .mood button{padding:6px 13px;font-weight:500;font-size:15px}
 .grp{margin:26px 0 4px;font-size:27px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.grp::before{content:"";display:inline-block;width:20px;height:20px;border-radius:6px;background:var(--c);margin-right:10px;vertical-align:-1px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--c);margin-right:7px}
 .gnote{margin:0 0 14px;color:var(--dim);max-width:70ch}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:18px 14px}
 .vars{background:var(--soft);border-radius:16px;padding:16px 18px 18px;margin-top:20px}
@@ -183,6 +207,7 @@ dialog .where{margin:0 0 14px;background:var(--soft);border-radius:10px;padding:
 .li{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:10px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .li img{width:76px;border-radius:7px;display:block}
 .li b{display:block;line-height:1.2}
+.kd{font-style:normal;font-size:14px;font-weight:700;background:var(--c);color:#1b151d;border-radius:6px;padding:1px 8px}
 .li small{display:block;font-size:14px;line-height:1.3;color:var(--dim)}
 .li .f{display:flex;gap:8px;grid-column:1/-1}
 .li select,.li input{min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);padding:6px 10px;font-size:16px}

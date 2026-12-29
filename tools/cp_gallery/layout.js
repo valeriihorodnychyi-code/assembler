@@ -60,7 +60,7 @@ function fitSafe(l,m){const X=l.words.map(p=>[540+p.x,540+p.x+mLen(p.font,p.size
 const mergeD=(a,b)=>{const o={...a}; for(const k in b)o[k]=b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a&&typeof a[k]==="object"&&!Array.isArray(a[k])&&a[k]?mergeD(a[k],b[k]):b[k]; return o;};
 const kinCfg=(st,o)=>({...mergeD(mergeD(mergeD(LDEF,LOOKS[(st.lyrics||{}).look]||LOOKS.serif_bold),st.lyrics||{}),o||{}),_punct:st.punctuation||false});
 function kinEvents(W,st,o){const cfg=kinCfg(st,o), B=splitBlocks(W,cfg), E=[];
-  B.forEach((b,bi)=>{const lay=layoutBlock(b,cfg,bi), nx=B[bi+1], le=b[b.length-1].end, be=nx?(nx[0].start-le<=1.5?nx[0].start:le+.4):le+.4; fitSafe(lay,54);
+  B.forEach((b,bi)=>{const lay=layoutBlock(b,cfg,bi), nx=B[bi+1], le=b[b.length-1].end, be=nx?(nx[0].start-le<=1.5?nx[0].start:le+.4):le+.4; fitSafe(lay,54); if(cfg.dx){const X=lay.words.flatMap(p=>[540+p.x,540+p.x+mLen(p.font,p.size,p.text)]), d=Math.max(24-Math.min(...X),Math.min(1056-Math.max(...X),cfg.dx)); lay.words.forEach(p=>p.x=r1(p.x+d));}
     const lines=[b.map(w=>({...w,text:disp(wt(w),cfg._punct)}))];
     b.forEach((w,k)=>{const e=k+1<b.length?b[k+1].start:be; E.push({start:w.start,end:e<=w.start?w.start+.04:e,lines,active:k,lyric:lay});});}); return E;}
 /* captions: Assembler's own buildEvents, then the key word, the conversation and the last word's time */
