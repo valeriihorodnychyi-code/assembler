@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from . import ffmpeg_utils as ff
 from . import styles as st
 from . import lyrics as _LYR
+from . import chat as _CHAT
 from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png, title_parts, title_frame, title_motion
 from . import lyrics as lyrics_mod
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
@@ -393,6 +394,7 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         tagged[-1][0].pop("_nat_end", None)
     if any(str((s_ or {}).get("cap_col") or "").lower() == "alt" for _e, s_ in tagged):
         _tag_sides(tagged)
+    _CHAT.tag(tagged, cuts)   # 💬 2.34.0
     _anim_fit(tagged)
     _circ = lambda s_: any((a_ or {}).get("motion2") == "circle" for a_ in [s_.get("accent")] + list(s_.get("accents") or []))
     if any(not e.get("lyric") and (_circ(s_) or any(w.get("fx2") == "circle" for ln in e["lines"] for w in ln)) for e, s_ in tagged):   # ◯ 2.32.0: when each caption leaves, so the pen closes its loop in time
@@ -659,7 +661,21 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _gw = next((w for w in (_lay.get("words") or []) if int(w.get("i", -1)) == _act), {})
                     _an = dict(_an, speed=_LYR.glyph_len(_atype, _gw.get("role") == "hero", len(str(_gw.get("text") or ""))) * max(0.3, float(_an.get("speed", 0.3) or 0.3) / 0.3))
                 _fxw = [w for w in (_lay.get("words") or []) if (w.get("fx") or w.get("fx2")) and int(w.get("i", 0)) <= _act] if event.get("lyric") else []
-                if _fxw and _ev_len > 0.04:
+                if event.get("chat"):   # 💬 2.34.0: frame by frame while something moves; a still picture stays on
+                    _was = None
+                    for _k in range(max(1, int(math.ceil(_ev_len * 30 - 1e-6)))):
+                        _tk = float(event["start"]) + _k / 30.0
+                        _a0, _a1 = round(_k / 30.0, 3), round(min(_ev_len, (_k + 1) / 30.0), 3)
+                        _key = _CHAT.state_key(event, _tk)
+                        if _key == _was:
+                            segs[-1] = (segs[-1][0], round(segs[-1][1] + _a1 - _a0, 3))
+                            continue
+                        _was = _key
+                        _fr = f"sub_{i}_{_k}.png"
+                        _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, anim={"chat_t": _tk})
+                        segs.append((_fr, max(0.001, _a1 - _a0)))
+                    _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim)
+                elif _fxw and _ev_len > 0.04:
                     # ✦ a word with its own effect is on screen: the whole event frame by frame (the word
                     # being sung still animates in), at the kinetic frame rate (30 when smooth)
                     _F = _fps if _fps > 0 else 30
@@ -778,7 +794,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                         TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim)
                     segs.append((png, _ev_len))
-                segs = _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps or _pfps, hold=_hold)
+                segs = segs if event.get("chat") else _caption_io(segs, float(event["start"]), _cio[i], _an, sub_dir, i, scale, fps=_fps or _pfps, hold=_hold)
                 for _fn, _dd in segs:
                     f.write(f"file '{_fn}'\n")
                     f.write(f"duration {_dd:.3f}\n")

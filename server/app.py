@@ -3552,6 +3552,7 @@ def api_layout(req: LayoutReq):
                        for w in line] for line in e.get("lines", [])],
             **({"lyric": e["lyric"]} if e.get("lyric") else {}),
             **({"side": e["side"]} if e.get("side") else {}),
+            **({"chat": e["chat"]} if e.get("chat") else {}),   # 💬 2.34.0
             **({"title": e["title"]} if e.get("title") else {}),
             **({"cap_end": e["cap_end"]} if e.get("cap_end") else {}),   # ◯ 2.32.0
             **({"afit": e["afit"]} if e.get("afit") else {}),     # 2.24.4: this caption's word-animation length

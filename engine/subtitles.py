@@ -420,6 +420,7 @@ def build_events(words, limit, text_case="uppercase", replacements=None,
                           "ends_sentence": ends_sentence, "brk": w.get("brk"),
                           **({"comma": True} if raw[-1:] in ",;:" else {}),   # ¶ 2.23.0: a good place to break
                           **({"_i": w["_i"]} if "_i" in w else {}),   # ✨ 2.24.0: the source word's index (capfix)
+                          **({"speaker": w["speaker"]} if w.get("speaker") else {}),   # 💬 2.34.0: whose bubble
                           "accent": (w.get("accent") or False),   # ✦ True / "a1" / "a2"…: which accent
                           "paint": w.get("paint") or None,  # 🎨 a paint of the video palette (colour [+ stroke])
                           **{k_: w[k_] for k_ in ("fx", "fx2", "fxa", "fxs", "fxf", "fxo", "fxc") if w.get(k_) is not None},   # ✦ a word effect (move, look, strength, speed, frame rate, once, marker colour)
@@ -1162,6 +1163,9 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             return filename
         from . import lyrics as _ly
         return _ly.render_png(event, filename, width, height, style_cfg, scale_factor, word_filter=word_filter, anim=anim, fx_t=fx_t, pick=pick, backdrop=backdrop)
+    if event.get("chat") and scrim_only is False and caption_column(width, height, style_cfg, event) is None:   # 💬 2.34.0
+        from . import chat as _ch
+        return width if measure else _ch.render_png(event, filename, width, height, font_path, style_cfg, scale_factor, t=(anim or {}).get("chat_t"))
     col = caption_column(width, height, style_cfg, event)
     if col is not None:
         # ▯ 2.2.7 · 16:9 / 1:1: the caption is laid out in a real 9:16 frame (same wrap, size, plates,

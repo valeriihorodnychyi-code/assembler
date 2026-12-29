@@ -1,7 +1,7 @@
 # Credits
 
 Looks adapted from **AI Video Library** (https://github.com/Aaryan6/ai-video-library): Ink Strip, Quiet Serif, Two Fonts, Orange Keyword,
-Bone + Gold, Marker Word, Scribble Circle (and the drawn loop), Taped Labels, Word Box, and the Kinetic lockups Letter Trail, Slide Stack,
+Bone + Gold, Marker Word, Scribble Circle (and the drawn loop), Taped Labels, Word Box, Chat Bubble, and the Kinetic lockups Letter Trail, Slide Stack,
 Letter Blur, Mixed Lockup, Gold Hero, Reflection. Redrawn for our own render; colours, proportions and timing are theirs.
 
 MIT License. Copyright (c) 2026 Aaryan6

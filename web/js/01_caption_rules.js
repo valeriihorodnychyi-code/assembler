@@ -463,6 +463,7 @@ function render(t,dur){
   ctx.drawImage(_capOff,col.x0,0,col.cw,H);
   const cd=$("capDrag"); if(cd&&cd.style.display!=="none"){cd.style.left=(col.x0/W*100)+"%"; cd.style.width=(col.cw/W*100)+"%";}}
 var _capHit=null;
+const _playNow=()=>typeof video!=="undefined"&&!!video&&videoLoaded&&!video.paused;
 const SOFT_BAND=[[0,0],[.17,.92],[.5,1],[.83,.92],[1,0]];   // = engine SOFT_BAND
 // ✦ 2.20 · right-click a word of a caption (or a caption-title) on the paused frame: no accent → accent 1 → accent 2 … → none.
 // Kinetic captions keep their own right-click (a step up, then the colour). Old ▤ Titles keep theirs.
@@ -512,6 +513,9 @@ function drawCaptions(t,dur,ctx,W,H){
     if(F.acc){if(F.acc.a1){reg(F.acc.a1); s.accFont=F.acc.a1;} if(s.accentsX)s.accentsX=s.accentsX.map(x=>(x&&F.acc[x.id])?(reg(F.acc[x.id]),{...x,accFont:F.acc[x.id]}):x);}}
   if(ev.title)s={...s,karaokeOn:false,kpOn:false,animType:s.animType==="apple"?"apple":"none"};   // ▤ 2.20: a caption marked as a title: all of it at once, nothing word by word (= engine _title_style)
   if(ev.lyric){drawLyric(ev,t,s,W,H,(typeof video!=="undefined"&&video&&videoLoaded&&!video.paused),events);return;}   // 🎵 Lyrics: placed by the server   // whole caption phrase range → highlight the full phrase, not one word
+  if(ev.chat&&s.plateOn&&s.plateShape==="bubble"){const q=drawChat(ev,t,s,W,H,ctx,_playNow());   // 💬 2.34.0: a message bubble (29_chat.js)
+    const cd=$("capDrag"); if(cd){cd.style.top=(Math.max(0,q.top-20)/H*100)+"%"; cd.style.height=((Math.min(H,q.bot+20)-Math.max(0,q.top-20))/H*100)+"%"; cd.style.display="block";}
+    if(ctx.canvas===canvas)_capHit={t,pos:q.pos}; return;}
   // ✦ accent words: own font / size / case — same baseline and line as the caption (= engine)
   // several accents: word.accent = true / "a1" → the main one (s.acc*), "a2"… → s.accentsX (same field names)
   const AXS={a1:s}; (s.accentsX||[]).forEach(x=>{if(x&&x.id&&x.id!=="a1")AXS[x.id]={...s,...x};});
