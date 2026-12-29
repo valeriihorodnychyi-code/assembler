@@ -154,7 +154,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`.
   2.31.0: `spAct()` = what is ON for the text you work on, `spMode()` = the tab you look at (`sp.view`): Kinetic / Title change nothing until a click on a look; the Captions tab turns
   Kinetic off. `spSplit` = where a title's second font starts (`spSplitBest` picks it when a preset is put on), `spVidCols` = band colours from the frame.
-- **A caption is one thing, 2.31.0:** a title pins `lyrOn:false` in its own style (`titlePin`), Kinetic takes the title mark off (`titleOff`). Titles of old projects are touched only
+- **A caption is one thing, 2.31.0:** a title pins `lyrOn:false` in its own style (`titlePin`), Kinetic takes the title mark off (`titleOff`). 2.31.3: a title always goes WITH its look (`titleUndo` / `titleBare`): mark, second font, own style. Titles of old projects are touched only
   when Kinetic is turned on. **A title's band:** `plate.shape` rect / soft / slant, `plate.part` all / first / second (font): `subtitles._draw_bands` = drawCaptions (`SOFT_BAND`).
 - **Mixed formats, 2.28.0:** `rowFmt(h)` (12_assemble.js): clips of different formats in a project → each video in its clip's own format; one format → the
   project's `ratio`. `compose.pillar_width` decides fill or blurred sides by the clip's proportions. Centred captions in 1:1 / 16:9 use the whole frame

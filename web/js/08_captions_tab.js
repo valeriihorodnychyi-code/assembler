@@ -27,11 +27,19 @@ const capIsTitle=c=>!!(c&&c.words.length&&c.words.every(w=>(realWords||[])[w.i]&
    Kinetic on for all text does not repaint it; a title made Kinetic stops being a title. Old projects stay as they were saved. */
 function titlePin(a,b,on){const m=recFor(a,b,on); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}
   m.diff={...(m.diff||{})}; if(on){m.diff.lyrOn=false; return;} delete m.diff.lyrOn; if(!m.name&&!Object.keys(m.diff).length){const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}}
-function titleOff(ks){const ids=new Set(); ks.forEach(k=>{const c=_caps[k]; if(capIsTitle(c))c.words.forEach(w=>ids.add(w.i));}); if(!ids.size)return;
-  commitWords((realWords||[]).map((w,i)=>{const x={...w}; if(ids.has(i))delete x.title; return x;}));}
+/* 2.31.3 (Val: «the title is off, its design stays»): a title is gone WITH its look: its mark, its second font and the line break before
+   it, its own style. One way for every button (the tab on the left, ✕ on the card, right-click, Style, Kinetic). */
+function titleBare(ids){return (realWords||[]).map((w,i,all)=>{if(!ids.has(i))return {...w}; const x={...w}, nx=all[i+1]; if(x.brk==="nl"&&!w.accent&&nx&&nx.accent&&ids.has(i+1))delete x.brk; delete x.title; delete x.accent; return x;});}
+function titleOff(ks){const ids=new Set(); ks.forEach(k=>{const c=_caps[k]; if(!capIsTitle(c))return; c.words.forEach(w=>ids.add(w.i));
+    const arr=curPhraseStyles(); for(let q=arr.length-1;q>=0;q--)if(arr[q]!==(_sentEdit&&_sentEdit.rec)&&arr[q].start>=c.a-0.05&&arr[q].start<c.next-0.01)arr.splice(q,1);});
+  if(ids.size)commitWords(titleBare(ids)); return ids.size;}
+function titleUndo(ks){ks=ks.filter(k=>capIsTitle(_caps[k])); if(!ks.length)return; if(_sentEdit)sentEditDone();   // saved first, so Cmd+Z brings the look back too
+  if(typeof txtSnap==="function")txtSnap("Aa caption again"); titleOff(ks); _capMulti=new Set(); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact(); setTimeout(capPoolPaint,300);
+  if(typeof saveProjectSoon==="function")saveProjectSoon(); setStatus("Aa "+(ks.length>1?ks.length+" titles are captions":"The title is a caption")+" again, as all the others. Cmd+Z brings it back.","ok");}
 document.addEventListener("change",e=>{if(!e.target||e.target.id!=="lyrOn"||!e.target.checked)return;
-  if(typeof titleEditing==="function"&&titleEditing())titleOff([_sentEdit.k]); else if(!_sentEdit)_caps.forEach(c=>{if(capIsTitle(c)){const m=recFor(c.a,c.next,false); if(!m||((m.diff||{}).lyrOn===undefined&&!m.ctrl))titlePin(c.a,c.next,true);}});},true);
-function capTitleSet(k,on){const c=_caps[k]; if(!c||!c.words.length)return; if(typeof txtSnap==="function")txtSnap(on?"▤ title":"Aa caption again");
+  if(typeof titleEditing==="function"&&titleEditing()){const B=_sentEdit.base; titleOff([_sentEdit.k]); _sentEdit.rec.name=null; window._activePreset=null; writeControls(Object.fromEntries(Object.entries(B).filter(([k])=>!/^lyr/.test(k))));}   // its look goes, Kinetic has its own
+  else if(!_sentEdit)_caps.forEach(c=>{if(capIsTitle(c)){const m=recFor(c.a,c.next,false); if(!m||((m.diff||{}).lyrOn===undefined&&!m.ctrl))titlePin(c.a,c.next,true);}});},true);
+function capTitleSet(k,on){if(!on)return titleUndo([k]); const c=_caps[k]; if(!c||!c.words.length)return; if(typeof txtSnap==="function")txtSnap(on?"▤ title":"Aa caption again");
   const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c.a).toFixed(2);
   c.words.forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title;});
   titlePin(c.a,c.next,on); commitWords(ws); _effCache={k:"",t:0,v:null}; if(typeof invalidateLayout==="function")invalidateLayout(); scheduleExact();
@@ -40,7 +48,7 @@ function capTitleSet(k,on){const c=_caps[k]; if(!c||!c.words.length)return; if(t
   else setStatus("Aa Caption "+(k+1)+" is a caption again, word by word.","ok");}
 // ▤ 2.20.1 · several captions → ONE title (one paragraph): every caption from the first to the last selected gets the same mark,
 // so they come as one, without ⊕ merge. Their style: the first one that has its own (else the captions' style), over the whole title.
-function capTitleMany(ks,on){ks=ks.slice().sort((a,b)=>a-b); const k0=ks[0], k1=ks[ks.length-1], c0=_caps[k0], c1=_caps[k1]; if(!c0||!c1)return;
+function capTitleMany(ks,on){if(!on)return titleUndo(ks); ks=ks.slice().sort((a,b)=>a-b); const k0=ks[0], k1=ks[ks.length-1], c0=_caps[k0], c1=_caps[k1]; if(!c0||!c1)return;
   if(typeof txtSnap==="function")txtSnap(on?"▤ title of "+(k1-k0+1)+" captions":"Aa captions again");
   const ws=(realWords||[]).map(w=>({...w})), id="t"+(+c0.a).toFixed(2), span=[];
   for(let k=k0;k<=k1;k++)(_caps[k]?_caps[k].words:[]).forEach(w=>{if(!ws[w.i])return; if(on)ws[w.i].title=id; else delete ws[w.i].title; span.push(k);});
@@ -101,7 +109,7 @@ function renderCapsView(force){
     const dots=CH.length?"<div class='cdots'>"+CH.map(p=>"<button type='button' class='cdot"+(cp===p.id?" on":"")+"' data-cdot='"+p.id+"' data-ck='"+k+"' title='"+esc(p.name)+(cp===p.id?" (click again to remove)":"")+"' style='background:"+esc(p.color)+(p.stroke?";box-shadow:0 0 0 2px "+esc(p.stroke):"")+"'></button>").join("")+"</div>":"";
     return "<div class='ccard"+(CH.length?" hasdots":"")+(m?" cown":"")+(ed?" sedit":"")+((k===_capSel||_capMulti.has(k))?" csel":"")+"' data-c='"+k+"' data-a='"+c.a+"' data-b='"+c.b+"'>"
       +dots+chgStripes(c)+"<div class='cmain'><div class='chead'><button type='button' class='ctime' data-cgo='"+k+"' title='Play this caption'>"+_fmtT(c.a)+" ▶</button><span class='cdur'>"+(c.b-c.a).toFixed(1)+" s</span>"
-      +(ed?"<span class='cwork' title='The Style tab changes only this one now'>✎ Working on this</span>":"")+(capIsTitle(c)?"<span class='cstyle ctitle' title='A title: all its words at once. Right-click — a caption again'>▤ TITLE</span>":"")
+      +(ed?"<span class='cwork' title='The Style tab changes only this one now'>✎ Working on this</span>":"")+(capIsTitle(c)?"<span class='cstyle ctitle' title='A title: all its words at once'>▤ TITLE<button type='button' class='ctx' data-ctoff='"+k+"' title='Not a title any more: a caption like all the others'>✕</button></span>":"")
       +(m&&!ed?"<span class='cstyle' title='Caption has its own style'>🎨 "+esc(m.name||"custom")+"</span>":"")+"<span style='flex:1'></span>"
       +(lyricsOn()?((()=>{const f=c.words[0]&&c.words[0].i>=0&&(realWords||[])[c.words[0].i], h=+(f&&f.lhold)||0;
           return "<button type='button' class='cbtn"+(h?" on":"")+"' data-lhold='"+k+"' title='📌 Keep this block on screen while the next one plays (click again — next two, again — off). For dates, workout names'>"+(h?"📌 +"+h:"📌 hold")+"</button>";})())
@@ -471,6 +479,7 @@ function capContext(e,kForce){
     const mn=e.target.closest("[data-cmenu]"); if(mn){mn.blur();capContext(e,+mn.dataset.cmenu);return;}
     const ls=e.target.closest("[data-lseed]"); if(ls){ls.blur(); lyrReseed(+ls.dataset.lseed); return;}
     const lh=e.target.closest("[data-lhold]"); if(lh){lh.blur(); lyrHold(+lh.dataset.lhold); return;}
+    const tx=e.target.closest("[data-ctoff]"); if(tx){e.preventDefault(); e.stopPropagation(); titleUndo([+tx.dataset.ctoff]); return;}
     const lr=e.target.closest("[data-lreset]"); if(lr){lr.blur(); lyrResetMoves(+lr.dataset.lreset); return;}
     const gp=e.target.closest(".wgap"); if(gp){e.preventDefault(); const gi=+gp.dataset.gi, ws=realWords||[], a=ws[gi], b=ws[gi+1]; if(!a||!b)return;
       ctxMenu(e,[{head:"«"+(a.word||"")+" | "+(b.word||"")+"»"},

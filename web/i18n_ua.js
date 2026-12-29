@@ -1694,6 +1694,8 @@ window.I18N_UA={
 "The style of all captions": "Стиль усіх титрів",
 "Only this one": "Тільки цей",
 "On now": "Увімкнено зараз",
+"A title: all its words at once": "Тайтл: усі слова одразу",
+"Not a title any more: a caption like all the others": "Більше не тайтл: звичайний титр, як усі інші",
 "Look at the styles: nothing changes until you click one": "Подивитись стилі: нічого не зміниться, поки не клікнеш на якийсь",
 "The Style tab changes only this one now": "Панель Style зараз змінює тільки цей титр",
 "A new preset, or into the one you started from": "Новий пресет або в той, з якого ти почав",

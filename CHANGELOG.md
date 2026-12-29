@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — Taking a title off gives a plain caption, as all the others: the look goes too, whichever button you use. A new ✕ on the TITLE label of the card does it in one click; Cmd+Z brings the title back (2.31.3)
 - **2026-12-29** — Line spacing is in the Simple panel now, for captions and titles. The title presets with a script line sit closer together (2.31.2)
 - **2026-12-29** — The browser tab has our logo: the three bars (Sub_ has its own S_) (2.31.1)
 - **2026-12-29** — Titles: four new presets with colour bands (Soft Band, Soft Band Low, Slanted Ribbon, Band + Script), and a preset now really gives two fonts: the title splits in two by itself, click a word to move the split. Band shape and colours from the video. Opening Kinetic or Title only shows the styles, the tab that is on stays filled. A caption is a title or Kinetic, never both. The caption you work on glows in the list. Motion has a colourful header. No more pop-up about a changed preset: 💾 Save preset… when you want it. New font Fira Sans Extra Condensed (2.31.0)

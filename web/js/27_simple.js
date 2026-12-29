@@ -193,8 +193,7 @@ function spBody(){const m=spMode();
 // turning them on: Kinetic (starts without animation, Val) · plain captions again · a title is a caption again (its look and its second font go too)
 function spKinOn(){if(spVal("lyrOn"))return; if(!spVal("lyrAnimIn")&&!spVal("lyrAnimType")&&!spVal("lyrAnimOut"))["lyrAnimIn","lyrAnimType","lyrAnimOut"].forEach(x=>spSet(x,"none"));
   spSet("lyrOn",true); setStatus("⚡ Kinetic for "+(_sentEdit?"this caption":"all text")+". Back: the Captions tab.","ok");}
-function spUntitle(){const E=_sentEdit; if(!E)return; const k=E.k, I=new Set(spTtlW()); const m=E.rec; sentEditDone(); if(typeof txtSnap==="function")txtSnap("Aa caption again"); {const arr=curPhraseStyles(),i=arr.indexOf(m); if(i>=0)arr.splice(i,1); _effCache={k:"",t:0,v:null};}   // saved first, so Cmd+Z brings its look back too
-  commitWords((realWords||[]).map((w,i)=>{if(!I.has(i))return w; const x={...w}; delete x.title; delete x.accent; if(x.brk==="nl")delete x.brk; return x;})); setStatus("Aa Caption "+(k+1)+" is a caption again, as all the others. Cmd+Z brings the title back.","ok");}
+function spUntitle(){if(_sentEdit)titleUndo([_sentEdit.k]);}
 function spRender(){const B=$("spBody"); if(!B||!sp.on||sp.hold)return; const P=B.closest(".ipane"); if(!P||P.style.display==="none"||!P.offsetParent)return;
   const h=spHead(), b=spBody(); if($("spHead")._h!==h){$("spHead")._h=h; $("spHead").innerHTML=h;}
   if(sp.html!==b){sp.html=b; const g=B.querySelector(".spgal"), st=g?g.scrollTop:0, gk=g&&g.className; B.innerHTML=b; const g2=B.querySelector(".spgal"); if(g2&&g2.className===gk)g2.scrollTop=st; else if(g2){const on=g2.querySelector(".on"); if(on)g2.scrollTop=Math.max(0,on.offsetTop-g2.offsetTop-90);}}
