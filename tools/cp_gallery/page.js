@@ -287,7 +287,7 @@ const line=()=>{const L=shown(); return L.some(x=>x.id===cur)?L:D;};   // what t
 function step(d){const L=line(), n=L.length, i=L.findIndex(x=>x.id===cur); stage(L[((i+d)%n+n)%n].id,1);}
 /* the wheel: the chosen style in the middle, the next ones on both sides, so you see where an arrow takes you */
 const WI=new Map(); function wheel(){const H=$("wheel"), W=H.clientWidth||900, L=line(), n=L.length, i=L.findIndex(x=>x.id===cur), w0=W<600?118:152, SC=[1,.84,.74,.64,.55,.48,.42], keep=new Set(), max=Math.min(6,Math.floor((n-1)/2)); let x=0;
-  for(let k=0;k<=max;k++){const w=w0*SC[k]; if(k)x+=(k===1?w0/2+(W<600?52:66):w0*SC[k-1]/2+12)+w/2; if(x-w/2>W/2)break;
+  for(let k=0;k<=max;k++){const w=w0*SC[k]; if(k)x+=(k===1?w0/2+(W<600?42:50):w0*SC[k-1]/2+12)+w/2; if(x-w/2>W/2)break;
     for(const d of k?[-1,1]:[1]){const z=L[((i+d*k)%n+n)%n]; keep.add(z.id); let e=WI.get(z.id); const fresh=!e;
       if(fresh){e=document.createElement("button"); e.className="wi"; e.dataset.id=z.id; e.innerHTML='<canvas width="304" height="228"></canvas><span></span>'; e.lastChild.textContent=z.n; e.style.setProperty("--c",TINT[z.k]); e._on=true; WI.set(z.id,e); H.append(e); queue.push(e);}
       const put=(X,o)=>{e.style.transform=`translateX(calc(-50% + ${X}px)) scale(${SC[k]}) perspective(700px) rotateY(${-d*Math.min(k,3)*9}deg)`; e.style.opacity=o;};
