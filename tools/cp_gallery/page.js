@@ -88,8 +88,8 @@ const xs=v=>Math.abs(v)<12?"центр":(v<0?"← ":"→ ")+Math.round(Math.abs(
 const FL=Object.keys(FONTS).map(f=>[f,fname(f)]).sort((a,b)=>a[1].localeCompare(b[1]));
 
 /* ---- what the person set: kept in this browser */
-let S={rep:SAMPLE.map(t=>({t,k:[]})),tit:["Home workouts","for women"],tk:null,bg:1,loop:0,tempo:1,ov:{}}, sel=[], kind="all",mood="",q="";
-try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x,...(x.rep.map(r=>r.t).join("|")===WAS?{rep:S.rep}:{})}; if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
+let S={rep:SAMPLE.map(t=>({t,k:[]})),tit:["Home workouts","for women"],tk:null,bg:1,loop:0,tempo:.75,v:2,ov:{}}, sel=[], kind="all",mood="",q="";
+try{const x=JSON.parse(localStorage.getItem("asm_fit")||"null"); if(x&&Array.isArray(x.rep)&&x.rep.length)S={...S,...x,...(x.rep.map(r=>r.t).join("|")===WAS?{rep:S.rep}:{}),...(x.v!==2?{v:2,...(!x.tempo||x.tempo===1?{tempo:.75}:{})}:{})}; /* v2: slower by default, so that the motion is seen */ if(!(S.bg>0&&S.bg<10))S.bg=1;}catch(e){}
 try{sel=JSON.parse(localStorage.getItem("asm_pick")||"[]").filter(x=>BY[x.id])}catch(e){}
 const save=()=>{try{localStorage.setItem("asm_pick",JSON.stringify(sel)); localStorage.setItem("asm_fit",JSON.stringify(S));}catch(e){}};
 let cur=BY[location.hash.slice(1)]?location.hash.slice(1):"cap-chat-bubble";
@@ -159,10 +159,20 @@ $("play").onclick=()=>{if(ended){t=0; ended=false; run=true;} else run=!run; dir
 const modes=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===+S.loop));
 $("mode").onclick=e=>{const b=e.target.closest("button"); if(b){S.loop=+b.dataset.l; save(); modes(); if(ended){t=0; ended=false;} run=true; dirty=true;}};
 $("scr").oninput=e=>{run=false; picked=null; ended=false; t=e.target.value/1000*(B?B.dur:1); dirty=true;};
-$("full").onclick=()=>{const p=$("phone").requestFullscreen&&$("phone").requestFullscreen(); if(p)p.catch(()=>{$("full").title="Тут не вийде: відкрий сторінку окремо";});};
-{let y0=null,v0=0; const V=()=>+OV(cur).y||y0of(cur); let x0=0,h0=0; // dragged with the mouse: up and down, a kinetic one sideways too
-  canvas.onpointerdown=e=>{if(e.pointerType!=="mouse")return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(y0==null)return; const v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)*1920/canvas.clientHeight))); setOv(cur,"y",v); if(BY[cur].k==="kin"){const h=Math.round(Math.max(-400,Math.min(400,h0+(e.clientX-x0)*1080/canvas.clientWidth))); setOv(cur,"x",Math.abs(h)<12?null:h); const q=$("r_x"); if(q){q.value=h; q.nextElementSibling.textContent=xs(h);}} rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}}; canvas.onpointerup=canvas.onpointercancel=()=>{if(y0!=null){y0=null; sets();}};}
+/* full screen: the browser's own where there is one, else (iPhone) the frame over the whole page */
+const bigOn=on=>{$("phone").classList.toggle("big",on); document.documentElement.style.overflow=on?"hidden":""; $("full").textContent=on?"✕":"⛶"; $("full").setAttribute("aria-label",on?"Закрити":"На весь екран"); if(on){t=0; run=true; ended=false; dirty=true;}};
+$("full").onclick=()=>{const P=$("phone"); if(P.classList.contains("big"))return bigOn(false); const p=!matchMedia("(pointer:coarse)").matches&&P.requestFullscreen&&P.requestFullscreen(); if(p)p.catch(()=>bigOn(true)); else bigOn(true);};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("phone").classList.contains("big"))bigOn(false);});
+/* the caption is dragged with the mouse or a finger: up and down, a kinetic one sideways too. A finger beside the caption scrolls the page as usual */
+{let y0=null,v0=0,x0=0,h0=0,was=false,moved=false; const V=()=>+OV(cur).y||y0of(cur), big=()=>$("phone").classList.contains("big");
+  const band=()=>{const v=t; let R=B&&inkOf(B,t); if(!R&&B){t=bestT(B); R=inkOf(B,t);} if(!R){t=v; return null;} return R;};
+  const onIt=(cy)=>{const r=canvas.getBoundingClientRect(), y=(cy-r.top)/r.height*1920, R=B&&(inkOf(B,t)||inkOf(B,bestT(B))); return !!R&&y>R.y0-110&&y<R.y1+110;};
+  canvas.addEventListener("touchstart",e=>{if(e.touches.length===1&&(big()||onIt(e.touches[0].clientY)))e.preventDefault();},{passive:false});
+  canvas.onpointerdown=e=>{if(e.pointerType!=="mouse"&&!big()&&!onIt(e.clientY))return; y0=e.clientY; v0=V(); x0=e.clientX; h0=+OV(cur).x||0; was=run&&!ended; moved=false; canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(y0==null)return; if(!moved){if(Math.hypot(e.clientX-x0,e.clientY-y0)<5)return; moved=true; if(!ended){run=false; band();} $("tip").hidden=true; try{localStorage.setItem("asm_tip","1");}catch(_){}}
+    const k=Math.min(canvas.clientHeight/1920,canvas.clientWidth/1080), v=Math.round(Math.max(160,Math.min(1760,v0-(e.clientY-y0)/k))); setOv(cur,"y",v); if(BY[cur].k==="kin"){const h=Math.round(Math.max(-400,Math.min(400,h0+(e.clientX-x0)/k))); setOv(cur,"x",Math.abs(h)<12?null:h); const q=$("r_x"); if(q){q.value=h; q.nextElementSibling.textContent=xs(h);}} rebuild(true); const r=$("r_y"); if(r){r.value=v; r.nextElementSibling.textContent=Math.round(v/19.2)+"%";}};
+  canvas.onpointerup=canvas.onpointercancel=()=>{if(y0==null)return; y0=null; if(moved){if(was)run=true; sets();} else if(big()){t=0; run=true; ended=false; dirty=true;}};
+  try{$("tip").hidden=!!localStorage.getItem("asm_tip");}catch(_){}}
 
 /* ---- replicas, like Assembler's Captions panel */
 let edit=-1, picked=null; const tc=x=>{const s=Math.max(0,x); return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0");};
@@ -214,7 +224,7 @@ function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur=
   `<div class="st"><h4 class="mo">Анімація<span>${o.an!=null?MO[o.an][0]:nat>=0?MO[nat][0]:"як у стилі"}</span></h4><div class="cp"><button data-m="" aria-pressed="${o.an==null}">Як у стилі${nat>=0?": "+MO[nat][0]:""}</button>${MO.map((m,i)=>(m[4]&&!K)||i===nat?"":`<button data-m="${i}" aria-pressed="${o.an===i}">${m[0]}</button>`).join("")}</div></div>`)
   +`<div class="st"><h4>Шрифти</h4><p class="hint">Натисни на назву й гортай стрілками ↑ ↓</p>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
   +`<div class="st"><h4>Кольори</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${l}</label>`).join("")}</div></div>`
-  +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],...(K?[["x","Вбік",-400,400,+o.x||0,""]]:[]),["tempo","Темп",60,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="x"?xs(v):(k==="y"?Math.round(v/19.2):v)+u}</output></label>`).join("")}</div>`
+  +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],...(K?[["x","Вбік",-400,400,+o.x||0,""]]:[]),["tempo","Темп",40,160,Math.round(S.tempo*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${l}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="x"?xs(v):(k==="y"?Math.round(v/19.2):v)+u}</output></label>`).join("")}</div>`
   +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">Скинути зміни</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>Зберегти приклад</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="Дизайнер відкриє його в Assembler: Import preset">Файл стилю для дизайнера</button>`}</div>`;}
 let dl=null; const redo=()=>{rebuild(); recard(cur);};
 $("sets").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const d=b.dataset; if(d.st){const P=b.closest(".fp"); fstep(P.dataset.fp,+d.st); P.querySelector(".fn").focus({preventScroll:true}); return;} if(d.fk){b.focus(); return;}
@@ -230,7 +240,7 @@ $("tabs").onclick=e=>{const b=e.target.closest("button"); if(b)document.querySel
 const fileN=id=>"Assembler "+KIND[BY[id].k][0]+" "+BY[id].n.replace(/\+/g,"and");
 // the example for the designer: the caption on the chosen frame. It moves: a GIF; it stands: a PNG
 const moves=X=>{const x=BY[X.id], a=X.s; return x.k==="kin"||X.id==="cap-chat-bubble"||[a.animIn,a.animType,a.animOut].some(v=>v&&v!=="none")||(x.k!=="title"&&(a.karaokeOn||a.kpOn))||a.accMotion2==="circle"||a.accMotion2==="marker";};
-async function gifOf(X,say){const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.js"), W=405,H=720,D=.07, big=document.createElement("canvas"), sm=document.createElement("canvas"); big.width=1080; big.height=1920; sm.width=W; sm.height=H; const g=big.getContext("2d"), q=sm.getContext("2d",{willReadFrequently:true}), N=Math.max(1,Math.round(Math.min(9,X.dur)/D)), E=GIFEncoder(); q.imageSmoothingQuality="high";
+async function gifOf(X,say){const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.js"), W=405,H=720,D=.07, big=document.createElement("canvas"), sm=document.createElement("canvas"); big.width=1080; big.height=1920; sm.width=W; sm.height=H; const g=big.getContext("2d"), q=sm.getContext("2d",{willReadFrequently:true}), N=Math.max(1,Math.round(Math.min(12,X.dur)/D)), E=GIFEncoder(); q.imageSmoothingQuality="high";
     const shot=i=>{frame(g,X,i*D,true); q.drawImage(big,0,0,W,H); return q.getImageData(0,0,W,H).data;}, mix=new Uint8ClampedArray(W*H*4*4); for(let i=0;i<4;i++)mix.set(shot(Math.round(N*(i+.8)/4.6)),i*W*H*4);
     const P=quantize(mix,255); P.length=Math.min(255,P.length); const none=P.length, pal=[...P,[0,0,0]]; let was=null; // one palette; a pixel that did not change is left out, so the still frame costs nothing
     for(let i=0;i<N;i++){const ix=applyPalette(shot(i),P), o=new Uint8Array(ix); if(was)for(let j=0;j<o.length;j++)if(ix[j]===was[j])o[j]=none; was=ix; E.writeFrame(o,W,H,{...(i?{}:{palette:pal}),transparent:true,transparentIndex:none,dispose:1,delay:D*1000}); if(i%3===0){say(Math.round(i/N*100)+"%"); await new Promise(r=>setTimeout(r));}}
@@ -252,8 +262,10 @@ function list(){const L=shown(); see.disconnect(); hover=null;
 const pad=document.createElement("canvas"); pad.width=1080; pad.height=1920; const pg=pad.getContext("2d");
 const lo=document.createElement("canvas"); lo.width=108; lo.height=192; const lg=lo.getContext("2d",{willReadFrequently:true});
 // how close the card may look: the caption fills it, never past the edges
-function view(X){pg.clearRect(0,0,1080,1920); paint(pg,X,bestT(X),false); lg.clearRect(0,0,108,192); lg.drawImage(pad,0,0,108,192); const d=lg.getImageData(0,0,108,192).data; let a=108,b=0,c=192,e=0; for(let y=0;y<192;y++)for(let x=0;x<108;x++)if(d[(y*108+x)*4+3]>60){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);}
-  if(b<=a)return {z:1,x:0,y:555}; const z=Math.max(1,Math.min(1.55,900/((b-a+1)*10),600/((e-c+1)*10))), w=1080/z, h=810/z; return {z,x:Math.max(0,Math.min(1080-w,(a+b)*5-w/2)),y:(c+e)*5-h/2};}
+// where the caption is on the frame at a moment, null = nothing there
+function inkOf(X,t){pg.clearRect(0,0,1080,1920); paint(pg,X,t,false); lg.clearRect(0,0,108,192); lg.drawImage(pad,0,0,108,192); const d=lg.getImageData(0,0,108,192).data; let a=108,b=0,c=192,e=0; for(let y=0;y<192;y++)for(let x=0;x<108;x++)if(d[(y*108+x)*4+3]>60){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);} return b>a?{a,b,c,e,y0:c*10,y1:e*10+10}:null;}
+function view(X){const I=inkOf(X,bestT(X)); if(!I)return {z:1,x:0,y:555}; const {a,b,c,e}=I;
+  const z=Math.max(1,Math.min(1.55,900/((b-a+1)*10),600/((e-c+1)*10))), w=1080/z, h=810/z; return {z,x:Math.max(0,Math.min(1080-w,(a+b)*5-w/2)),y:(c+e)*5-h/2};}
 function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#4b4957"; pg.fillRect(0,0,1080,1920); paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
 function bestT(X){let b=null,s=-1; const C=[]; X.ev.forEach(e=>{const c=C[C.length-1]; if(c&&c[0].lines===e.lines)c.push(e); else C.push([e]);}); if(!C.length)return 0; if(X.id==="cap-chat-bubble")b=C[C.length-1]; else C.forEach(c=>{const n=c[0].lines.flat().reduce((a,w)=>a+w.text.length,0); if(n>s){s=n; b=c;}});
   const e=!X.ev[0].lyric&&(X.s.karaokeOn||X.s.kpOn)?b[Math.floor((b.length-1)/2)]:b[b.length-1]; return e.start+(e.end-e.start)*.6;}
