@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-24** — Fix: «7 minutes», «2 hours», «30 seconds» could split between lines or captions (only «min / sec / hrs» were glued). Now every number keeps its unit, spelled out or short. (2.25.5)
 - **2026-12-24** — A caption made from a preset now shows everything the preset changes against all captions — the stripes and tooltip on its card, and the dots in Style (e.g. its own Caption out, which is why a general Block out didn't reach it). Click a dot — that field is as all captions again. Fields without a label are named in words (Font family, Karaoke…). (2.25.4)
 - **2026-12-24** — Pulse (the word beats), Glow (a soft halo) and Flicker (neon drop-outs) are back as the «+ look» of a word: Style → Accent → Motion, Kinetic A⁺ / A motion, and the word bar in Captions. They mix with a move (Shake, Wave, Ladder) and start when the word is said. (2.25.3)
 - **2026-12-24** — Accent Motion (Shake, Wave, Ladder, Pulse, Glow, Marker…): a word stands still until it is said — no more frozen first frame of the shake on screen before the speaker gets there — and an accent phrase on a line («indoor walking challenge») moves as one, from the moment its first word is said, like the karaoke line. A word with its own effect keeps its own start. Kinetic words too; preview = render. (2.25.2)

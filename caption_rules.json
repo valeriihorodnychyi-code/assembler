@@ -58,7 +58,13 @@
     "months",
     "month",
     "years",
-    "year"
+    "year",
+    "minute",
+    "minutes",
+    "hour",
+    "hours",
+    "second",
+    "seconds"
   ],
   "no_line_end": {
     "en": [
