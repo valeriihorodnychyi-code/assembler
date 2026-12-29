@@ -237,7 +237,7 @@ async function gifOf(X,say){const {GIFEncoder,quantize,applyPalette}=await impor
     E.finish(); return new Blob([E.bytes()],{type:"image/gif"});}
 async function pngOf(X){const c=document.createElement("canvas"); c.width=1080; c.height=1920; frame(c.getContext("2d"),X,bestT(X),false); return new Promise(r=>c.toBlob(r,"image/png"));}
 async function example(id,say){const X=await build(id), m=moves(X), d=m?await gifOf(X,say):await pngOf(X); await dl.save({filename:fileN(id)+(m?".gif":".png"),data:d});}
-async function saving(b,ids){const T=b.textContent; b.disabled=true; try{for(let i=0;i<ids.length;i++)await example(ids[i],p=>b.textContent="Готую "+(ids.length>1?(i+1)+" з "+ids.length+": ":"")+p); b.textContent="Збережено ✓";}catch(e){b.textContent="Не збереглося, ще раз";} b.disabled=false; setTimeout(()=>b.textContent=T,2200);}
+async function saving(b,ids){const T=b.textContent; b.disabled=true; try{for(let i=0;i<ids.length;i++)await example(ids[i],p=>b.textContent="Готую "+(ids.length>1?(i+1)+" з "+ids.length+": ":"")+p); b.textContent="Збережено ✓"; sfx("done");}catch(e){b.textContent="Не збереглося, ще раз"; sfx("err");} b.disabled=false; setTimeout(()=>b.textContent=T,2200);}
 async function jsn(b){try{await dl.save({filename:fileN(cur)+".json",data:new Blob([JSON.stringify(dress(cur,RAW[cur]).st,null,1)],{type:"application/json"})});}catch(e){}}
 
 /* ---- the grid: every card is drawn by the same engine, with the person's text */
@@ -296,7 +296,16 @@ $("clr").onclick=()=>{sel=[]; save(); tray(); list(); $("pick").textContent="В�
 $("open").onclick=()=>{dlg(); $("dlg").showModal();}; $("close").onclick=()=>$("dlg").close();
 $("sel").addEventListener("input",e=>{const x=sel[e.target.dataset.i]; if(!x)return; if(e.target.tagName==="SELECT")x.w=+e.target.value; else x.t=e.target.value; save(); $("out").textContent=text(); $("copy").textContent=COPY;});
 $("sel").onclick=e=>{const z=e.target.closest("[data-ex]"); if(z){saving(z,[z.dataset.ex]); return;} const b=e.target.closest("[data-rm]"); if(b){toggle(b.dataset.rm); if(sel.length)dlg();}};
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text()); $("copy").textContent="Скопійовано ✓";}catch(e){const r=document.createRange(); r.selectNodeContents($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent="Виділено, натисни Cmd + C";}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text()); $("copy").textContent="Скопійовано ✓"; sfx("done");}catch(e){const r=document.createRange(); r.selectNodeContents($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent="Виділено, натисни Cmd + C";}};
+/* ---- the app's sounds: every button has its note (words of a line climb a scale), the logo plays along */
+{const unlock=()=>{try{if(!_sfxAc)_sfxAc=new (window.AudioContext||window.webkitAudioContext)(); if(_sfxAc.state==="suspended")_sfxAc.resume();}catch(e){}};
+  ["pointerdown","keydown"].forEach(n=>document.addEventListener(n,unlock,true)); const b=$("sfxBtn"), sync=()=>{const on=sfxCfg().on; b.classList.toggle("off",!on); b.setAttribute("aria-pressed",on); b.title="Звуки: "+(on?"увімкнено":"вимкнено");};
+  b.onclick=()=>{const C=sfxCfg(); C.on=!C.on; sfxSave(); sync(); if(C.on)setTimeout(()=>sfx("done"),60);}; sync();
+  document.addEventListener("click",e=>{if(!e.isTrusted||!e.target.closest)return; if(e.target.closest("#logo")){sfxLogo(); const m=document.querySelector(".logo i"); if(m.animate&&!still)m.animate([-5,9,-14,4,-5].map(r=>({transform:"rotate("+r+"deg)"})),{duration:420,easing:"ease-out"}); return;}
+    const k=e.target.closest("button"); if(!k||k.id==="sfxBtn"||k.id==="play")return; if(k.closest("#kt")){sfxTab({cap:"text",kin:"style",title:"titles"}[k.dataset.k]); return;}
+    if(k.id==="prev"||k.dataset.st==="-1")return sfxFrame(-1); if(k.id==="next"||k.dataset.st==="1")return sfxFrame(1);
+    if((k.id==="pick"&&!has(cur))||(k.className==="add"&&k.getAttribute("aria-pressed")!=="true"))return sfx("done"); if(k.dataset.w!=null){if(sfxReady())sfxHit(SFX_SCALE[Math.max(0,+k.dataset.w)%SFX_SCALE.length],_sfxAc.currentTime+.005); return;} sfxBtnPlay(k);},true);
+  $("sets").addEventListener("keydown",e=>{if(e.target.dataset.fk&&/^Arrow(Up|Down)$/.test(e.key))sfxFrame(e.key==="ArrowDown"?1:-1);});}
 if(still)S.loop=0; modes(); setBg(S.bg); chips(); list(); stage(cur); tray(); requestAnimationFrame(tick);
 window.__t={build,paint,S,get B(){return B},stage,setOv,example,text,cardPaint,bestT,VAR,D};
 (async()=>{try{dl=window.claude&&await claude.use("downloads"); if(dl)sets();}catch(e){}})();
