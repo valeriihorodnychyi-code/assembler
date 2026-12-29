@@ -426,7 +426,7 @@ function fitVideo(){
   // 2.27.2 (Val: everything jumps between 9:16, 1:1 and 16:9) · the row is as tall as a vertical clip needs and the Projects strip has its own
   // fixed place under the header. 2.28.1: the side panels stand next to the picture of THIS clip (a 9:16 one stood alone in a 16:9 gap)
   {const pk=editPack.length>1, d=DIMS[ratio]||[1080,1920]; document.body.classList.toggle("pack2",pk); if(pk)ctl+=62;
-    document.documentElement.style.setProperty("--par",(d[0]/d[1]).toFixed(4));}
+    const par=(d[0]/d[1]).toFixed(4); if(fitVideo._par!==par){fitVideo._par=par; document.documentElement.style.setProperty("--par",par); if(window._saveFollow)window._saveFollow();}}
   const strip=$("filmstrip"), extra=58+36+30+(document.querySelector(".tut-wrap")?0:0);   // header + stage padding + breathing room
   const v=Math.round(ctl+extra+(fitVideo._corr||0));
   if(Math.abs((fitVideo._v||0)-v)>2){fitVideo._v=v;document.documentElement.style.setProperty("--ctlh",v+"px");}

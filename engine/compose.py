@@ -636,9 +636,6 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                 if not event.get("lyric") and _atype in ("slam", "slide", "marker", "letters"):
                     _atype = {"slam": "pop", "slide": "rise", "marker": "pop", "letters": "type"}[_atype]
                     style = dict(style, animation=dict(_an, type=_atype))
-                if event.get("lyric") and _atype == "apple":   # Kinetic words come when they are said: the nearest move
-                    _atype = "rise"
-                    style = dict(style, animation=dict(_an, type=_atype))
                 _pfps = 0 if event.get("lyric") else int(float(_an.get("fps") or 0))   # 2.27.0: Style → Animation → Frame rate (plain captions, titles)
                 _lay = event.get("lyric") or {}
                 _fps = int(float(((style.get("lyrics") or {}).get("fps")) or 0)) if event.get("lyric") else 0   # 🎞 «on twos»: the kinetic moves at 8–24 fps
@@ -713,9 +710,12 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         segs.append((_fr, max(0.001, _a1 - _a0)))
                     _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
                                         draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
-                elif _atype in ("pop", "rise", "pulse") and _ev_len > 0.04:
-                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)), _ev_len, float(event.get("afit") or 99))
-                    _steps = max(1, int(round(_d * _pfps))) if _pfps > 0 else max(1, min(9, int(round(_d * 30))))
+                elif _atype in ("pop", "rise", "pulse", "apple") and _ev_len > 0.04:
+                    _apl = _atype == "apple"   # 2.29.0: Apple style of a Kinetic word (plain captions went to _apple_segs above)
+                    _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)) * (subtitles_mod.APPLE_LEN if _apl else 1), _ev_len, float(event.get("afit") or 99))
+                    _rfps = _pfps or _fps
+                    _steps = max(1, int(round(_d * _rfps))) if _rfps > 0 else max(1, min(24 if _apl else 9, int(round(_d * 30))))
+                    _px = next((float(w.get("size") or 0) for w in (_lay.get("words") or []) if int(w.get("i", -1)) == int(event.get("active_word_index", 0) or 0)), 80.0) if _apl else 0
                     _step_d = _d / _steps
                     # Parity with the preview: words already spoken are settled, the new word
                     # animates, and words NOT yet spoken are invisible (their own progress is 0).
@@ -735,7 +735,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                         _fr = f"sub_{i}_{_k}.png"
                         _join(_base, _wp, os.path.join(sub_dir, _fr),
                                                          kind=_atype, prog=(_k + 1) / _steps,
-                                                         scale_factor=scale, strength=_an.get("strength", 1.0))
+                                                         scale_factor=_px * scale if _apl else scale, strength=_an.get("strength", 1.0))
                         segs.append((_fr, _step_d))
                     _rest = _ev_len - _d
                     if _rest > 0.02:

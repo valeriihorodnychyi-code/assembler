@@ -329,9 +329,13 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
     b.title=dirty?"Unsaved changes — save now (autosave every 20 s) · Cmd+S":"All saved · click to save again";};
   window._saveChip=saveChip; setInterval(saveChip,1500);
   // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
-  /* 2.28.1 (Val: in the corner it looked lost) · Save has ONE spot in every format: under the header, left of the Projects strip */
-  const place=(el)=>{if(!el||!el.style||el===b){if(b.style.display==="none")return; const g=$("groupCol"), r=g&&g.offsetWidth?g.getBoundingClientRect():null, w=b.offsetWidth||120;
-      b.classList.add("tight"); b.style.left=Math.round(Math.max(12,Math.min(innerWidth/2-150,r?r.left-22:(($("viewport")||b).getBoundingClientRect().left-16)||1e9)-w))+"px"; b.style.top="66px"; return;}
+  /* 2.29.0 (Val: it was more fun left of the text) · Save floats in the middle of the free space left of the Text panel and glides with it.
+     Less room → closer to the panel. No room at all (16:9 on a small screen) → under the header, left of the Projects strip */
+  const place=(el)=>{if(!el||!el.style||el===b){if(b.style.display==="none")return; const L=$("insLeft"), l=L&&L.getBoundingClientRect(), w=b.offsetWidth||120, h=b.offsetHeight||36; if(!l)return;
+      b.classList.add("tight"); let x,y; const free=l.left;
+      if(free>=w+28){x=Math.max(12,Math.min(free-w-14,Math.max((free-w)/2,free-w-150))); y=l.top+Math.min(150,Math.max(20,($("previewCol")||L).getBoundingClientRect().height*0.16));}
+      else{const g=$("groupCol"), r=g&&g.offsetWidth?g.getBoundingClientRect():null; x=Math.max(12,Math.min(innerWidth/2-150,r?r.left-22:innerWidth/2-150)-w); y=66;}
+      b.style.left=Math.round(x)+"px"; b.style.top=Math.round(Math.min(y,innerHeight-h-20))+"px"; return;}
     const L=$("insLeft")||document.querySelector(".insleft"); if(!L||el.style.display==="none")return; const b0=b; {const b=el;
     // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
     const r=L.getBoundingClientRect(), w=156, h=b.offsetHeight||80, tight=b.classList.contains("tight");
@@ -340,6 +344,8 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
     else{b.classList.remove("tight"); b.style.left=Math.round(left)+"px"; b.style.top=Math.round(Math.min(top,innerHeight-h-20))+"px";}}};
   const vis=()=>{let on=false; try{on=currentMode==="edit"&&projHasWork();}catch(_){} stkShow(b,on,place);};
   window._stickPlace=place;
+  // a format change / a folded panel moves the row for ~0.3 s: Save aims at the new spot at once and settles with it
+  window._saveFollow=()=>{[0,60,140,240,340,480].forEach(t=>setTimeout(place,t));};
   b.style.display="none"; setInterval(vis,1500); addEventListener("resize",place);
   // follow the Text panel the moment it opens / closes / resizes (not 1.5 s later)
   const watch=()=>{const L=$("insLeft"); if(!L)return setTimeout(watch,500);

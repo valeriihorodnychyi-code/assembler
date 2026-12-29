@@ -673,8 +673,10 @@ function sentEditStart(k,presetName,capRange){
   if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}   // old snapshot → a diff against today's base
   if(presetName!==undefined){m.name=presetName||null;m.diff={};}
   const base=readPanel();
-  _sentEdit={rec:m,base,k,cap:!!capRange};   if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function"){renderTitleGroup(); if(titleEditing()&&$("grpTitleSt"))$("grpTitleSt").open=true;}   /* 2.22.8: Style → ▤ Title */
+  _sentEdit={rec:m,base,k,cap:!!capRange,ap:window._activePreset};   if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function"){renderTitleGroup(); if(titleEditing()&&$("grpTitleSt"))$("grpTitleSt").open=true;}   /* 2.22.8: Style → ▤ Title */
   writeControls({...phraseStart(m,base),...(m.diff||{})});
+  {const T=typeof titleEditing==="function"&&titleEditing(), n=m.name||(T?Object.keys(savedStyles||{}).find(x=>isTitlePreset(x)&&!presetDirty(x)):(Object.keys(m.diff||{}).length?null:_sentEdit.ap));   // 2.29.0: the preset's name is this caption's own, and «all text» gets its name back after ✓ Done
+    window._activePreset=n||null; window._activePresetK=k;}
   if(typeof insTab==="function")insTab("style");
   sentEditBanner(); if(capRange)renderCapsView(true); else renderSentsView(true);
   if(typeof invalidateLayout==="function")invalidateLayout(); if(typeof scheduleExact==="function")scheduleExact();
@@ -685,6 +687,7 @@ function sentEditDone(reset){
   const E=_sentEdit; if(!E)return;
   const m=E.rec, start=phraseStart(m,E.base);
   m.diff=ctrlDiff(readPanel(),start);
+  window._activePreset=E.ap||null; window._activePresetK=null;
   _sentEdit=null; if(typeof renderPresetRail==="function")renderPresetRail(); if(typeof renderTitleGroup==="function")renderTitleGroup();
   const arr=curPhraseStyles();
   if(reset||(!m.name&&!Object.keys(m.diff).length)){const i=arr.indexOf(m); if(i>=0)arr.splice(i,1);}

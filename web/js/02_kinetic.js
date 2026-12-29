@@ -444,7 +444,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
       const pad=(+bd.pad||50)*sc, a=(bd.alpha!=null?+bd.alpha:(bd.mode==="dark"?0.45:0.6));
       ctx.save(); ioSet(ioOf(L.words.slice().sort((a,b)=>lyrIoGroup(a).join()<lyrIoGroup(b).join()?-1:1)[0]),cy); ctx.filter="blur("+((+bd.blur||40)*sc)+"px)"; ctx.fillStyle=bd.mode==="dark"?"rgba(0,0,0,"+a+")":"rgba(255,248,238,"+a+")";
       rr(x0-pad,y0-pad,(x1-x0)+pad*2,(y1-y0)+pad*2,pad*1.2); ctx.fill(); ctx.restore();}}
-  const aType=playing?(s.animType==="apple"?"rise":s.animType):"none", aDur=Math.max(0.05,+s.animSpeed||0.25);
+  const aType=playing?s.animType:"none", aDur=aType==="apple"?Math.max(0.05,Math.min(Math.max(0.05,+s.animSpeed||0.25)*2.9,ev.end-ev.start)):Math.max(0.05,+s.animSpeed||0.25);
   const FPS=+s.lyrFps||0, tq=FPS>0?ev.start+Math.floor((t-ev.start)*FPS+1e-6)/FPS:t;   // 🎞 «on twos»: the moves step at FPS (= the render's frames)
   /* 🖍 2.22.12 = engine _mk_next: neighbouring Marker words of one line share one stripe */
   const _mkw=q=>(q.fx2||(LYR_LOOK.includes(q.fx)?q.fx:""))==="marker"&&!(s.animType==="marker"&&q.role==="hero"&&!q.plate), _mkN={};
@@ -463,7 +463,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
     let ST={a:1,sc:1,dx:0,dy:0,lf:1,mf:1};
     if(+p.i===act&&aType&&aType!=="none"&&aType!=="type"){const prog=Math.max(0,Math.min(1,(tq-ev.start)/aDur));
       if(LYR_ANIMS.includes(aType))ST=lyrAnimState(aType,prog,p);
-      else {let a=prog,k=1,dy=0; const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22*K; else if(aType==="pulse"){a=1;k=1+0.22*K*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
+      else {let a=prog,k=1,dy=0; const K=Math.max(0,Math.min(2,s.animStrength==null||s.animStrength===""?1:+s.animStrength)); if(aType==="apple"){const u=1-Math.pow(1-prog,5); a=Math.min(1,u*1.08); dy=(1-u)*0.62*(+p.size||80)*K;} else if(aType==="rise")dy=(1-(1-Math.pow(1-prog,3)))*22*K; else if(aType==="pulse"){a=1;k=1+0.22*K*Math.sin(Math.PI*prog);} else {const c1=1.70158,c3=c1+1,e=1+c3*Math.pow(prog-1,3)+c1*Math.pow(prog-1,2);k=0.55+0.45*e;} ST={a,sc:k,dx:0,dy,lf:1,mf:1};}}
     const _said=tq>=(+p.t0||0)-1e-4;   // 2.25.2: not said yet → the word stands still (= engine)
     const LK=_said?(p.fx2||(LYR_LOOK.includes(p.fx)?p.fx:"")):"", ftau0=lyrFxTau(tq-(+p.t0||0),p.fxs,p.fxf||(+s.lyrFps||0));
     if(LK==="pulse")ST={...ST,sc:ST.sc*lyrFxPulse(p.fxa,ftau0,!!p.fxo)};

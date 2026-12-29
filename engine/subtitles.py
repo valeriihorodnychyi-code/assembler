@@ -1945,6 +1945,9 @@ def anim_word_state(kind, prog, scale_factor=1.0, strength=1.0):
     k = max(0.0, min(2.0, float(1.0 if strength is None else strength)))
     if kind == "rise":
         return p, 1.0, (1 - _ease_out_cubic(p)) * 22.0 * scale_factor * k
+    if kind == "apple":   # 2.29.0 · a Kinetic word; scale_factor = its size in px
+        u = 1 - (1 - p) ** 5
+        return min(1.0, u * 1.08), 1.0, (1 - u) * APPLE_DY * scale_factor * k
     if kind == "pop":
         return p, 1.0 - 0.45 * k * (1 - _ease_out_back(p)), 0.0
     if kind == "pulse":   # the spoken word kicks: grows and settles back, always visible

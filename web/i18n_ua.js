@@ -1688,5 +1688,11 @@ window.I18N_UA={
 "A new preset ★ with your changes. The original stays as it is": "Новий пресет ★ з твоїми змінами. Оригінал лишається як був",
 "Your changes become the standard preset. The team gets it after Push and an update": "Твої зміни стають стандартним пресетом. Команда отримає його після Push і оновлення",
 "Each word floats up from below with a soft fade when it is said": "Кожне слово випливає знизу з м'яким фейдом, коли його кажуть",
-"How many times a second the caption moves. 12 or 8 = a hand-made, stepped look": "Скільки разів на секунду рухається титр. 12 або 8 = рваний, ручний рух"
+"How many times a second the caption moves. 12 or 8 = a hand-made, stepped look": "Скільки разів на секунду рухається титр. 12 або 8 = рваний, ручний рух",
+"Every setting, as before": "Усі налаштування, як було раніше",
+"Presets, colours, motion and accents": "Пресети, кольори, рух і акценти",
+"The style of all captions": "Стиль усіх титрів",
+"Only this one": "Тільки цей",
+"Style only what is selected on the left": "Стиль тільки того, що виділено зліва",
+"The accent of this word": "Акцент цього слова"
 };
