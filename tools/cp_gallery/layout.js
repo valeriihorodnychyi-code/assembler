@@ -11,6 +11,9 @@ function autoRoles(W){const c=W.map(w=>clean(wt(w))), n=W.length, R=Array(n).fil
 function keyWords(W,how){const R=autoRoles(W); if(how==="all")return new Set(R.flatMap((r,i)=>r!=="small"?[i]:[]));
   const H=R.flatMap((r,i)=>r==="hero"?[i]:[]), N=H.filter(i=>dig(wt(W[i]))); if(!H.length)return new Set(); const k=N.length?N[0]:H[H.length-1], o=new Set([k]);
   if(N.length)for(const j of [k+1,k-1])if(j>=0&&j<W.length&&R[j]==="hero"&&(UNI.has(clean(wt(W[j])))||MON.has(clean(wt(W[j]))))){o.add(j); break;} return o;}
+// the pen's word: the usual key word if there is time to close the loop after it, else an earlier one (= engine lyrics.circle_word)
+function circleWord(W,end){const N=1, k=keyWords(W); if(!k.size||end-W[Math.max(...k)].start>=N-1e-6)return k; const c=W.map(w=>clean(wt(w))), ok=[...c.keys()].filter(i=>c[i]&&end-W[i].start>=N-1e-6), best=P=>new Set([P.reduce((a,b)=>c[b].length>=c[a].length?b:a)]);
+  for(const P of [ok.filter(i=>dig(c[i])),ok.filter(i=>!GLU.has(c[i])),ok.filter(i=>!SMALL.has(c[i]))])if(P.length)return best(P); const e=[...c.keys()].find(i=>c[i]&&!GLU.has(c[i])); return e==null?k:new Set([e]);}
 function shortBlocks(b,hi){const n=b.length; if(n<=hi)return [b]; const c=b.map(w=>clean(wt(w))), best=[0,...Array(n).fill(1e9)], back=Array(n+1).fill(0);
   for(let j=1;j<=n;j++)for(let i=Math.max(0,j-hi);i<j;i++){let v=best[i]+({1:8,2:2.5,3:.4,4:0}[j-i]??.4);
     if(j<n){const w=b[j-1]; if(w.brk==="join")v+=50; if(GLU.has(c[j-1]))v+=SMALL.has(c[j-1])?9:5; if(isNum(c[j-1])&&!SMALL.has(c[j]))v+=6;
@@ -66,9 +69,9 @@ function kinEvents(W,st,o){const cfg=kinCfg(st,o), B=splitBlocks(W,cfg), E=[];
 /* captions: Assembler's own buildEvents, then the key word, the conversation and the last word's time */
 function capEvents(W,s,st){const E=buildEvents(0,s.wrapMode==="words"?+st.words_per_line||3:s.maxChars,s.maxLines,W,s.wrapMode,"en",[],s.punct), C=[];
   E.forEach(e=>{const c=C[C.length-1]; if(c&&c[0].lines===e.lines)c.push(e); else C.push([e]);});
-  const L=W[W.length-1]; C.forEach((c,ci)=>{const F=c[0].lines.flat(); F.forEach(w=>{const q=W.find(z=>Math.abs(z.start-w.start)<.001); w.otext=w.text; if(q&&q.accent)w.accent=true;});
-    if(st.auto_accent&&!F.some(w=>w.accent)&&(F.length>1||st.auto_accent==="all"))keyWords(F.map(w=>({word:w.text})),st.auto_accent).forEach(i=>F[i].accent=true);
-    if(ci===C.length-1)c[c.length-1].end=Math.max(c[c.length-1].end,L.end+.4);});
+  const L=W[W.length-1]; C.forEach((c,ci)=>{const F=c[0].lines.flat(); F.forEach(w=>{const q=W.find(z=>Math.abs(z.start-w.start)<.001); w.otext=w.text; if(q&&q.accent)w.accent=true; if(q&&q.off)w.off=true;});
+    if(ci===C.length-1)c[c.length-1].end=Math.max(c[c.length-1].end,L.end+.4);
+    if(st.auto_accent&&!F.some(w=>w.accent||w.off)&&(F.length>1||st.auto_accent==="all")){const w=F.map(w=>({word:w.text,start:w.start})); (st.auto_accent==="key"&&(st.accent||{}).motion2==="circle"?circleWord(w,Math.max(...c.map(e=>e.end))):keyWords(w,st.auto_accent)).forEach(i=>F[i].accent=true);}});
   if((st.plate||{}).shape==="bubble"&&st.plate.enabled)chatTag(C,st,W);
   C.forEach(c=>{const ce=Math.max(...c.map(e=>e.end)), f=Math.max(.05,(ce-Math.max(...c[0].lines.flat().map(w=>w.start)))*.5); c.forEach(e=>{e.afit=f; e.cap_end=ce;});}); return C.flat();}
 function chatTag(C,st,W){const starts=(st.plate.side||"")==="start-right", side=st.plate.side; let me=starts,last=null,hist=[];

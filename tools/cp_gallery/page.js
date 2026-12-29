@@ -9,7 +9,7 @@ const D=[
 ["cap-marker-word","Marker Word","hand",1,"Тонкий шрифт, а ключове слово написане маркером."],
 ["cap-orange-keyword","Orange Keyword","loud",1,"Один жирний рядок, ключове слово помаранчеве."],
 ["cap-quiet-serif","Quiet Serif","pro",1,"Тонкий курсив без прикрас. Для особистої історії."],
-["cap-scribble-circle","Scribble Circle","hand",1,"Ключове слово обводить жовта ручка."],
+["cap-scribble-circle","Scribble Circle","hand",1,"Ключове слово обводить ручка, як від руки."],
 ["cap-taped-labels","Taped Labels","loud",1,"Рвані наліпки, чорна й червона. Дуже помітно."],
 ["cap-two-fonts","Two Fonts","pro",1,"Один рядок: курсив і жирний разом. Схоже на документальне кіно."],
 ["cap-word-box","Word Box","loud",1,"Одне слово на екрані в червоній плашці. Швидкий ритм."],
@@ -62,7 +62,7 @@ const D=[
 ["title-slanted-ribbon","Slanted Ribbon","loud",1,"Жовта скошена стрічка."],
 ["title-soft-band","Soft Band","loud",1,"Рожева смуга під першим рядком."],
 ["title-soft-band-low","Soft Band Low","loud",1,"Бірюзова смуга під другим рядком."],
-["title-scribble-circle","Scribble Circle","hand",1,"Головне слово обводить жовта ручка."],
+["title-scribble-circle","Scribble Circle","hand",1,"Головне слово обводить ручка, як від руки."],
 ["title-taped-labels","Taped Labels","loud",1,"Два рвані клапті, чорний і червоний."],
 ["title-caps-script","Caps + Script","pro",0,"Високі літери й пензлик."],
 ["title-handwritten","Handwritten","hand",0,"Обидва рядки від руки."],
@@ -97,14 +97,15 @@ const OV=id=>S.ov[id]||{}, setOv=(id,k,v)=>{const o={...OV(id)}; if(v==null||v==
 
 /* ---- a style with the person's changes on it */
 const CF={ // colour key → where it lives in the style
-  text:["text_color"],l2:["line2_color"],key:["accent","color"],kplate:["accent","plate","color"],kar:["karaoke","active_color"],box:["karaoke_plate","color"],plate:["plate","color"],plate2:["plate","color2"],g1:["gradient","colors",0],g2:["gradient","colors",1]};
+  text:["text_color"],pen:["accent","pen"],l2:["line2_color"],key:["accent","color"],kplate:["accent","plate","color"],kar:["karaoke","active_color"],box:["karaoke_plate","color"],plate:["plate","color"],plate2:["plate","color2"],g1:["gradient","colors",0],g2:["gradient","colors",1]};
 const at=(o,p)=>p.reduce((a,k)=>a&&a[k],o), put=(o,p,v)=>{const l=p[p.length-1]; let a=o; p.slice(0,-1).forEach(k=>a=a[k]); a[l]=v;};
+const circled=id=>((STY[id].accent||{}).motion2)==="circle";
 const one=id=>id==="title-scribble-circle", TOP=1450, y0of=id=>BY[id].k==="kin"?1037:BY[id].k==="title"?TOP:STY[id].margin_bottom; // a title stands at the top of the frame
 function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
   const chat=(s.plate||{}).shape==="bubble", L=[]; const add=(k,l)=>{const v=at(s,CF[k]); if(v)L.push([k,l,v]);};
   if(chat){add("plate","Бульбашка А"); add("text","Текст А"); add("plate2","Бульбашка Б"); add("l2","Текст Б"); return L;}
   if(s.gradient.on_text){add("g1","Градієнт"); add("g2","Градієнт, низ");} else add("text",s.line2_color?"Перший рядок":"Текст");
-  if(s.line2_color)add("l2","Другий рядок"); add("key",x.k==="title"&&!one(id)?"Другий рядок":"Ключове слово");
+  if(s.line2_color)add("l2","Другий рядок"); add("key",x.k==="title"&&!one(id)?"Другий рядок":"Ключове слово"); if(circled(id))add("pen","Ручка");
   if(((s.accent||{}).plate||{}).enabled)add("kplate","Плашка слова"); if(s.karaoke.enabled)add("kar","Слово, що звучить"); if(s.karaoke_plate.enabled)add("box","Рамка слова");
   if(s.plate.enabled){add("plate","Плашка"); if(s.plate.color2)add("plate2","Друга плашка");} return L;}
 function dress(id,base){const x=BY[id], o=OV(id), st=clone(base||STY[id]), A=st.animation=st.animation||{type:"none",in:"none",out:"none"}, k={};
@@ -119,21 +120,21 @@ function dress(id,base){const x=BY[id], o=OV(id), st=clone(base||STY[id]), A=st.
 const FF={}; window.loadFont=f=>FF[f]=FF[f]||(async()=>{const F=FONTS[f]; if(!F)return; try{const r=await fetch(F[0]); if(!r.ok)throw 0; const x=new FontFace(bare(f),await r.arrayBuffer()); await x.load(); document.fonts.add(x); _loadedFonts.add(bare(f));}catch(e){delete FF[f];}})();
 /* ---- text → words with time, as if somebody said them */
 function words(id,reps){const chat=id==="cap-chat-bubble", W=[]; let t=chat?.5:.2; const sp=1/(S.tempo||1);
-  reps.forEach((r,ri)=>{const T=r.t.trim().split(/\s+/).filter(Boolean); T.forEach((w,wi)=>{const d=(.13+.034*w.replace(/[^\p{L}\p{N}]/gu,"").length)*sp; W.push({word:w,start:+t.toFixed(3),end:+(t+d*.9).toFixed(3),ri,wi,...((r.k||[]).includes(wi)?{accent:true}:{}),...(wi===T.length-1?{brk:"soft"}:{}),...(wi===0?{newRep:1}:{}),...(r.s?{side:r.s}:{})}); t+=d+(/[,;:]$/.test(w)?.1*sp:0);}); if(T.length)t+=(chat?.55:.3)*sp;});
+  reps.forEach((r,ri)=>{const T=r.t.trim().split(/\s+/).filter(Boolean); T.forEach((w,wi)=>{const d=(.13+.034*w.replace(/[^\p{L}\p{N}]/gu,"").length)*sp; W.push({word:w,start:+t.toFixed(3),end:+(t+d*.9).toFixed(3),ri,wi,...((r.k||[]).includes(wi)?{accent:true}:(r.off||[]).includes(wi)?{off:true}:{}),...(wi===T.length-1?{brk:"soft"}:{}),...(wi===0?{newRep:1}:{}),...(r.s?{side:r.s}:{})}); t+=d+(/[,;:]$/.test(w)?.1*sp:0);}); if(T.length)t+=(chat?.55:.3)*sp;});
   if(W.length)W[W.length-1].end+=.9; return W;}
 async function build(id,card){const x=BY[id], {st,k}=dress(id); let F;
   if(x.k==="kin"){F=Object.values(kinCfg(st,k).fonts);} else F=[st.font_name,(st.accent||{}).font_name,(st.karaoke||{}).font_name,(st.karaoke||{}).line_font];
   await Promise.all(F.filter(Boolean).map(loadFont)); let W=[],E,dur;
   if(card){if(x.k==="kin")k.yc=.5; else st.margin_bottom=id==="cap-chat-bubble"?880:960; if(st.scrim)st.scrim.enabled=false;}
   if(x.k==="title"){dur=4.4; const T=S.tit.join(" ").trim().split(/\s+/); E=titleEvents(S.tit,dur,one(id)?(S.tk!=null&&S.tk<T.length?S.tk:T.length-1):null,st);}
-  else {const R=card&&x.k==="kin"?[...S.rep].filter(r=>r.t.trim()).sort((a,b)=>a.t.length-b.t.length).slice(0,1).map(r=>({t:r.t.trim().split(/\s+/).slice(-4).join(" ")})):card?S.rep.slice(0,id==="cap-chat-bubble"?3:2):S.rep; W=words(id,R);  // a kinetic card: a few words, so the pair of fonts is seen if(!W.length)return {id,ev:[],s:fromEngineStyle(st),W,dur:1,hold:.5,keys:new Map(),sc:[]};
+  else {const R=card&&x.k==="kin"?[...S.rep].filter(r=>r.t.trim()).sort((a,b)=>a.t.length-b.t.length).slice(0,1).map(r=>({t:r.t.trim().split(/\s+/).slice(-4).join(" ")})):card?S.rep.slice(0,id==="cap-chat-bubble"?3:2):S.rep; W=words(id,R);  // a kinetic card: a few words, so the pair of fonts is seen if(!W.length)return {id,ev:[],s:fromEngineStyle(st),W,dur:1,hold:.5,keys:new Map(),keyed:new Set(),sc:[]};
     E=x.k==="kin"?kinEvents(W,st,k):capEvents(W,fromEngineStyle(st),st); dur=Math.max(...E.map(e=>e.end));}
   // what is on the screen, caption by caption and line by line, each word in the colour it really has
-  const keys=new Map(), sc=[], cs=fromEngineStyle(st), css=c=>typeof c==="string"?c:"rgb("+c.slice(0,3).join(",")+")", up=t=>cs.textCase==="uppercase"?t.toUpperCase():cs.textCase==="lowercase"?t.toLowerCase():t;
+  const keys=new Map(), keyed=new Set(), sc=[], cs=fromEngineStyle(st), css=c=>typeof c==="string"?c:"rgb("+c.slice(0,3).join(",")+")", up=t=>cs.textCase==="uppercase"?t.toUpperCase():cs.textCase==="lowercase"?t.toLowerCase():t;
   E.forEach(e=>{if(sc.length&&sc[sc.length-1].src===e.lines){sc[sc.length-1].end=e.end; return;} const c={src:e.lines,end:e.end,L:[]}; sc.push(c);
     if(e.lyric){const F=e.lines.flat(); e.lyric.words.forEach(p=>{(c.L[p.ln]=c.L[p.ln]||[]).push({t:p.text,s:F[p.i].start,big:p.role==="hero"}); if(p.role!=="small")keys.set(F[p.i].start,css(p.color));});}
-    else e.lines.forEach((l,li)=>c.L.push(l.map(w=>{const k=w.accent?css(cs.accentColor):cs.line2On&&li&&!e.chat?css(cs.line2Color):null; if(k)keys.set(w.start,k); return {t:w.accent&&cs.accCase==="typed"?w.text:up(w.text),s:w.start};})));});
-  return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys,sc};}
+    else e.lines.forEach((l,li)=>c.L.push(l.map(w=>{if(w.accent)keyed.add(w.start); const k=w.accent?css(cs.accentColor):cs.line2On&&li&&!e.chat?css(cs.line2Color):null; if(k)keys.set(w.start,k); return {t:w.accent&&cs.accCase==="typed"?w.text:up(w.text),s:w.start};})));});
+  return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys,keyed,sc};}
 function paint(g,B,t,playing){if(!B||!B.ev.length)return; ctx=g; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; g.save(); try{drawCaptions(t,B.dur,g,1080,1920);}catch(e){console.error(e);} g.restore(); ctx=G0;}
 const G0=canvas.getContext("2d");
 
@@ -168,15 +169,15 @@ let edit=-1, picked=null; const tc=x=>{const s=Math.max(0,x); return Math.floor(
 function reps(){const x=BY[cur], P=$("reps");
   if(x.k==="title"){const T=S.tit.join(" ").trim().split(/\s+/); P.innerHTML=`<h3>Заголовок</h3><p class="hint">${one(cur)?"Натисни на слово, яке обвести.":"Другий рядок пишеться другим шрифтом."}</p><label class="fl">Перший рядок<input class="ttl" id="t0"></label><label class="fl">Другий рядок<input class="ttl" id="t1"></label>${one(cur)?'<div class="ws" id="tws">'+T.map((w,i)=>`<button data-w="${i}" class="${i===(S.tk!=null&&S.tk<T.length?S.tk:T.length-1)?"key":""}">${esc(w)}</button>`).join("")+"</div>":""}`; $("t0").value=S.tit[0]; $("t1").value=S.tit[1]; return;}
   const chat=cur==="cap-chat-bubble";
-  P.classList.toggle("lb",STY[cur].karaoke.scope==="line"); P.innerHTML=`<h3>Репліки</h3><p class="hint">Кожен блок показує титр так, як він стоїть на екрані. ${chat?"⇄ переносить репліку на інший бік. ":"Натисни на слово, щоб перейти до нього, а ще раз, щоб зробити головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><div class="scs"></div><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':""}</li>`).join("")}</ol>
+  P.classList.toggle("lb",STY[cur].karaoke.scope==="line"); P.innerHTML=`<h3>Репліки</h3><p class="hint">Кожен блок показує титр так, як він стоїть на екрані. ${chat?"⇄ переносить репліку на інший бік. ":circled(cur)?"Натисни на слово, щоб перейти до нього, а ще раз, щоб обвести його. ":"Натисни на слово, щоб перейти до нього, а ще раз, щоб зробити головним. "}✎ змінює текст.</p><ol class="rl">${S.rep.map((r,i)=>`<li class="rp" data-i="${i}"><div class="scs"></div><span class="tl">${chat?'<button data-a="side" aria-label="Інший бік">⇄</button>':""}<button data-a="edit" aria-label="Змінити текст">✎</button>${S.rep.length>1?'<button data-a="del" aria-label="Прибрати репліку">×</button>':""}</span>${edit===i?'<input aria-label="Текст репліки">':""}</li>`).join("")}</ol>
   <div class="addr"><button class="btn" data-a="add">＋ Репліка</button><button class="btn" data-a="smp">Повернути приклад</button></div>
   <details><summary>Вставити весь скрипт</summary><textarea id="scrpt" placeholder="Кожен рядок стане окремою реплікою" aria-label="Скрипт"></textarea><button class="btn" data-a="scr">Приміряти</button></details>`;
   if(edit>=0){const i=P.querySelector(".rp input"); if(i){i.value=S.rep[edit].t; i.focus();}} marks();}
 const lum=c=>{const m=c[0]==="#"?hexToRgb(c):c.match(/\d+/g).map(Number); return (m[0]*.3+m[1]*.59+m[2]*.11)/255;}, ink=c=>c?`color:${c}${lum(c)<.34?";background:#efe6ee":""}`:"";
 function marks(){if(!B)return; const at=new Map(B.W.map(w=>[w.start,w]));
-  if(BY[cur].k==="title"){document.querySelectorAll("#tws .key").forEach(b=>b.style.cssText=ink([...B.keys.values()][0])); return;}
+  if(BY[cur].k==="title"){document.querySelectorAll("#tws .key").forEach(b=>{b.style.cssText=ink([...B.keys.values()][0]); b.classList.add("pen");}); $("reps").style.setProperty("--pen",B.s.accPen||"#ffe14d"); return;}
   document.querySelectorAll("#reps .rp").forEach((c,i)=>{const M=B.sc.filter(x=>x.L.some(l=>l&&l.some(w=>(at.get(w.s)||{}).ri===i)));
-    c.querySelector(".scs").innerHTML=M.length?M.map(x=>{const L=x.L.filter(Boolean), n=L.flat().length, s=L[0][0].s; return `<div class="sc${n===1?" one":""}" data-s="${s}"><button class="tc" data-s="${s}" title="Показати звідси">${tc(s)}${n===1?"":" – "+tc(x.end)}</button>${L.map(l=>`<div class="ws">${l.map(w=>`<button data-s="${w.s}" data-w="${(at.get(w.s)||{}).wi??-1}" class="${w.big?"big":""}" style="${ink(B.keys.get(w.s))}">${esc(w.t)}</button>`).join("")}</div>`).join("")}</div>`;}).join(""):'<div class="sc"><span class="tc">порожньо</span></div>';}); act=-2; lit();}
+    c.querySelector(".scs").innerHTML=M.length?M.map(x=>{const L=x.L.filter(Boolean), n=L.flat().length, s=L[0][0].s; return `<div class="sc${n===1?" one":""}" data-s="${s}"><button class="tc" data-s="${s}" title="Показати звідси">${tc(s)}${n===1?"":" – "+tc(x.end)}</button>${L.map(l=>`<div class="ws">${l.map(w=>`<button data-s="${w.s}" data-w="${(at.get(w.s)||{}).wi??-1}" class="${w.big?"big":""}${B.keyed.has(w.s)?circled(cur)?" pen":lum(B.keys.get(w.s)||"#fff")>.85?" lite":"":""}" style="${ink(B.keys.get(w.s))}">${esc(w.t)}</button>`).join("")}</div>`).join("")}</div>`;}).join(""):'<div class="sc"><span class="tc">порожньо</span></div>';}); $("reps").style.setProperty("--pen",circled(cur)&&B.s.accPen||"#ffe14d"); act=-2; lit();}
 function lit(){if(!B||BY[cur].k==="title")return; let k=-1; if(!ended||S.loop)B.W.forEach((w,i)=>{if(t>=w.start&&t<w.end+.3)k=i;}); if(!run&&picked!=null){const q=B.W.findIndex(w=>w.start===picked); if(q>=0)k=q;} else if(run)picked=null; if(k===act)return; act=k; const w=B.W[k], P=$("reps");
   P.querySelectorAll(".now").forEach(b=>b.classList.remove("now")); P.querySelectorAll(".sc.on,.ws.on").forEach(b=>b.classList.remove("on")); if(!w)return; const b=P.querySelector(`.ws [data-s="${w.start}"]`); if(b){b.classList.add("now"); b.closest(".sc").classList.add("on"); b.closest(".ws").classList.add("on");}}
 let tm=0; const retext=()=>{save(); clearTimeout(tm); tm=setTimeout(()=>{rebuild(); recard();},350);};
@@ -185,14 +186,17 @@ $("reps").onclick=e=>{const b=e.target.closest("button"); if(!b)return; const c=
   if(b.className==="tc"){t=Math.max(0,+b.dataset.s-.05); run=true; ended=false; dirty=true; return;}
   if(b.dataset.w!=null&&c){const r=S.rep[i], j=+b.dataset.w, z=+b.dataset.s, w=B.W.find(w=>w.start===z); if(j<0||!w)return;
     if(picked!==z||run){picked=z; run=false; ended=false; const e=B.ev.find(e=>e.start<=z+.001&&e.end>z+.001); t=Math.max(z+.01,Math.min(z+.6,(e?e.end:w.end)-.03)); act=-2; dirty=true; return;}   // the first click only goes to the word
-    if(cur==="cap-chat-bubble")return; r.k=r.k||[]; r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j]; save(); rebuild(true); recard(); return;}
+    if(cur==="cap-chat-bubble")return; r.k=r.k||[]; r.off=r.off||[];
+    if(BY[cur].k==="kin")r.k=r.k.includes(j)?r.k.filter(x=>x!==j):[...r.k,j];
+    else {const mates=[...b.closest(".sc").querySelectorAll(".ws [data-w]")].map(q=>+q.dataset.w), on=B.keyed.has(z); r.off=r.off.filter(x=>!mates.includes(x)); if(on){r.k=r.k.filter(x=>x!==j); if(STY[cur].auto_accent&&!mates.some(m=>r.k.includes(m)))r.off.push(j);} else r.k=[...(circled(cur)?r.k.filter(x=>!mates.includes(x)):r.k),j];}   // one pen, one word
+    save(); rebuild(true); recard(); return;}
   if(a==="edit"){edit=edit===i?-1:i; reps();}
   else if(a==="del"){S.rep.splice(i,1); edit=-1; reps(); retext();}
   else if(a==="side"){const w=B&&B.W.find(w=>w.ri===i), v=w&&B.ev.find(v=>v.lines.flat()[0].start===w.start); S.rep[i].s=v&&v.chat&&v.chat.me?"l":"r"; retext();}
   else if(a==="add"){S.rep.push({t:"New line here",k:[]}); edit=S.rep.length-1; reps(); retext();}
   else if(a==="smp"){S.rep=SAMPLE.map(t=>({t,k:[]})); edit=-1; reps(); retext();}
   else if(a==="scr"){const L=$("scrpt").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,60); if(L.length){S.rep=L.map(t=>({t:t.slice(0,300),k:[]})); edit=-1; reps(); retext();}}};
-$("reps").addEventListener("input",e=>{const c=e.target.closest(".rp"); if(c){const r=S.rep[+c.dataset.i]; r.t=e.target.value; r.k=[]; retext();} else if(/^t[01]$/.test(e.target.id)){S.tit[+e.target.id[1]]=e.target.value; S.tk=null; retext();}});
+$("reps").addEventListener("input",e=>{const c=e.target.closest(".rp"); if(c){const r=S.rep[+c.dataset.i]; r.t=e.target.value; r.k=[]; r.off=[]; retext();} else if(/^t[01]$/.test(e.target.id)){S.tit[+e.target.id[1]]=e.target.value; S.tk=null; retext();}});
 $("reps").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest(".rp")&&e.target.tagName==="INPUT"){edit=-1; reps();}});
 $("reps").addEventListener("change",e=>{if(e.target.id==="t0"||e.target.id==="t1"){if(one(cur))reps();}});
 

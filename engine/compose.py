@@ -365,7 +365,11 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
                 _kw = [w for ln in e["lines"] for w in ln]
                 if _kw and not any(w.get("accent") for w in _kw):
                     from . import lyrics as _ly
-                    _ks = _ly.key_words(_kw, style["auto_accent"])
+                    if style["auto_accent"] == "key" and (style.get("accent") or {}).get("motion2") == "circle":   # ◯ 2.36.2: the pen needs time
+                        _s0 = _kw[0].get("start")
+                        _ks = _ly.circle_word(_kw, max(float(x["end"]) for x in evs if x.get("lines") and x["lines"][0] and x["lines"][0][0].get("start") == _s0))
+                    else:
+                        _ks = _ly.key_words(_kw, style["auto_accent"])
                     if len(_kw) > 1 or style["auto_accent"] == "all":
                         for _i in _ks:
                             _kw[_i]["accent"] = True

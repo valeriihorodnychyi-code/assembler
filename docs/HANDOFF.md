@@ -154,6 +154,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`.
   2.31.0: `spAct()` = what is ON for the text you work on, `spMode()` = the tab you look at (`sp.view`): Kinetic / Title change nothing until a click on a look; the Captions tab turns
   Kinetic off. `spSplit` = where a title's second font starts (`spSplitBest` picks it when a preset is put on), `spVidCols` = band colours from the frame.
+- **Pen circle picks a word with time, 2.36.2:** `auto_accent: key` + `motion2: circle` → `lyrics.circle_word` (needs 1 s till the caption leaves), copy in `tools/cp_gallery/layout.js`. A word marked by hand wins. Only in v2 until Val moves `main`.
 - **Typewriter and cuts, 2.36.0:** animation type `typing` (letter by letter, plain captions, titles and Kinetic; the old `type` = Word by word): `subtitles.typed_state` = `typedState` (web/js/30_typing.js), the render passes `anim={"typed": letters per word, "cursor"}`;
   `animation.cursor: false` hides the cursor. Torn labels stay whole. `style.cut_finish` (control `cutFinish`): a last word said less than 0.5 s before a scene cut keeps the caption over the cut (`subtitles.over_cut`, 0.7 s, never over the next caption) and it fades (`soft_out` / `ev.soft`).
   On for new packs; a project saved before has no key → off (`writeControls`), so its render does not change until someone switches it on.

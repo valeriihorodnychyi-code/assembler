@@ -1162,6 +1162,25 @@ def key_words(words, how="key"):
     return out
 
 
+CIRCLE_NEED = CIRCLE_WAIT + CIRCLE_IN + 0.3   # ◯ the pen, then a moment to see the loop closed
+
+
+def circle_word(words, end):
+    """◯ 2.36.2 (Val: «the last word gets the circle and the caption is gone at once») · the word the pen goes round when nobody chose one:
+    the usual key word if the caption stays long enough after it, else a word said early enough for the loop to close and be seen
+    (a number first, then the longest one with a meaning). -> set of indexes. = circleWord() in tools/cp_gallery/layout.js."""
+    ks = key_words(words)
+    if not ks or float(end) - float(words[max(ks)]["start"]) >= CIRCLE_NEED - 1e-6:
+        return ks
+    cl = [_clean(w.get("word") or w.get("text")) for w in words]
+    ok = [i for i, w in enumerate(words) if cl[i] and float(end) - float(w["start"]) >= CIRCLE_NEED - 1e-6]
+    for pool in ([i for i in ok if any(ch.isdigit() for ch in cl[i])], [i for i in ok if cl[i] not in GLUE], [i for i in ok if cl[i] not in SMALL_WORDS]):
+        if pool:
+            return {max(pool, key=lambda i: (len(cl[i]), i))}
+    early = [i for i, c in enumerate(cl) if c and c not in GLUE]   # a very short caption: the word that has the most time
+    return {early[0]} if early else ks
+
+
 def fx_marker(tau):
     """🖍 how far the Marker stripe is drawn, 0..1 (ease-out), tau seconds after the word starts."""
     return _eoc(max(0.0, min(1.0, float(tau) / MARKER_IN)))

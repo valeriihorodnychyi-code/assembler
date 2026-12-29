@@ -54,8 +54,18 @@ def test_key_word():
     assert [x["text"] for ln in tl[0][0]["lines"] for x in ln if x.get("accent")] == ["Walk"]
 
 
+def test_circle_goes_round_a_word_that_has_time():
+    w = lambda *a: [{"text": t, "start": s} for t, s in a]
+    long = w(("every", 0), ("single", .3), ("morning", .7))
+    assert L.circle_word(long, 2.5) == {2}                         # the usual key word, there is time for the pen
+    assert L.circle_word(long, 1.4) == {1}                         # too late for it: an earlier word
+    assert L.circle_word(w(("Just", 0), ("15", .3), ("minutes", .5), ("a", .9), ("day", 1.0)), 1.5) == {1, 2}
+    assert L.circle_word(w(("single", 0), ("day?", .3)), .8) == {0}   # a very short caption
+
+
 def test_circle_is_drawn_by_time_and_closes_before_the_caption_leaves():
     w = words("most advice is noise")
+    w[-1]["accent"] = True   # chosen by hand: the last word, the loop still closes
     s = load("Scribble Circle")
     pen = (255, 225, 77)
     a, b, c = (count(shot(w, s, t)[0], pen) for t in (.85, .9 + (tl_end(w, s) - .9) * .42, 9.0))

@@ -129,6 +129,9 @@ button{cursor:pointer}
 .ws button.key{font-weight:800}
 .ws button:hover{box-shadow:inset 0 0 0 1.5px #6b7282}
 .lb .ws button{font-weight:400}.lb .ws.on button{font-weight:800}
+.ws button.pen{position:relative}.ws button.pen::after{content:"";position:absolute;inset:-3px -5px;border:2.5px solid var(--pen,#ffe14d);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+.ws button.pen:has(+.pen)::after{border-right:0;border-radius:50% 0 0 50%/60% 0 0 40%;right:0;transform:none}.ws .pen+.pen::after{border-left:0;border-radius:0 50% 50% 0/0 60% 40% 0;left:-2px;transform:none}
+.ws button.lite{background:rgba(255,255,255,.16)}
 .ws button.now{box-shadow:inset 0 0 0 2px #fff}
 .rp input,.pan textarea,.pan select,.pan .ttl{width:100%;min-height:44px;background:#0e0f14;border:1.5px solid #3a3f4e;border-radius:9px;padding:8px 10px;font-size:16px}
 .rp input{grid-column:1/-1}
