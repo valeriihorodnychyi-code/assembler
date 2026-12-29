@@ -331,7 +331,7 @@ function stkShow(el,on,place){ if(!el)return; const vis=el.style.display!=="none
   // it floats in the free space ~160 px left of the Text panel, a third of the way down — not in a corner
   /* 2.28.1 (Val: in the corner it looked lost) · Save has ONE spot in every format: under the header, left of the Projects strip */
   const place=(el)=>{if(!el||!el.style||el===b){if(b.style.display==="none")return; const g=$("groupCol"), r=g&&g.offsetWidth?g.getBoundingClientRect():null, w=b.offsetWidth||120;
-      b.classList.add("tight"); b.style.left=Math.round(Math.max(12,Math.min(innerWidth/2-150,r?r.left-22:1e9)-w))+"px"; b.style.top="66px"; return;}
+      b.classList.add("tight"); b.style.left=Math.round(Math.max(12,Math.min(innerWidth/2-150,r?r.left-22:(($("viewport")||b).getBoundingClientRect().left-16)||1e9)-w))+"px"; b.style.top="66px"; return;}
     const L=$("insLeft")||document.querySelector(".insleft"); if(!L||el.style.display==="none")return; const b0=b; {const b=el;
     // decide with the FULL sticker size (the tight one is smaller — measuring it made the two states flip back and forth)
     const r=L.getBoundingClientRect(), w=156, h=b.offsetHeight||80, tight=b.classList.contains("tight");

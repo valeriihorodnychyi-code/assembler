@@ -1108,6 +1108,9 @@
   body.edit2 .editstage .viewport:not(.cardv){max-width:min(100%,calc(var(--vh)*var(--par,.5625)))}
   body.edit2 .editstage .viewport video{max-height:var(--vh)}
   body.edit2.pack2 .editstage{padding-top:62px}
+  /* 2.28.2 · no video yet: the side tabs stand next to the drop zone, as before (the empty window was pulled apart) */
+  body.edit2 .editstage:has(#dropzone:not([style*="none"])){grid-template-columns:var(--lw) auto var(--rw);grid-template-rows:auto}
+  body.edit2 .editstage:has(#dropzone:not([style*="none"])) .viewport{max-width:100%}
   body.edit2.pack2 .editstage>.insleft,body.edit2.pack2 .editstage>.qpanel.insp{margin-top:0!important}
   body.edit2 .groupcol.pstrip{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:auto;max-width:min(900px,calc(100vw - 460px));z-index:30}
   body.edit2 .groupcol.pstrip #filmstrip .fcard canvas{width:40px;height:50px;object-fit:cover} body.edit2 .groupcol.pstrip #filmstrip .fcard{width:40px}

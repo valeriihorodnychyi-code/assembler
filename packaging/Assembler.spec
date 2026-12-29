@@ -25,7 +25,7 @@ datas = [
     (STAGED_CODE, "code"),
     (VENDOR_BIN, "bin"),
 ]
-if os.path.exists(PRECONFIG):
+if os.path.exists(PRECONFIG) and not os.environ.get("NO_KEYS"):   # NO_KEYS=1: a build for people outside the team, they paste their own keys
     datas.append((PRECONFIG, "."))
 
 # ---- libraries the runtime needs (imported by the code loaded at runtime) ---

@@ -118,3 +118,8 @@ library folder** (or it falls back to `~/Documents/Assembler/library`).
 - `~/.assembler/launch.log` — startup log (handy if something won't open).
 - `~/Documents/Assembler/library/` — the body/packshot/music library (override
   with `library_dir` in config.json to point at a shared folder). Survives updates.
+
+## A build without our keys (freelancer)
+Double-click `Build without keys (freelancer).command` (= `NO_KEYS=1 bash packaging/build_app.sh`). Result: `dist/no-keys/Assembler.zip`; the team's
+`dist/Assembler.zip` is not touched. The script stops if any of our keys got into the app. The person pastes their own ElevenLabs key in ⚙ Settings.
+Like every .app it loads the code from `main` at launch, and it can't be switched off from our side.

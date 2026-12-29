@@ -7,6 +7,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 cd "$REPO"
+# NO_KEYS=1 bash packaging/build_app.sh → dist/no-keys/: the same app WITHOUT our keys (for a freelancer). The team's dist/ is not touched.
+DIST="$REPO/dist"
+if [[ -n "${NO_KEYS:-}" ]]; then DIST="$REPO/dist/no-keys"; export NO_KEYS; mkdir -p "$DIST"; echo "==> Build WITHOUT keys"; fi
 
 echo "==> Repo: $REPO"
 
@@ -63,13 +66,36 @@ echo "==> ffmpeg arch: $(file "$VENDOR_BIN/ffmpeg" | sed 's/.*: //')"
 # --- 4. build the .app -------------------------------------------------------
 echo "==> Running PyInstaller"
 pyinstaller "$HERE/Assembler.spec" --clean --noconfirm \
-  --distpath "$REPO/dist" --workpath "$HERE/build/pyi"
+  --distpath "$DIST" --workpath "$HERE/build/pyi"
 
-APP="$REPO/dist/Assembler.app"
-ZIP="$REPO/dist/Assembler.zip"
+APP="$DIST/Assembler.app"
+if [[ -n "${NO_KEYS:-}" ]]; then
+  # stop if a key file, or any key from our own file, got into the app
+  python3 - "$APP" "$HERE/preconfig.json" "$REPO/config.json" <<'PY'
+import json, os, sys
+app, vals = sys.argv[1], set()
+def walk(o):
+    if isinstance(o, dict): [walk(v) for k, v in o.items() if not str(k).startswith("_")]
+    elif isinstance(o, list): [walk(v) for v in o]
+    elif isinstance(o, str) and len(o) >= 20 and not any(c in o for c in " /\\"): vals.add(o.encode())
+for p in sys.argv[2:]:
+    if os.path.exists(p): walk(json.load(open(p, encoding="utf-8")))
+bad = []
+for r, _, fs in os.walk(app):
+    for f in fs:
+        p = os.path.join(r, f)
+        if f in ("preconfig.json", "config.json"): bad.append(p); continue
+        if os.path.islink(p): continue
+        b = open(p, "rb").read()
+        if any(v in b for v in vals): bad.append(p)
+if bad: sys.exit("!! KEYS FOUND, do not send this build:\n  " + "\n  ".join(bad))
+print("==> Checked: none of our keys are inside")
+PY
+fi
+ZIP="$DIST/Assembler.zip"
 echo "==> Zipping for distribution (app + uninstaller)"
 # Stage a folder so the team gets the app AND a one-click uninstaller together.
-DISTDIR="$REPO/dist/Assembler"
+DISTDIR="$DIST/Assembler"
 rm -rf "$DISTDIR"; mkdir -p "$DISTDIR"
 cp -R "$APP" "$DISTDIR/"
 cp "$HERE/uninstall.command" "$DISTDIR/Uninstall Assembler.command"
