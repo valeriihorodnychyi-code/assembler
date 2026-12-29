@@ -197,6 +197,7 @@ FONT_FALLBACK = {
     "PermanentMarker-Regular": "Caveat-Bold.ttf", "Poppins-Bold": "Montserrat/Montserrat-SemiBold.ttf",
     # 2.30.2: Poppins in five weights — the light ones stay light in Cyrillic too (Line Bold needs the difference)
     "Poppins-Light": "Montserrat/Montserrat-Regular.ttf", "Poppins-Regular": "Montserrat/Montserrat-Regular.ttf",
+    "Poppins-ExtraBold": "Montserrat/Montserrat-Black.ttf", "BarlowCondensed-Bold": "Oswald-Bold.ttf",   # 2.32.0
     "Poppins-SemiBold": "Montserrat/Montserrat-SemiBold.ttf", "Poppins-MediumItalic": "Montserrat/Montserrat-Regular.ttf",
     "Shrikhand-Regular": "Rubik/Rubik-Black.ttf", "SpaceGrotesk-Regular": "Montserrat/Montserrat-Regular.ttf",
     "SpaceGrotesk-Medium": "Montserrat/Montserrat-Regular.ttf", "SpaceGrotesk-SemiBold": "Rubik/Rubik-SemiBold.ttf",

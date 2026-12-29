@@ -473,7 +473,7 @@ function fromEngineStyle(e){
     shadow2On:!!(e.shadow2&&e.shadow2.enabled),sh2X:+g(e.shadow2||{},"offset_x",0),sh2Y:+g(e.shadow2||{},"offset_y",4),sh2Blur:+g(e.shadow2||{},"glow_blur",0),sh2Color:hx((e.shadow2&&e.shadow2.color)||[0,0,0,255]),
     strokeOn:(e.stroke_on!==false),
     plateShadowOn:!!(e.plate_shadow&&e.plate_shadow.enabled),pshX:+g(e.plate_shadow||{},"offset_x",0),pshY:+g(e.plate_shadow||{},"offset_y",8),pshBlur:+g(e.plate_shadow||{},"glow_blur",0),pshColor:hx((e.plate_shadow&&e.plate_shadow.color)||[0,0,0,255]),
-    plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateShape:pl.shape||"rect",platePart:pl.part||"all",plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
+    plateOn:!!pl.enabled,plateLine:!!pl.per_line,plateFull:!!pl.full_width,plateShape:pl.shape||"rect",platePart:pl.part||"all",plateColor2:hx(pl.color2||[226,51,42,255]),textAlign:e.text_align||"center",line2On:!!e.line2_color,line2Color:hx(e.line2_color||[255,208,138,255]),keyAuto:e.auto_accent||"",plateColor:hx(pl.color),plateAlpha:(pl.color&&pl.color[3]!=null)?pl.color[3]:160,platePadX:+g(pl,"pad_x",30),platePadY:+g(pl,"pad_y",15),plateRadius:+g(pl,"border_radius",15),
     karaokeOn:!!ka.enabled,karaokeColor:hx(ka.active_color),karaokeScope:ka.scope||"word",karaokeFont:ka.font_name||"",accentColor:hx((e.accent&&e.accent.color)||[255,90,44,255]),...accentFromEngine(e.accent||{},hx),
     accentsX:(e.accents||[]).filter(a=>a&&a.id&&a.id!=="a1").map(a=>({id:a.id,name:a.name||"",accentColor:hx(a.color||[255,90,44,255]),...accentFromEngine(a,hx)})),
     palette:(e.palette||[]).map(p=>({id:p.id,name:p.name||"",color:hx(p.color),stroke:p.stroke?hx(p.stroke):null})),charsOn:e.palette_on!==false,...lyrFromEngine(e.lyrics,hx),kpOn:!!kp.enabled,kpColor:hx(kp.color),kpPadX:+g(kp,"pad_x",14),kpPadY:+g(kp,"pad_y",6),kpRadius:+g(kp,"border_radius",10),
@@ -664,7 +664,7 @@ $("styleFileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd
 // ---------- ✦ Accent: its own look inside the caption (engine key "accent") ----------
 const ACC_DEF={accGrad:false,accFont:"",accItalic:false,accScale:100,accTracking:0,accLineGap:0,accCase:"",accStroke:"inherit",accStrokeW:6,accStrokeColor:"#000000",
   accShadow:"inherit",accShX:0,accShY:6,accShBlur:0,accShColor:"#000000",accPlateOn:false,accPlateColor:"#ffffff",accPlatePadX:14,accPlatePadY:6,accPlateRadius:10,accMotion:"",accMotion2:"",accMotionAmt:100,accMotionSpeed:100,accMotionFps:0,accMotionLoop:true,
-  accColorOn:true,accUlOn:false,accUlSame:true,accUlColor:"#ffffff",accUlTh:8,accUlOff:10};
+  accColorOn:true,accUlOn:false,accUlSame:true,accUlColor:"#ffffff",accUlTh:8,accUlOff:10,accPen:"#ffe14d"};
 function readAccent(){const o={};Object.keys(ACC_DEF).forEach(k=>{const e=$(k),d=ACC_DEF[k];
   o[k]=!e?d:(e.type==="checkbox"?e.checked:(typeof d==="number"?+e.value:e.value));});return o;}
 function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
@@ -673,15 +673,15 @@ function accentToEngine(s,arr){const g=(k)=>(s[k]!=null?s[k]:ACC_DEF[k]);
     shadow:{mode:g("accShadow"),offset_x:+g("accShX"),offset_y:+g("accShY"),glow_blur:+g("accShBlur"),color:arr(g("accShColor"))},
     plate:{enabled:!!g("accPlateOn"),color:arr(g("accPlateColor")),pad_x:+g("accPlatePadX"),pad_y:+g("accPlatePadY"),border_radius:+g("accPlateRadius")},
     motion:g("accMotion")||"",motion2:g("accMotion2")||"",motion_amt:(+g("accMotionAmt")||100)/100,motion_speed:(+g("accMotionSpeed")||100)/100,motion_fps:+g("accMotionFps")||0,motion_once:g("accMotionLoop")===false,
-    keep_color:g("accColorOn")===false,underline:{enabled:!!g("accUlOn"),same:g("accUlSame")!==false,color:arr(g("accUlColor")),thickness:+g("accUlTh"),offset:+g("accUlOff")}};}
+    keep_color:g("accColorOn")===false,underline:{enabled:!!g("accUlOn"),same:g("accUlSame")!==false,color:arr(g("accUlColor")),thickness:+g("accUlTh"),offset:+g("accUlOff")},...(g("accMotion2")==="circle"?{pen:arr(g("accPen")||"#ffe14d")}:{})};}
 function accentFromEngine(a,hx){const st=a.stroke||{},sh=a.shadow||{},pl=a.plate||{},n=(v,d)=>(v==null?d:+v);
   return {accGrad:!!a.gradient,accFont:a.font_name||"",accItalic:!!a.italic,accScale:Math.round(n(a.scale,1)*100),accTracking:n(a.tracking,0),accLineGap:n(a.line_gap,0),accCase:a.case||"",
     accStroke:st.mode||"inherit",accStrokeW:n(st.width,6),accStrokeColor:hx(st.color||[0,0,0,255]),
     accShadow:sh.mode||"inherit",accShX:n(sh.offset_x,0),accShY:n(sh.offset_y,6),accShBlur:n(sh.glow_blur,0),accShColor:hx(sh.color||[0,0,0,255]),
     accPlateOn:!!pl.enabled,accPlateColor:hx(pl.color||[255,255,255,255]),accPlatePadX:n(pl.pad_x,14),accPlatePadY:n(pl.pad_y,6),accPlateRadius:n(pl.border_radius,10),
-    accMotion:(["marker","pulse","glow","flicker"].includes(a.motion)?"":(a.motion||"")),accMotion2:a.motion2||(["marker","pulse","glow","flicker"].includes(a.motion)?a.motion:""),accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0),accMotionLoop:!a.motion_once,
+    accMotion:(["marker","pulse","glow","flicker","circle"].includes(a.motion)?"":(a.motion||"")),accMotion2:a.motion2||(["marker","pulse","glow","flicker","circle"].includes(a.motion)?a.motion:""),accMotionAmt:Math.round(n(a.motion_amt,1)*100),accMotionSpeed:Math.round(n(a.motion_speed,1)*100),accMotionFps:n(a.motion_fps,0),accMotionLoop:!a.motion_once,
     accColorOn:!a.keep_color,accUlOn:!!(a.underline&&a.underline.enabled),accUlSame:!(a.underline&&a.underline.same===false),accUlColor:hx((a.underline&&a.underline.color)||[255,255,255,255]),
-    accUlTh:n(a.underline&&a.underline.thickness,8),accUlOff:n(a.underline&&a.underline.offset,10)};}
+    accUlTh:n(a.underline&&a.underline.thickness,8),accUlOff:n(a.underline&&a.underline.offset,10),accPen:hx(a.pen||[255,225,77,255])};}
 function fillAccFont(){const src=$("fontSelect"); if(!src)return; ["accFont","karaokeFont"].forEach(id=>{const sel=$(id); if(!sel)return; const cur=sel.value||sel.dataset.want||"";   /* want: a value written before the list existed */   /* 2.22: + the karaoke line's font */
   if(sel.options.length<2&&src.options.length>1){sel.innerHTML="<option value=''>as caption</option>"+src.innerHTML;}
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;});}

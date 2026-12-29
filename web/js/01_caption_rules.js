@@ -556,8 +556,9 @@ function drawCaptions(t,dur,ctx,W,H){
   if(ev.title)startY=totalH<H*0.88?Math.max(H*0.06,Math.min(startY,H*0.94-totalH)):(H-totalH)/2;   // ▤ a tall title stays inside the frame (= engine)   // = engine: Bottom margin is in 1920-tall units (a 16:9 / 1:1 full-width caption sat lower in the render than in the preview)
   const spaceW=ctx.measureText(" ").width;
   let gi=0;const lw=lines.map(l=>l.reduce((a,w)=>a+wW(w),0)+(l.length-1)*spaceW);
+  const LX=lw.map(w=>s.textAlign==="left"?W*TEXT_LEFT:W/2-w/2);   // ⇤ 2.32.0 (= engine line_x)
   const pos=[];let y=startY;
-  for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=W/2-lw[li]/2;for(const w of lines[li]){const ww=wW(w);
+  for(let li=0;li<lines.length;li++){y=startY+LT[li]; let x=LX[li];for(const w of lines[li]){const ww=wW(w);
     const _A=w.ak?AC(w.ak):{}; let _fxk=(w.fx!=null)?w.fx:(w.ak?(_A.accMotion||""):""), _fx2=(w.fx2!=null)?w.fx2:(w.ak?(_A.accMotion2||""):""); if(LYR_LOOK.includes(_fxk)&&!_fx2){_fx2=_fxk;_fxk="";}
     const _fxa=(w.fxa!=null)?+w.fxa:(w.ak?((+_A.accMotionAmt||100)/100):1);
     const _fxs=(w.fxs!=null)?+w.fxs:(w.ak?((+_A.accMotionSpeed||100)/100):1), _fxf=(w.fxf!=null)?+w.fxf:(w.ak?(+_A.accMotionFps||0):0), _fxo=(w.fxo!=null)?!!w.fxo:(w.ak?_A.accMotionLoop===false:false);
@@ -565,6 +566,8 @@ function drawCaptions(t,dur,ctx,W,H){
   // 2.25.2: an accent phrase moves as one, from the moment it is said (= engine _fx_t0); not said yet → still
   {let rk=null,rt=0,rl=-1; for(const p of pos){const own=p.accent&&p.ak&&!p.own; if(own&&p.ak===rk&&p.li===rl)p.t0=rt; else {rk=own?p.ak:null; rt=+p.start||0; rl=p.li; p.t0=rt;}}}
   if(ctx.canvas===canvas)_capHit={t,pos:pos.map(p=>({li:p.li,x:p.x,y:p.y,w:p.wide,h:lineH,start:p.start}))};   // ✦ 2.20: right-click a word on the frame = its accent
+  /* ▰ torn labels: line by line, each turned round its middle: this function draws one line per pass (= engine _tape) */
+  const TAPE=s.plateOn&&s.plateShape==="tape", TP=TAPE?_tapePass:null; if(TP!=null)pos.splice(0,pos.length,...pos.filter(p=>p.li===TP));
   const posM=pos.filter(p=>p.fx2==="marker"), posB=pos.filter(p=>!p.accent), posA=pos.filter(p=>p.accent);   // 🖍 a Marker word is drawn as usual, the stripe passes over it at the end
   // ✦ a moving word: letter by letter on its baseline, each letter moved / scaled (= engine subtitles._wtext)
   const FXT=(fn,p,xx,yb,tr)=>{tr=tr||0; if(t<(p.t0!=null?p.t0:+p.start||0)-1e-4)p={...p,fx:"",fx2:""}; const tau=lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf), kp=p.fx2==="pulse"?lyrFxPulse(p.fxa,tau,!!p.fxo):1, fa=p.fx2==="flicker"?lyrFxFlicker(p.fxa,tau,!!p.fxo):1;
@@ -594,7 +597,7 @@ function drawCaptions(t,dur,ctx,W,H){
     if(animType==="none")return{a:1,sc:1,dy:0};
     const ws=(typeof p.start==="number"&&isFinite(p.start))?p.start:null;
     if(ws===null)return{a:1,sc:1,dy:0};                  // unknown timing → always visible
-    if(animType==="type")return{a:(t>=ws)?1:0,sc:1,dy:0};
+    if(animType==="type"){const w0=TAPE?+((lines[p.li]||[])[0]||{}).start:ws; return{a:(t>=(isFinite(w0)?w0:ws))?1:0,sc:1,dy:0};}   // ▰ a label comes whole, with its first word
     const _wd=Math.min(animDur,(ev&&+ev.afit)||99); let prog=Math.max(0,Math.min(1,(t-ws)/_wd));
     if(aFps>0&&t>=ws){const n=Math.max(1,Math.round(_wd*aFps)); prog=Math.min(1,(Math.floor(prog*n+1e-6)+1)/n);}   // 2.27.0 Frame rate, stepped like the render
     // 2.24.4: one length per caption (engine _anim_fit)
@@ -613,12 +616,15 @@ function drawCaptions(t,dur,ctx,W,H){
   {const _cd=$("capDrag");if(_cd){const _pad=lineH*0.4;
     const _top=Math.max(0,startY-_pad),_bot=Math.min(H,startY+totalH+_pad);
     _cd.style.top=(_top/H*100)+"%";_cd.style.height=(Math.max(0,_bot-_top)/H*100)+"%";_cd.style.display="block";}}
-  if(s.scrimOn){const pad=40*scale,f=Math.max(1,(s.scrimFeather||70)*scale);
+  if(TP==null&&s.scrimOn){const pad=40*scale,f=Math.max(1,(s.scrimFeather||70)*scale);
     const y0=startY-pad-boff-f,y1=startY+totalH+pad-boff+f,Hh=Math.max(1,y1-y0);
     _scrimRect={y0,Hh};                 // remember geometry so gaps/pre-roll can keep the band in place
     paintScrim(y0,Hh,_scFac);}          // opacity follows the window fade (in before 1st caption, out after last)
+  if(TAPE&&TP==null){const _cur=typeof _capHit!=="undefined"?_capHit:null; for(let i=0;i<lines.length;i++){const f=fs, xc=LX[i]+lw[i]/2, yc=startY+LT[i]+asc-.35*f-boff;
+      ctx.save(); if(_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){const io=capIO(t,events,ev,s,+s.animFps||0), cy=startY+totalH/2-boff+io.dy; ctx.globalAlpha*=io.a; ctx.translate(W/2,cy); ctx.scale(io.sc,io.sc); ctx.translate(-W/2,-(startY+totalH/2-boff));}
+      ctx.translate(xc,yc); ctx.rotate(TAPE_ROT[i%TAPE_ROT.length]*Math.PI/180); ctx.translate(-xc,-yc); _tapePass=i; try{drawCaptions(t,dur,ctx,W,H);}finally{_tapePass=null;} ctx.restore();} if(_cur)_capHit=_cur; return;}
   ctx.save();   // 🎬 caption In / Out: the whole caption (plate too), restored at the end of render()
-  if(_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){
+  if(TP==null&&_playing&&((s.animIn&&s.animIn!=="none")||(s.animOut&&s.animOut!=="none"))){
     const io=capIO(t,events,ev,s,+s.animFps||0), cy=startY+totalH/2-boff+io.dy;
     if(io.a<1||io.sc!==1||io.dy!==0){ctx.globalAlpha*=io.a; ctx.translate(W/2,cy); ctx.scale(io.sc,io.sc); ctx.translate(-W/2,-(startY+totalH/2-boff));}}
   const capGrad=()=>{const top=startY-boff,bot=startY+totalH-boff;
@@ -631,21 +637,23 @@ function drawCaptions(t,dur,ctx,W,H){
     const VIS={}; let hid=false; for(const p of pos){if((APL&&ev.title)||animAt(p).a>0){const v=VIS[p.li]||(VIS[p.li]=[p.x,p.x+p.wide]); v[0]=Math.min(v[0],p.x); v[1]=Math.max(v[1],p.x+p.wide);} else hid=true;}
     const VK=Object.keys(VIS).map(Number).sort((a,b)=>a-b);
     if((s.plateShape&&s.plateShape!=="rect")||(s.platePart&&s.platePart!=="all")){   // ▬ 2.31.0: a title's band (= engine _draw_bands)
-      const sec=lines.map(l=>l.length>0&&l.every(w=>w.ak&&w.ak!=="_kl")), any=sec.some(Boolean), B=[]; ctx.shadowColor="transparent";
-      lines.forEach((l,i)=>{if(!l.length||(any&&s.platePart==="first"&&sec[i])||(any&&s.platePart==="second"&&!sec[i]))return;
+      const sec=lines.map(l=>l.length>0&&l.every(w=>w.ak&&w.ak!=="_kl")), any=sec.some(Boolean), B=[]; if(s.plateShape!=="tape")ctx.shadowColor="transparent";
+      lines.forEach((l,i)=>{if(!l.length||(TAPE&&(i!==TP||!VIS[i]))||(any&&s.platePart==="first"&&sec[i])||(any&&s.platePart==="second"&&!sec[i]))return;
         ctx.font=sec[i]?aFont(l[0].ak):bFont(); const base=startY+LT[i]+asc-boff, hh=ctx.measureText("H").actualBoundingBoxAscent||fs*.7, low=l.some(w=>/[gjpqy]/.test(w.disp))?(ctx.measureText("gp").actualBoundingBoxDescent||0):0;
-        const r=[W/2-lw[i]/2-px,base-hh-py,W/2+lw[i]/2+px,base+low*.75+py,i], q=B[B.length-1];
-        if(q&&s.plateShape!=="slant"&&q[4]===i-1)B[B.length-1]=[Math.min(q[0],r[0]),q[1],Math.max(q[2],r[2]),r[3],i]; else B.push(r);});
+        const k=TAPE&&sec[i]?Math.max(8,Math.floor(fs*aSc(l[0].ak)))/fs:1, r=TAPE?[LX[i]-px*k,base-hh-py*k,LX[i]+lw[i]+px*k,base+py*k,i]:[LX[i]-px,base-hh-py,LX[i]+lw[i]+px,base+low*.75+py,i], q=B[B.length-1];
+        if(q&&s.plateShape!=="slant"&&!TAPE&&q[4]===i-1)B[B.length-1]=[Math.min(q[0],r[0]),q[1],Math.max(q[2],r[2]),r[3],i]; else B.push(r);});
       ctx.font=bFont();
       for(const [x0,y0,x1,y1] of B){if(s.plateShape==="soft"){const g=ctx.createLinearGradient(x0,0,x1,0); SOFT_BAND.forEach(([p,v])=>g.addColorStop(p,rgba(s.plateColor,s.plateAlpha*v))); ctx.fillStyle=g; ctx.fillRect(x0,y0,x1-x0,y1-y0);}
+        else if(TAPE){const [a,b]=tapeEdge(TP), n=a.length-1, w=x1-x0, h=y1-y0, e=Math.min(15,h*.12); if(lines.length>1&&(any?sec[TP]:TP===lines.length-1))ctx.fillStyle=rgba(s.plateColor2||"#e2332a",s.plateAlpha);
+          ctx.beginPath(); b.forEach((v,j)=>ctx[j?"lineTo":"moveTo"](x1-v*e,y0+h*j/n)); for(let j=n;j>=0;j--)ctx.lineTo(x0+a[j]*e,y0+h*j/n); ctx.closePath(); ctx.fill();}
         else if(s.plateShape==="slant"){const k=Math.min((x1-x0)/3,(y1-y0)*.24); ctx.beginPath(); ctx.moveTo(x0+k,y0); ctx.lineTo(x1,y0); ctx.lineTo(x1-k,y1); ctx.lineTo(x0,y1); ctx.closePath(); ctx.fill();}
         else{rr(x0,y0,x1-x0,y1-y0,rad); ctx.fill();}}}
     else if(s.plateFull){rr(0,startY-py-boff,W,totalH+py*2,0);ctx.fill();}
     else if(s.plateLine&&hid){for(const li of VK){const ly=startY+LT[li]-boff, v=VIS[li]; rr(v[0]-px,ly-py,v[1]-v[0]+px*2,lineH+py*2,rad);ctx.fill();}}
-    else if(s.plateLine){for(let li=0;li<lines.length;li++){const ly=startY+LT[li]-boff;rr(W/2-lw[li]/2-px,ly-py,lw[li]+px*2,lineH+py*2,rad);ctx.fill();}}
+    else if(s.plateLine){for(let li=0;li<lines.length;li++){const ly=startY+LT[li]-boff;rr(LX[li]-px,ly-py,lw[li]+px*2,lineH+py*2,rad);ctx.fill();}}
     else if(hid){if(VK.length){const x0=Math.min(...VK.map(k=>VIS[k][0])), x1=Math.max(...VK.map(k=>VIS[k][1])), y0=startY+LT[VK[0]]-boff, y1=startY+LT[VK[VK.length-1]]-boff+lineH;
       rr(x0-px,y0-py,x1-x0+px*2,y1-y0+py*2,rad);ctx.fill();}}
-    else{const m=Math.max(...lw,0);rr(W/2-m/2-px,startY-py-boff,m+px*2,totalH+py*2,rad);ctx.fill();}
+    else{const m=Math.max(...lw,0);rr(Math.min(...LX)-px,startY-py-boff,m+px*2,totalH+py*2,rad);ctx.fill();}
     ctx.restore();}
   if(s.kpOn){ctx.save();pshadow();
     for(const p of posB)if(p.active)aw2(p,()=>{const m=ctx.measureText(p.disp);const ga=(m.actualBoundingBoxAscent!=null)?m.actualBoundingBoxAscent:asc;const gd=(m.actualBoundingBoxDescent!=null)?m.actualBoundingBoxDescent:0;const top=(p.y+asc)-ga;const h=ga+gd;ctx.fillStyle=s.gradPlate?capGrad():rgba(s.kpColor,255);rr(p.x-s.kpPadX*scale,top-s.kpPadY*scale-boff,p.wide+s.kpPadX*2*scale,h+s.kpPadY*2*scale,s.kpRadius*scale);ctx.fill();});
@@ -669,7 +677,7 @@ function drawCaptions(t,dur,ctx,W,H){
     if(s.strokeW>0){ctx.lineJoin="round";ctx.lineWidth=s.strokeW*2*scale;for(const p of posB){const pp=p.paint&&PAL[p.paint];ctx.strokeStyle=rgba((pp&&pp.stroke)||s.strokeColor,255);awrap(p,()=>FXT("strokeText",p,p.x,p.y+asc));}}
   }
   for(const p of posB){const pp=p.paint&&PAL[p.paint];
-    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||s.textColor,255));awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));}
+    ctx.fillStyle=((s.gradText&&!pp)||(s.gradActive&&p.active))?capGrad():((s.karaokeOn&&p.active)?rgba(s.karaokeColor,255):rgba((pp&&pp.color)||(s.line2On&&p.li>0?(s.line2Color||"#ffd08a"):s.textColor),255));awrap(p,()=>FXT("fillText",p,p.x,p.y+asc));}
   if(posA.length){   // ✦ accent pass: own stroke / shadow / colour / italic; karaoke never repaints it
     const so=(s.strokeOn!==false)?s.strokeOuterW:0, si=(s.strokeOn!==false)?s.strokeW:0;
     for(const p of posA){const a=AC(p.ak), aasc=aascOf(p.ak);
@@ -687,6 +695,8 @@ function drawCaptions(t,dur,ctx,W,H){
       ctx.fillStyle=(a.accColorOn===false)?(s.gradText?capGrad():rgba(s.textColor,255)):(a.accGrad?capGrad():rgba(a.accentColor||"#ff5a2c",255)); awrap(p,()=>FXT("fillText",p,p.x,p.y+aasc,p.trk));
       ctx.restore();}
     ctx.font=bFont();}
+  {let R=null; const done=()=>{if(!R)return; const p=R.last, A=p.ak?AC(p.ak):{}, st=animAt(p); if(t>=R.t0-1e-4&&st.a>0)drawCircleFx(ctx,circlePts(R.x0,R.x1,R.base,R.sz,R.x1-R.x0>lw[p.li]-2),fxCircle((t-R.t0)*Math.max(.05,p.fxs,ev.cap_end!=null?.7/Math.max(.12,(+ev.cap_end-R.t0)*.7):0)),Math.max(2,R.sz*.05),/^#?[0-9a-f]{6}$/i.test(p.fxc||"")?p.fxc:(A.accPen||"#ffe14d")); R=null;};   // ◯ the pen (= engine circle_runs)
+    pos.forEach((p,i)=>{if(p.fx2!=="circle"){done(); return;} const sz=p.ak?Math.max(8,Math.floor(fs*aSc(p.ak))):fs; if(R&&(R.last.ak!==p.ak||R.last.li!==p.li))done(); if(!R)R={x0:p.x,base:startY+LT[p.li]+asc-boff,sz,t0:0}; R.x1=p.x+p.wide; R.last=p; R.t0=ev.title?+ev.start+.3:Math.max(R.t0,+p.start||0);}); done();}
   for(const p of posM){   // 🖍 Marker: a stripe in the word's colour passes OVER the word after it starts; dark ink on it (= engine _draw_marker)
     if(t<(p.t0!=null?p.t0:+p.start||0)-1e-4)continue; const mf=lyrFxMarker(lyrFxTau(t-(p.t0!=null?p.t0:+p.start||0),p.fxs,p.fxf)); if(mf<=0.002)continue;
     const a=p.ak?AC(p.ak):null, pp=p.paint&&PAL[p.paint], base=p.y+(p.ak?aascOf(p.ak):asc)-boff;

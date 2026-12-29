@@ -937,7 +937,7 @@ def build_lyric_events(words, style, cuts=None):
 # Per letter: (dx, dy) in units of the word's size and a scale k from the baseline. Mirror of lyrFxChar()
 # in the web app — same formulas, same pseudo-random numbers, so the preview moves like the render.
 MOVE_KINDS = ("wave", "shake", "ladder")                 # the letters move
-LOOK_KINDS = ("marker", "pulse", "glow", "flicker")      # the word's look changes — mixes with a move
+LOOK_KINDS = ("marker", "pulse", "glow", "flicker", "circle")      # the word's look changes — mixes with a move
 FX_KINDS = MOVE_KINDS + LOOK_KINDS
 
 
@@ -975,7 +975,7 @@ def fx_pass(kind, n):
     fx_pulse / fx_flicker / fx_glow / fx_marker, to their last letter."""
     n = max(1, int(n))
     return {"ladder": (0.5 + (n - 1) * 0.13) / 1.2, "wave": (1.0 + (n - 1) * 0.11) / 1.4, "shake": 0.6,
-            "pulse": 0.5 / 1.2, "flicker": 0.9, "glow": 0.4, "marker": MARKER_IN}.get(kind, 0.0)
+            "pulse": 0.5 / 1.2, "flicker": 0.9, "glow": 0.4, "marker": MARKER_IN, "circle": CIRCLE_WAIT + CIRCLE_IN}.get(kind, 0.0)
 
 
 def _fit_fx(lay, end):
@@ -1016,6 +1016,35 @@ def fx_tau(tau, speed=1.0, fps=0):
     if fps > 0:
         tau = _m.floor(tau * fps + 1e-6) / fps
     return tau * max(0.05, float(speed if speed is not None else 1.0))
+
+
+CIRCLE_WAIT, CIRCLE_IN = 0.18, 0.52   # ◯ 2.32.0: the pen starts a moment after the word and goes round it in this long (s)
+
+
+def fx_circle(tau):
+    """◯ how far the pen has gone round the word, 0..1 (power2.inOut), tau seconds after the word starts."""
+    x = max(0.0, min(1.0, (float(tau) - CIRCLE_WAIT) / CIRCLE_IN))
+    return 2 * x * x if x < 0.5 else 1 - (-2 * x + 2) ** 2 / 2
+
+
+def key_words(words, how="key"):
+    """✦ 2.32.0 · the key word(s) of a caption for a look that lives on one: «key» = one (a number with its unit, else the
+    word the phrase lands on), «all» = every word that carries meaning. -> set of indexes."""
+    roles = auto_roles(words)
+    if how == "all":
+        return {i for i, r in enumerate(roles) if r != "small"}
+    nums = [i for i, w in enumerate(words) if roles[i] == "hero" and any(ch.isdigit() for ch in str(w.get("word") or w.get("text") or ""))]
+    heroes = [i for i, r in enumerate(roles) if r == "hero"]
+    if not heroes:
+        return set()
+    k = nums[0] if nums else heroes[-1]
+    out = {k}
+    if nums:
+        for j in (k + 1, k - 1):
+            if 0 <= j < len(words) and roles[j] == "hero" and (_clean(words[j].get("word") or words[j].get("text")) in (UNITS | MONTHS)):
+                out.add(j)
+                break
+    return out
 
 
 def fx_marker(tau):

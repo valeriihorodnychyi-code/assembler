@@ -23,13 +23,13 @@ function spWord(){if(!_capWR||!(realWords||[])[_capWR[0]]||txtView!=="caps")retu
 // ---------- pictures of presets: drawn by the render's own engine, so they never lie ----------
 const SP_W=[["Just",0,.3],["7",.3,.6],["min",.6,.9],["a",.9,1.1],["day",1.1,1.5]].map(([t,a,b])=>({word:t,start:a,end:b}));
 function spThumbReq(kind,name){
-  if(kind==="title"){const e=savedStyles[name]; return e&&{time:.4,style:{...e,margin_bottom:960,font_size:Math.min(110,+e.font_size||80),animation:{type:"none"},scrim:{enabled:false}},
-      words:[["Home",0,.3],["workouts",.3,.6,"nl"],["for",.6,.9],["women",.9,1.4]].map(([t,a,b,k],i)=>({word:t,start:a,end:b,title:"t",...(k?{brk:k}:{}),...(i>1?{accent:true}:{})}))};}
+  if(kind==="title"){const e=savedStyles[name]; return e&&{time:2.3,style:{...e,margin_bottom:960,font_size:Math.min(110,+e.font_size||80),animation:{type:"none"},scrim:{enabled:false}},
+      words:[["Home",0,.3],["workouts",.3,.6,"nl"],["for",.6,.9],["women",.9,2.4]].map(([t,a,b,k],i)=>({word:t,start:a,end:b,title:"t",...(k?{brk:k}:{}),...(i>1?{accent:true}:{})}))};}
   if(kind==="kin"){const mine=name.startsWith("u:")?lyrMyLooks().find(q=>"u:"+q.name===name):null, L=LYR_LOOKS[name]; if(!mine&&!L)return null;
     const c={...readControls(),lyrOn:true,lyrAlign:"center",lyrZone:"0.5,0.5",lyrTilt:0,lyrBack:"off",lyrHeroFx:"",lyrHeroFx2:"",lyrMidFx:"",lyrMidFx2:"",lyrStrokeOn:false,
       ...(mine?mine.v:{lyrLook:name,lyrBase:L.base,lyrHero1:L.hero[0],lyrHero2:L.hero[1],lyrMid:L.mid,lyrSmall:L.small,lyrFontHero:"",lyrFontMid:"",lyrFontText:""})};
     return {time:1.4,style:toEngineStyle({...c,lyrZone:"0.5,0.5"}),words:SP_W.map((w,i)=>({...w,...(i===1||i===2?{lrole:"hero"}:{}),...(i===4?{lrole:"mid"}:{})}))};}
-  const e=presetEngine(name); return e&&{time:.45,words:SP_W,style:{...e,margin_bottom:960,font_size:Math.min(120,+e.font_size||80),wrap_mode:"chars",max_chars_per_line:11,max_lines:2,force_single_line:false,cap_col:"center",animation:{type:"none"},scrim:{enabled:false}}};}
+  const e=presetEngine(name); return e&&{time:e.auto_accent||e.line2_color||(e.plate||{}).shape==="tape"?1.45:.45,words:SP_W,style:{...e,margin_bottom:960,font_size:Math.min(120,+e.font_size||80),wrap_mode:"chars",max_chars_per_line:11,max_lines:2,force_single_line:false,cap_col:"center",animation:{type:"none"},scrim:{enabled:false}}};}
 function spThumb(kind,name){const r=spThumbReq(kind,name); if(!r)return ""; const key=JSON.stringify(r); const h=sp.th.get(key);
   if(h!==undefined)return h; sp.th.set(key,""); sp.q.push([key,r]); spPump(); return "";}
 async function spPump(){if(sp.busy>=3||!sp.q.length)return; sp.busy++; const [key,r]=sp.q.shift();
@@ -82,7 +82,7 @@ function spMotBody(){const m=spMot(), t=spMode()==="title", L=SP_MO.filter(x=>!t
   let h="<div class='spmo'>"+L.map((x,i)=>"<button type='button' class='sptile"+(x[1]===m.in&&x[2]===m.word&&x[3]===m.out?" on":"")+"' data-sp='mo:"+SP_MO.indexOf(x)+"'><span class='spdemo' data-spd='"+x[1]+","+x[2]+","+x[3]+"'><em>Just</em> <em>7</em> <em>min</em></span><b>"+x[0]+"</b></button>").join("")+"</div>";
   h+="<div class='sp2'>"+spRange("~speed","Speed",.08,.7,.01,m.sp,m.sp.toFixed(2)+" s")+spRange("animStrength","Strength",.1,2,.05,m.am,Math.round(m.am*100)+"%")+"</div>";
   const f=m.k?"lyrFps":"animFps"; h+=spRow("Frame rate",[[0,"Smooth"],[15,"15 fps"],[12,"12 fps"],[8,"8 fps"]].map(([v,l])=>spChip(m.fps===v,"set:"+f+":"+v,l)).join(""));
-  if(m.k){const fx=spVal("lyrHeroFx2")||spVal("lyrHeroFx"); h+=spRow("Big words",SP_FX.map(([v,l])=>spChip(fx===v,"kfx:"+v,l)).join("")); if(fx)h+=spRow("",spRange("lyrHeroFxAmt","Strength",20,250,1,spVal("lyrHeroFxAmt"),spVal("lyrHeroFxAmt")+"%"));}
+  if(m.k){const fx=spVal("lyrHeroFx2")||spVal("lyrHeroFx"); h+=spRow("Big words",SP_FX.filter(x=>x[0]!=="circle").map(([v,l])=>spChip(fx===v,"kfx:"+v,l)).join("")); if(fx)h+=spRow("",spRange("lyrHeroFxAmt","Strength",20,250,1,spVal("lyrHeroFxAmt"),spVal("lyrHeroFxAmt")+"%"));}
   h+="<button type='button' class='spmore' data-sp='sep'>"+(sp.sep?"Hide in, words and out":"Set in, words and out separately")+"</button>";
   if(sp.sep)h+=spRow("In",SP_IN.map(([v,l])=>spChip(m.in===v,"min:"+v,l)).join(""))+(t?"":spRow("Words",SP_WD.map(([v,l])=>spChip(m.word===v,"mwd:"+v,l)).join("")))+spRow("Out",SP_OUT.map(([v,l])=>spChip(m.out===v,"mou:"+v,l)).join(""));
   return h;}
@@ -101,7 +101,7 @@ function spTick(now){sp.raf=0; const els=document.querySelectorAll("#spBody .spd
   sp.raf=requestAnimationFrame(spTick);}
 
 // ---------- accent ----------
-const SP_FX=[["","None"],["marker","Marker"],["wave","Wave"],["shake","Shake"],["ladder","Ladder"],["pulse","Pulse"],["glow","Glow"],["flicker","Flicker"]], SP_LOOK=["marker","pulse","glow","flicker"];
+const SP_FX=[["","None"],["circle","Circle"],["marker","Marker"],["wave","Wave"],["shake","Shake"],["ladder","Ladder"],["pulse","Pulse"],["glow","Glow"],["flicker","Flicker"]], SP_LOOK=["circle","marker","pulse","glow","flicker"];
 const spFxSet=(a,b,v)=>{const l=SP_LOOK.includes(v); spSet(a,l?"":v); spSet(b,l?v:"");};
 function spAccBody(){const L=accList(), W=spWord(), w=sp.word&&W; let h="";
   if(w)h+="<div class='sphint'>Pick an accent for <b>“"+spEsc(w.t)+"”</b>. The settings below change every word with this accent.</div>";
@@ -118,7 +118,7 @@ function spAccBody(){const L=accList(), W=spWord(), w=sp.word&&W; let h="";
       +spRow("Plate behind",two("accPlateOn","accPlateColor"))+spRow("Underline",two("accUlOn",spVal("accUlSame")?"":"accUlColor"))
       +spRow("Letters",[["","As caption"],["uppercase","AA"],["lowercase","aa"]].map(([v,l])=>spChip(spVal("accCase")===v,"acase:"+v,l)).join("")+spChip(spVal("accItalic"),"set:accItalic:"+(spVal("accItalic")?"":"1"),"<i>Italic</i>"));}
   return h;}
-function spAccSum(){const n=(realWords||[]).filter(w=>w.accent&&!w.title).length; return n?n+" word"+(n>1?"s":"")+" marked":"Make key words stand out";}
+function spAccSum(){const n=(realWords||[]).filter(w=>w.accent&&!w.title).length; return n?n+" word"+(n>1?"s":"")+" marked":spVal("keyAuto")?"Finds the key word itself":"Make key words stand out";}
 
 // ---------- presets + make it yours ----------
 function spGal(kind,names,cur,act,label){return "<div class='spgal"+" g-"+kind+"'>"+names.map(n=>{const u=spThumb(kind,n); return "<button type='button' class='sptile"+(n===cur?" on":"")+"' data-sp='"+act+":"+spEsc(n)+"' title='"+spEsc(label(n))+"'><span class='sppic'>"+(u?"<img alt='' src='"+u+"'>":"")+"</span><b>"+spEsc(label(n))+"</b></button>";}).join("")+"</div>";}
@@ -128,8 +128,9 @@ const SP_SAVE="<button type='button' class='spmore' data-sp='savep' title='A new
 function spCapBody(){const names=[...Object.keys(savedStyles||{}).filter(n=>!isTitlePreset(n)),...Object.keys(BUILTIN_STYLES||{}).filter(n=>!savedStyles[n])].filter(n=>!_hiddenPresets.has(n)).sort((a,b)=>((savedStyles[a]&&!officialNames.has(a))?1:0)-((savedStyles[b]&&!officialNames.has(b))?1:0)||spNice(a).localeCompare(spNice(b)));
   let h=spGal("cap",names,spLook()?"":window._activePreset,"pre",n=>(officialNames.has(n)||!savedStyles[n]?"":"★ ")+spNice(n)); if(spLook())return h; h+="<h4>Make it yours</h4>";
   const C=[spCol("textColor",spLine()?"Quiet line":"Letters")]; if(spVal("karaokeOn"))C.push(spCol("karaokeColor",spVal("karaokeScope")==="line"?"Spoken line":"Spoken word")); if(spVal("kpOn"))C.push(spCol("kpColor","Box on the word")); if(spVal("plateOn"))C.push(spCol("plateColor","Plate"));
-  if(spVal("strokeOn")){if(+spVal("strokeW")>0)C.push(spCol("strokeColor","Outline")); if(+spVal("strokeOuterW")>0)C.push(spCol("strokeOuterColor",+spVal("strokeW")>0?"Outer outline":"Outline"));} if(spVal("shadowOn"))C.push(spCol("shColor","Shadow")); if(spVal("scrimOn"))C.push(spCol("scrimColor","Darkening"));
-  h+="<div class='spcols'>"+C.join("")+"</div>"+(spLine()?spLineRows():spRow("Font",spFonts("fontSelect",SP_FONTS)))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Line spacing",spRange("lineSpacing","",-80,120,1,spVal("lineSpacing"),spVal("lineSpacing")))+spRow("Place",spPlaces())
+  if(spVal("strokeOn")){if(+spVal("strokeW")>0)C.push(spCol("strokeColor","Outline")); if(+spVal("strokeOuterW")>0)C.push(spCol("strokeOuterColor",+spVal("strokeW")>0?"Outer outline":"Outline"));} if(spVal("line2On"))C.push(spCol("line2Color","Second line")); if(spVal("keyAuto"))C.push(spCol("accentColor","Key word")); if(spVal("plateOn")&&spVal("plateShape")==="tape")C.push(spCol("plateColor2","Main label")); if(spVal("accMotion2")==="circle")C.push(spCol("accPen","Pen")); if(spVal("shadowOn"))C.push(spCol("shColor","Shadow")); if(spVal("scrimOn"))C.push(spCol("scrimColor","Darkening"));
+  h+="<div class='spcols'>"+C.join("")+"</div>"+(spLine()?spLineRows():spRow("Font",spFonts("fontSelect",SP_FONTS)))+spRow("Size",spRange("fontSize","",40,220,1,spVal("fontSize"),spVal("fontSize")))+spRow("Line spacing",spRange("lineSpacing","",-80,120,1,spVal("lineSpacing"),spVal("lineSpacing")))+spRow("Place",spPlaces()+"<span class='spgap'></span>"+[["left","From the left"],["center","Centre"]].map(([v,l])=>spChip((spVal("textAlign")||"center")===v,"set:textAlign:"+v,l)).join(""))
+    +spRow("Key word",[["","By hand"],["key","Finds one"],["all","Finds all"]].map(([v,l])=>spChip((spVal("keyAuto")||"")===v,"set:keyAuto:"+v,l,v?"The accent finds its word in every caption by itself. A word you mark by hand wins":"Only the words you mark")).join(""))
     +spRow("Lines",[["1","1"],["2","2"]].map(([v,l])=>spChip(String(spVal("maxLines"))===v,"lines:"+v,l)).join("")+"<span class='spgap'></span>"+[["none","Aa"],["uppercase","AA"]].map(([v,l])=>spChip((spVal("textCase")||"none")===v,"case:"+v,l)).join(""));
   return h+"<button type='button' class='spmore' data-sp='all'>All settings: outline, shadow, plate, gradients…</button>"+SP_SAVE;}
 function spKinBody(){const L=$("lyrLook"), names=L?[...L.querySelectorAll("option")].map(o=>o.value):[], lab=n=>{const o=[...L.options].find(x=>x.value===n); return o?o.textContent.replace(/\s*·.*$/,"").trim():n;};
@@ -142,8 +143,8 @@ function spKinBody(){const L=$("lyrLook"), names=L?[...L.querySelectorAll("optio
 function spTitleBody(){const names=Object.keys(savedStyles||{}).filter(n=>isTitlePreset(n)&&!_hiddenPresets.has(n)).sort((a,b)=>{const r=n=>officialNames.has(n)?(((savedStyles[n].plate||{}).shape)?1:2):0; return r(a)-r(b)||a.localeCompare(b);}),   // yours, then the bands, then the plain pairs
      ed=spEdTitle()&&!spLook();
   let h=spGal("title",names,ed?window._activePreset:"","tpre",spNice); if(!ed)return h;
-  h+="<h4>Make it yours</h4>"+spSplitRow()+"<div class='spcols'>"+spCol("textColor","First font")+spCol("accentColor","Second font")+(spVal("plateOn")?spCol("plateColor","Band"):"")+(spVal("shadowOn")?spCol("shColor","Shadow"):"")+(spVal("accStroke")==="own"?spCol("accStrokeColor","Outline"):(+spVal("strokeW")>0?spCol("strokeColor","Outline"):""))+"</div>";
-  if(spVal("plateOn")){const B=spVidCols(); h+=spRow("Band",[["rect","Box"],["soft","Soft"],["slant","Slanted"]].map(([v,l])=>spChip(spVal("plateShape")===v,"set:plateShape:"+v,l)).join("")+"<span class='spgap'></span>"+[["all","All"],["first","1st"],["second","2nd"]].map(([v,l])=>spChip(spVal("platePart")===v,"set:platePart:"+v,l)).join("")); if(B.length)h+=spRow("From video",B.map(c=>"<button type='button' class='spsw' data-sp='set:plateColor:"+c+"' title='Band in this colour of the video' style='background:"+c+"'></button>").join(""));}
+  h+="<h4>Make it yours</h4>"+spSplitRow()+"<div class='spcols'>"+spCol("textColor","First font")+spCol("accentColor","Second font")+(spVal("plateOn")?spCol("plateColor","Band")+(spVal("plateShape")==="tape"?spCol("plateColor2","Second band"):""):"")+(spVal("accMotion2")==="circle"?spCol("accPen","Pen"):"")+(spVal("shadowOn")?spCol("shColor","Shadow"):"")+(spVal("accStroke")==="own"?spCol("accStrokeColor","Outline"):(+spVal("strokeW")>0?spCol("strokeColor","Outline"):""))+"</div>";
+  if(spVal("plateOn")){const B=spVidCols(); h+=spRow("Band",[["rect","Box"],["soft","Soft"],["slant","Slanted"],["tape","Torn"]].map(([v,l])=>spChip(spVal("plateShape")===v,"set:plateShape:"+v,l)).join("")+"<span class='spgap'></span>"+[["all","All"],["first","1st"],["second","2nd"]].map(([v,l])=>spChip(spVal("platePart")===v,"set:platePart:"+v,l)).join("")); if(B.length)h+=spRow("From video",B.map(c=>"<button type='button' class='spsw' data-sp='set:plateColor:"+c+"' title='Band in this colour of the video' style='background:"+c+"'></button>").join(""));}
   h+=spRow("First font",spFonts("fontSelect",SP_FONTS))+spRow("Second",spFonts("accFont",SP_AFONTS,"The same"))+spRow("Size",spRange("fontSize","",40,260,1,spVal("fontSize"),spVal("fontSize")))+spRow("Second size",spRange("accScale","",60,220,1,spVal("accScale"),spVal("accScale")+"%"))+spRow("Line spacing",spRange("lineSpacing","",-80,120,1,spVal("lineSpacing"),spVal("lineSpacing")))+spRow("Place",spPlaces());
   return h+"<button type='button' class='spmore' data-sp='all'>All settings of this title</button>"+SP_SAVE;}
 
@@ -158,6 +159,7 @@ function spSplitBest(ws){const n=ws.length; if(n<2)return n; const P=((typeof CA
   for(let j=1;j<n;j++){let c=Math.abs(len(0,j)-len(j,n))/T*10; const g=+ws[j].start-+ws[j-1].end;
     c+=(/[,.!?:;—-]$/.test(t[j-1])||g>=.25)?0:st.has(low[j])?.5:wk.has(low[j])?1:3; if(ne.has(low[j-1])||st.has(low[j-1]))c+=6; if(/^\d+$/.test(low[j-1]))c+=8; if(ws[j-1].brk==="nl")c-=20; if(c<bc){bc=c;best=j;}}
   return best;}
+const spSplitKey=ws=>Math.max(1,ws.length-(String(ws[ws.length-1].word||ws[ws.length-1].text||"").replace(/[^\p{L}\p{N}]/gu,"").length<4&&ws.length>2?2:1));
 function spSplit(n,quiet){const I=spTtlW(); if(I.length<2)return; if(!quiet&&typeof txtSnap==="function")txtSnap("▤ second font"); const ws=realWords.map(w=>({...w})), was=spSplitAt(I);
   if(was>0&&was<I.length&&ws[I[was-1]].brk==="nl")delete ws[I[was-1]].brk;
   I.forEach((i,q)=>{if(n>0&&q>=n)ws[i].accent=true; else if(n===0)ws[i].accent=true; else delete ws[i].accent;}); if(n>0)ws[I[n-1]].brk="nl"; commitWords(ws); if(typeof scheduleLayout==="function")scheduleLayout();}
@@ -223,7 +225,8 @@ function spClick(act,btn){const i=act.indexOf(":"), k=i<0?act:act.slice(0,i), v=
   else if(k==="back")sentEditDone(true);
   else if(k==="pre"){if(spLook())spSet("lyrOn",false); const c=[...document.querySelectorAll("#presets .preset")].find(x=>x.dataset.pname===v); if(c)c.click(); setStatus("Preset: "+spNice(v),"ok");}
   else if(k==="tpre"){const was=spEdTitle(), put=()=>{const y=spVal("marginBottom"), c=[...document.querySelectorAll("#titleStBody .preset")].find(x=>x.dataset.pname===v); if(spVal("lyrOn"))spSet("lyrOn",false); if(c)c.click(); if(was)spSet("marginBottom",y);   // a title keeps its place while you try presets
-      const I=spTtlW(); if(I.length>1&&!I.some(i=>realWords[i].accent))spSplit(spSplitBest(I.map(i=>realWords[i])),true); spSoon(50);};
+      const I=spTtlW(), ws=I.map(i=>({...realWords[i]})), cur=spSplitAt(I), one=((savedStyles[v]||{}).accent||{}).motion2==="circle";   // a circled title keeps one short word for the pen, the others are cut in half
+      if(I.length>1){if(cur>0&&cur<I.length)delete ws[cur-1].brk; const half=spSplitBest(ws), key=spSplitKey(ws), want=one?key:half; if((cur>=I.length||cur===half||cur===key)&&cur!==want)spSplit(want,true);} spSoon(50);};
     if(was)put(); else spTitleGo(put);}
   else if(k==="mktitle")spTitleGo();
   else if(k==="untitle")spUntitle();

@@ -54,7 +54,7 @@ function lyrFromEngine(l,hx){ if(!l||!l.enabled)return {lyrOn:false};
     lyrStrokeOn:!!l.stroke_custom,lyrStrokeW:(l.stroke_custom&&l.stroke)?(+l.stroke.width||6):6,lyrStrokeC:(l.stroke_custom&&l.stroke&&l.stroke.color)?hx(l.stroke.color):"#1a161e",
     lyrBack:(l.backdrop&&l.backdrop.mode)||"off",lyrAvoid:!!l.avoid_faces,
     lyrAnimIn:(l.anim&&l.anim.in)||"",lyrAnimType:(l.anim&&l.anim.type)||"",lyrAnimOut:(l.anim&&l.anim.out)||"",lyrAnimSpeed:+((l.anim&&l.anim.speed)||0),lyrFps:+(l.fps||0),
-    ...(()=>{const o={}, LK=["marker","pulse","glow","flicker"]; [["Hero",l.hero_fx],["Mid",l.mid_fx]].forEach(([k,f])=>{f=f||{}; const mv=LK.includes(f.motion)?"":(f.motion||"");
+    ...(()=>{const o={}, LK=["marker","pulse","glow","flicker","circle"]; [["Hero",l.hero_fx],["Mid",l.mid_fx]].forEach(([k,f])=>{f=f||{}; const mv=LK.includes(f.motion)?"":(f.motion||"");
       o["lyr"+k+"Fx"]=mv; o["lyr"+k+"Fx2"]=f.motion2||(LK.includes(f.motion)?f.motion:""); o["lyr"+k+"FxAmt"]=Math.round((f.motion_amt||1)*100); o["lyr"+k+"FxSpd"]=f.motion_speed||1; o["lyr"+k+"FxFps"]=f.motion_fps||0; o["lyr"+k+"FxLoop"]=!f.motion_once;}); return o;})()};}
 // 🙂 BETA · Avoid faces: MediaPipe Face Detector in the browser (this Mac; frames never leave it).
 // Every 0.5 s of the clip → face boxes (0..1) on the clip holder → the layout moves a block off a face.
@@ -409,7 +409,7 @@ function lyrAnimState(kind,p,w){p=Math.max(0,Math.min(1,p)); const e=1-Math.pow(
   return{a:1,sc:1,dx:0,dy:0,lf:1,mf:1};}
 function lyrK(W,H){return Math.min(W/1080,H/1920)||1;}   // ⚡ 2.2.7 · = engine lyrics.frame_k
 // ✦ 2.2.29 · word effects (= engine lyrics.fx_char): per letter {dx, dy} × the word size and a scale k
-const LYR_MOVE=["wave","shake","ladder"], LYR_LOOK=["marker","pulse","glow","flicker"], LYR_FX=LYR_MOVE.concat(LYR_LOOK);   // a move (the letters) + a look (the word) can mix
+const LYR_MOVE=["wave","shake","ladder"], LYR_LOOK=["marker","pulse","glow","flicker","circle"], LYR_FX=LYR_MOVE.concat(LYR_LOOK);   // a move (the letters) + a look (the word) can mix
 const lyrFxPulse=(amt,tau,once)=>{const u=1.2*Math.max(0,tau); if(once&&u>0.5)return 1; return 1+0.14*Math.max(0,amt==null?1:+amt)*Math.max(0,Math.sin(2*Math.PI*u));};   // = engine fx_pulse
 const lyrFxFlicker=(amt,tau,once)=>{tau=Math.max(0,tau); if(once&&tau>0.9)return 1; const n=Math.floor(tau*12); return lyrFxRand(n,5,9)<Math.min(0.9,0.2*Math.max(0,amt==null?1:+amt))?0.3:1;};
 const lyrFxGlow=(amt,tau,once)=>{tau=Math.max(0,tau); const a=Math.max(0,Math.min(1.5,amt==null?1:+amt)); return once?a*Math.min(1,tau/0.4):a*(0.55+0.45*Math.sin(2*Math.PI*0.9*tau));};
@@ -419,6 +419,17 @@ function markerCols(c,own){c=c||[255,255,255,255]; const L=q=>(0.2126*q[0]+0.715
   if(own&&/^#?[0-9a-f]{6}$/i.test(own)){const h=own.replace('#',''), m=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),255];   /* 2.22.7: the word's own marker colour */
     return [m, L(m)>=0.45?[17,18,22,255]:(L(c)>=0.45?word:[255,255,255,255])];}
   return L(c)<0.45?[[255,226,77,255],word]:[c,[17,18,22,255]];}
+/* ◯ 2.32.0 = engine fx_circle / circle_points: the pen goes round the phrase once its last word is said */
+const fxCircle=tau=>{const x=Math.max(0,Math.min(1,(tau-0.18)/0.52)); return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;};
+const CIRCLE_PATH=[[352,36],[[300,2],[118,-4],[46,34]],[[-16,68],[8,134],[122,150]],[[236,166],[392,150],[396,86]],[[399,32],[286,8],[164,13]],[[104,16],[66,28],[34,50]]];
+function circlePts(x0,x1,base,size,solo){const w=x1-x0, ex=(solo?Math.min(.21*w,.55*size):.13*size)+.06*size, bx=x0-ex, by=base-.88*size, bw=w+2*ex, bh=1.24*size; let p0=CIRCLE_PATH[0]; const P=[p0];
+  for(const [a,b,c] of CIRCLE_PATH.slice(1)){for(let k=1;k<=24;k++){const t=k/24,u=1-t; P.push([0,1].map(q=>u*u*u*p0[q]+3*u*u*t*a[q]+3*u*t*t*b[q]+t*t*t*c[q]));} p0=c;} return P.map(([x,y])=>[bx+x/400*bw,by+y/160*bh]);}
+function drawCircleFx(ctx,P,p,lw,col){if(p<=.001)return; const L=P.slice(1).map((b,i)=>Math.hypot(b[0]-P[i][0],b[1]-P[i][1])); let left=L.reduce((a,b)=>a+b,0)*p;
+  ctx.save(); ctx.lineCap=ctx.lineJoin="round"; ctx.lineWidth=lw; ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
+  for(let i=0;i<L.length;i++){const a=P[i],b=P[i+1]; if(left<=L[i]){const t=L[i]?left/L[i]:0; ctx.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t); break;} ctx.lineTo(b[0],b[1]); left-=L[i];} ctx.stroke(); ctx.restore();}
+/* ▰ 2.32.0 = engine TAPE_ROT / tape_edge */
+const TAPE_ROT=[-4,3,-3,2.5], TEXT_LEFT=84/1080; var _tapePass=null;
+function tapeEdge(i){let s=71+i*13; const a=[],b=[]; for(let k=0;k<=9;k++){s=(s*16807)%2147483647; b.push(s/2147483647); s=(s*16807)%2147483647; a.push(s/2147483647);} return [a,b];}
 const lyrFxMarker=tau=>{const x=Math.max(0,Math.min(1,tau/0.35)); return 1-Math.pow(1-x,3);};   // 🖍 = engine lyrics.fx_marker
 function lyrFxRand(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453; return v-Math.floor(v);}
 function lyrFxChar(kind,amt,tau,i,once){amt=Math.max(0,amt==null?1:+amt); tau=Math.max(0,tau); const Z={dx:0,dy:0,k:1};   // once: one pass, then the word rests (= engine)

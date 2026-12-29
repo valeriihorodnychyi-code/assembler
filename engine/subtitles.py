@@ -1339,6 +1339,29 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         return
 
     word_positions, current_y, word_counter, cx = [], start_y, 0, width / 2
+    # ⇤ 2.32.0 · captions from the left edge (= the preview), and an own colour for the lines after the first
+    _left = str(style_cfg.get("text_align") or "center") == "left"
+    line_x = [(width * TEXT_LEFT if _left else cx - lw_ / 2) for lw_ in line_widths]
+    _l2 = tuple(style_cfg["line2_color"]) if style_cfg.get("line2_color") else None
+    word_line = []     # parallel to word_positions: the line of each word
+    circle_runs = []   # ◯ [key, line, x0, x1, top y, font, start of its last word, that word is drawn, amount, pen]
+    if str((style_cfg.get("plate") or {}).get("shape") or "") == "tape" and (style_cfg.get("plate") or {}).get("enabled") and event.get("_tape") is None:
+        # ▰ 2.32.0 · torn labels: every line is its own strip at its own angle — the caption is drawn line by line, each
+        # turned round its middle (= drawCaptions, _tapePass)
+        base_ = str(filename)
+        for i in range(len(lines)):
+            tmp = base_ + f".l{i}.png"
+            render_subtitle_png(dict(event, _tape=i), tmp, width, height, font_path, style_cfg, scale_factor, draw_scrim=False, fx_t=fx_t,
+                                word_filter=word_filter, text_only=text_only, active_plate=active_plate, plate_only=plate_only)
+            with Image.open(tmp) as im_:
+                one = im_.convert("RGBA")
+            os.remove(tmp)
+            yc = start_y + line_tops[i] + ascent - 0.35 * font_size - box_off
+            xc = line_x[i] + line_widths[i] / 2
+            final_img.alpha_composite(one.rotate(-TAPE_ROT[i % len(TAPE_ROT)], resample=Image.BICUBIC, center=(xc, yc)))
+        final_img.save(filename)
+        return
+    _tl = event.get("_tape")
     word_accent = []   # parallel to word_positions (accent words live in acc_items instead)
     acc_items = []     # ✦ (x, y, text, is_active) — drawn in their own pass, karaoke never repaints them
     word_paint = []    # 🎨 parallel to word_positions: the palette paint id of each word (or None)
@@ -1388,13 +1411,16 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     _vis, _hidden = {}, [False]   # 2.25.6: line → [x0, x1] of the words drawn now; whether any word waits
     kp_extra = []   # 2.22.16: the karaoke word plate of the active word when the word itself is left out (it animates on its own layer)
     for i, line in enumerate(lines):
-        current_x = cx - (line_widths[i] / 2)
+        current_x = line_x[i]
+        _line_on = typewriter and _tl is not None and word_counter <= active_idx   # ▰ a strip comes whole, when its first word is said
         for w in line:
             _is_act = (word_counter == active_idx)
             if word_filter is not None:
                 _keep = bool(word_filter(word_counter, _is_act))
             else:
-                _keep = not (typewriter and word_counter > active_idx)
+                _keep = not (typewriter and word_counter > active_idx) or _line_on
+            if _tl is not None and i != _tl:
+                _keep = False
             if not _keep and active_plate and _is_act and not _akey(w):
                 kp_extra.append((current_x, current_y, w["text"], True))
             if _keep or (active_plate and _is_act):   # 2.25.6: the plate covers only the words on screen
@@ -1403,6 +1429,17 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             else:
                 _hidden[0] = True
             _fx = _wfx(w) if _keep else None
+            if fx_t is not None:   # ◯ Circle: one pen loop round the whole phrase, once its last word is said
+                _ck = _akey(w)
+                _cA = (_acc_list.get(_ck) or {}) if _ck else {}
+                if (w.get("fx2") if w.get("fx2") is not None else (_cA.get("motion2") or "")) == "circle" and (_tl is None or i == _tl):
+                    _cx1, _ct = current_x + _wlen(w, font, font_size), (float(event["start"]) + 0.3 if event.get("title") else float(w.get("start") or 0))   # a title is all there at once: the pen starts with it
+                    if circle_runs and circle_runs[-1][0] == _ck and circle_runs[-1][1] == i and circle_runs[-1][10] == word_counter - 1:
+                        circle_runs[-1][3], circle_runs[-1][6], circle_runs[-1][7], circle_runs[-1][10] = _cx1, max(_ct, circle_runs[-1][6]), _keep, word_counter
+                    else:
+                        circle_runs.append([_ck, i, current_x, _cx1, current_y, _afont_k(_ck, font_size) if _ck else font, _ct, _keep,
+                                            float(w.get("fxs") if w.get("fxs") is not None else _cA.get("motion_speed", 1.0) or 1.0),
+                                            _pen(w.get("fxc"), _cA.get("pen")), word_counter])
             if _keep and _fx and _fx[4] == "marker":   # 🖍 its own pass at the end (stripe + dark ink)
                 _k = _akey(w)
                 _mf = _afont_k(_k, font_size) if _k else font
@@ -1422,6 +1459,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                     word_positions.append((current_x, current_y, w["text"], _is_act))
                     word_accent.append(False)
                     word_paint.append(w.get("paint"))
+                    word_line.append(i)
                     word_fx.append(_fx)
             current_x += _wlen(w, font, font_size) + space_width
             word_counter += 1
@@ -1465,7 +1503,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
     # melts at its ends («soft») or a slanted ribbon («slant»). = web/js/01_caption_rules.js bandRects
     _pl = style_cfg.get("plate") or {}
     _shape, _part = str(_pl.get("shape") or "rect"), str(_pl.get("part") or "all")
-    _band = plate_on and (_shape in ("soft", "slant") or _part in ("first", "second"))
+    _band = plate_on and (_shape in ("soft", "slant", "tape") or _part in ("first", "second"))
     if _band and not text_only:
         px, py = int(_pl.get("pad_x", 30)) * scale_factor, int(_pl.get("pad_y", 15)) * scale_factor
         second = [bool(l) and all(_akey(w) not in (None, "_kl") for w in l) for l in lines]
@@ -1473,19 +1511,29 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             [s_ == (_part == "second") for s_ in second]
         bands = []
         for i, l in enumerate(lines):
-            if not l or not want[i]:
+            if not l or not want[i] or (_shape == "tape" and (i != _tl or i not in _vis)):
                 continue
             f_ = _afont_k(_akey(l[0]), font_size) if second[i] else font
             base = start_y + line_tops[i] + ascent - box_off
             cap_h = -f_.getbbox("H", anchor="ls")[1]
             low = f_.getbbox("gp", anchor="ls")[3] if any(c in "gjpqy" for w in l for c in _disp(w)) else 0
-            r = [cx - line_widths[i] / 2 - px, base - cap_h - py, cx + line_widths[i] / 2 + px, base + low * 0.75 + py, i]
-            if bands and _shape != "slant" and bands[-1][4] == i - 1:   # neighbouring lines = one band
+            if _shape == "tape":   # a label is as thick as its own letters
+                k_ = getattr(f_, "size", font_size) / float(font_size)
+                r = [line_x[i] - px * k_, base - cap_h - py * k_, line_x[i] + line_widths[i] + px * k_, base + py * k_, i]
+            else:
+                r = [line_x[i] - px, base - cap_h - py, line_x[i] + line_widths[i] + px, base + low * 0.75 + py, i]
+            if bands and _shape not in ("slant", "tape") and bands[-1][4] == i - 1:   # neighbouring lines = one band
                 b_ = bands[-1]
                 bands[-1] = [min(b_[0], r[0]), b_[1], max(b_[2], r[2]), r[3], i]
             else:
                 bands.append(r)
-        final_img.alpha_composite(_draw_bands(width, height, bands, _shape, tuple(_pl["color"]), int(_pl.get("border_radius", 0)) * scale_factor))
+        _bcol = tuple(_pl["color"])
+        if _shape == "tape" and _pl.get("color2") and len(lines) > 1 and (second[_tl] if any(second) else _tl == len(lines) - 1):
+            _bcol = tuple(_pl["color2"])   # the label that matters: the second font's, else the last one
+        if plate_shadow_on and _shape == "tape" and bands:
+            _bs = _draw_bands(width, height, [[b_[0] + psh_x, b_[1] + psh_y, b_[2] + psh_x, b_[3] + psh_y, b_[4]] for b_ in bands], _shape, psh_c, 0)
+            final_img.alpha_composite(_bs.filter(ImageFilter.GaussianBlur(psh_blur)) if psh_blur > 0 else _bs)
+        final_img.alpha_composite(_draw_bands(width, height, bands, _shape, _bcol, int(_pl.get("border_radius", 0)) * scale_factor))
     if plate_on and not _band and not text_only:
         plate = style_cfg["plate"]
         pad_x = int(int(plate.get("pad_x", 30)) * scale_factor)
@@ -1509,7 +1557,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
         elif per_line:
             for i, lw in enumerate(line_widths):
                 ly = start_y + line_tops[i] - box_off
-                rx0 = cx - (lw / 2) - pad_x
+                rx0 = line_x[i] - pad_x
                 rects.append([rx0, ly - pad_y, rx0 + lw + pad_x * 2, ly + line_height + pad_y])
         elif _hidden[0] and _vis:   # one plate round the words on screen so far
             ks = sorted(_vis)
@@ -1520,7 +1568,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
             pass   # nothing on screen yet → no plate
         else:
             max_lw = max(line_widths) if line_widths else 0
-            rx0 = cx - (max_lw / 2) - pad_x
+            rx0 = min(line_x or [cx]) - pad_x
             rects.append([rx0, start_y - pad_y - box_off,
                           rx0 + max_lw + pad_x * 2, start_y + total_height + pad_y - box_off])
 
@@ -1675,7 +1723,7 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                 _wtext(td, (x, y), text, font, word_fx[_wi], fill=s_c, stroke_width=s_w, stroke_fill=s_c)
             grad_glyphs.append((x, y, text, word_fx[_wi]))
         else:
-            fill = karaoke_c if (karaoke_on and is_active) else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else text_c)
+            fill = karaoke_c if (karaoke_on and is_active) else (tuple(_pp["color"]) if (_pp and _pp.get("color")) else (_l2 if _l2 and word_line[_wi] > 0 else text_c))
             if s_w > 0:
                 _wtext(td, (x, y), text, font, word_fx[_wi], fill=fill, stroke_width=s_w, stroke_fill=_sc)
             else:
@@ -1693,6 +1741,16 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
                       style_cfg, scale_factor, width, height,
                       (s_w, s_c, so_w, so_c), (shadow_on, sh_x, sh_y, sh_c, sh_blur),
                       (shadow2_on, sh2_x, sh2_y, sh2_c, sh2_blur), _grad_layer)
+    if circle_runs and not plate_only:   # ◯ over the letters, like a pen on the picture
+        from .lyrics import fx_circle as _fxc
+        for _ck, _i, _x0, _x1, _y, _cf, _ct, _on, _cs, _cp, _wc in circle_runs:
+            if not _on or float(fx_t) < _ct:
+                continue
+            _sz = float(getattr(_cf, "size", font_size))
+            _cs = max(0.05, _cs)
+            if event.get("cap_end") is not None:   # said right before the caption leaves: a faster hand, so the loop closes in time
+                _cs = max(_cs, CIRCLE_ALL / max(0.12, (float(event["cap_end"]) - _ct) * 0.7))
+            _draw_circle(final_img, circle_points(_x0, _x1, _y + ascent - box_off, _sz, _x1 - _x0 > line_widths[_i] - 2), _fxc((float(fx_t) - _ct) * _cs), max(2.0, _sz * 0.05), _cp)
     from .lyrics import marker_colors as _mcs
     for _k, (x, y, text, mfont, trk, col, mf, mv, mcol, _wc, _ln) in enumerate(marker_items):   # 🖍 Marker: a stripe in the word's colour, dark ink only where it already is
         _nx = marker_items[_k + 1] if _k + 1 < len(marker_items) else None
@@ -1705,6 +1763,79 @@ def render_subtitle_png(event, filename, width, height, font_path, style_cfg, sc
 
 
 SOFT_BAND = ((0.0, 0.0), (0.17, 0.92), (0.5, 1.0), (0.83, 0.92), (1.0, 0.0))   # where a soft band is solid = SOFT_BAND in the preview
+CIRCLE_ALL = 0.7   # ◯ wait + loop = lyrics.CIRCLE_WAIT + CIRCLE_IN
+TEXT_LEFT = 84 / 1080.0   # where captions from the left start = the preview
+TAPE_ROT = (-4.0, 3.0, -3.0, 2.5)   # ▰ the angle of every strip, line by line = TAPE_ROT in the preview
+
+
+def tape_edge(i, n=9):
+    """▰ the torn left and right ends of strip i: the same every time (= tapeEdge in the preview)."""
+    s, a, b = 71 + int(i) * 13, [], []
+    for _ in range(n + 1):
+        s = (s * 16807) % 2147483647
+        b.append(s / 2147483647.0)
+        s = (s * 16807) % 2147483647
+        a.append(s / 2147483647.0)
+    return a, b
+
+
+def _pen(own, pen):
+    if own and re.fullmatch(r"#?[0-9a-fA-F]{6}", str(own)):
+        h = str(own).lstrip("#")
+        return tuple(int(h[k:k + 2], 16) for k in (0, 2, 4)) + (255,)
+    return tuple(pen or (255, 225, 77, 255))
+
+
+CIRCLE_PATH = ((352, 36), ((300, 2), (118, -4), (46, 34)), ((-16, 68), (8, 134), (122, 150)), ((236, 166), (392, 150), (396, 86)),
+               ((399, 32), (286, 8), (164, 13)), ((104, 16), (66, 28), (34, 50)))   # ◯ a hand-drawn loop in a 400 x 160 box = circlePts
+
+
+def circle_points(x0, x1, base, size, solo=True, steps=24):
+    """◯ the loop round a phrase x0..x1 whose letters stand on `base`: a list of points along the pen's way."""
+    w = x1 - x0
+    ex = (min(0.21 * w, 0.55 * size) if solo else 0.13 * size) + 0.06 * size   # with neighbours on its line the loop stays close
+    bx, by, bw, bh = x0 - ex, base - 0.88 * size, w + 2 * ex, 1.24 * size
+    pts, p0 = [CIRCLE_PATH[0]], CIRCLE_PATH[0]
+    for c1, c2, p1 in CIRCLE_PATH[1:]:
+        for k in range(1, steps + 1):
+            t = k / steps
+            u = 1 - t
+            pts.append(tuple(u ** 3 * p0[q] + 3 * u * u * t * c1[q] + 3 * u * t * t * c2[q] + t ** 3 * p1[q] for q in (0, 1)))
+        p0 = p1
+    return [(bx + px / 400.0 * bw, by + py / 160.0 * bh) for px, py in pts]
+
+
+def _draw_circle(final_img, pts, p, lw, color):
+    import math as _m
+    if p <= 0.001:
+        return
+    L = [_m.dist(a, b) for a, b in zip(pts, pts[1:])]
+    left, way = sum(L) * p, [pts[0]]
+    for (a, b), l_ in zip(zip(pts, pts[1:]), L):
+        if left <= l_:
+            t = left / l_ if l_ else 0
+            way.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+            break
+        way.append(b)
+        left -= l_
+    k, pad = 3, int(lw * 2 + 4)
+    x0, y0 = int(min(q[0] for q in pts)) - pad, int(min(q[1] for q in pts)) - pad
+    x1, y1 = int(max(q[0] for q in pts)) + pad, int(max(q[1] for q in pts)) + pad
+    m = Image.new("L", ((x1 - x0) * k, (y1 - y0) * k), 0)
+    d = ImageDraw.Draw(m)
+    W = [((x - x0) * k, (y - y0) * k) for x, y in way]
+    d.line(W, fill=255, width=max(1, int(round(lw * k))), joint="curve")
+    r = lw * k / 2.0
+    for x, y in W:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    m = m.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+    a = Image.new("L", final_img.size, 0)
+    a.paste(m, (x0, y0))
+    lay = Image.new("RGBA", final_img.size, tuple(color[:3]) + (0,))
+    lay.putalpha(a)
+    final_img.alpha_composite(lay)
+
+
 SLANT = 0.24   # a ribbon's slant: its side goes this far for its height
 
 
@@ -1728,7 +1859,13 @@ def _draw_bands(width, height, bands, shape, color, radius):
         else:
             m = Image.new("L", (w * k, h * k), 0)
             d = ImageDraw.Draw(m)
-            if shape == "slant":
+            if shape == "tape":
+                a_, b_ = tape_edge(_i)
+                n_ = len(a_) - 1
+                e_ = min(15.0, h * 0.12) * k
+                d.polygon([(w * k - v * e_, h * k * j / n_) for j, v in enumerate(b_)]
+                          + [(v * e_, h * k * j / n_) for j, v in reversed(list(enumerate(a_)))], fill=color[3])
+            elif shape == "slant":
                 s = min(w / 3.0, h * SLANT) * k
                 d.polygon([(s, 0), (w * k, 0), (w * k - s, h * k), (0, h * k)], fill=color[3])
             else:
@@ -1765,6 +1902,34 @@ def event_has_fx(event, style_cfg):
             if k in FX_KINDS or k2 in LOOK_KINDS:
                 return True
     return False
+
+
+def circle_state(event, style_cfg, t):
+    """◯ where every pen loop of a plain caption is at t — None when another effect moves on it too. The render draws a new
+    frame only while this changes (the loop takes 0.7 s, the rest of the caption stands still)."""
+    from .lyrics import FX_KINDS, fx_circle
+    accs = {"a1": (style_cfg or {}).get("accent") or {}}
+    for a in ((style_cfg or {}).get("accents") or []):
+        if isinstance(a, dict) and a.get("id"):
+            accs[str(a["id"])] = a
+    out, act = [], int(event.get("active_word_index", 0) or 0)
+    n = 0
+    for line in event.get("lines") or []:
+        for w in line:
+            a = w.get("accent")
+            A = (accs.get("a1" if (a is True or str(a) not in accs) else str(a)) or {}) if a else {}
+            k = w.get("fx") if w.get("fx") is not None else A.get("motion")
+            k2 = w.get("fx2") if w.get("fx2") is not None else A.get("motion2")
+            if k in FX_KINDS or (k2 in FX_KINDS and k2 != "circle"):
+                return None
+            if k2 == "circle" and n <= act:
+                t0 = float(event["start"]) + 0.3 if event.get("title") else float(w.get("start") or 0)
+                sp = float(w.get("fxs") if w.get("fxs") is not None else A.get("motion_speed", 1.0) or 1.0)
+                if event.get("cap_end") is not None:
+                    sp = max(sp, CIRCLE_ALL / max(0.12, (float(event["cap_end"]) - t0) * 0.7))
+                out.append(round(fx_circle(max(0.0, t - t0) * max(0.05, sp)), 4))
+            n += 1
+    return tuple(out)
 
 
 def _fx_scaled(font, size):

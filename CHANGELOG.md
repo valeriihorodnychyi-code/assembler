@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-29** — Eight new caption presets (Ink Strip, Quiet Serif, Two Fonts, Orange Keyword, Bone + Gold, Marker Word, Scribble Circle, Taped Labels) and two title presets (Scribble Circle, Taped Labels). The accent can find the key word in every caption by itself; a word marked by hand wins. New: Circle effect (a pen loop round the word), torn label bands, captions from the left edge, a colour for the second line. Fixed: with an effect on a word, words not said yet flashed in the render (2.32.0)
 - **2026-12-29** — Taking a title off gives a plain caption, as all the others: the look goes too, whichever button you use. A new ✕ on the TITLE label of the card does it in one click; Cmd+Z brings the title back (2.31.3)
 - **2026-12-29** — Line spacing is in the Simple panel now, for captions and titles. The title presets with a script line sit closer together (2.31.2)
 - **2026-12-29** — The browser tab has our logo: the three bars (Sub_ has its own S_) (2.31.1)

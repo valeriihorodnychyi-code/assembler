@@ -53,6 +53,6 @@ def test_every_title_preset_has_two_fonts():
     assert len(L) >= 11
     for f in L:
         s = json.load(open(f, encoding="utf-8"))
-        assert s["accent"]["font_name"] and s["accent"]["font_name"] != s["font_name"], f
+        assert s["accent"]["font_name"] and (s["accent"]["font_name"] != s["font_name"] or s["plate"].get("color2")), f   # torn labels: one font, two colours
         assert st.resolve_font(s["font_name"]) and st.resolve_font(s["accent"]["font_name"]), f
         assert not (s.get("lyrics") or {}).get("enabled"), f

@@ -358,6 +358,14 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
         for e in evs:
             if e.get("title"):
                 e["lines"] = _title_wrap(e, style, fmt)
+            elif style.get("auto_accent") in ("key", "all"):   # ✦ 2.32.0: a look with a key word finds it itself, unless you marked one here
+                _kw = [w for ln in e["lines"] for w in ln]
+                if _kw and not any(w.get("accent") for w in _kw):
+                    from . import lyrics as _ly
+                    _ks = _ly.key_words(_kw, style["auto_accent"])
+                    if len(_kw) > 1 or style["auto_accent"] == "all":
+                        for _i in _ks:
+                            _kw[_i]["accent"] = True
             if _ff:
                 e["fonts"] = _ff   # the preview draws with the same fonts
             tagged.append((e, tst if e.get("title") else style))
@@ -385,6 +393,11 @@ def build_timeline(words, regions, lang="en", cuts=None, fmt=None):
     if any(str((s_ or {}).get("cap_col") or "").lower() == "alt" for _e, s_ in tagged):
         _tag_sides(tagged)
     _anim_fit(tagged)
+    _circ = lambda s_: any((a_ or {}).get("motion2") == "circle" for a_ in [s_.get("accent")] + list(s_.get("accents") or []))
+    if any(not e.get("lyric") and (_circ(s_) or any(w.get("fx2") == "circle" for ln in e["lines"] for w in ln)) for e, s_ in tagged):   # ◯ 2.32.0: when each caption leaves, so the pen closes its loop in time
+        for (e, _s), sp_ in zip(tagged, _caption_spans(tagged)):
+            if sp_:
+                e["cap_end"] = round(float(sp_[1]), 3)
     return tagged
 
 
@@ -690,14 +703,25 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                     _ai = int(event.get("active_word_index", 0) or 0)
                     _pulse = _atype == "pulse"
                     _n = max(1, int(math.ceil(_ev_len * _F - 1e-6)))
+                    _was, _lkey = None, None
+                    # 2.32.0: words not said yet stay hidden after the new one has landed too (they used to flash between two words)
+                    _said = (lambda idx, act, _a=_ai: idx <= _a) if _atype in ("pop", "rise") else None
                     for _k in range(_n):
                         _tk = float(event["start"]) + _k / _F
                         _fr = f"sub_{i}_{_k}.png"
+                        _cst = subtitles_mod.circle_state(event, style, _tk)
+                        _mov = _atype in ("pop", "rise", "pulse") and (_k / _F) < _d
+                        if not _mov and _cst is not None and _cst == _was and segs:   # ◯ 2.32.0: the pen is still → the same picture stays on
+                            segs[-1] = (segs[-1][0], round(segs[-1][1] + round(min(_ev_len, (_k + 1) / _F), 3) - round(_k / _F, 3), 3))
+                            continue
+                        _was = None if _mov else _cst
                         if _atype in ("pop", "rise", "pulse") and (_k / _F) < _d:
-                            _base = os.path.join(sub_dir, f"sub_{i}_{_k}_b.png"); _wp = os.path.join(sub_dir, f"sub_{i}_{_k}_w.png")
-                            _draw(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk, active_plate=True,
+                            if _cst is None or _lkey != _cst:   # the two layers again only when an effect has moved
+                                _base = os.path.join(sub_dir, f"sub_{i}_{_k}_b.png"); _wp = os.path.join(sub_dir, f"sub_{i}_{_k}_w.png")
+                                _lkey = _cst
+                                _draw(event, _base, TARGET_W, TARGET_H, font, style, scale, draw_scrim=not use_scrim, fx_t=_tk, active_plate=True,
                                                 word_filter=(lambda idx, act: not act) if _pulse else (lambda idx, act, _a=_ai: idx < _a))
-                            _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
+                                _draw(event, _wp, TARGET_W, TARGET_H, font, style, scale, draw_scrim=False, text_only=True, fx_t=_tk,
                                                 word_filter=lambda idx, act: act)
                             _join(_base, _wp, os.path.join(sub_dir, _fr), kind=_atype,
                                                              prog=(min(1.0, (int(_k / _F * _pfps + 1e-6) + 1) / max(1, round(_d * _pfps))) if _pfps > 0
@@ -705,11 +729,11 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
                                                              strength=_an.get("strength", 1.0))   # 2.22.13: Word strength
                         else:
                             _draw(event, os.path.join(sub_dir, _fr), TARGET_W, TARGET_H, font, style, scale,
-                                                draw_scrim=not use_scrim, fx_t=_tk)
+                                                draw_scrim=not use_scrim, fx_t=_tk, word_filter=_said)
                         _a0, _a1 = round(_k / _F, 3), round(min(_ev_len, (_k + 1) / _F), 3)
                         segs.append((_fr, max(0.001, _a1 - _a0)))
                     _draw(event, os.path.join(sub_dir, png), TARGET_W, TARGET_H, font, style, scale,
-                                        draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len)
+                                        draw_scrim=not use_scrim, fx_t=float(event["start"]) + _ev_len, word_filter=_said)
                 elif _atype in ("pop", "rise", "pulse", "apple") and _ev_len > 0.04:
                     _apl = _atype == "apple"   # 2.29.0: Apple style of a Kinetic word (plain captions went to _apple_segs above)
                     _d = min(max(0.05, float(_an.get("speed", 0.25) or 0.25)) * (subtitles_mod.APPLE_LEN if _apl else 1), _ev_len, float(event.get("afit") or 99))
