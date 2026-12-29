@@ -82,8 +82,11 @@ function capPoolPaint(){if(typeof renderTitleGroup==="function"&&!titleEditing()
     +"<button type='button' data-cpool='title' class='tit"+(tit?" act":"")+"' title='"+(tit?"The selected captions are captions again":"The selected captions as ONE title: all the words at once, lines by the width of the frame")+"'>▤ "+(tit?"Title ✓":"Title")+"</button>"
     +"<button type='button' data-cpool='style' class='sty' title='One own style for the selected captions (the Style tab edits only them)'>🎨 Own style</button>";
   if(h!==x)P.innerHTML=x;
-  const mid=Math.max(br.top+20,Math.min(br.bottom-20,(Math.max(r0.top,br.top)+Math.min(r1.bottom,br.bottom))/2));
+  P._at=capPoolAt(); const mid=Math.max(br.top+20,Math.min(br.bottom-20,(Math.max(r0.top,br.top)+Math.min(r1.bottom,br.bottom))/2));
   P.style.top=Math.round(mid-P.offsetHeight/2)+"px"; P.style.left=Math.round(lr.left-P.offsetWidth-8)+"px"; P.classList.add("on");}
+/* 2.35.0 (Val: «поплило»): the panel moves by itself too (the video's shape, a side panel, a window over it): the tabs go with it */
+function capPoolAt(){const L=$("insLeft"), c=document.querySelector("#transcriptCaps .ccard.csel"), a=L&&L.getBoundingClientRect(), q=c&&c.getBoundingClientRect(); return a?[a.left,a.top,a.width,q?q.top:0,q?q.height:0,innerWidth].map(Math.round).join():"";}
+setInterval(()=>{const P=$("capPool"); if(P&&P.classList.contains("on")&&!document.hidden&&P._at!==capPoolAt())capPoolPaint();},80);
 document.addEventListener("scroll",()=>{if(capPoolKeys().length)capPoolPaint();},true); window.addEventListener("resize",()=>capPoolPaint());
 function capKineticOne(k,on){const c=_caps[k]; if(!c)return; if(typeof txtSnap==="function")txtSnap(on?"⚡ kinetic caption":"Aa plain caption"); if(on){kinGuards(); titleOff([k]);}
   const m=recFor(c.a,c.next,true); if(!m)return; if(m.ctrl&&!m.diff){m.diff=ctrlDiff(m.ctrl,readPanel());delete m.ctrl;}

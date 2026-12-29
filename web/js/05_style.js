@@ -551,6 +551,7 @@ function presetCard(label,sampleCSS,custom,onClick){
   b.onclick=()=>{onClick();markPreset(b);if(typeof saveLastStyle==="function")saveLastStyle();
     if(typeof invalidateLayout==="function")invalidateLayout();if(typeof scheduleExact==="function")scheduleExact();};
   b.dataset.pname=label;
+  if(typeof spNew==="function"&&(spNew("cap",label)||spNew("cap","Title - "+label)))b.insertAdjacentHTML("beforeend","<em class='spnew'>NEW</em>");   // 2.35.0
   const kind=presetKind(label);
   // ✕ on every card you may remove: your / team presets; shipped ones in the maintainer's repo clone;
   // built-ins can only be HIDDEN (they're part of the app). Right-click = the full menu.

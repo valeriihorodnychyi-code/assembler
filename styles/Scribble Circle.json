@@ -201,5 +201,6 @@
     "out": "fade",
     "io": 0.18
   },
-  "auto_accent": "key"
+  "auto_accent": "key",
+  "added": "2026-12-29"
 }

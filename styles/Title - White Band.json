@@ -1,6 +1,6 @@
 {
-  "font_name": "Poppins-Bold.ttf",
-  "font_size": 64,
+  "font_name": "Montserrat/Montserrat-Black.ttf",
+  "font_size": 60,
   "text_color": [
     17,
     17,
@@ -136,9 +136,9 @@
       255
     ],
     "gradient": false,
-    "font_name": "DancingScript-Bold.ttf",
+    "font_name": "Satisfy/Satisfy-Regular.ttf",
     "italic": false,
-    "scale": 1.2,
+    "scale": 1.25,
     "case": "typed",
     "stroke": {
       "mode": "inherit",

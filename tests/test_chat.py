@@ -42,7 +42,9 @@ def test_turns_sides_and_voices():
     assert sides(line(words(), style(side="right"))) == [True, True]
     assert sides(line(words(sp=["a"] * 4 + ["b"] * 4 ), style(side="left"))) == [False, False]
     more = words(sp=["a"] * 4 + ["b"] * 4) + [{"word": "Oh", "start": 3.4, "end": 3.6, "speaker": "a"}]
-    assert sides(line(more, style())) == [True, False, True]   # the voice that talks most is on the right
+    assert sides(line(more, style())) == [False, True, False]   # 2.35.0: whoever speaks first is on the side where it starts
+    assert sides(line(more, style(side="start-right"))) == [True, False, True]
+    assert sides(line(words(), style(side="start-right"))) == [True, False]
 
 
 def test_dots_need_a_pause():

@@ -135,9 +135,9 @@
       255
     ],
     "gradient": false,
-    "font_name": "DancingScript-Bold.ttf",
+    "font_name": "Kaushan_Script/KaushanScript-Regular.ttf",
     "italic": false,
-    "scale": 1.05,
+    "scale": 0.95,
     "case": "typed",
     "stroke": {
       "mode": "inherit",

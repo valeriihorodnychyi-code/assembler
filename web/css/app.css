@@ -1428,3 +1428,5 @@ header .logo{cursor:pointer;user-select:none}
 body.sentedit #quickPanel .ipane.spon[data-ip='style']{box-shadow:none}
 /* ⬆ 2.30.0 · Update next to the version */
 #updBtn{background:#1f9d57;border:0;color:#fff;font-size:12px;font-weight:800;padding:7px 12px;border-radius:9px;white-space:nowrap;cursor:pointer;animation:updIn .5s cubic-bezier(.3,1.5,.5,1)} #updBtn:hover{background:#27b566} @keyframes updIn{from{transform:scale(.6);opacity:0}}
+/* 2.35.0: a new look: a small tag in the corner of the tile, off the letters */
+.sptile{position:relative} .spnew{position:absolute;top:-1px;right:-1px;font:800 8px/1 system-ui;font-style:normal;letter-spacing:.6px;color:#0b2414;background:#2ee56b;border-radius:0 9px 0 7px;padding:3px 6px 3px;pointer-events:none;z-index:1} .preset .spnew{left:-1px;right:auto;border-radius:9px 0 7px 0}

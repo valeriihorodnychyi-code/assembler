@@ -1,7 +1,7 @@
 """💬 2.34.0 · Chat bubbles: every caption is a message. It pops in with typing dots, grows word by word and pushes the last one up.
 
 The look lives in the plate: style["plate"] = {"enabled", "shape": "bubble", "color" (the other person), "color2" (the speaker),
-"side": "" (they take turns) | "left" | "right"}; the letters: text_color (the other person), line2_color (the speaker).
+"side": "" (a dialogue, it starts on the left) | "start-right" (… on the right) | "left" | "right" (all on one side)}; the letters: text_color (the other person), line2_color (the speaker).
 Proportions and timings: AI Video Library, captions/chat-bubble (docs/CREDITS.md), measured on a 66 px font (U).
 = web/js/29_chat.js (chatState is compared with chat_state by tests/test_chat.py).
 """
@@ -38,13 +38,14 @@ def tag(tagged, cuts=None):
     if not caps:
         return tagged
     words = lambda c: [w for ln in tagged[c[0]][0]["lines"] for w in ln]
-    said = {}
+    said = {}   # words of each voice
     for c in caps:
         for w in words(c):
             if w.get("speaker"):
                 said[w["speaker"]] = said.get(w["speaker"], 0) + 1
-    main = max(said, key=said.get) if len(said) > 1 else None   # two voices in the clip: the one who talks most is «me»
-    me, last, hist = False, None, []
+    first = next((w["speaker"] for c in caps for w in words(c) if w.get("speaker")), None) if len(said) > 1 else None   # 2.35.0: two voices: the one who speaks first is on the side where the dialogue starts, everybody else across
+    starts = next(((tagged[c[0]][1].get("plate") or {}).get("side") or "" for c in caps if ((tagged[c[0]][1].get("plate") or {}).get("side") or "") not in ("left", "right")), "") == "start-right"
+    me, last, hist = starts, None, []
     for c in caps:
         e, s = tagged[c[0]]
         ws = words(c)
@@ -52,7 +53,7 @@ def tag(tagged, cuts=None):
             me = not me
         sp = next((w["speaker"] for w in ws if w.get("speaker")), None)
         side = (s.get("plate") or {}).get("side") or ""
-        mine = side == "right" if side in ("left", "right") else (sp == main if main and sp else me)
+        mine = side == "right" if side in ("left", "right") else ((sp == first) == starts if first and sp else me)
         w0 = float(ws[0]["start"])
         prev = tagged[c[0] - 1][0] if c[0] else None
         near = prev is not None and prev.get("chat") and float(prev["end"]) >= w0 - .02

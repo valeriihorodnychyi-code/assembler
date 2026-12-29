@@ -1,6 +1,6 @@
 {
-  "font_name": "Poppins-Bold.ttf",
-  "font_size": 66,
+  "font_name": "Figtree/Figtree-ExtraBold.ttf",
+  "font_size": 68,
   "text_color": [
     255,
     255,
@@ -135,9 +135,9 @@
       255
     ],
     "gradient": false,
-    "font_name": "DM_Serif_Display/DMSerifDisplay-Regular.ttf",
+    "font_name": "PlayfairDisplay-ExtraBold.ttf",
     "italic": false,
-    "scale": 1.15,
+    "scale": 1.1,
     "case": "typed",
     "stroke": {
       "mode": "inherit",
