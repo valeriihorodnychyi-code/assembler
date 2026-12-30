@@ -1,7 +1,8 @@
 """The CP fitting room (claude.ai artifact): puts together everything that comes from this repo.
   npm i --no-save --prefix /tmp/cpg acorn acorn-walk; pip install fonttools brotli
   NODE_PATH=/tmp/cpg/node_modules python3 tools/cp_gallery/build.py /tmp/cpg/out      (outside the repo: nothing to commit by mistake)
--> data.js (styles, looks, caption rules, font metrics), engine.js (the preview's own drawing code), sound.js (UI sounds, the logo), f/*.woff2, index.html, layout.js, page.js.
+-> data.js (styles, looks, caption rules, font metrics), engine.js (the preview's own drawing code), sound.js (UI sounds, the logo), f/*.woff2, index.html, layout.js, en.js, page.js.
+en.js holds the English texts of the page, the Ukrainian text is the key: a new text in index.html or page.js needs a line there.
 The frames w/1.jpg ... w/10.jpg and gifenc.js (npm gifenc@1.0.3, dist/gifenc.esm.js) are only in the artifact: keep them when you update it.
 layout.js is a port of engine/lyrics.py, chat.py and compose.py: a change there goes here too. A new preset also needs its line in D (page.js)."""
 import sys,os,re,json,glob,math,subprocess,shutil
@@ -56,4 +57,4 @@ const styleAt=()=>STAGE_STYLE, capWin=()=>({in:null,out:null}), capsOffNow=()=>f
 open(OUT+'/engine.js','w').write(HEAD+s+'\nvideoLoaded=true; realWords=[1];\n')
 snd=open(R+'/web/js/16_sound.js').read(); snd=snd[:snd.index('function sfxBtnSync()')]   # the app's own sounds and the logo; the wiring is in page.js
 open(OUT+'/sound.js','w').write("/* Assembler's UI sounds and logo, cut out of web/js/16_sound.js by the build script. Don't edit by hand: rebuild. */\n"+snd)
-for f in ('index.html','layout.js','page.js'): shutil.copy(HERE+'/'+f,OUT+'/'+f)
+for f in ('index.html','layout.js','en.js','page.js'): shutil.copy(HERE+'/'+f,OUT+'/'+f)

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mini Assembler</title>
-<meta name="claude:search" content="Mini Assembler: примірочна анімованих стилів титрів із застосунку Assembler (Captions, Kinetic, Title), у його темному дизайні. Можна вписати свої репліки, підкласти свій кадр, змінити шрифти, кольори й анімацію, вибрати стилі, скопіювати записку для дизайнера, зберегти GIF або PNG. Галерея стилів титрів, style picker, caption fitting room для креативних продюсерів.">
+<title>Assembler mini</title>
+<meta name="claude:search" content="Assembler mini: примірочна анімованих стилів титрів із застосунку Assembler (Captions, Kinetic, Title), у його темному дизайні. Можна вписати свої репліки, підкласти свій кадр, змінити шрифти, кольори й анімацію, вибрати стилі, скопіювати записку для дизайнера, зберегти GIF або PNG. Галерея стилів титрів, style picker, caption fitting room для креативних продюсерів.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap">
 <style>
 :root{--bg:#0d0e12;--panel:#16181f;--panel2:#1d2029;--ink:#e8eaf0;--dim:#a0a6b5;--line:#2a2e3a;--soft:#16181f;--red:#ff3a22;--blue:#3b82f6;--ok:#22c55e;--onred:#fff;--stage:#4b4957;--new:#2ee56b;
 --rainbow:linear-gradient(100deg,#ff4d3d,#ff8a1f 26%,#ec4899 56%,#8b5cf6 80%,#3b82f6);--go:linear-gradient(135deg,#ff3a22,#3b82f6)} /* the colours of Assembler, one dark look in every theme */
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:16px}
 body{color-scheme:dark;margin:0;background:var(--bg) radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.6px) -1px -1px/24px 24px;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -35,9 +35,13 @@ button{cursor:pointer}
 .logo i{position:absolute;right:0;top:-4px;font:700 21px/1 Caveat,cursive;color:#06210f;background:var(--ok);border-radius:8px;padding:2px 10px 4px;transform:rotate(-5deg);box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .logo rect{animation:bar .7s cubic-bezier(.16,1,.3,1) both}.logo rect:nth-child(2){animation-delay:.09s}.logo rect:nth-child(3){animation-delay:.18s}
 @keyframes bar{from{transform:translateX(-26px);opacity:0}}
-.top h1{margin:0;flex:none}
-.top p{margin:0;flex:1 1 240px;color:var(--dim);font-size:15px;line-height:1.4}
-#sfxBtn{margin-left:auto;flex:none;width:44px;padding:0;font-size:19px;line-height:1}#sfxBtn.off{opacity:.45;text-decoration:line-through}
+.top h1{margin:0;flex:none}.top .wrap{position:relative}
+#about{position:absolute;z-index:40;left:max(16px,3vw);top:calc(100% + 8px);width:min(420px,calc(100vw - 32px));padding:18px 20px;border:2px solid transparent;border-radius:15px;background:linear-gradient(#16181f,#16181f) padding-box,var(--rainbow) border-box;box-shadow:0 24px 60px rgba(0,0,0,.6);transform-origin:70px 0}
+#about h2{margin:0 0 6px;font-size:20px;line-height:1.2}#about p{color:#c3c8d5}#about ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px;font-size:15px;line-height:1.3}#about li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px}#about li span{color:var(--dim)}
+.top p{margin:0;color:var(--dim);font-size:15px;line-height:1.4}
+#lang{margin-left:auto;flex:none;padding:3px;display:flex;font-size:14px;line-height:1}#lang span{display:grid;place-items:center;width:32px;height:36px;border-radius:7px;color:var(--dim)}#lang .on{background:var(--ink);color:var(--bg)}
+.top .wrap{column-gap:14px}
+#sfxBtn{flex:none;width:44px;padding:0;font-size:19px;line-height:1}#sfxBtn.off{opacity:.45;text-decoration:line-through}
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;isolation:isolate}
 #logoFx{position:fixed;overflow:hidden;pointer-events:none;z-index:-1}#logoFx i{position:absolute;left:12%;width:76%;height:13%;border-radius:99px;filter:blur(34px);opacity:0}
 .first{padding-top:18px}
@@ -55,8 +59,8 @@ button{cursor:pointer}
 .wi{position:absolute;left:50%;top:1px;padding:0;border:0;background:none;transform-origin:50% 45%;transition:transform .38s cubic-bezier(.2,.9,.3,1),opacity .3s}
 .wi canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:var(--stage);border-bottom:5px solid var(--c)}
 .wi span{display:none}
-.wi:not(.mid0):hover{opacity:1!important}.wi:not(.mid0):hover canvas{outline:3px solid #6b7282}
-.wi.mid0{cursor:default}.wi.mid0 canvas{border:3px solid transparent;background:linear-gradient(var(--stage),var(--stage)) padding-box,var(--rainbow) border-box}
+@media(hover:hover){.wi:not(.mid0):hover{opacity:1!important}.wi:not(.mid0):hover canvas{outline:3px solid #6b7282}}
+.wi.mid0{cursor:pointer}.wi.mid0::after{content:"";position:absolute;right:9px;bottom:9px;width:13px;height:13px;opacity:.7;background:linear-gradient(#fff,#fff) 0 0/5px 5px,linear-gradient(#fff,#fff) 100% 0/5px 5px,linear-gradient(#fff,#fff) 0 100%/5px 5px,linear-gradient(#fff,#fff) 100% 100%/5px 5px;background-repeat:no-repeat}.wi.mid0 canvas{border:3px solid transparent;background:linear-gradient(var(--stage),var(--stage)) padding-box,var(--rainbow) border-box}
 .wh,.inf{position:relative}
 .hd .ar{position:absolute;top:36px;z-index:12}#prev{left:calc(50% - 122px)}#next{right:calc(50% - 122px)}
 .hd h2{color:var(--k);margin:9px 0 1px;font-size:clamp(23px,2.4vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
@@ -92,7 +96,27 @@ button{cursor:pointer}
 .two{display:flex;flex:1;background:#16181f;border-radius:10px;padding:3px}
 .two button{flex:1;min-height:38px;border:0;border-radius:8px;background:none;font-weight:600;font-size:15px;padding:0 4px;white-space:nowrap}
 .two button[aria-pressed=true]{background:#fff;color:#1b151d}
-#scr{width:calc(100% - 20px);margin:8px 10px 2px;height:28px;accent-color:#ff3a22}
+.scw{display:flex;align-items:center;gap:4px;margin:2px 4px 0 10px}#scr{flex:1;margin:0;height:28px;accent-color:#ff3a22}
+#loop{flex:none;width:40px;height:38px;border:0;background:none;color:#7d8496;padding:0;display:grid;place-items:center}#loop svg{width:19px;height:19px}#loop:hover{color:#fff}#loop[aria-pressed=true]{color:var(--ok)}
+.mid{position:relative}button,canvas{touch-action:manipulation}
+#ba{position:absolute;left:8px;bottom:9px;z-index:2;height:28px;padding:0 9px 0 6px;display:flex;align-items:center;gap:5px;border:1px solid #4a5062;border-radius:8px;background:rgba(22,24,31,.8);color:#fff;font-size:12px;line-height:1;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#ba::after{content:"";position:absolute;inset:-9px}#ba svg{width:14px;height:14px;flex:none;transition:transform .2s}.bef #ba{background:#ffb020;border-color:#ffb020;color:#221600}.bef #ba svg{transform:rotate(180deg)}
+.stl .phone:not(:fullscreen) #ba{bottom:62px}#ba:not([hidden])~#tip{display:none}
+@media(min-width:601px){#mode button{font-size:14px;flex:1 1 auto;padding:0 3px}.ply{gap:6px}}
+#bab{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:2;white-space:nowrap;border-radius:9px;padding:6px 14px;font-size:15px;line-height:1.2;pointer-events:none;opacity:0;background:var(--ok);color:#06210f}.bef #bab{background:#ffb020;color:#221600;opacity:1}
+.phone::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px #ffb020;opacity:0}.phone.bef::after{opacity:1}
+#grab{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.phone:fullscreen #grab{display:none}
+#pp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;width:74px;height:74px;border-radius:50%;background:rgba(13,14,18,.62);display:grid;place-items:center;font-style:normal;font-size:26px}
+.th{display:none;position:absolute;left:0;right:0;top:0;height:calc(var(--cw)*1.7778 - 10px);align-items:flex-end;justify-content:center;gap:8px;pointer-events:none}
+.stl .th{display:flex}.stl #tip{display:none}
+/* the buttons of the captions: one block like the other controls of Assembler */
+.tg{pointer-events:auto;display:flex;align-items:center;background:rgba(22,24,31,.9);border:1px solid #3a3f4e;border-radius:11px;overflow:hidden}
+.th button{pointer-events:auto;width:44px;height:44px;flex:none;border:0;background:none;padding:0;display:grid;place-items:center;color:#c3c8d5}.th svg{width:16px;height:16px}
+@media(hover:hover){.th button:hover{background:#2a2e3a;color:#fff}}.th button:active{background:#2a2e3a;color:#fff}
+.th #cp svg,.th #cx svg{transform:rotate(-90deg)}#tp{display:none!important}.hh{display:none}
+.th b{display:grid;place-items:center;min-width:42px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.tg:has(b:empty){display:none}
+#play svg{width:17px;height:17px}#pp svg{width:30px;height:30px}
+.phone:fullscreen+.th{display:none}
 .bgs{display:flex;gap:6px;padding:4px 10px 10px;overflow-x:auto;scrollbar-width:thin}
 .bgs button,.bgs label{flex:none;width:34px;height:60px;border-radius:6px;border:2px solid transparent;padding:0;background:#2a2e3a center/cover;cursor:pointer}
 .bgs button[aria-pressed=true]{border-color:#fff}
@@ -100,15 +124,25 @@ button{cursor:pointer}
 .bgs label:focus-within{outline:3px solid #ff3a22}
 .bgs input{position:absolute;opacity:0;width:1px;height:1px}
 .tabs{display:none}
-@media(max-width:1040px){.hd h2,.hd p{text-align:left;padding-right:130px}.hd p b{display:block}}
+@media(max-width:1040px){.hd h2,.hd p{text-align:left;padding-right:130px}.hd p b{display:block}.hd p{min-height:4.05em}} /* room for the longest description: the frame stays where it is */
 @media(max-width:1040px){.show{--cw:clamp(236px,min(42vw,calc((100vh - 440px)*.5625)),350px)}.desk{grid-template-columns:var(--cw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.mid{grid-row:1/3}.tabs{display:flex;margin:12px 14px 0;grid-column:2}.desk{background:#16181f}.tabs.two{background:#0e0f14}.pan{grid-column:2;height:calc(var(--cw)*1.7778 + 104px)}.pan.off{display:none}}
-@media(max-width:600px){.desk{grid-template-columns:minmax(0,1fr)}.mid{grid-row:auto;order:-1}.hd{padding-inline:14px}.wheel{height:92px;margin-inline:-14px}.hd .ar{top:22px}#prev{left:calc(50% - 104px)}#next{right:calc(50% - 104px)}#wy{display:none}.hd{display:contents}.wh{position:sticky;top:0;z-index:20;background:var(--panel);padding:8px 14px 4px;overflow:hidden;box-shadow:0 10px 16px -8px rgba(0,0,0,.7)}.wh .ar{top:30px!important}.inf{padding:6px 14px 12px}.inf h2{margin-top:4px}#pick{right:14px;bottom:auto;top:6px}.phone .nm2{display:block}.show .btn.pri{padding-inline:14px}.top .wrap{flex-wrap:wrap}.top p{order:3;flex-basis:100%}.kt button{font-size:0;padding:4px;min-height:46px}.kt button b{font-size:17px}.phone:not(.big){width:min(62vw,calc((100vh - 116px)*.5625));scroll-margin-top:106px;margin:12px auto 0;border-radius:10px;overflow:hidden}.tabs,.pan{grid-column:1}.pan{height:auto;max-height:none}.show{margin-inline:-8px}}
+@media(max-width:600px){.desk{grid-template-columns:minmax(0,1fr)}.mid{grid-row:auto;order:-1}.hd{padding-inline:14px}.wheel{height:92px;margin-inline:-14px}.hd .ar{top:22px}#prev{left:calc(50% - 104px)}#next{right:calc(50% - 104px)}#wy{display:none}.hd{display:contents}.wh{position:sticky;top:0;z-index:20;background:var(--panel);padding:8px 14px 4px;overflow:hidden;box-shadow:0 10px 16px -8px rgba(0,0,0,.7)}.wh .ar{top:30px!important}.inf{padding:6px 14px 10px}.inf h2{margin:0;height:46px;display:flex;align-items:center;white-space:nowrap}.inf p{padding-right:0!important;min-height:0!important;height:2.7em;font-size:14px!important;overflow:hidden}.inf p b{margin:0!important}#pick{right:14px;bottom:auto;top:6px}.phone .nm2{display:block}.phone:not(.big) .nm2{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.show .btn.pri{padding-inline:14px}.top .wrap{flex-wrap:wrap}.kt button{font-size:0;padding:4px;min-height:46px}.kt button b{font-size:17px}.phone:not(.big){width:min(62vw,calc((100vh - 116px)*.5625));scroll-margin-top:106px;margin:12px auto 0;border-radius:10px;overflow:hidden}.tabs,.pan{grid-column:1}.pan{height:auto;max-height:none}.show{margin-inline:-8px}
+.mid{--pw:min(62vw,calc((100vh - 116px)*.5625))}.th,.stl .th{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;top:12px;right:auto;width:calc((100% - var(--pw))/2);height:calc(var(--pw)*1.7778 - 30px)}.mid{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.th,.stl .th{left:auto;right:0}.lh .th{left:0;right:auto}
+.th{gap:9px}.tg{flex-direction:column;width:50px;background:#16181f}.th .tg button{width:100%;height:56px}.th #cp svg,.th #cx svg{transform:none}
+.th b{width:100%;height:32px;min-width:0;border-block:1px solid #2a2e3a;color:#fff;font-size:14px}
+#tp{display:grid!important;width:50px!important;height:56px!important;border-radius:11px!important;background:var(--go)!important;color:#fff!important}#tp svg{width:19px;height:19px}#tp:active{filter:brightness(1.2)}#play{display:none}
+.hh{display:block;position:absolute;left:0;top:calc(12px + var(--pw)*.72);width:calc((100% - var(--pw))/2);padding:0 7px;text-align:center;font-size:12px;line-height:1.3;color:#8a91a3;pointer-events:none}.lh .hh{left:auto;right:0}
+.stl .phone:not(:fullscreen) #ba{bottom:9px}.phone.big #ba,.stl .phone.big:not(:fullscreen) #ba{left:12px;bottom:26px}.lh .phone.big #ba{left:auto!important;right:12px}
+.phone.big+.th{position:fixed;z-index:61;right:10px;top:auto;bottom:26px;width:54px;height:auto}.lh .phone.big+.th{left:10px;right:auto}.phone.big+.th .tg{background:rgba(22,24,31,.8)}
+.top .wrap{gap:10px 8px}.logo{padding-right:56px}}
 </style>
 <div class="stage" id="sky"></div>
 <header class="top"><div class="wrap">
-  <h1><button class="logo" id="logo" aria-label="Mini Assembler"><span>ASSEMBLER</span><svg width="136" height="16" viewBox="0 0 104 13" aria-hidden="true"><rect x="6" y="0" width="58" height="3" rx="1.5" fill="#ff3a22"/><rect x="40" y="5" width="58" height="3" rx="1.5" fill="#3b82f6"/><rect x="22" y="10" width="60" height="3" rx="1.5" fill="#22c55e"/></svg><i>mini</i></button></h1>
-  <p>Приміряй титри на свій текст і свій кадр, вибери ті, що пасують, і передай дизайнеру. В Assembler вони мають ті самі назви.</p>
+  <h1><button class="logo" id="logo" aria-label="Assembler mini" aria-expanded="false" aria-controls="about"><span>ASSEMBLER</span><svg width="136" height="16" viewBox="0 0 104 13" aria-hidden="true"><rect x="6" y="0" width="58" height="3" rx="1.5" fill="#ff3a22"/><rect x="40" y="5" width="58" height="3" rx="1.5" fill="#3b82f6"/><rect x="22" y="10" width="60" height="3" rx="1.5" fill="#22c55e"/></svg><i>mini</i></button></h1>
+  <button class="btn" id="lang" aria-label="Language: UA / EN"><span data-g="ua" lang="uk">UA</span><span data-g="en" lang="en">EN</span></button>
   <button class="btn" id="sfxBtn" aria-pressed="true" aria-label="Звуки">♪</button>
+  <div id="about" hidden><h2>Assembler mini</h2><p>Приміряй титри на свій текст і свій кадр, вибери ті, що пасують, і передай дизайнеру. В Assembler вони мають ті самі назви.</p>
+  <ul><li><b>Галерея</b><span>двічі тапни на картку стилю вгорі</span></li><li><b>Інший стиль</b><span>свайпни кадр або картки</span></li><li><b>Пауза</b><span>тапни на кадр</span></li><li><b>Місце титру</b><span>потягни його пальцем або мишкою</span></li><li><b>Акцент</b><span>потягни по словах у репліках</span></li></ul></div>
 </div></header>
 <main>
 <section class="wrap first">
@@ -121,10 +155,12 @@ button{cursor:pointer}
     <div class="desk">
       <div class="two tabs" id="tabs"><button data-t="reps" aria-pressed="true">Репліки</button><button data-t="sets" aria-pressed="false">Налаштування</button></div>
       <div class="pan" id="reps"></div>
-      <div class="mid">
-        <div class="phone" id="phone"><canvas id="canvas" width="1080" height="1920" role="img" aria-label="Кадр 9:16 із титрами вибраного стилю"></canvas><button id="full" aria-label="На весь екран">⛶</button><b class="nm2" id="nm2"></b><span id="tip" hidden>Титр можна тягнути</span></div>
-        <div class="ply"><button class="btn" id="play" aria-label="Показати ще раз">▶</button><div class="two" id="mode"><button data-l="0">Один раз</button><button data-l="1">По колу</button></div></div>
-        <input type="range" id="scr" min="0" max="1000" value="0" aria-label="Перемотати">
+      <div class="mid" id="mid">
+        <div class="phone" id="phone"><canvas id="canvas" width="1080" height="1920" role="img" aria-label="Кадр 9:16 із титрами вибраного стилю"></canvas><div id="grab" hidden></div><button id="full" aria-label="На весь екран">⛶</button><b class="nm2" id="nm2"></b><button id="ba" hidden title="Тримай, щоб побачити стиль без твоїх змін"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span>До / після</span></button><b id="bab" aria-live="polite"></b><span id="tip" hidden>Тап: пауза · тягни титр</span><i id="pp" aria-hidden="true"></i></div>
+        <div class="th"><div class="tg"><button id="cp" aria-label="Попередній титр" title="Попередній титр"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8 6 3.5 10.5 8"/></svg></button><b id="cn"></b><button id="cx" aria-label="Наступний титр" title="Наступний титр"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4 6 8.5 10.5 4"/></svg></button></div><button id="tp" aria-label="Показати ще раз"></button></div>
+        <span class="hh" id="hh" hidden aria-hidden="true">Двічі тапни тут, і кнопки будуть з цього боку</span>
+        <div class="ply"><button class="btn" id="play" aria-label="Показати ще раз"></button><div class="two" id="mode"><button data-l="0">Програш</button><button data-l="1">Стоп-кадр</button></div></div>
+        <div class="scw"><input type="range" id="scr" min="0" max="1000" value="0" aria-label="Перемотати"><button id="loop" aria-label="По колу" title="По колу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button></div>
         <div class="bgs" id="bgs"></div>
       </div>
       <div class="pan off" id="sets"></div>
@@ -154,6 +190,7 @@ button{cursor:pointer}
 .ws button.pen{position:relative}.ws button.pen::after{content:"";position:absolute;inset:-3px -5px;border:2.5px solid var(--pen,#ffe14d);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
 .ws button.pen:has(+.pen)::after{border-right:0;border-radius:50% 0 0 50%/60% 0 0 40%;right:0;transform:none}.ws .pen+.pen::after{border-left:0;border-radius:0 50% 50% 0/0 60% 40% 0;left:-2px;transform:none}
 .ws button.lite{background:rgba(255,255,255,.16)}
+.ws button{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ws button.rng{background:linear-gradient(100deg,#ff3a22,#8b5cf6)!important;color:#fff!important}.rem .ws button.rng{background:#4a5062!important;text-decoration:line-through}
 .ws button.now{box-shadow:inset 0 0 0 2px #fff}
 .rp input,.pan textarea,.pan select,.pan .ttl{width:100%;min-height:44px;background:#0e0f14;border:1.5px solid #3a3f4e;border-radius:9px;padding:8px 10px;font-size:16px}
 .rp input{grid-column:1/-1}
@@ -209,7 +246,7 @@ button{cursor:pointer}
 .card .see{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
 .card .pv{display:block;position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--stage)}
 .card canvas{position:absolute;inset:0;width:100%;height:100%}
-.card .see:hover .pv{outline:3px solid #6b7282;outline-offset:2px}
+@media(hover:hover){.card .see:hover .pv{outline:3px solid #6b7282;outline-offset:2px}}
 .card .pv{border:1px solid var(--line)}
 .card.cur .pv{outline:0;border:3px solid transparent;background:linear-gradient(var(--stage),var(--stage)) padding-box,var(--rainbow) border-box;box-shadow:0 0 22px -4px rgba(236,72,153,.55)}
 .card .cap{display:block;padding:9px 48px 0 2px;font-weight:700;line-height:1.25}
@@ -221,17 +258,32 @@ button{cursor:pointer}
 .add span{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--dim);display:grid;place-items:center;font-size:18px;line-height:1;font-weight:600}
 .add:hover span{border-color:var(--ink)}
 .add[aria-pressed=true] span{background:var(--ok);border-color:var(--ok);color:#06210f}
+.gh{display:none}
+#fly{position:fixed;z-index:58;margin:0;border-radius:12px;border:3px solid transparent;background:linear-gradient(var(--stage),var(--stage)) padding-box,var(--rainbow) border-box;box-shadow:0 18px 44px rgba(0,0,0,.55);transform-origin:0 0;will-change:transform;pointer-events:none;overflow:hidden}#fly canvas{display:block;width:100%;height:100%}
+#gal.full{position:fixed;inset:0;z-index:50;max-width:none;margin:0;overflow-y:auto;overscroll-behavior:contain;background:var(--bg) radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.6px) -1px -1px/24px 24px;padding-bottom:120px;padding-inline:max(16px,calc((100vw - 1280px)/2))}
+.full .gh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:3;margin-inline:calc(-1*max(16px,(100vw - 1280px)/2));padding:9px max(16px,calc((100vw - 1280px)/2));background:var(--panel)}
+.gh::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--rainbow)}.gh b{font-size:20px}
+.gh button{width:44px;height:44px;border:1px solid #3a3f4e;border-radius:11px;background:var(--panel2);display:grid;place-items:center;padding:0}.gh svg{width:16px;height:16px}
+.full .bar{padding-top:18px}.gopen .tray{z-index:55}.gopen #up2{display:none}
 .none{padding:40px 0;color:var(--dim)}
 @media(max-width:560px){.grid,.vars .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.bar input{max-width:none;margin-left:0}}
 </style>
-<section class="wrap">
+<div id="gsp"></div>
+<section class="wrap" id="gal">
+  <div class="gh"><b>Галерея стилів</b><button id="gx" aria-label="Закрити"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
   <div class="bar"><div class="seg" id="kinds"></div><input id="q" type="search" placeholder="Знайти за назвою" aria-label="Знайти за назвою"></div>
   <div class="seg mood" id="moods"></div>
+  <p class="gnote" id="how">Натисни раз, щоб приміряти стиль, двічі, щоб перейти до кадру.</p>
   <div id="list"></div>
 </section>
 </main>
 
 <style>
+#up2{position:fixed;left:14px;bottom:14px;z-index:30;width:46px;height:46px;padding:0;border:1px solid #3a3f4e;border-radius:11px;background:rgba(22,24,31,.94);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
+#up2 svg{width:19px;height:19px;transition:transform .2s}#up2.dn svg{transform:rotate(180deg)}#up2:active{background:#2a2e3a}
+#up2:has(+.tray:not([hidden])){bottom:84px}
+@media(min-width:601px){#up2.dn{left:auto;right:14px}}
+@media(max-width:600px){.tray .wrap{gap:8px}.tray .wrap b{font-size:15px}.tray .wrap .btn{padding-inline:12px;font-size:15px}.tray .wrap>*{white-space:nowrap}#up2.dn.rt{left:auto;right:14px}}
 .tray{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:5;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
 .tray .wrap{display:flex;gap:12px;align-items:center;padding-block:12px}
 .tray b{font-size:17px}.tray .sp{flex:1}
@@ -252,10 +304,12 @@ dialog .where{margin:0 0 14px;background:var(--panel2);border-radius:10px;paddin
 .end{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:-22px;background:var(--panel);margin:0 -22px -22px;padding:14px 22px 18px;border-top:1px solid var(--line)}
 @media(max-width:480px){.li{grid-template-columns:104px minmax(0,1fr)}.li canvas{width:104px}}
 </style>
+<button id="up2" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10.5V1.8M2 5.6 6 1.6 10 5.6"/></svg></button>
 <div class="tray" id="tray" hidden><div class="wrap"><b id="cnt"></b><span class="sp"></span><button class="btn" id="clr">Очистити</button><button class="btn pri" id="open">Для дизайнера</button></div></div>
 <dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Що передати дизайнеру</h2><p class="where">Дизайнеру потрібні дві речі: <b>текст</b> із назвами стилів і <b>приклад</b>, як титр виглядає на твоєму кадрі. Скопіюй текст, збережи приклади й кинь усе разом в опис задачі або в Slack.</p><div id="sel"></div><div id="out"></div><div class="end"><button class="btn pri" id="copy">1. Скопіювати текст</button><button class="btn pri" id="all" hidden></button><button class="btn" id="close">Закрити</button></div></dialog>
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="en.js"></script>
 <script src="layout.js"></script>
 <script src="sound.js"></script>
 <script src="page.js"></script>
