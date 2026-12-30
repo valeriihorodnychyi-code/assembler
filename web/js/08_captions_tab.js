@@ -166,11 +166,13 @@ function capMerge(k){
   const c=_caps[k], n=_caps[k+1]; if(!c||!n)return;
   const lw=c.words[c.words.length-1]; if(!lw)return; txtSnap("⊕ merge");
   const ws=(realWords||[]).map(w=>({...w})), w=ws[lw.i], nx=ws[lw.i+1];
-  if(w&&w.brk==="soft"){w.brk=null; commitWords(ws); setStatus("⊕ Merged with the next caption.","ok"); return;}
   const lines=c.lines.length+n.lines.length;
   if(lines>4){setStatus("⊕ Combined would be "+lines+" lines — too many for one caption.","");return;}
-  const end=/[.!?…]["»”']?$/.test(w&&w.word||""), pause=nx?(+nx.start-(+w.end)):0;
-  if(end||pause>0.5){   // split by a sentence end / a pause → the designer says «together anyway»
+  // 2.36.3 (Val): one click merges, whatever keeps them apart — a break set by hand, a sentence end, a pause, a scene cut, or several of these.
+  // Before, a break was only removed («Merged»), and the «?» or the cut behind it still split them; and a cut + a one-line style never merged.
+  const soft=!!w&&w.brk==="soft", end=/[.!?…]["»”']?$/.test(w&&w.word||""), pause=nx?(+nx.start-(+w.end)):0,
+    cut=!!nx&&((variants[activeVar]&&variants[activeVar].cuts)||[]).map(Number).some(q=>+w.start<q&&q<=+nx.start);
+  if(w&&(soft||end||pause>0.5||cut)){
     w.brk="join";
     const mine=capRec(k), theirs=capRec(k+1);
     const maxL=+((mine&&mine.diff&&mine.diff.maxLines)||readControls().maxLines||2);
@@ -179,11 +181,8 @@ function capMerge(k){
       const arr=curPhraseStyles(); [mine,theirs].forEach(m=>{const i=m?arr.indexOf(m):-1; if(i>=0)arr.splice(i,1);});
       mergeRec(c,n,mine,theirs,diff,name,Math.max(lines,maxL)); _effCache={k:"",t:0,v:null};}
     commitWords(ws);
-    setStatus("⊕ Merged"+(end?" due to sentence end":" due to a pause "+pause.toFixed(1)+" s")+". To split again — Enter between them.","ok");
+    setStatus("⊕ Merged"+(cut?" across a cut: the caption stays on screen through it":end?" over a sentence end":pause>0.5?" over a pause of "+pause.toFixed(1)+" s":"")+". To split again — Enter between them.","ok");
     return;}
-  // a scene cut between them: «together anyway» means across the cut
-  {const cl=((variants[activeVar]&&variants[activeVar].cuts)||[]).map(Number);
-   if(nx&&cl.some(c=>+w.start<c&&c<=+nx.start)){w.brk="join"; commitWords(ws); setStatus("⊕ Merged across a cut — the caption stays on screen through the cut. To split, press Enter between them.","ok"); return;}}
   // the next caption only exists because this one hit the style's line limit → give THESE two
   // captions room for all their lines (their own style: more lines), so they become one
   const mine=capRec(k), theirs=capRec(k+1), diff={...((theirs&&theirs.diff)||{}),...((mine&&mine.diff)||{})}, name=(mine&&mine.name)||null;
