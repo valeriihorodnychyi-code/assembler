@@ -299,7 +299,10 @@ document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&
 // waits 8 s — a reload pings again — and never quits while a render / localization is running)
 (function tabLife(){
   const tab=Math.random().toString(36).slice(2,10);
-  const ping=()=>{fetch(API+"/api/ping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tab})}).catch(()=>{});};
+  // 2.36.3 · the app was closed but its page is still open: say so (it looked like «no pictures of presets»), and go on when it is back
+  let miss=0, tm=0; const bar=on=>{if(!!window._srvDown===on)return; window._srvDown=on; let b=$("srvBar"); if(on&&!b){b=document.createElement("div"); b.id="srvBar"; b.setAttribute("role","alert"); b.innerHTML="<b>Assembler has stopped.</b> Open the app again: your work is still on this page, do not close it."; document.body.append(b);} if(b)b.hidden=!on;
+    if(!on){setStatus("Assembler is running again.","ok"); if(typeof spPump==="function"){spPump(); spSoon(50);}}};
+  const ping=()=>{clearTimeout(tm); fetch(API+"/api/ping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tab})}).then(()=>{miss=0; bar(false);}).catch(()=>{if(window._restarting||window._srvQuit)return; if(++miss>1)bar(true); tm=setTimeout(ping,2000);});};
   ping(); setInterval(ping,10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)ping();});
   window.addEventListener("pagehide",()=>{ if(window._restarting)return; try{navigator.sendBeacon(API+"/api/bye",new Blob([JSON.stringify({tab})],{type:"application/json"}));}catch(_){} });

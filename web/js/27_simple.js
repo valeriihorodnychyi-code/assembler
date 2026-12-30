@@ -3,7 +3,7 @@
 // It has no state of its own: every button writes the same controls as «All settings» (spSet), so presets, undo, one-caption
 // styles, the preview and the render work as before. The old panel is one click away: Simple | All settings.
 var sp={on:true,view:null,ctx:"",word:false,open:"preset",sep:false,acc:false,hold:false,html:"",th:new Map(),q:[],busy:0,raf:0};
-try{sp.on=localStorage.getItem("cs_simple")!=="0";}catch(_){}
+// 2.36.3 (Val): Assembler always opens in Simple. «All settings» stays one click away and lasts until the next start.
 const spEsc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const spVal=id=>{const e=$(id); return e?(e.type==="checkbox"?e.checked:e.value):"";};
 function spSet(id,v){const e=$(id); if(!e)return; if(e.type==="checkbox")e.checked=!!v; else{
@@ -33,7 +33,7 @@ function spThumbReq(kind,name){
   const e=presetEngine(name); return e&&{time:e.auto_accent||e.line2_color||(e.plate||{}).shape==="tape"?1.45:.45,words:SP_W,style:{...e,margin_bottom:960,font_size:Math.min(120,+e.font_size||80),...(+e.max_lines===1?{}:{wrap_mode:"chars",max_chars_per_line:11,max_lines:2}),force_single_line:false,cap_col:"center",animation:{type:"none"},scrim:{enabled:false}}};}
 function spThumb(kind,name){const r=spThumbReq(kind,name); if(!r)return ""; const key=JSON.stringify(r); const h=sp.th.get(key);
   if(h!==undefined)return h; sp.th.set(key,""); sp.q.push([key,r]); spPump(); return "";}
-async function spPump(){if(sp.busy>=3||!sp.q.length)return; sp.busy++; const [key,r]=sp.q.shift();
+async function spPump(){if(sp.busy>=3||!sp.q.length||window._srvDown)return; sp.busy++; const [key,r]=sp.q.shift();
   try{const x=await fetch(API+"/api/preview_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...r,format:"9:16",dur:2})});
     if(x.ok&&x.status!==204){const im=await window.createImageBitmap(await x.blob()), c=document.createElement("canvas"); c.width=im.width; c.height=im.height; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0);
       const D=g.getImageData(0,0,c.width,c.height).data; let x0=1e9,y0=1e9,x1=0,y1=0; for(let y=0;y<c.height;y+=3)for(let q=0;q<c.width;q+=3)if(D[(y*c.width+q)*4+3]>110){if(q<x0)x0=q;if(q>x1)x1=q;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -214,7 +214,7 @@ function spRender(){const B=$("spBody"); if(!B||!sp.on||sp.hold)return; const P=
   if(sp.html!==b){sp.html=b; const g=B.querySelector(".spgal"), st=g?g.scrollTop:0, gk=g&&g.className; B.innerHTML=b; const g2=B.querySelector(".spgal"); if(g2&&g2.className===gk)g2.scrollTop=st; else if(g2){const on=g2.querySelector(".on"); if(on)g2.scrollTop=Math.max(0,on.offsetTop-g2.offsetTop-90);}}
   if(!sp.raf&&B.querySelector(".spdemo"))sp.raf=requestAnimationFrame(spTick);}
 let _spT=0; function spSoon(ms){clearTimeout(_spT); _spT=setTimeout(spRender,ms||60);}
-function spMode2(on){sp.on=on; try{localStorage.setItem("cs_simple",on?"1":"0");}catch(_){} const P=$("spTop")&&$("spTop").parentElement; if(!P)return; P.classList.toggle("spon",on);
+function spMode2(on){sp.on=on; const P=$("spTop")&&$("spTop").parentElement; if(!P)return; P.classList.toggle("spon",on);
   $("spTop").querySelectorAll("[data-spm]").forEach(b=>b.classList.toggle("on",(b.dataset.spm==="1")===on));
   sp.html=""; if(on)spRender(); else if(typeof kfRefresh==="function")kfRefresh();}
 // the caption(s) selected on the left → a title being edited; a title that is there already just opens

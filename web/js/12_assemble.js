@@ -113,6 +113,7 @@ $("uploadLibBtn").onclick=async()=>{
 // ---------- quit ----------
 $("quitBtn").onclick=async()=>{
   if(!confirm((rq.active?rq.active+" render(s) are still running and will be stopped.\n\n":"")+"Stop Assembler? The server will close — re-open by running run.command again."))return;
+  window._srvQuit=true;   // 2.36.3: stopped on purpose, no «Assembler has stopped» bar
   try{await fetch(API+"/api/shutdown",{method:"POST"});}catch(e){}
   document.body.innerHTML="<div style='display:flex;flex-direction:column;height:100vh;align-items:center;justify-content:center;gap:14px;color:#8a90a0;font-family:-apple-system,sans-serif;text-align:center;padding:20px'>"
     +"<div style='font-size:22px;color:#e8eaf0;font-weight:600'>✓ Assembler stopped</div>"

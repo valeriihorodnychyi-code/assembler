@@ -150,7 +150,7 @@ What is going on now. The working rules are in `/CLAUDE.md`, the file map in `AR
   Val sends a version with `Publish update to the team.command` (`tools/publish_update.py`: code of `main` → `Assembler Library/_update`, signed). The private key
   `packaging/publish_key.json` is git-ignored: never open, print or commit it. New release order: move `main` → Val pushes → Val publishes. The old GitHub update
   in the .app (`packaging/update.py`) fails quietly once the repository is private.
-- **Simple panel, 2.29.0:** `web/js/27_simple.js` (`#spTop`, `#spBox` in the Style pane, `.ipane.spon` hides the old groups; `localStorage.cs_simple`). It has no state
+- **Simple panel, 2.29.0:** `web/js/27_simple.js` (`#spTop`, `#spBox` in the Style pane, `.ipane.spon` hides the old groups; since 2.36.3 every start opens in Simple, the choice is not remembered). It has no state
   of its own: `spSet(id, value)` writes the real controls and fires input / change. Pictures of presets come from `/api/preview_frame`.
   2.31.0: `spAct()` = what is ON for the text you work on, `spMode()` = the tab you look at (`sp.view`): Kinetic / Title change nothing until a click on a look; the Captions tab turns
   Kinetic off. `spSplit` = where a title's second font starts (`spSplitBest` picks it when a preset is put on), `spVidCols` = band colours from the frame.

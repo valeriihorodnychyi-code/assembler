@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2026-12-30** — Assembler always opens in **Simple**. «All settings» is still one click away. And when the app was closed but its page stayed open, the page now says so instead of showing empty presets; it goes on by itself when the app is back (2.36.3)
 - **2026-12-29** — **Scribble Circle**: the pen no longer goes for a last word that disappears at once. It picks a word with enough time to close the loop. Your own choice always wins: click a word in Captions, then ✦ 1 (2.36.2)
 - **2026-12-29** — A **title** now goes to the top of the frame by itself: a new one and every Title preset (Style, Place: move it if you like). Titles in your old projects stay where they were (2.36.1)
 - **2026-12-29** — **Typewriter** now types letter by letter, with a blinking cursor (Motion, Cursor), in Captions, Kinetic and Title; the old one is called Word by word. **At a cut, Finish the word**: when the last word is said right before a scene cut, the caption stays over the cut until it can be read and then fades. On in new projects; in an older project switch it on in Motion. **Motion** stays at the bottom of the panel while you pick a look (2.36.0)
