@@ -13,7 +13,7 @@ const D=[
 ["cap-taped-labels","Taped Labels","loud",1,"Рвані наліпки, чорна й червона. Дуже помітно."],
 ["cap-two-fonts","Two Fonts","pro",1,"Один рядок: курсив і жирний разом. Схоже на документальне кіно."],
 ["cap-word-box","Word Box","loud",1,"Одне слово на екрані в червоній плашці. Швидкий ритм."],
-["cap-difference","Difference","pro",1,"Колір, протилежний до картинки: на темному світлий, на світлому темний."],
+["cap-difference","Difference","pro",1,"Колір, протилежний до картинки: на червоному бірюзовий, на синьому жовтий."],
 ["cap-bold-plate","Bold plate","calm",0,"Білі літери на темній плашці. Читається на будь-якому фоні."],
 ["cap-clean-grotesk","Clean Grotesk","calm",0,"Плашка під кожен рядок, поточне слово жовте."],
 ["cap-clean-white","Clean White","calm",0,"Білі вузькі літери з тінню, нічого зайвого."],
@@ -322,7 +322,7 @@ const lo=document.createElement("canvas"); lo.width=108; lo.height=192; const lg
 function inkOf(X,t){pg.clearRect(0,0,1080,1920); paint(pg,X,t,false); lg.clearRect(0,0,108,192); lg.drawImage(pad,0,0,108,192); const d=lg.getImageData(0,0,108,192).data; let a=108,b=0,c=192,e=0; for(let y=0;y<192;y++)for(let x=0;x<108;x++)if(d[(y*108+x)*4+3]>60){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);} return b>a?{a,b,c,e,y0:c*10,y1:e*10+10}:null;}
 function view(X){const I=inkOf(X,bestT(X)); if(!I)return {z:1,x:0,y:555}; const {a,b,c,e}=I;
   const z=Math.max(1,Math.min(1.55,900/((b-a+1)*10),600/((e-c+1)*10))), w=1080/z, h=810/z; return {z,x:Math.max(0,Math.min(1080-w,(a+b)*5-w/2)),y:(c+e)*5-h/2};}
-function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#4b4957"; pg.fillRect(0,0,1080,1920); if(isBl(X.id)){pg.fillStyle="#efe5d3"; pg.fillRect(540,0,540,1920);} paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
+function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#4b4957"; pg.fillRect(0,0,1080,1920); if(isBl(X.id)){pg.fillStyle="#cf5a48"; pg.fillRect(0,0,540,1920); pg.fillStyle="#efe5d3"; pg.fillRect(540,0,540,1920);} paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
 function bestT(X){let b=null,s=-1; const C=[]; X.ev.forEach(e=>{const c=C[C.length-1]; if(c&&c[0].lines===e.lines)c.push(e); else C.push([e]);}); if(!C.length)return 0; if(X.id==="cap-chat-bubble")b=C[C.length-1]; else C.forEach(c=>{const n=c[0].lines.flat().reduce((a,w)=>a+w.text.length,0); if(n>s){s=n; b=c;}});
   const e=!X.ev[0].lyric&&(X.s.karaokeOn||X.s.kpOn)?b[Math.floor((b.length-1)/2)]:b[b.length-1]; return e.start+(e.end-e.start)*.6;}
 const queue=[]; let busy=false; async function pump(){if(busy)return; busy=true; while(queue.length&&!calm&&!held){const c=queue.shift(); if(!c.isConnected)continue; const X=await build(c.dataset.id,1); c._x=X; if(hover!==c)cardPaint(c.querySelector("canvas"),X,bestT(X),false); await new Promise(r=>setTimeout(r));} busy=false;}

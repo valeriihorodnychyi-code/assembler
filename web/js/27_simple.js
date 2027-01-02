@@ -39,7 +39,7 @@ async function spPump(){if(sp.busy>=3||!sp.q.length||window._srvDown)return; sp.
     if(x.ok&&x.status!==204){const im=await window.createImageBitmap(await x.blob()), c=document.createElement("canvas"); c.width=im.width; c.height=im.height; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0);
       const D=g.getImageData(0,0,c.width,c.height).data; let x0=1e9,y0=1e9,x1=0,y1=0; for(let y=0;y<c.height;y+=3)for(let q=0;q<c.width;q+=3)if(D[(y*c.width+q)*4+3]>110){if(q<x0)x0=q;if(q>x1)x1=q;if(y<y0)y0=y;if(y>y1)y1=y;}
       if(x1>x0){const W=240,H=150,p=14,k=Math.min((W-2*p)/(x1-x0),(H-2*p)/(y1-y0),.62), o=document.createElement("canvas"); o.width=W; o.height=H; const q=o.getContext("2d");
-        q.imageSmoothingQuality="high"; if(spBl(r)){q.fillStyle="#f3ead9"; q.fillRect(W/2,0,W/2,H);} /* ◐ half light, half dark: the letters turn over in the middle */ const cx=(x0+x1)/2, cy=(y0+y1)/2; q.drawImage(c,cx-W/2/k,cy-H/2/k,W/k,H/k,0,0,W,H); sp.th.set(key,o.toDataURL());}}
+        q.imageSmoothingQuality="high"; if(spBl(r)){q.fillStyle="#cf5a48"; q.fillRect(0,0,W/2,H); q.fillStyle="#f3ead9"; q.fillRect(W/2,0,W/2,H);} /* ◐ half light, half dark: the letters turn over in the middle */ const cx=(x0+x1)/2, cy=(y0+y1)/2; q.drawImage(c,cx-W/2/k,cy-H/2/k,W/k,H/k,0,0,W,H); sp.th.set(key,o.toDataURL());}}
   }catch(_){sp.th.delete(key);} sp.busy--; if(sp.q.length)spPump(); else spSoon(30); spPump();}
 
 // ---------- small building blocks ----------

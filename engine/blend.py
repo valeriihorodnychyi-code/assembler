@@ -3,8 +3,9 @@
 Where it is on: style["blend"] = "all" (the whole caption) or "key" (only the accent words); in Kinetic it belongs to the look
 (LOOKS[...]["blend"] = "key": the key word). The caption pictures are drawn without knowing the video, so the blended letters are
 drawn in a marker colour and then taken out of the picture into a mask (split); ffmpeg turns the video over under that mask (graph).
-The plain «opposite» of a middle tone is the same middle tone and the word is gone: there the letters are pushed to light or dark,
-by the softened brightness of the picture (M, T). = blendDraw() in web/js/31_blend.js: change both."""
+The plain «opposite» of a middle tone is a middle tone and the word is gone: so the letter keeps the opposite COLOUR, made stronger
+(GAIN), and only its brightness is pushed (M) to light, or to dark on a really light picture (T). 2.37.3 (Val): it used to be pushed
+to plain white / black, half a digit black and half white. = blendDraw() in web/js/31_blend.js: change both."""
 import copy
 import os
 import re
@@ -14,9 +15,11 @@ MARK = (255, 0, 255, 255)
 STEP = 72          # the brightness is read in big soft cells, so a whole word turns over and not a half of a letter
 FINE = 8           # ... and the change itself is drawn at 1/8 of the frame: a short edge, no grey in between
 # how much a letter is pushed (M) and where to (T: 1 = white, 0 = black), by the brightness L (0..1) under it
-# a middle tone keeps white letters (they read better on skin and wood than dark ones); dark ones start from a light background
-M_FF = "255*clip(1.35*(1-pow(abs(val/255-0.55)/0.5,1.5)),0,0.92)"
-T_FF = "255*(1-st(0,clip((val/255-0.56)/0.05,0,1))*ld(0)*(3-2*ld(0)))"
+GAIN = 1.7         # how much stronger the opposite colour is
+LIGHT, DARK = 219, 31   # the brightness the letters are pushed to
+# skin, wood, clothes keep light letters; dark ones only where the picture is really light
+M_FF = "255*clip(1.35*(1-pow(abs(val/255-0.62)/0.55,1.5)),0,0.92)"
+T_FF = f"{DARK}+{LIGHT - DARK}*(1-st(0,clip((val/255-0.68)/0.05,0,1))*ld(0)*(3-2*ld(0)))"
 
 
 def mode(style, event=None):
@@ -89,7 +92,7 @@ def flat(im, demo=False):
     out, mask = split(im)
     if mask is None:
         return out
-    ink = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    ink = Image.new("RGBA", im.size, (98, 240, 255, 255) if demo else (255, 255, 255, 255))
     if demo:
         x0, y0, x1, y1 = mask.getbbox()
         ink.paste((16, 24, 64, 255), ((x0 + x1) // 2, 0, im.size[0], im.size[1]))
@@ -145,10 +148,16 @@ def graph(src, mask_in, box, out):
     """ffmpeg: the part of the picture under the captions, turned over and pushed, cut out by the mask and laid back."""
     x, y, w, h = box
     sw, sh = max(2, round(w / STEP)), max(2, round(h / STEP))
-    lum = "colorchannelmixer=.299:.587:.114:0:.299:.587:.114:0:.299:.587:.114:0"
+    Y = (.299, .587, .114)
+    row = ":".join(str(v) for v in Y)
+    lum = "colorchannelmixer=" + ":".join([row + ":0"] * 3)
+    # the opposite colour without its brightness, halved and moved to the middle: 127.5 - GAIN/2 * (c - Y)
+    col = "colorchannelmixer=" + ":".join(":".join(f"{GAIN / 2 * (Y[k] - (k == c)):.5f}" for k in range(3)) + ":0.5" for c in range(3))
     up = f"scale={w}:{h}:flags=bicubic"
-    return (f"{src}split=2[bd0][bd1]; [bd1]crop={w}:{h}:{x}:{y},format=gbrp,split=2[bd2][bd3]; [bd2]negate[bdi]; "
+    return (f"{src}split=2[bd0][bd1]; [bd1]crop={w}:{h}:{x}:{y},format=gbrp,split=3[bd2][bd3][bd6]; [bd2]{lum},negate[bdi]; "
+            f"[bd6]format=gbrap,{col},format=gbrp[bdo]; "
             f"[bd3]scale={sw}:{sh}:flags=area,{lum},scale={max(2, w // FINE)}:{max(2, h // FINE)}:flags=bicubic,split=2[bd4][bd5]; "
             f"[bd4]lutrgb=r='{M_FF}':g='{M_FF}':b='{M_FF}',{up}[bdm]; [bd5]lutrgb=r='{T_FF}':g='{T_FF}':b='{T_FF}',{up}[bdt]; "
-            f"[bdi][bdt][bdm]maskedmerge[bdc]; [{mask_in}:v]crop={w}:{h}:{x}:{y},format=gray[bda]; [bdc][bda]alphamerge[bdw]; "
+            f"[bdi][bdt][bdm]maskedmerge[bdy]; [bdo][bdy]blend=all_mode=linearlight[bdc]; "
+            f"[{mask_in}:v]crop={w}:{h}:{x}:{y},format=gray[bda]; [bdc][bda]alphamerge[bdw]; "
             f"[bd0][bdw]overlay={x}:{y}:format=rgb{out}; ")

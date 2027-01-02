@@ -58,7 +58,7 @@ def test_only_the_blended_captions_are_split(tmp_path):
     assert Image.open(f"{d}/sub_1.png").getpixel((9, 9)) == B.MARK
 
 
-def _letters(tmp, bg, style):
+def _letters(tmp, bg, style, edge=50):
     """The mean brightness of the letters over a flat background."""
     src, out = f"{tmp}/s.mp4", f"{tmp}/o.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color={bg}:s=1080x1920:r=30:d=1", "-pix_fmt", "yuv420p", src], check=True)
@@ -67,7 +67,7 @@ def _letters(tmp, bg, style):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.6", "-i", out, "-frames:v", "1", f"{tmp}/f.png"], check=True)
     im = Image.open(f"{tmp}/f.png").convert("L")
     b = im.getpixel((5, 5))
-    px = [v for v in im.getdata() if abs(v - b) > 50]
+    px = [v for v in im.getdata() if abs(v - b) > edge]
     assert len(px) > 3000, (bg, b, len(px))
     return sum(px) / len(px), b
 
@@ -79,11 +79,19 @@ def test_light_on_dark_and_dark_on_light(tmp_path):
         assert (v > b + 70) if light else (v < b - 70), (bg, v, b)
 
 
+def test_the_letters_have_the_opposite_colour(tmp_path):
+    """2.37.3: on coral they are turquoise, not white and not black."""
+    _letters(tmp_path, "0xd9604c", st.load_style("Difference"), edge=8)
+    im = Image.open(f"{tmp_path}/f.png").convert("RGB")
+    r, g, b = max(im.getcolors(3000000), key=lambda c: c[0] if c[1][2] > c[1][0] + 60 else 0)[1]
+    assert g > 200 and b > 200 and r < 140, (r, g, b)
+
+
 def test_js_has_the_same_numbers():
     js = open(os.path.join(ROOT, "web/js/31_blend.js"), encoding="utf-8").read()
-    assert f"BL_STEP={B.STEP}, BL_FINE={B.FINE}," in js
-    for n in ("1.35", ".55", ".92", ".56", ".05"):
-        assert n in js and n.lstrip("0") in (B.M_FF + B.T_FF), n
+    assert f"BL_STEP={B.STEP}, BL_FINE={B.FINE}, BL_GAIN={B.GAIN}, BL_LIGHT={B.LIGHT}, BL_DARK={B.DARK}," in js
+    for n in ("1.35", ".62", ".55", ".92", ".68", ".05"):
+        assert n in js and n in (B.M_FF + B.T_FF), n
     k = open(os.path.join(ROOT, "web/js/02_kinetic.js"), encoding="utf-8").read()
     for look, cfg in L.LOOKS.items():
         row = re.search(r"^  " + look + r":\{.*$", k, re.M)

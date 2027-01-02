@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2027-01-02** — **Difference** has colour now: turquoise on red, light blue on skin, yellow on navy, dark only on a really light picture. It used to turn to plain white and black, sometimes in the middle of a digit (2.37.3)
 - **2027-01-02** — Assembler left open for days (the Mac slept in between) could stop answering. Now it checks itself: no answer for a minute and a half, and it restarts by itself; the page goes on, a render is never cut. The .app can also keep more files and connections open at once (2.37.2)
 - **2027-01-02** — When Assembler hung, it could not be started again: the stuck copy held its place. Now a new start closes the stuck copy by itself (in the .app: after the next build). **Unfreeze Assembler.command** does the same by hand (2.37.1)
 - **2027-01-02** — **Difference**: the letters take the colour opposite to the picture under them, light on dark and dark on light. Two new styles: a caption preset (the whole text) and a Kinetic look (the key word in script, the rest white). Any style can have it: All settings, Difference, all the text or only the accent words. Best on dark or even footage; **exact** is off for it, the live preview already shows it as the render does. **16:9**: a small clip now fills its place, and the panels stand next to it with free margins, they no longer stick to the window edges (2.37.0)
