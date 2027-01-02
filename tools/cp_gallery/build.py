@@ -12,7 +12,7 @@ from engine import styles,lyrics
 from PIL import ImageFont
 from fontTools.ttLib import TTFont
 L=lyrics; S=styles
-AN=dict(letter_trail='trail',slide_stack='stack',letter_blur='blur',mixed_lockup='lockup',gold_hero='wipe',reflection='reflect')
+AN=dict(letter_trail='trail',slide_stack='stack',letter_blur='blur',mixed_lockup='lockup',gold_hero='wipe',reflection='reflect',difference='blur')
 sid=lambda k,n:k+'-'+re.sub(r'[^a-z0-9]+','-',n.lower().replace('title - ','')).strip('-')
 STY={}; RAW={}
 for p in sorted(glob.glob(R+'/styles/*.json')):
@@ -44,7 +44,7 @@ open(OUT+'/data.js','w').write('/* made by the build script from the Assembler r
 print(len(STY),'styles',len(FM),'fonts')
 allf=OUT+'/_all.js'; cl=OUT+'/_cl.js'
 open(allf,'w').write('\n'.join(open(p).read() for p in sorted(glob.glob(R+'/web/js/*.js'))))
-subprocess.run(['node',HERE+'/closure.js','drawCaptions,buildEvents,fromEngineStyle,fontMetricsCache','$,readControls,styleAt,capWin,capsOffNow,capLang,layoutKey,effOverrides,variants,realWords,serverLayout,registerServerFont,setStatus,video,fetchMetrics,CAPTION_RULES,drawFrame,curPhraseStyles',cl,allf],check=True,stdout=subprocess.DEVNULL)
+subprocess.run(['node',HERE+'/closure.js','drawCaptions,blDraw,blMode,buildEvents,fromEngineStyle,fontMetricsCache','$,readControls,styleAt,capWin,capsOffNow,capLang,layoutKey,effOverrides,variants,realWords,serverLayout,registerServerFont,setStatus,video,fetchMetrics,CAPTION_RULES,drawFrame,curPhraseStyles',cl,allf],check=True,stdout=subprocess.DEVNULL)
 s=open(cl).read()
 for a,b in (('const canvas=$("canvas"),ctx=canvas.getContext("2d");','const canvas=$("canvas"); let ctx=canvas.getContext("2d");'),
   ('const fontMetricsCache={};','const fontMetricsCache=new Proxy({},{get(_,k){const i=String(k).lastIndexOf("|"), f=FONTS[String(k).slice(0,i)], z=+String(k).slice(i+1); return f&&{ascent:Math.ceil(f[1]*z-1e-6),descent:Math.ceil(f[2]*z-1e-6)};}});')):

@@ -11,7 +11,7 @@ if not os.path.exists(BG):
     subprocess.run(['ffmpeg','-v','error','-y','-loop','1','-i','/tmp/bg.png','-t',str(DUR),'-r','30','-c:v','libx264','-pix_fmt','yuv420p','-crf','12',BG],check=True)
 CAP="Walk 15 min a day in my living room. It is my favorite part of the day"; TIT="Home workouts for women"
 CHAT=[("Wait,",.2),("you",.42),("walk",.56),("at",.72),("home?",.84),("Every",1.6),("single",1.86),("morning.",2.1),("In",2.9),("your",3.02),("living",3.2),("room?",3.42)]
-AN=dict(letter_trail='trail',slide_stack='stack',letter_blur='blur',mixed_lockup='lockup',gold_hero='wipe',reflection='reflect')
+AN=dict(letter_trail='trail',slide_stack='stack',letter_blur='blur',mixed_lockup='lockup',gold_hero='wipe',reflection='reflect',difference='blur')
 jobs=[('cap',os.path.basename(p)[:-5]) for p in sorted(glob.glob('styles/*.json')) if not os.path.basename(p).startswith('Title')]+[('kin',k) for k in L.LOOKS]+[('title',os.path.basename(p)[:-5]) for p in sorted(glob.glob('styles/Title*.json'))]
 if len(sys.argv)<3: print(len(jobs)); json.dump(jobs,open(O+'/jobs.json','w'),ensure_ascii=False); sys.exit()
 t00=time.time()

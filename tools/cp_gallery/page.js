@@ -13,6 +13,7 @@ const D=[
 ["cap-taped-labels","Taped Labels","loud",1,"Рвані наліпки, чорна й червона. Дуже помітно."],
 ["cap-two-fonts","Two Fonts","pro",1,"Один рядок: курсив і жирний разом. Схоже на документальне кіно."],
 ["cap-word-box","Word Box","loud",1,"Одне слово на екрані в червоній плашці. Швидкий ритм."],
+["cap-difference","Difference","pro",1,"Колір, протилежний до картинки: на темному світлий, на світлому темний."],
 ["cap-bold-plate","Bold plate","calm",0,"Білі літери на темній плашці. Читається на будь-якому фоні."],
 ["cap-clean-grotesk","Clean Grotesk","calm",0,"Плашка під кожен рядок, поточне слово жовте."],
 ["cap-clean-white","Clean White","calm",0,"Білі вузькі літери з тінню, нічого зайвого."],
@@ -35,6 +36,7 @@ const D=[
 ["kin-gold-hero","Gold Hero","pro",1,"Золоте слово відкривається зліва направо."],
 ["kin-reflection","Reflection","pro",1,"Слово виринає з води, під ним відображення."],
 ["kin-slide-stack","Slide Stack","calm",1,"Дрібне заїжджає збоку, велике знизу. Усе біле."],
+["kin-difference","Difference","hand",1,"Головне слово рукописне, його колір протилежний до картинки."],
 ["kin-serif-bold","Serif","pro",0,"Жирний серіф, синє з жовтим."],
 ["kin-serif-script","Serif + pink script","fun",0,"Серіф і рожевий рукописний."],
 ["kin-bold-sans","Sans","loud",0,"Високі помаранчеві літери, гучно."],
@@ -74,7 +76,7 @@ const D=[
 ].map(([id,n,m,w,d])=>({id,n,m,w,d,k:id.split("-")[0]}));
 const BY=Object.fromEntries(D.map(x=>[x.id,x])), WHERE=["Весь ролик","Хук","Заголовок","Один момент"], DEF={cap:0,kin:1,title:2}, PAGE="https://claude.ai/artifact/7zwv5C5FUy2HBt34H9MDyc";
 // plain font pairs: the same look in other letters. The rest have something of their own (a plate, a pen, a move)
-const LOCK=["letter-trail","letter-blur","mixed-lockup","gold-hero","reflection","slide-stack"].map(x=>"kin-"+x);
+const LOCK=["letter-trail","letter-blur","mixed-lockup","gold-hero","reflection","slide-stack","difference"].map(x=>"kin-"+x);
 const VAR=new Set([..."clean-white double-stroke-karaoke editorial-serif fatface-glow marker-hand neon-glow retro-pop karaoke-pop".split(" ").map(x=>"cap-"+x),...D.filter(x=>x.k==="kin"&&!LOCK.includes(x.id)).map(x=>x.id),..."caps-script handwritten lilac-caps-script sans-script sans-serif serif-script".split(" ").map(x=>"title-"+x)]);
 const VN={cap:["Варіанти простих титрів","Один принцип, різні шрифти. Без плашок та інших елементів."],kin:["Варіанти: пари шрифтів","Одна розкладка, різні пари шрифтів і кольори. Анімацію вибираєш у налаштуваннях."],title:["Варіанти: пари шрифтів","Два рядки, два шрифти, без смуг і наліпок."]};
 // Motion of Assembler: name, In, by word, Out, only Kinetic
@@ -107,7 +109,8 @@ const CF={ // colour key → where it lives in the style
 const at=(o,p)=>p.reduce((a,k)=>a&&a[k],o), put=(o,p,v)=>{const l=p[p.length-1]; let a=o; p.slice(0,-1).forEach(k=>a=a[k]); a[l]=v;};
 const circled=id=>((STY[id].accent||{}).motion2)==="circle";
 const one=id=>id==="title-scribble-circle", TOP=1450, y0of=id=>BY[id].k==="kin"?1037:BY[id].k==="title"?TOP:STY[id].margin_bottom; // a title stands at the top of the frame
-function colorsOf(id){const x=BY[id], s=STY[id]; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
+const isBl=id=>!!(STY[id].blend||(BY[id].k==="kin"&&(LOOKS[STY[id].lyrics.look]||{}).blend)); /* ◐ Difference: the picture gives the colour */
+function colorsOf(id){const x=BY[id], s=STY[id]; if(s.blend)return []; if(x.k==="kin"){const c=kinCfg(s).colors, h=Array.isArray(c.hero[0])?c.hero:[c.hero]; if(isBl(id))return [["small","Решта слів",c.small]]; return [["h1","Головні слова",h[0]],...(h[1]?[["h2","Другий колір",h[1]]]:[]),["mid","Акцент",c.mid],["small","Решта слів",c.small]];}
   const chat=(s.plate||{}).shape==="bubble", L=[]; const add=(k,l)=>{const v=at(s,CF[k]); if(v)L.push([k,l,v]);};
   if(chat){add("plate","Бульбашка А"); add("text","Текст А"); add("plate2","Бульбашка Б"); add("l2","Текст Б"); add("key","Ключове слово"); return L;}
   if(s.gradient.on_text){add("g1","Градієнт"); add("g2","Градієнт, низ");} else add("text",s.line2_color?"Перший рядок":"Текст");
@@ -147,7 +150,11 @@ async function build(id,card,raw){const x=BY[id], {st,k}=dress(id,null,raw); let
     if(e.lyric){const F=e.lines.flat(); e.lyric.words.forEach(p=>{(c.L[p.ln]=c.L[p.ln]||[]).push({t:p.text,s:F[p.i].start,big:p.role==="hero"}); if(p.role!=="small")keys.set(F[p.i].start,css(p.color));});}
     else e.lines.forEach((l,li)=>c.L.push(l.map(w=>{if(w.accent)keyed.add(w.start); const k=w.accent?css(cs.accentColor):cs.line2On&&li&&!e.chat?css(cs.line2Color):null; if(k)keys.set(w.start,k); return {t:w.accent&&cs.accCase==="typed"?w.text:up(w.text),s:w.start};})));});
   return {id,ev:E,s:fromEngineStyle(st),W,dur,hold:Math.max(.1,dur-.55),keys,keyed,sc,grp:groups(E,cs)};}
-function paint(g,B,t,playing){if(!B||!B.ev.length)return; ctx=g; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; g.save(); try{drawCaptions(t,B.dur,g,1080,1920);}catch(e){console.error(e);} g.restore(); ctx=G0;}
+const blC=[0,1].map(()=>{const c=document.createElement("canvas"); c.width=1080; c.height=1920; return c.getContext("2d");});
+function paint(g,B,t,playing){if(!B||!B.ev.length)return; if(blMode(B.s)){ /* ◐ the picture under the caption apart, the caption apart: the letters are the picture turned over */
+    const [P,C]=blC; P.clearRect(0,0,1080,1920); P.drawImage(g.canvas,0,0,1080,1920); C.clearRect(0,0,1080,1920); ctx=C; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; C.save(); try{drawCaptions(t,B.dur,C,1080,1920);}catch(e){console.error(e);} C.restore();
+    blDraw(C,1080,1920,(q,w,h)=>q.drawImage(P.canvas,0,0,w,h)); ctx=G0; g.drawImage(C.canvas,0,0); return;}
+  ctx=g; video.paused=!playing; STAGE_STYLE=B.s; serverLayout=B.ev; g.save(); try{drawCaptions(t,B.dur,g,1080,1920);}catch(e){console.error(e);} g.restore(); ctx=G0;}
 const G0=canvas.getContext("2d");
 
 /* ---- the stage */
@@ -272,7 +279,7 @@ function sets(){const x=BY[cur], o=OV(cur), s=STY[cur], K=x.k==="kin", chat=cur=
   +(chat?`<div class="st"><h4>${tr("Розмова починається")}</h4><div class="cp">${[["","Зліва"],["start-right","Справа"],["left","Усе зліва"],["right","Усе справа"]].map(([v,l])=>`<button data-s="${v}" aria-pressed="${(o.side||"")===v}">${tr(l)}</button>`).join("")}</div></div>`:
   `<div class="st"><h4 class="mo">${tr("Анімація")}<span>${o.an!=null?MO[o.an][0]:nat>=0?MO[nat][0]:tr("як у стилі")}</span></h4><div class="cp"><button data-m="" aria-pressed="${o.an==null}">${tr("Як у стилі")}${nat>=0?": "+MO[nat][0]:""}</button>${MO.map((m,i)=>(m[4]&&!K)||i===nat?"":`<button data-m="${i}" aria-pressed="${o.an===i}">${m[0]}</button>`).join("")}</div></div>`)
   +`<div class="st"><h4>${tr("Шрифти")}</h4><p class="hint">${tr("Натисни на назву й гортай стрілками ↑ ↓")}</p>${K?pickF("f_hero","Головні слова",o.f_hero||kf.hero)+pickF("f_mid","Акцент",o.f_mid||kf.mid)+pickF("f_small","Решта слів",o.f_small||kf.small):pickF("f1",x.k==="title"&&!one(cur)?"Перший рядок":"Основний",o.f1||s.font_name)+(chat?"":pickF("f2",x.k==="title"&&!one(cur)?"Другий рядок":"Ключове слово",o.f2||(s.accent||{}).font_name,"Як основний"))}</div>`
-  +`<div class="st"><h4>${tr("Кольори")}</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${tr(l)}</label>`).join("")}</div></div>`
+  +(colorsOf(cur).length?`<div class="st"><h4>${tr("Кольори")}</h4><div class="cl">${colorsOf(cur).map(([k,l,v])=>`<label><input type="color" data-c="${k}" value="${o["c_"+k]||hex(v)}">${tr(l)}</label>`).join("")}</div></div>`:"")
   +`<div class="st">${[["sz","Розмір",50,170,o.sz||100,"%"],["y","Висота",160,1760,y,"%"],...(K?[["x","Вбік",-400,400,+o.x||0,""]]:[]),["tempo","Темп",30,160,Math.round(tempoOf(cur)*100),"%"]].filter(r=>!(r[0]==="tempo"&&x.k==="title")).map(([k,l,a,b,v,u])=>`<label class="rg">${tr(l)}<input type="range" id="r_${k}" data-r="${k}" min="${a}" max="${b}" value="${v}"><output>${k==="x"?xs(v):(k==="y"?Math.round(v/19.2):v)+u}</output></label>`).join("")}</div>`
   +`<div class="svs">${S.ov[cur]?'<button class="btn" data-x="1">'+tr("Скинути зміни")+'</button>':""}<button class="btn" id="gif"${dl?"":" hidden"}>${tr("Зберегти приклад")}</button>${K?"":`<button class="btn" id="jsn"${dl?"":" hidden"} title="${tr("Дизайнер відкриє його в Assembler: Import preset")}">${tr("Файл стилю для дизайнера")}</button>`}</div>`;}
 let dl=null; const redo=()=>{rebuild(); recard(cur);};
@@ -315,7 +322,7 @@ const lo=document.createElement("canvas"); lo.width=108; lo.height=192; const lg
 function inkOf(X,t){pg.clearRect(0,0,1080,1920); paint(pg,X,t,false); lg.clearRect(0,0,108,192); lg.drawImage(pad,0,0,108,192); const d=lg.getImageData(0,0,108,192).data; let a=108,b=0,c=192,e=0; for(let y=0;y<192;y++)for(let x=0;x<108;x++)if(d[(y*108+x)*4+3]>60){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);} return b>a?{a,b,c,e,y0:c*10,y1:e*10+10}:null;}
 function view(X){const I=inkOf(X,bestT(X)); if(!I)return {z:1,x:0,y:555}; const {a,b,c,e}=I;
   const z=Math.max(1,Math.min(1.55,900/((b-a+1)*10),600/((e-c+1)*10))), w=1080/z, h=810/z; return {z,x:Math.max(0,Math.min(1080-w,(a+b)*5-w/2)),y:(c+e)*5-h/2};}
-function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#4b4957"; pg.fillRect(0,0,1080,1920); paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
+function cardPaint(cv,X,t,playing){const V=X.v=X.v||view(X);pg.fillStyle=X.id==="kin-ink"?"#d9cbbd":"#4b4957"; pg.fillRect(0,0,1080,1920); if(isBl(X.id)){pg.fillStyle="#efe5d3"; pg.fillRect(540,0,540,1920);} paint(pg,X,t,playing); cv.getContext("2d").drawImage(pad,V.x,V.y,1080/V.z,810/V.z,0,0,cv.width,cv.height);}
 function bestT(X){let b=null,s=-1; const C=[]; X.ev.forEach(e=>{const c=C[C.length-1]; if(c&&c[0].lines===e.lines)c.push(e); else C.push([e]);}); if(!C.length)return 0; if(X.id==="cap-chat-bubble")b=C[C.length-1]; else C.forEach(c=>{const n=c[0].lines.flat().reduce((a,w)=>a+w.text.length,0); if(n>s){s=n; b=c;}});
   const e=!X.ev[0].lyric&&(X.s.karaokeOn||X.s.kpOn)?b[Math.floor((b.length-1)/2)]:b[b.length-1]; return e.start+(e.end-e.start)*.6;}
 const queue=[]; let busy=false; async function pump(){if(busy)return; busy=true; while(queue.length&&!calm&&!held){const c=queue.shift(); if(!c.isConnected)continue; const X=await build(c.dataset.id,1); c._x=X; if(hover!==c)cardPaint(c.querySelector("canvas"),X,bestT(X),false); await new Promise(r=>setTimeout(r));} busy=false;}

@@ -183,6 +183,8 @@ const EN={
 "Букви виходять із розмиття, головне слово світиться.": "Letters come out of a blur, the key word glows.",
 "Гігантські вузькі літери й жовтий курсив.": "Giant narrow letters and a yellow italic.",
 "Золоте слово відкривається зліва направо.": "A gold word opens from left to right.",
+"Колір, протилежний до картинки: на темному світлий, на світлому темний.": "The colour opposite to the picture: light on dark, dark on light.",
+"Головне слово рукописне, його колір протилежний до картинки.": "The key word in script, in the colour opposite to the picture.",
 "Слово виринає з води, під ним відображення.": "The word comes out of water, with its reflection below.",
 "Дрібне заїжджає збоку, велике знизу. Усе біле.": "Small words slide in from the side, big ones from below. All white.",
 "Жирний серіф, синє з жовтим.": "A bold serif, blue and yellow.",
