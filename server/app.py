@@ -4820,13 +4820,29 @@ def main():
     from engine import portguard   # 2.37.1: a hung copy held the port and nothing could start
     _pg = portguard.check(port)
     if _pg == "open":
-        print("\n  Assembler is already running: opening it.\n")
+        _v = portguard.version(port)
+        print(f"\n  Assembler{' ' + _v if _v else ''} is already running: opening it.")
+        if _v and _v != app_version():
+            print(f"  ! That is another copy. This one is {app_version()}: press Quit there, then start this one again.")
+        print()
         webbrowser.open(f"http://{host}:{port}")
         return
     if _pg == "busy":
         print(f"\n  Port {port} is taken by another program, Assembler can't start. Restart the Mac or close that program.\n")
         return
     portguard.note_hangs()
+    portguard.more_files()
+
+    def _self_restart():
+        import sys as _sys
+        _TAB_STATE["restarting"] = True
+        os.environ["CS_NO_BROWSER"] = "1"
+        try:
+            os.execv(_sys.executable, list(getattr(_sys, "orig_argv", None) or ([_sys.executable] + _sys.argv)))
+        except Exception:  # noqa: BLE001
+            os._exit(3)
+    _w = float(os.environ.get("CS_WATCH_EVERY", "30"))
+    threading.Thread(target=portguard.watch, args=(port, lambda: (QUEUE.active() > 0, _INFLIGHT["n"]), _self_restart, _w, _w * 3, _w * 10), daemon=True).start()
     if not os.environ.pop("CS_NO_BROWSER", None):   # a ↻ Restart keeps the tab you are in
         threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Captions Studio -> http://{host}:{port}  (encoder: {ffmpeg_utils.video_encoder()})\n")

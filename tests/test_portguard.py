@@ -62,6 +62,34 @@ def test_hung_copy_is_closed(proc, monkeypatch):
     assert P.check(port) == "start"
 
 
+def test_watch_restarts_only_a_silent_server(monkeypatch):
+    class Done(Exception):
+        pass
+
+    def run(answers, busy):
+        seq, n, hit = iter(answers), [0], []
+
+        def ans(_):
+            n[0] += 1
+            try:
+                return next(seq)
+            except StopIteration:
+                raise Done
+        monkeypatch.setattr(P, "answers", ans)
+        monkeypatch.setattr(P.time, "sleep", lambda s: None)
+        monkeypatch.setattr(P, "report", lambda *a, **k: None)
+        try:
+            P.watch(1, lambda: busy, lambda: hit.append(1), every=5, grace=12, long=60)
+        except Done:
+            pass
+        return n[0] if hit else 0
+    assert run([True] * 20, (False, 0)) == 0
+    assert run([False, True] * 10, (False, 0)) == 0          # one slow answer is nothing
+    assert run([False] * 30, (False, 0)) == 4
+    assert 8 < run([False] * 30, (False, 2)) < 14            # a request is being served: longer
+    assert run([False] * 200, (True, 0)) == 0                # a render is never cut
+
+
 def test_another_program_is_left_alone(proc, monkeypatch):
     p, port = proc(HUNG)
     fake_lsof(monkeypatch, p.pid, "/usr/bin/other-thing")

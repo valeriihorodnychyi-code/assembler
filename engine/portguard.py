@@ -1,6 +1,7 @@
 """2.37.1 · An Assembler that hung keeps the port: it still takes connections but answers nothing, so a new one could not start and the
 old page said «stopped». At the start: who holds the port? A live copy → open it. A hung one of ours → close it and start. Somebody
 else's program is never touched. packaging/launcher.py has its own copy of these checks (it runs before the code is loaded)."""
+import json
 import os
 import signal
 import socket
@@ -32,6 +33,15 @@ def answers(port, tries=3, wait=5.0):
         except Exception:  # noqa: BLE001
             time.sleep(0.5)
     return False
+
+
+def version(port):
+    """Which version is running there: the .app and run.command share the port, and it may be the other one."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/info", timeout=5) as r:
+            return str(json.load(r).get("version") or "")
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _run(cmd):
@@ -75,6 +85,57 @@ def check(port):
     if answers(port):
         return "open"
     return "start" if free(port) else "busy"
+
+
+def more_files(n=4096):
+    """The .app starts with 256 open files at most (run.command sets 4096): connections count too, and with none left it stops answering."""
+    try:
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        want = n if hard == resource.RLIM_INFINITY else min(n, hard)
+        if soft < want:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def report(port, **state):
+    """What the server looked like when it stopped answering → the log and ~/.assembler/hang_last.txt."""
+    import faulthandler
+    rows = [time.strftime("%Y-%m-%d %H:%M:%S") + "  no answer on the port " + str(port), " ".join(f"{k}={v}" for k, v in state.items())]
+    try:
+        rows.append(f"open files: {len(os.listdir('/dev/fd'))}")
+    except OSError as e:
+        rows.append(f"open files: {e}")
+    print("[assembler] " + " · ".join(rows), flush=True)
+    try:
+        with open(os.path.join(os.path.expanduser("~"), ".assembler", "hang_last.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(rows) + "\n\n")
+            f.flush()
+            faulthandler.dump_traceback(file=f, all_threads=True)
+    except Exception:  # noqa: BLE001  (no file left to open: the log has the rows)
+        pass
+
+
+def watch(port, busy_now, restart, every=30.0, grace=90.0, long=300.0):
+    """2.37.2 · the server looks at itself: after the Mac slept it could stand idle and answer nothing. No answer for `grace` s → restart
+    (the page goes on by itself). While something is being made it waits: `long` s for a request, a render is never cut."""
+    time.sleep(every)
+    bad = 0.0
+    while True:
+        render, requests = busy_now()
+        t = time.monotonic()
+        if answers(port):
+            bad = 0.0
+            time.sleep(every)
+            continue
+        bad += min(20.0, time.monotonic() - t)   # the Mac may have slept in the middle of a check
+        if not render and bad >= (long if requests else grace):
+            report(port, render=render, requests=requests, silent=round(bad))
+            restart()
+            return
+        time.sleep(min(every, 5.0))
+        bad += min(every, 5.0)
 
 
 def note_hangs():
