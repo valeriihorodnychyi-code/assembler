@@ -281,6 +281,7 @@ async function fetchLayout(){
 }
 async function fetchExact(){
   if(!exactOn)return;
+  if(blMode(styleAt(video.currentTime||0))){hideExact(); return;}   // ◐ 2.37.0: Difference needs the picture under it, the live preview has it
   if($("batchStage").style.display==="block")return;
   if(!videoLoaded||!video.paused)return;   // a settled frame in any format (9:16 / 1:1 / 16:9)
   const v=variants[activeVar];

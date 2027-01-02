@@ -261,6 +261,9 @@ LOOKS.update({
                          ([255, 252, 255, 255], [255, 252, 255, 255], [[252, 149, 2, 255], [254, 204, 56, 255]]), "center", case={}, mix=True, line_gap=0.05),
     "reflection": _lockup(185, 0.64, 0.64, 1.0, ("Instrument_Serif/InstrumentSerif-Italic.ttf", "Instrument_Serif/InstrumentSerif-Italic.ttf", "Poppins/Poppins-ExtraBold.ttf"),
                           ([255, 253, 246, 255], [255, 253, 246, 255], [[143, 224, 255, 255]]), "center", mix=True, mirror=True),
+    # ◐ 2.37.0 · the key word takes the colour opposite to the picture (engine/blend.py)
+    "difference": _lockup(215, 0.44, 0.44, 1.0, (_IT + "Bold.ttf", _IT + "Bold.ttf", "Kaushan_Script/KaushanScript-Regular.ttf"),
+                          (_W, _W, [_W]), "center", case={}, mix=True, line_gap=0.05, blend="key"),
 })
 
 DEFAULT = {"enabled": False, "look": "serif_bold", "zone": [0.3, 0.62], "max_width": 0.84,

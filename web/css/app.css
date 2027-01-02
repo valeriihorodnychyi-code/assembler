@@ -1110,6 +1110,11 @@
   body.edit2 .editstage,body.edit2 .editstage.wide{--vh:calc(100vh - var(--ctlh,300px));grid-template-columns:var(--lw) minmax(0,calc(var(--vh)*var(--par,.5625))) var(--rw);grid-template-rows:minmax(calc(var(--vh) + 42px),auto);justify-content:center}
   body.edit2 .editstage .viewport:not(.cardv){max-width:min(100%,calc(var(--vh)*var(--par,.5625)))}
   body.edit2 .editstage .viewport video{max-height:var(--vh)}
+  /* 2.37.0 (Val: on 16:9 the panels stuck to the window edges) · the picture fills its column (a small clip used to stand at its own 720 px in the middle
+     of a 1000 px gap), the column has the proportions of the clip itself (--par), and the window keeps free margins on both sides */
+  body.edit2 .editstage .viewport:not(.cardv) video{width:calc(var(--vh)*var(--par,.5625));height:auto}
+  @media (min-width:1400px){body.edit2:not(.ilcol) .editstage.wide{--lw:clamp(360px,23vw,500px)} body.edit2:not(.ircol) .editstage.wide{--rw:clamp(360px,20vw,420px)}}
+  body.edit2 .editstage{padding-left:clamp(12px,2.6vw,64px);padding-right:clamp(12px,2.6vw,64px);box-sizing:border-box}
   body.edit2.pack2 .editstage{padding-top:62px}
   /* 2.28.2 · no video yet: the side tabs stand next to the drop zone, as before (the empty window was pulled apart) */
   body.edit2 .editstage:has(#dropzone:not([style*="none"])){grid-template-columns:var(--lw) auto var(--rw);grid-template-rows:auto}

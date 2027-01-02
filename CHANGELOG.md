@@ -5,6 +5,7 @@ release up to 1.9.88 are kept below, unchanged.
 
 ## Releases
 
+- **2027-01-02** — **Difference**: the letters take the colour opposite to the picture under them, light on dark and dark on light. Two new styles: a caption preset (the whole text) and a Kinetic look (the key word in script, the rest white). Any style can have it: All settings, Difference, all the text or only the accent words. Best on dark or even footage; **exact** is off for it, the live preview already shows it as the render does. **16:9**: a small clip now fills its place, and the panels stand next to it with free margins, they no longer stick to the window edges (2.37.0)
 - **2026-12-30** — Assembler always opens in **Simple**. «All settings» is still one click away. And when the app was closed but its page stayed open, the page now says so instead of showing empty presets; it goes on by itself when the app is back. **⊕ merge** works from the first click: also when you had split the two captions by hand, when there is a cut between them, and in one-line presets (2.36.3)
 - **2026-12-29** — **Scribble Circle**: the pen no longer goes for a last word that disappears at once. It picks a word with enough time to close the loop. Your own choice always wins: click a word in Captions, then ✦ 1 (2.36.2)
 - **2026-12-29** — A **title** now goes to the top of the frame by itself: a new one and every Title preset (Style, Place: move it if you like). Titles in your old projects stay where they were (2.36.1)

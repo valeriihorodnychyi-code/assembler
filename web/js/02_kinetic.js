@@ -7,6 +7,7 @@ const LYR_LOOKS={
   mixed_lockup:{base:235,align:"center",hero:["#ffffff","#ffffff"],mid:"#ffcd30",small:"#ffffff",fh:"Anton-Regular.ttf",fm:"Instrument_Serif/InstrumentSerif-Italic.ttf",fs:"Inter_Tight/InterTight-SemiBold.ttf",anim:"lockup",out:"fade"},
   gold_hero:{base:230,align:"center",hero:["#fc9502","#fecc38"],grad:"h",mid:"#fffcff",small:"#fffcff",fh:"Noto_Sans/NotoSans-Bold.ttf",fm:"Noto_Sans/NotoSans-Regular.ttf",fs:"Noto_Sans/NotoSans-Regular.ttf",anim:"wipe",out:"fade"},
   reflection:{base:185,align:"center",hero:["#8fe0ff","#8fe0ff"],mid:"#fffdf6",small:"#fffdf6",fh:"Poppins/Poppins-ExtraBold.ttf",fm:"Instrument_Serif/InstrumentSerif-Italic.ttf",fs:"Instrument_Serif/InstrumentSerif-Italic.ttf",anim:"reflect",out:"fade"},
+  difference:{base:215,align:"center",hero:["#ffffff","#ffffff"],mid:"#ffffff",small:"#ffffff",fh:"Kaushan_Script/KaushanScript-Regular.ttf",fm:"Inter_Tight/InterTight-Bold.ttf",fs:"Inter_Tight/InterTight-Bold.ttf",anim:"blur",out:"fade",blend:1},
   // = engine/lyrics.py LOOKS (fh / fm / fs = A⁺ / A / a fonts; sw / sc = the look's outline)
   doodle:{base:150,align:"zigzag",hero:["#ffaac8","#c4b0ff"],mid:"#fffaf0",small:"#fffaf0",fh:"Rubik/Rubik-Black.ttf",fm:"Rubik/Rubik-Black.ttf",fs:"Rubik/Rubik-ExtraBold.ttf",sw:6,sc:"#1a161e"},
   ink:{base:150,align:"stairs",hero:["#7c3aed","#e24878"],mid:"#1e1a22",small:"#1e1a22",fh:"Permanent_Marker/PermanentMarker-Regular.ttf",fm:"Figtree/Figtree-Black.ttf",fs:"Figtree/Figtree-Bold.ttf"},
@@ -485,7 +486,7 @@ function drawLyric(ev,t,s,W,H,playing,events){
   /* 🖍 2.22.12 = engine _mk_next: neighbouring Marker words of one line share one stripe */
   const _mkw=q=>(q.fx2||(LYR_LOOK.includes(q.fx)?q.fx:""))==="marker"&&!(s.animType==="marker"&&q.role==="hero"&&!q.plate), _mkN={};
   {const V=L.words.filter(q=>+q.i<=act); V.forEach(q=>{if(!_mkw(q))return; const r=V.find(r=>+r.i===+q.i+1&&r.ln===q.ln&&_mkw(r)&&Math.abs(+r.size-+q.size)<0.5&&String(markerCols(r.color,r.fxc)[0])===String(markerCols(q.color,q.fxc)[0])); if(r)_mkN[+q.i]=r;});}
-  for(const p of L.words){ if(+p.i>act||(TY&&!(TY.n[+p.i]>0)))continue;
+  for(const _p of L.words){ const p=blWord(_p,s); if(+p.i>act||(TY&&!(TY.n[+p.i]>0)))continue;
     const fam=String(p.font||"").replace(/\.(ttf|otf|ttc)$/i,""); if(!_loadedFonts.has(fam)&&typeof registerServerFont==="function"){registerServerFont(p.font).then(()=>{if(typeof drawFrame==="function")try{drawFrame();}catch(_){}});}
     ctx.font=Math.round(p.size*sc)+'px "'+fam+'"';
     const cyw=p.yc!=null?(+p.yc)*H:cy;   // 📌 a held block keeps its own centre

@@ -20,6 +20,7 @@ from . import ffmpeg_utils as ff
 from . import styles as st
 from . import lyrics as _LYR
 from . import chat as _CHAT
+from . import blend as _BL
 from .subtitles import build_events, render_subtitle_png, generate_shadow_asset, render_headline_png, title_parts, title_frame, title_motion
 from . import lyrics as lyrics_mod
 from . import subtitles as subtitles_mod   # compose_anim_frame (Pop / Rise in the render)
@@ -643,6 +644,7 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
             _cio = _caption_spans(tagged_events)
             _apple_cache = {}
             for i, (event, style) in enumerate(tagged_events):
+                event, style = _BL.prep(event, style)   # ◐ 2.37.0
                 if event["start"] > current:
                     f.write("file 'blank.png'\n")
                     f.write(f"duration {event['start'] - current:.3f}\n")
@@ -843,6 +845,20 @@ def render_format(video_path, tagged_events, fmt, output_path, work_dir,
             _tail = f"sub_{len(tagged_events) - 1}.png" if (hold_last and render_duration <= current) else "blank.png"
             f.write(f"file '{_tail}'\n")
         _ops()["caption_frames"] += sum(1 for x in os.listdir(sub_dir) if x.startswith("sub_") and x.endswith(".png"))
+        _blk = {k for k, (e, s) in enumerate(tagged_events) if _BL.mode(s, e)}
+        if _blk:   # ◐ 2.37.0 Difference: its letters go into a mask of their own, the video is turned over under it
+            if alpha:   # nothing to turn over on a transparent frame: white letters
+                for x in {r[6:-1] for r in open(subs_txt, encoding="utf-8").read().split("\n") if r.startswith("file '") and _BL.mine(r[6:-1], _blk)}:
+                    with Image.open(os.path.join(sub_dir, x)) as _im:
+                        _im.load()
+                    _BL.flat(_im).save(os.path.join(sub_dir, x))
+            else:
+                _bt = _BL.split_track(sub_dir, subs_txt, _blk)
+                if _bt:
+                    cmd += ["-f", "concat", "-safe", "0", "-i", _bt[0]]
+                    fc += _BL.graph(base_label, sub_idx, _bt[1], "[bgdf]")
+                    base_label = "[bgdf]"
+                    sub_idx += 1
         cmd += ["-f", "concat", "-safe", "0", "-i", subs_txt]
         fc += f"{base_label}[{sub_idx}:v]overlay=0:0:format=rgb[final_v]"
         last_v = "[final_v]"

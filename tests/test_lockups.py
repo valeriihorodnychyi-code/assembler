@@ -14,7 +14,7 @@ sys.path.insert(0, ROOT)
 from PIL import Image  # noqa: E402
 from engine import compose as C, lyrics as L, styles as st, subtitles as S  # noqa: E402
 
-KIND = {"letter_trail": "trail", "slide_stack": "stack", "letter_blur": "blur", "mixed_lockup": "lockup", "gold_hero": "wipe", "reflection": "reflect"}
+KIND = {"letter_trail": "trail", "slide_stack": "stack", "letter_blur": "blur", "mixed_lockup": "lockup", "gold_hero": "wipe", "reflection": "reflect", "difference": "blur"}
 
 
 def words(t, d=.3):

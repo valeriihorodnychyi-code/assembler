@@ -1709,6 +1709,8 @@ window.I18N_UA={
 "Only the words you mark": "Тільки ті слова, що ти позначив",
 "Captions in the middle, or from the left edge": "Титри по центру або від лівого краю",
 "The lines after the first one in their own colour": "Рядки після першого своїм кольором",
+"The letters take the colour opposite to the picture under them, like the Difference mode in Photoshop and After Effects. Best on dark or even footage": "Літери беруть колір, протилежний до картинки під ними, як режим Difference у Photoshop і After Effects. Найкраще на темному або рівному фоні",
+"The letters take the colour opposite to the picture under them. They turn light on dark and dark on light by themselves": "Літери беруть колір, протилежний до картинки під ними. На темному самі стають світлими, на світлому темними",
 "The pen of the Circle look": "Колір ручки для обводки",
 "Torn labels: the colour of the label that matters (the second font's, else the last one)": "Рвані наліпки: колір головної (з другим шрифтом або останньої)",
 "A title: all its words at once": "Тайтл: усі слова одразу",

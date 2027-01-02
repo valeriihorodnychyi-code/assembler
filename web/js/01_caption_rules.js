@@ -450,7 +450,8 @@ function capColumn(W,H,s,ev){if(!s||s.lyrOn||H>=W*1.5)return null; const m=s.cap
   return {x0:Math.max(0,Math.min(W-cw,Math.round(cx*W-cw/2))),cw,free:1};}
 let _scrimWide=null;   // 2.27.2: the scrim goes across the whole frame, drawn on the main canvas under the caption's column
 const _capOff=document.createElement("canvas"); let _capOffCtx=null;
-function render(t,dur){
+function render(t,dur){_blOn=false; render0(t,dur); if(_blOn)blDraw(ctx,canvas.width,canvas.height,videoLoaded?blVideo:null);}   // ◐ 2.37.0: 31_blend.js
+function render0(t,dur){
   const[W,H]=DIMS[ratio];if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}else{ctx.clearRect(0,0,W,H);}   // only resize the backing store on format change; otherwise just clear (no per-frame reflow/churn)
   if(!videoLoaded){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#3a2b4d");g.addColorStop(1,"#1a2740");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   try{cardBgTick();}catch(_){}
@@ -483,7 +484,7 @@ function drawCaptions(t,dur,ctx,W,H){
   _capRange=null;   // current on-screen caption time range (for the Words-view highlight)
   {const _cd=$("capDrag");if(_cd){_cd.style.display="none"; _cd.style.left=""; _cd.style.width="";}}   // #3 drag-band hidden unless a caption is actually on screen (set below)
   if(capsOffNow())return;          // 🚫 our captions OFF for this clip
-  let s=styleAt(t);
+  let s=blStyle(styleAt(t));
   const cw=(typeof capWin==="function")?capWin():{in:null,out:null};   // hide captions outside the in/out window
   if((cw.in!=null&&t<cw.in)||(cw.out!=null&&t>=cw.out))return;
   const scale=1;   // no per-format scaling — caption px absolute, identical in every format (matches engine)

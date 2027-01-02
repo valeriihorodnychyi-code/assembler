@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PYLIB = os.path.join(os.path.expanduser("~"), ".assembler", "pylib")
 if os.path.isdir(PYLIB) and PYLIB not in sys.path:
     sys.path.append(PYLIB)
-from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect, selfupdate  # noqa: E402
+from engine import styles as st, compose, transcribe, ffmpeg_utils, localize, library, subtitles, textrules, synclab, jira, revoice, music11, bodydetect, selfupdate, blend  # noqa: E402
 from engine.render_queue import RenderQueue  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -3386,6 +3386,7 @@ class PreviewFrameReq(BaseModel):
     style: dict
     words: Optional[List[dict]] = None
     time: float = 0.0
+    demo: bool = False   # ◐ 2.37.0: the picture of a Difference preset
     format: str = "9:16"
     dur: float = 0.0   # clip duration, so the last caption "holds" like in the real render
     cap_in: Optional[float] = None    # captions only shown within [cap_in, cap_out]
@@ -3475,7 +3476,13 @@ def api_preview_frame(req: PreviewFrameReq):
     font = st.resolve_font(style.get("font_name"))
     if ev is not None:
         es = ev_style.get(id(ev)) or style   # the style of THIS caption's region
+        _bl = blend.mode(es, ev)   # ◐ 2.37.0 Difference: there is no video here, so white letters (a preset's picture: light / dark halves)
+        ev, es = blend.prep(ev, es)
         subtitles.render_subtitle_png(ev, tmp, TW, TH, st.resolve_font(es.get("font_name")), es, scale, fx_t=req.time)   # ✦ word effects at this frame
+        if _bl:
+            with _Img.open(tmp) as _im:
+                _im.load()
+            blend.flat(_im, demo=req.demo).save(tmp)
     else:
         _Img.new("RGBA", (TW, TH), (0, 0, 0, 0)).save(tmp)
     if act_titles:                                   # composite each title over the caption layer
