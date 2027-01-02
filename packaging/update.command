@@ -17,7 +17,7 @@ pkill -f ".assembler/code"    2>/dev/null
 pkill -f "server.app"         2>/dev/null
 # free the local port the app uses
 if command -v lsof >/dev/null 2>&1; then
-  lsof -ti tcp:8765 2>/dev/null | xargs kill -9 2>/dev/null
+  lsof -nP -tiTCP:8765 -sTCP:LISTEN 2>/dev/null | xargs kill -9 2>/dev/null
 fi
 sleep 1
 

@@ -4817,6 +4817,16 @@ def main():
         except OSError:
             pass
     host, port = "127.0.0.1", int(os.environ.get("CS_PORT", "8765"))
+    from engine import portguard   # 2.37.1: a hung copy held the port and nothing could start
+    _pg = portguard.check(port)
+    if _pg == "open":
+        print("\n  Assembler is already running: opening it.\n")
+        webbrowser.open(f"http://{host}:{port}")
+        return
+    if _pg == "busy":
+        print(f"\n  Port {port} is taken by another program, Assembler can't start. Restart the Mac or close that program.\n")
+        return
+    portguard.note_hangs()
     if not os.environ.pop("CS_NO_BROWSER", None):   # a ↻ Restart keeps the tab you are in
         threading.Timer(1.2, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Captions Studio -> http://{host}:{port}  (encoder: {ffmpeg_utils.video_encoder()})\n")

@@ -16,6 +16,7 @@ import os
 import sys
 import json
 import threading
+import time
 import datetime
 
 _LOCK_FH = None  # held for the process lifetime to keep the single-instance lock
@@ -201,6 +202,48 @@ def _server_alive(port=None):
         return False
 
 
+def _server_answers(port=None):
+    """2.37.1: a hung server still takes connections. Does it ANSWER? (= engine/portguard.py, which is not loaded yet here)"""
+    import urllib.error
+    import urllib.request
+    port = int(port or os.environ.get("CS_PORT", "8765"))
+    for _ in range(3):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/queue", timeout=5) as r:
+                r.read(1)
+            return True
+        except urllib.error.HTTPError:
+            return True
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+
+def _close_hung(port=None):
+    """Closes OUR process that listens on the port and nothing else. True = the port is free."""
+    import signal
+    import subprocess
+    port = int(port or os.environ.get("CS_PORT", "8765"))
+
+    def run(cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+        except Exception:
+            return ""
+    for p in run(["lsof", "-nP", f"-tiTCP:{port}", "-sTCP:LISTEN"]).split():
+        cmd = run(["ps", "-o", "command=", "-p", p]).lower()
+        if not p.isdigit() or int(p) == os.getpid() or not any(k in cmd for k in ("assembler", "server.app", "captions_studio")):
+            continue
+        log(f"a hung copy holds the port (process {p}) — closing it")
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.kill(int(p), sig)
+            except OSError:
+                break
+            time.sleep(1.0)
+    return not _server_alive(port)
+
+
 def acquire_single_instance():
     """Hard cap: only ONE Assembler may run. If the lock is already held we normally
     just open the browser to the existing instance and exit — that makes a relaunch
@@ -223,7 +266,9 @@ def acquire_single_instance():
             if attempt == 2:
                 return False
             if _server_alive():
-                return False        # a real instance is up → hand over to it
+                if _server_answers() or not _close_hung():
+                    return False        # a real instance is up → hand over to it
+                time.sleep(1.0)         # 2.37.1: it hung: it took connections and answered nothing. Closed, start as new
             log("lock is held but nothing answers on the port — stale lock, taking over")
             try:
                 _LOCK_FH.close()
